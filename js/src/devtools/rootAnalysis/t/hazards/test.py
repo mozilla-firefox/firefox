@@ -78,7 +78,7 @@ assert "safe6" not in hazmap
 assert "unsafe7" in hazmap
 assert "safe8" not in hazmap
 assert "safe9" not in hazmap
-assert "safe10" not in hazmap
+assert "unsafe10" in hazmap
 assert "safe11" not in hazmap
 assert "safe12" not in hazmap
 assert "unsafe13" in hazmap
@@ -92,7 +92,7 @@ assert "unsafe_std1" in hazmap
 assert "safe_std2" not in hazmap
 assert "safe_std3" in hazmap  # Known gap: should not be a hazard.
 assert "safe_std4" not in hazmap
-assert "unsafe_std5" not in hazmap  # Known gap: should be a hazard.
+assert "unsafe_std5" in hazmap
 assert "safe_std6" not in hazmap
 
 # method hazard.

@@ -414,8 +414,7 @@ void safevals() {
     GC();
   }
 
-  // passed to a function that takes ownership after GC. Known gap: currently
-  // not reported as a hazard.
+  // passed to a function that takes ownership after GC.
   {
     std::unique_ptr<CellContainer> unsafe_std5(new CellContainer());
     unsafe_std5->cell = &cell;
