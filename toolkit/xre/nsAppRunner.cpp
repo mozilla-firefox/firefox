@@ -5741,6 +5741,12 @@ int XREMain::XRE_mainStartup(bool* aExitFlag) {
     return 1;
   }
 
+#ifdef MOZ_BLOCK_PROFILE_DOWNGRADE
+  // Remove the argument before the command line may be sent to a running
+  // instance, which would take it for an unknown flag.
+  const bool allowDowngrade = CheckArg("allow-downgrade") != ARG_NONE;
+#endif
+
 #if defined(MOZ_HAS_REMOTE)
   if (gRemoteService) {
     rv = gRemoteService->SetProfile(mProfD, profile);
@@ -6027,9 +6033,7 @@ int XREMain::XRE_mainStartup(bool* aExitFlag) {
   }
 
 #ifdef MOZ_BLOCK_PROFILE_DOWNGRADE
-  // The argument check must come first so the argument is always removed from
-  // the command line regardless of whether this is a downgrade or not.
-  if (!CheckArg("allow-downgrade") && compatResult.isDowngrade &&
+  if (!allowDowngrade && compatResult.isDowngrade &&
       !EnvHasValue("MOZ_ALLOW_DOWNGRADE")) {
 #  ifdef XP_MACOSX
     InitializeMacApp();

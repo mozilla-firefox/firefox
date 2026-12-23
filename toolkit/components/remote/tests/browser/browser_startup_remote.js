@@ -29,6 +29,28 @@ add_task(async function test() {
   let newTab = await newTabOpened;
   BrowserTestUtils.removeTab(newTab);
 
+  // So should a URL after a flag that only the launching instance handles
+  // (bug 1900983).
+  newTabOpened = BrowserTestUtils.waitForNewTab(
+    gBrowser,
+    "https://example.org/",
+    true
+  );
+  await execRemote(["--allow-downgrade", "https://example.org/"]);
+  newTab = await newTabOpened;
+  BrowserTestUtils.removeTab(newTab);
+
+  // The running instance splits --allow-downgrade=<value> into the flag and
+  // its value, and skips only the value.
+  newTabOpened = BrowserTestUtils.waitForNewTab(
+    gBrowser,
+    "https://example.com/",
+    true
+  );
+  await execRemote(["--allow-downgrade=1", "https://example.com/"]);
+  newTab = await newTabOpened;
+  BrowserTestUtils.removeTab(newTab);
+
   // A blank command line should open a new window.
   let newWinOpened = BrowserTestUtils.waitForNewWindow();
   await execRemote([]);
