@@ -366,11 +366,7 @@ export const CustomizableWidgets = [
         let obChecked = doc.createXULElement("observes");
         obChecked.setAttribute("element", "sidebar-box");
         obChecked.setAttribute("attribute", "checked");
-        let obPosition = doc.createXULElement("observes");
-        obPosition.setAttribute("element", "sidebar-box");
-        obPosition.setAttribute("attribute", "positionend");
         aNode.appendChild(obChecked);
-        aNode.appendChild(obPosition);
       }
     },
   },
