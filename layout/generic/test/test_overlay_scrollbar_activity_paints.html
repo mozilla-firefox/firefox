@@ -1,0 +1,75 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Test that overlay scrollbar activity doesn't rebuild unrelated content every frame</title>
+<script src="/tests/SimpleTest/SimpleTest.js"></script>
+<script src="/tests/SimpleTest/paint_listener.js"></script>
+<link rel="stylesheet" href="/tests/SimpleTest/test.css">
+<div id="container"></div>
+<div id="unrelated" style="width: 100px; height: 100px; background: green"></div>
+<script>
+const kFrames = 20;
+
+add_task(async function() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["ui.useOverlayScrollbars", 1],
+      ["ui.scrollbarFadeDuration", 1000],
+      ["layout.testing.overlay-scrollbars.always-visible", false],
+    ],
+  });
+  const utils = SpecialPowers.getDOMWindowUtils(window);
+  // Create the scroller after enabling overlay scrollbars, so that its frame is
+  // created with a ScrollbarActivity, which does the fading.
+  document.getElementById("container").innerHTML =
+    `<div id="scroller" style="width: 100px; height: 100px; overflow: auto">
+       <div style="height: 1000px"></div>
+     </div>`;
+  const scroller = document.getElementById("scroller");
+  const unrelated = document.getElementById("unrelated");
+  scroller.getBoundingClientRect();
+  await promiseAllPaintsDone();
+
+  utils.advanceTimeAndRefresh(0);
+  SimpleTest.registerCleanupFunction(() => utils.restoreNormalRefresh());
+  utils.checkAndClearDisplayListState(unrelated);
+  utils.checkAndClearDisplayListState(scroller);
+  const paintsBefore = utils.paintCount;
+
+  // Scrolling starts scrollbar activity, which fades in the shown scrollbar.
+  scroller.scrollTop = 50;
+
+  let rebuilds = 0;
+  let scrollerRebuilds = 0;
+  for (let i = 0; i < kFrames; i++) {
+    utils.advanceTimeAndRefresh(16);
+    if (utils.checkAndClearDisplayListState(unrelated)) {
+      rebuilds++;
+    }
+    if (utils.checkAndClearDisplayListState(scroller)) {
+      scrollerRebuilds++;
+    }
+  }
+
+  // Make sure that we painted and that the shown scrollbar is fading in.
+  const kids = SpecialPowers.InspectorUtils.getChildrenForNode(
+    scroller,
+    /* anonymous = */ true,
+    false
+  );
+  let verticalScrollbar = null;
+  for (let i = 0; i < kids.length; i++) {
+    if (kids[i].tagName == "scrollbar" && kids[i].hasAttribute("vertical")) {
+      verticalScrollbar = kids[i];
+    }
+  }
+  ok(verticalScrollbar, "Should have a vertical scrollbar");
+  ok(SpecialPowers.wrap(verticalScrollbar).getAnimations().length,
+     "Scrolling should have started fading in the shown scrollbar");
+  ok(utils.paintCount > paintsBefore, "Should have painted after scrolling");
+  ok(scrollerRebuilds >= 1, "Scrolling should have rebuilt the scroller");
+
+  info(`Unrelated element's display items were rebuilt in ${rebuilds} of ${kFrames} frames`);
+  ok(rebuilds <= 1,
+     `Scrollbar activity shouldn't rebuild unrelated content every frame (${rebuilds} of ${kFrames})`);
+});
+</script>

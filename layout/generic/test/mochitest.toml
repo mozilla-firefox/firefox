@@ -243,6 +243,8 @@ skip-if = [
 # Disable the caret movement by word test on Linux because the shortcut keys
 # are defined in system level.  So, it depends on the environment.
 
+["test_overlay_scrollbar_activity_paints.html"]
+
 ["test_overlay_scrollbar_position.html"]
 
 ["test_page_scroll_overlap.html"]
