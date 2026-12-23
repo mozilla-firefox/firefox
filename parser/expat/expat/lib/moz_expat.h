@@ -100,7 +100,7 @@ XML_Size MOZ_XML_GetCurrentLineNumber(XML_Parser parser);
 
 XML_Size MOZ_XML_GetCurrentColumnNumber(XML_Parser parser);
 
-XML_Index MOZ_XML_GetCurrentByteIndex(XML_Parser parser);
+long long MOZ_XML_GetCurrentByteIndex64(XML_Parser parser);
 
 void
 MOZ_XML_ParserFree(XML_Parser parser);
