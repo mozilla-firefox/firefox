@@ -369,6 +369,8 @@ void WaylandSurface::SetVSyncEmulateCheckLocked(
   }
   if (!mVSyncEmulateCheck) {
     MozClearHandleID(mEmulatedVSyncCallbackTimerID, g_source_remove);
+  } else {
+    SetVSyncCallbackLocked(aProofOfLock);
   }
 }
 
