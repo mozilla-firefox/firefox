@@ -139,12 +139,14 @@ nsresult HappyEyeballsConnectionAttempt::CreateHappyEyeballs(
   // transactions that can't use HTTP/3 (e.g. WebSocket upgrades), so honor it
   // here too. An http3Only conn info (eager Alt-Svc h3 validation) must not
   // race h1/h2: the point is to warm an h3 connection, and racing could settle
-  // on h2 instead.
+  // on h2 instead. HTTP/3 isn't supported through a SOCKS proxy.
   const bool http3Only = mConnInfo->GetHttp3Only();
+  const bool usingSOCKS =
+      mConnInfo->ProxyInfo() && mConnInfo->ProxyInfo()->IsSOCKS();
   happy_eyeballs::HttpVersions httpVersions{
       /* h1 */ !http3Only,
       /* h2 */ !http3Only && StaticPrefs::network_http_http2_enabled(),
-      /* h3 */ nsHttpHandler::IsHttp3Enabled() &&
+      /* h3 */ nsHttpHandler::IsHttp3Enabled() && !usingSOCKS &&
           !(mCaps & NS_HTTP_DISALLOW_HTTP3),
   };
 

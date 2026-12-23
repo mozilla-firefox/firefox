@@ -67,11 +67,13 @@ static nsresult SchemeIsHTTPS(const nsACString& originScheme,
 }
 
 // Whether validating an alternate for a connection through |pi| uses Happy
-// Eyeballs. Through a proxy that needs the inner connection path, which is
-// gated by the tunnel pref on top of the proxy one.
+// Eyeballs. Through a proxy that needs the inner connection path, which only
+// exists for HTTPS and HTTP/3 proxies and is gated by the tunnel pref on top of
+// the proxy one.
 static bool UseHappyEyeballsForValidation(nsProxyInfo* pi) {
   return StaticPrefs::network_http_happy_eyeballs_enabled() &&
-         (!pi || (StaticPrefs::network_http_happy_eyeballs_proxy_enabled() &&
+         (!pi || ((pi->IsDirect() || pi->IsHTTPS()) &&
+                  StaticPrefs::network_http_happy_eyeballs_proxy_enabled() &&
                   StaticPrefs::network_http_happy_eyeballs_tunnel_enabled()));
 }
 
