@@ -4889,7 +4889,7 @@ who = [
     "Jim Blandy <jimb@red-bean.com>",
 ]
 criteria = "safe-to-deploy"
-delta = "29.0.0 -> 29.0.0@git:562a1e76d97f1810f45ea623907189734b9db753"
+delta = "29.0.0 -> 29.0.0@git:78c5b7a7f6b3558104499a6d3a0586f90599cb51"
 importable = false
 
 [[audits.net2]]
@@ -7776,7 +7776,7 @@ who = [
     "Jim Blandy <jimb@red-bean.com>",
 ]
 criteria = "safe-to-deploy"
-delta = "29.0.0 -> 29.0.0@git:562a1e76d97f1810f45ea623907189734b9db753"
+delta = "29.0.0 -> 29.0.0@git:78c5b7a7f6b3558104499a6d3a0586f90599cb51"
 importable = false
 
 [[audits.wgpu-core-deps-apple]]
@@ -7826,7 +7826,7 @@ who = [
     "Jim Blandy <jimb@red-bean.com>",
 ]
 criteria = "safe-to-deploy"
-delta = "29.0.0 -> 29.0.0@git:562a1e76d97f1810f45ea623907189734b9db753"
+delta = "29.0.0 -> 29.0.0@git:78c5b7a7f6b3558104499a6d3a0586f90599cb51"
 importable = false
 
 [[audits.wgpu-core-deps-windows-linux-android]]
@@ -7876,7 +7876,7 @@ who = [
     "Jim Blandy <jimb@red-bean.com>",
 ]
 criteria = "safe-to-deploy"
-delta = "29.0.0 -> 29.0.0@git:562a1e76d97f1810f45ea623907189734b9db753"
+delta = "29.0.0 -> 29.0.0@git:78c5b7a7f6b3558104499a6d3a0586f90599cb51"
 importable = false
 
 [[audits.wgpu-hal]]
@@ -8004,7 +8004,7 @@ who = [
     "Jim Blandy <jimb@red-bean.com>",
 ]
 criteria = "safe-to-deploy"
-delta = "29.0.0 -> 29.0.0@git:562a1e76d97f1810f45ea623907189734b9db753"
+delta = "29.0.0 -> 29.0.0@git:78c5b7a7f6b3558104499a6d3a0586f90599cb51"
 importable = false
 
 [[audits.wgpu-naga-bridge]]
@@ -8024,7 +8024,7 @@ who = [
     "Jim Blandy <jimb@red-bean.com>",
 ]
 criteria = "safe-to-deploy"
-delta = "29.0.0 -> 29.0.0@git:562a1e76d97f1810f45ea623907189734b9db753"
+delta = "29.0.0 -> 29.0.0@git:78c5b7a7f6b3558104499a6d3a0586f90599cb51"
 importable = false
 
 [[audits.wgpu-types]]
@@ -8147,7 +8147,7 @@ who = [
     "Jim Blandy <jimb@red-bean.com>",
 ]
 criteria = "safe-to-deploy"
-delta = "29.0.0 -> 29.0.0@git:562a1e76d97f1810f45ea623907189734b9db753"
+delta = "29.0.0 -> 29.0.0@git:78c5b7a7f6b3558104499a6d3a0586f90599cb51"
 importable = false
 
 [[audits.whatsys]]

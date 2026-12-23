@@ -20,9 +20,9 @@ git = "https://github.com/franziskuskiefer/cose-rust"
 rev = "43c22248d136c8b38fe42ea709d08da6355cf04b"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/gfx-rs/wgpu?rev=562a1e76d97f1810f45ea623907189734b9db753"]
+[source."git+https://github.com/gfx-rs/wgpu?rev=78c5b7a7f6b3558104499a6d3a0586f90599cb51"]
 git = "https://github.com/gfx-rs/wgpu"
-rev = "562a1e76d97f1810f45ea623907189734b9db753"
+rev = "78c5b7a7f6b3558104499a6d3a0586f90599cb51"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/glandium/allocator-api2?rev=ad5f3d56a5a4519eff52af4ff85293431466ef5c"]
