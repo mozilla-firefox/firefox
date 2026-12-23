@@ -57,6 +57,17 @@ LayersBackend GetCompositorBackendType(
   return LayersBackend::LAYERS_NONE;
 }
 
+// The output subtypes that CreateBasicVideoFrame can copy.
+static bool IsSupportedSoftwareSubType(const GUID& aSubType) {
+  for (const GUID& subType :
+       {MFVideoFormat_YV12, MFVideoFormat_P010, MFVideoFormat_P016}) {
+    if (aSubType == subType) {
+      return true;
+    }
+  }
+  return false;
+}
+
 WMFVideoMFTManager::WMFVideoMFTManager(
     const VideoInfo& aConfig, layers::KnowsCompositor* aKnowsCompositor,
     layers::ImageContainer* aImageContainer, float aFramerate,
@@ -443,6 +454,12 @@ WMFVideoMFTManager::SetDecoderMediaTypes(const GUID& aFallbackSubType) {
 
 HRESULT
 WMFVideoMFTManager::UpdateSoftwareFrameGeometry(IMFMediaType* aOutputType) {
+  GUID subType = GUID_NULL;
+  RETURN_IF_FAILED(aOutputType->GetGUID(MF_MT_SUBTYPE, &subType));
+  if (!IsSupportedSoftwareSubType(subType)) {
+    return MF_E_INVALIDMEDIATYPE;
+  }
+
   UINT32 width = 0, height = 0;
   RETURN_IF_FAILED(
       MFGetAttributeSize(aOutputType, MF_MT_FRAME_SIZE, &width, &height));
@@ -618,9 +635,7 @@ WMFVideoMFTManager::CreateBasicVideoFrame(IMFSample* aSample,
   }
 
   const GUID& subType = mDecoder->GetOutputMediaSubType();
-  MOZ_DIAGNOSTIC_ASSERT(subType == MFVideoFormat_YV12 ||
-                        subType == MFVideoFormat_P010 ||
-                        subType == MFVideoFormat_P016);
+  MOZ_DIAGNOSTIC_ASSERT(IsSupportedSoftwareSubType(subType));
   const gfx::ColorDepth colorDepth = subType == MFVideoFormat_YV12
                                          ? gfx::ColorDepth::COLOR_8
                                          : gfx::ColorDepth::COLOR_16;
