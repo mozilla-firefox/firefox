@@ -3921,6 +3921,11 @@ nsContainerFrame* NS_NewGridContainerFrame(PresShell* aPresShell,
   MOZ_ASSERT(cb,
              "this method must only be called on grid items, and the grid "
              "container should've reflowed this item by now and set up cb");
+  if (MOZ_UNLIKELY(!cb)) {
+    // nsRect's constructor is leak-counted, so only create this when needed.
+    static const nsRect sEmpty;
+    return sEmpty;
+  }
   return *cb;
 }
 
