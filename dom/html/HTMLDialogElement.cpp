@@ -461,10 +461,10 @@ void HTMLDialogElement::ShowModal(Element* aSource, ErrorResult& aError) {
   // 7. If subject has an open attribute, then return.
   // 8. If subject's node document is not fully active, then return.
   // https://github.com/whatwg/html/pull/13138
-  // TODO(keithamus): bug 2105686.
   // 9. If subject is not connected, then return.
   // 10. If subject is in the popover showing state, then return.
-  if (Open() || !IsInComposedDoc() || IsPopoverOpen()) {
+  if (Open() || !OwnerDoc()->IsFullyActive() || !IsInComposedDoc() ||
+      IsPopoverOpen()) {
     return;
   }
 
