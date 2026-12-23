@@ -702,7 +702,7 @@ void SheetLoadData::OnStartRequest(nsIRequest* aRequest) {
     if (mSheet->GetCORSMode() != CORS_NONE) {
       return true;
     }
-    if (!mLoader->LoaderPrincipal()->Subsumes(mSheet->Principal())) {
+    if (!mLoaderPrincipal->Subsumes(mSheet->Principal())) {
       return false;
     }
     if (nsCOMPtr<nsITimedChannel> timedChannel = do_QueryInterface(channel)) {
