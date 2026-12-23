@@ -2411,7 +2411,38 @@ function trackerCountTabSwitchAnimations() {
       document.getElementById("trust-icon-tracker-count-shortform-wrapper"),
       "fade-in-tracker-count-tab-switch"
     ),
+    shrink: cssAnimations(
+      trustIconContainer(),
+      "tracker-count-tab-switch-shrink"
+    ),
   };
+}
+
+/**
+ * Switch to `tab` and return the tracker count tab switch animations. They
+ * are paused until switchTab resolves, as it can resolve after these 110ms
+ * animations would have ended, when getAnimations() no longer returns them.
+ *
+ * @param {MozTabbrowserTab} tab
+ */
+async function switchTabAndGetTrackerCountAnimations(tab) {
+  const style = document.createElementNS(
+    "http://www.w3.org/1999/xhtml",
+    "style"
+  );
+  style.textContent = `
+    #trust-icon-container[tracker-count-tab-switch],
+    #trust-icon-container[tracker-count-tab-switch] * {
+      animation-play-state: paused !important;
+    }
+  `;
+  document.documentElement.appendChild(style);
+  try {
+    await BrowserTestUtils.switchTab(gBrowser, tab);
+    return trackerCountTabSwitchAnimations();
+  } finally {
+    style.remove();
+  }
 }
 
 function trackerCountTabSwitchFromWidth() {
@@ -2448,7 +2479,7 @@ add_task(async function test_tab_switch_resizes_tracker_count() {
       [smallTab, "4"],
     ]) {
       const previousWidth = trustIconContainer().getBoundingClientRect().width;
-      await BrowserTestUtils.switchTab(gBrowser, tab);
+      const animations = await switchTabAndGetTrackerCountAnimations(tab);
 
       Assert.equal(
         document.getElementById("trust-icon-tracker-count-shortform")
@@ -2456,10 +2487,8 @@ add_task(async function test_tab_switch_resizes_tracker_count() {
         count,
         "The selected tab's count is shown"
       );
-      const { icon, count: countAnimations } =
-        trackerCountTabSwitchAnimations();
-      Assert.equal(icon.length, 1, "The icon resizes");
-      Assert.equal(countAnimations.length, 1, "The count fades in");
+      Assert.equal(animations.icon.length, 1, "The icon resizes");
+      Assert.equal(animations.count.length, 1, "The count fades in");
       Assert.less(
         Math.abs(trackerCountTabSwitchFromWidth() - previousWidth),
         0.5,
@@ -2468,7 +2497,7 @@ add_task(async function test_tab_switch_resizes_tracker_count() {
       const toWidth = parseFloat(
         trustIconContainer().style.getPropertyValue("--tracker-count-to-width")
       );
-      for (const animation of [icon[0], countAnimations[0]]) {
+      for (const animation of [animations.icon[0], animations.count[0]]) {
         Assert.equal(
           animation.effect.getComputedTiming().duration,
           110,
@@ -2513,13 +2542,9 @@ add_task(async function test_tab_switch_from_no_tracker_count() {
   try {
     await BrowserTestUtils.switchTab(gBrowser, emptyTab);
     await finishTrustIconAnimations();
-    await BrowserTestUtils.switchTab(gBrowser, trackerTab);
+    const animations = await switchTabAndGetTrackerCountAnimations(trackerTab);
 
-    Assert.equal(
-      trackerCountTabSwitchAnimations().icon.length,
-      1,
-      "The icon resizes"
-    );
+    Assert.equal(animations.icon.length, 1, "The icon resizes");
     Assert.less(
       Math.abs(trackerCountTabSwitchFromWidth() - shieldOnlyWidth()),
       0.5,
@@ -2612,22 +2637,19 @@ add_task(async function test_tab_switch_to_no_tracker_count() {
     await BrowserTestUtils.switchTab(gBrowser, trackerTab);
     await finishTrustIconAnimations();
     const previousWidth = trustIconContainer().getBoundingClientRect().width;
-    await BrowserTestUtils.switchTab(gBrowser, emptyTab);
-
-    const shrink = trustIconContainer()
-      .getAnimations()
-      .filter(
-        animation =>
-          animation.animationName == "tracker-count-tab-switch-shrink"
-      );
-    Assert.equal(shrink.length, 1, "The previous tab's pill shrinks");
+    const animations = await switchTabAndGetTrackerCountAnimations(emptyTab);
+    Assert.equal(
+      animations.shrink.length,
+      1,
+      "The previous tab's pill shrinks"
+    );
     Assert.less(
       Math.abs(trackerCountTabSwitchFromWidth() - previousWidth),
       0.5,
       "The pill shrinks from its width in the previous tab"
     );
     Assert.equal(
-      shrink[0].effect.getComputedTiming().duration,
+      animations.shrink[0].effect.getComputedTiming().duration,
       110,
       "Animation lasts 110ms"
     );
