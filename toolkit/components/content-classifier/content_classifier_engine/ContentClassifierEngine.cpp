@@ -120,7 +120,6 @@ ContentClassifierRequest::ContentClassifierRequest(nsIChannel* aChannel)
       break;
     case ExtContentPolicyType::TYPE_DOCUMENT:
       mRequestType.AssignLiteral("document");
-      mIsDocument = true;
       break;
     case ExtContentPolicyType::TYPE_FONT:
       mRequestType.AssignLiteral("font");
@@ -147,7 +146,6 @@ ContentClassifierRequest::ContentClassifierRequest(nsIChannel* aChannel)
       break;
     case ExtContentPolicyType::TYPE_SUBDOCUMENT:
       mRequestType.AssignLiteral("subdocument");
-      mIsDocument = true;
       break;
     case ExtContentPolicyType::TYPE_WEBSOCKET:
       mRequestType.AssignLiteral("websocket");
@@ -286,9 +284,7 @@ ContentClassifierRequest::ContentClassifierRequest(
       mValid(false),
       mIsNonRecommendedAddon(aIsNonRecommendedAddon),
       mPassiveContent(aRequestType.EqualsLiteral("image") ||
-                      aRequestType.EqualsLiteral("media")),
-      mIsDocument(aRequestType.EqualsLiteral("document") ||
-                  aRequestType.EqualsLiteral("subdocument")) {
+                      aRequestType.EqualsLiteral("media")) {
   if (!IsValidRequestType(aRequestType)) return;
 
   nsCOMPtr<nsIURI> uri;

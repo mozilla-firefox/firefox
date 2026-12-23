@@ -21,9 +21,7 @@ var trackingOrigin;
 // 2. Content type
 // 3. triggering principal
 // 4. be Conservative
-// We test are the combinations here to make sure the algorithm is correct.
-// The channels are third-party to their loading principal, as first-party
-// subresources aren't annotated.
+// We test are the combinations here to make sure the algorithm is correct
 
 // const PARAM_LOAD_BYPASS_URL_CLASSIFIER = 1 << 0;
 const PARAM_CONTENT_POLICY_TYPE_DOCUMENT = 1 << 1;
@@ -103,7 +101,7 @@ function setupChannel(params) {
     });
   } else {
     let principal = Services.scriptSecurityManager.createContentPrincipal(
-      defaultTopWindowURI,
+      NetUtil.newURI(trackingOrigin),
       {}
     );
     channel = NetUtil.newChannel({

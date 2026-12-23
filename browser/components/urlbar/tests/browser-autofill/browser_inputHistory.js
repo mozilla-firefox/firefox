@@ -41,10 +41,6 @@ async function bumpScore(
         EventUtils.synthesizeKey("KEY_Enter", {});
       }
       await promise;
-      await TestUtils.waitForCondition(
-        () => document.activeElement == gBrowser.selectedBrowser,
-        "Wait for the pick to focus the browser"
-      );
     }
   }
   await PlacesTestUtils.promiseAsyncUpdates();
