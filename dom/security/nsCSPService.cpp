@@ -93,9 +93,7 @@ static bool SubjectToCSP(nsILoadInfo* aLoadInfo, nsIURI* aURI,
             "resource://content-accessible/TopLevelVideoDocument.js")) {
       return false;
     }
-    if (!isImgOrStyleOrDTD) {
-      return true;
-    }
+    return !isImgOrStyleOrDTD;
   }
   if (aURI->SchemeIs("chrome")) {
     nsAutoCString uriSpec;
@@ -105,9 +103,7 @@ static bool SubjectToCSP(nsILoadInfo* aLoadInfo, nsIURI* aURI,
         nsContentUtils::IsPDFJS(aLoadInfo->GetLoadingPrincipal())) {
       return false;
     }
-    if (!isImgOrStyleOrDTD) {
-      return true;
-    }
+    return !isImgOrStyleOrDTD;
   }
   if (aURI->SchemeIs("moz-icon") || aURI->SchemeIs("moz-src")) {
     return true;
