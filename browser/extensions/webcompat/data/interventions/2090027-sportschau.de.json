@@ -1,0 +1,17 @@
+{
+  "label": "sportschau.de",
+  "bugs": {
+    "2090027": {
+      "issue": "broken-videos",
+      "matches": ["*://www.sportschau.de/*"]
+    }
+  },
+  "interventions": [
+    {
+      "platforms": ["desktop"],
+      "content_scripts": {
+        "js": ["bug2090027-sportschau.de-fix-hls-mime-type.js"]
+      }
+    }
+  ]
+}
