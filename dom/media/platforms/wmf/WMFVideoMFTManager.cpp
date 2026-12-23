@@ -908,16 +908,16 @@ WMFVideoMFTManager::Output(int64_t aStreamOffset, RefPtr<MediaData>& aOutData) {
             mVideoInfo.mHDRMetadata, pictureRegion.width, pictureRegion.height);
         NS_ENSURE_TRUE(SUCCEEDED(hr), hr);
       } else {
-        // The stride may have changed, recheck for it.
-        hr = GetDefaultStride(outputType, mVideoInfo.ImageRect().width,
-                              &mVideoStride);
-        NS_ENSURE_TRUE(SUCCEEDED(hr), hr);
-
         UINT32 width = 0, height = 0;
         hr = MFGetAttributeSize(outputType, MF_MT_FRAME_SIZE, &width, &height);
         NS_ENSURE_TRUE(SUCCEEDED(hr), hr);
         NS_ENSURE_TRUE(width <= MAX_VIDEO_WIDTH, E_FAIL);
         NS_ENSURE_TRUE(height <= MAX_VIDEO_HEIGHT, E_FAIL);
+
+        // The stride may have changed, recheck for it.
+        hr = GetDefaultStride(outputType, width, &mVideoStride);
+        NS_ENSURE_TRUE(SUCCEEDED(hr), hr);
+
         mSoftwareImageSize = gfx::IntSize(width, height);
         LOG("Output stream change, image size=[{}x{}]",
             mSoftwareImageSize.width, mSoftwareImageSize.height);
