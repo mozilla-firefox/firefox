@@ -237,10 +237,12 @@ class ContStack {
   // Keeps the creator module's code alive while initialResumeTarget_.resumePC
   // points into it (before the first resume).
   SharedCode initialResumeCode_;
-  // The params of the initial resume target's function. Before the first
+  // The type of the initial resume target's function. Before the first
   // resume, its params area sits just below the base frame and traceFields
-  // traces the bound params in it against this type.
-  SharedTypeDef initialResumeParamsType_;
+  // traces the bound params in it against this type. Once the base frame stub
+  // runs, traceFields traces the stack results area below the params area
+  // against this type too.
+  SharedTypeDef initialFuncType_;
 
   // A target useable when switching to this stack.
   StackTarget target_{};
@@ -315,6 +317,10 @@ class ContStack {
   // The size of the initial params area reserved below the base frame, aligned
   // to keep the stack pointer aligned.
   static uint32_t InitialParamsAreaBytesFor(const wasm::FuncType& funcType);
+  // The offset below the base frame of the stack results area that
+  // GenerateContBaseFrameStub reserves for the initial function's call.
+  static uint32_t BaseFrameStackResultsOffsetFor(
+      const wasm::FuncType& funcType);
 
   static void unwind(wasm::Handlers* handlers);
   static void freeSuspended(UniqueContStack resumeBase);

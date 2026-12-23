@@ -502,6 +502,14 @@ extern uint32_t MIRTypeToABIResultSize(jit::MIRType);
   return AlignBytes(ParamsAreaBytesFor(funcType), jit::WasmStackAlignment);
 }
 
+/* static */ uint32_t ContStack::BaseFrameStackResultsOffsetFor(
+    const wasm::FuncType& funcType) {
+  ResultType results = ResultType::Vector(funcType.results());
+  return InitialParamsAreaBytesFor(funcType) +
+         AlignBytes(ABIResultIter::MeasureStackBytes(results),
+                    jit::WasmStackAlignment);
+}
+
 // Size of additional space at the top of a continuation stack.
 // The space is allocated to C++ handlers such as error/trap handlers,
 // or stack snapshots utilities.
@@ -651,10 +659,10 @@ void ContStack::prepare(Handle<ContObject*> continuation,
   MOZ_RELEASE_ASSERT(isDead());
   MOZ_RELEASE_ASSERT(target->isWasm());
 
-  initialResumeParamsType_ = &target->wasmInstance().codeMeta().getFuncTypeDef(
+  initialFuncType_ = &target->wasmInstance().codeMeta().getFuncTypeDef(
       target->wasmFuncIndex());
   MOZ_ASSERT(paramsAreaBytes ==
-             InitialParamsAreaBytesFor(initialResumeParamsType_->funcType()));
+             InitialParamsAreaBytesFor(initialFuncType_->funcType()));
   uint8_t* paramsArea =
       reinterpret_cast<uint8_t*>(baseFrame()) - paramsAreaBytes;
   MOZ_RELEASE_ASSERT(uintptr_t(paramsArea) >= stackLimitForJit_);
@@ -718,7 +726,7 @@ void ContStack::reset() {
   handlers_ = nullptr;
   resumeTarget_ = nullptr;
   baseFrame()->setCalleeInstance(nullptr);
-  initialResumeParamsType_ = nullptr;
+  initialFuncType_ = nullptr;
 }
 
 void ContStack::poison() {
@@ -805,7 +813,7 @@ void ContStack::traceBaseFrame(JSTracer* trc) {
   if (boundBytes > 0) {
     // Trace only the bound params; the rest of the area is not written yet.
     uint32_t off = 0;
-    for (ValType v : initialResumeParamsType_->funcType().args()) {
+    for (ValType v : initialFuncType_->funcType().args()) {
       uint32_t slotSize = MIRTypeToABIResultSize(v.toMIRType());
       if (off + slotSize > boundBytes) {
         break;
@@ -831,6 +839,24 @@ void ContStack::traceFields(JSTracer* trc) {
     TraceInstanceEdge(trc, instance, "cont base frame instance");
   }
   traceBaseFrame(trc);
+
+  // No stack map covers the base frame's stack results area. Once the base
+  // frame stub has started, a traced stack is suspended within the stub's call
+  // to the initial function, and the area holds valid references.
+  if (baseFrame()->calleeInstance()) {
+    const FuncType& funcType = initialFuncType_->funcType();
+    uint8_t* stackResults = reinterpret_cast<uint8_t*>(baseFrame()) -
+                            BaseFrameStackResultsOffsetFor(funcType);
+    ResultType results = ResultType::Vector(funcType.results());
+    for (ABIResultIter iter(results); !iter.done(); iter.next()) {
+      const ABIResult& result = iter.cur();
+      if (result.onStack() && result.type().isRefRepr()) {
+        TraceManuallyBarrieredEdge(
+            trc, reinterpret_cast<AnyRef*>(stackResults + result.stackOffset()),
+            "cont base frame stack result");
+      }
+    }
+  }
 
   // This will trace our parent continuation/stack, which will trace their
   // internal fields.

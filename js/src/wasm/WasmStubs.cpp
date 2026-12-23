@@ -3105,6 +3105,20 @@ bool wasm::GenerateContBaseFrameStub(jit::MacroAssembler& masm,
 
   masm.reserveStack(reserveSize);
   masm.assertStackAlignment(WasmStackAlignment);
+  MOZ_ASSERT(masm.framePushed() - stackResultAreaOffset ==
+             ContStack::BaseFrameStackResultsOffsetFor(funcType));
+
+  // Like any caller, keep the reference stack results null-initialized and
+  // visible to the GC until they are copied out. No stack map covers the base
+  // frame, so ContStack::traceFields traces them instead.
+  for (ABIResultIter iter(results); !iter.done(); iter.next()) {
+    const ABIResult& result = iter.cur();
+    if (result.onStack() && result.type().isRefRepr()) {
+      masm.storePtr(ImmWord(AnyRef::NullRefValue),
+                    Address(masm.getStackPointer(),
+                            stackResultAreaOffset + result.stackOffset()));
+    }
+  }
 
   // Single pass over the args. scratch1 holds the paramsArea base; each param
   // occupies MIRTypeToABIResultSize bytes there. ABIArgIter tracks where each
