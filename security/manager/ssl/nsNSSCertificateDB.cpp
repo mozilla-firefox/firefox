@@ -1025,7 +1025,7 @@ void nsNSSCertificateDB::get_default_nickname(CERTCertificate* cert,
         nickname.Truncate();
         return;
       }
-      nickname = tmp;
+      nickname = std::move(tmp);
     }
 
     UniqueCERTCertificate dummycert;

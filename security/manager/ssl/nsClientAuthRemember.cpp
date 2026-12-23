@@ -401,7 +401,7 @@ nsClientAuthRememberService::HasRememberedDecision(
     }
     if (NS_SUCCEEDED(rv) && !listEntry.IsEmpty()) {
       if (!listEntry.Equals(nsClientAuthRemember::SentinelValue)) {
-        aCertDBKey = listEntry;
+        aCertDBKey = std::move(listEntry);
       }
       *aRetVal = true;
       return NS_OK;

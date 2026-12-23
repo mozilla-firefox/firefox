@@ -731,7 +731,7 @@ nsresult ParseMF(const char* filebuf, nsIZipReader* zip,
       if (MOZ_UNLIKELY(attrValue.Length() == 0))
         return NS_ERROR_SIGNED_JAR_MANIFEST_INVALID;
 
-      curItemName = attrValue;
+      curItemName = std::move(attrValue);
 
       continue;
     }

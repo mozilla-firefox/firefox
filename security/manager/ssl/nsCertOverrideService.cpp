@@ -516,7 +516,7 @@ nsresult nsCertOverrideService::AddEntryToList(
     return NS_ERROR_OUT_OF_MEMORY;
   }
 
-  entry->mKeyString = keyString;
+  entry->mKeyString = std::move(keyString);
 
   RefPtr<nsCertOverride> settings(new nsCertOverride());
 

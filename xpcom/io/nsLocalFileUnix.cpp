@@ -349,7 +349,7 @@ nsLocalFile::InitWithNativePath(const nsACString& aFilePath) {
         return NS_ERROR_FAILURE;
       }
 
-      mPath = homePath;
+      mPath = std::move(homePath);
       if (aFilePath.Length() > 2) {
         mPath.Append(Substring(aFilePath, 1));
       }
@@ -742,7 +742,7 @@ nsLocalFile::HostPath(JSContext* aCx, dom::Promise** aPromise) {
                                 kDBusPath, kInterfaceName)
       ->Then(
           GetCurrentSerialEventTarget(), __func__,
-          [this, self = RefPtr(this), docId,
+          [this, self = RefPtr(this), docId = std::move(docId),
            retPromise](RefPtr<GDBusProxy>&& aProxy) {
             RefPtr<GVariant> version = dont_AddRef(
                 g_dbus_proxy_get_cached_property(aProxy, "version"));
@@ -2340,7 +2340,7 @@ nsLocalFile::GetNativeTarget(nsACString& aResult) {
       break;
     }
 
-    target = newTarget;
+    target = std::move(newTarget);
   }
 
   if (NS_FAILED(rv)) {

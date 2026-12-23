@@ -272,15 +272,16 @@ void BackgroundGenerateSecret(const nsACString& aLabel,
   if (NS_SUCCEEDED(rv)) {
     CopyUTF8toUTF16(recovery, recoveryString);
   }
-  nsCOMPtr<nsIRunnable> runnable(NS_NewRunnableFunction(
-      "BackgroundGenerateSecreteOSKSResolve",
-      [rv, aPromise = std::move(aPromise), recoveryString]() {
-        if (NS_FAILED(rv)) {
-          aPromise->MaybeReject(rv);
-        } else {
-          aPromise->MaybeResolve(recoveryString);
-        }
-      }));
+  nsCOMPtr<nsIRunnable> runnable(
+      NS_NewRunnableFunction("BackgroundGenerateSecreteOSKSResolve",
+                             [rv, aPromise = std::move(aPromise),
+                              recoveryString = std::move(recoveryString)]() {
+                               if (NS_FAILED(rv)) {
+                                 aPromise->MaybeReject(rv);
+                               } else {
+                                 aPromise->MaybeResolve(recoveryString);
+                               }
+                             }));
   NS_DispatchToMainThread(runnable.forget());
 }
 
@@ -476,15 +477,15 @@ static void BackgroundEncryptBytes(const nsACString& aLabel,
   nsAutoString ctext;
   CopyUTF8toUTF16(ciphertext, ctext);
 
-  nsCOMPtr<nsIRunnable> runnable(
-      NS_NewRunnableFunction("BackgroundEncryptOSKSResolve",
-                             [rv, aPromise = std::move(aPromise), ctext]() {
-                               if (NS_FAILED(rv)) {
-                                 aPromise->MaybeReject(rv);
-                               } else {
-                                 aPromise->MaybeResolve(ctext);
-                               }
-                             }));
+  nsCOMPtr<nsIRunnable> runnable(NS_NewRunnableFunction(
+      "BackgroundEncryptOSKSResolve",
+      [rv, aPromise = std::move(aPromise), ctext = std::move(ctext)]() {
+        if (NS_FAILED(rv)) {
+          aPromise->MaybeReject(rv);
+        } else {
+          aPromise->MaybeResolve(ctext);
+        }
+      }));
   NS_DispatchToMainThread(runnable.forget());
 }
 
@@ -700,7 +701,8 @@ void BackgroundGetRecoveryPhrase(const nsACString& aLabel,
   }
   nsCOMPtr<nsIRunnable> runnable(NS_NewRunnableFunction(
       "BackgroundRetrieveRecoveryPhraseResolve",
-      [rv, aPromise = std::move(aPromise), exportedRecoveryPhrase]() {
+      [rv, aPromise = std::move(aPromise),
+       exportedRecoveryPhrase = std::move(exportedRecoveryPhrase)]() {
         if (NS_FAILED(rv)) {
           aPromise->MaybeReject(rv);
         } else {

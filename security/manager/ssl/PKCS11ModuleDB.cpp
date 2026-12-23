@@ -365,7 +365,8 @@ PKCS11ModuleDB::AddModule(const nsAString& aModuleName,
     }
     mPKCS11ModuleProcessPromise->Then(
         GetCurrentSerialEventTarget(), __func__,
-        [promiseHolder, moduleNameNormalized, libraryPath, aMechanismFlags,
+        [promiseHolder, moduleNameNormalized = std::move(moduleNameNormalized),
+         libraryPath = std::move(libraryPath), aMechanismFlags,
          aCipherFlags](const RefPtr<PKCS11ModuleParent>& parent) {
           parent
               ->SendAddModule(moduleNameNormalized, libraryPath,

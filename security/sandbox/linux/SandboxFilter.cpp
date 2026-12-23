@@ -797,7 +797,7 @@ class SandboxPolicyCommon : public SandboxPolicyBase {
     static const int flags_optional = CLONE_DETACHED;
 
     return If((flags & ~flags_optional) == flags_required, Allow())
-        .Else(failPolicy);
+        .Else(std::move(failPolicy));
   }
 
   virtual ResultExpr PrctlPolicy() const {

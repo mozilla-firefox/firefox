@@ -114,7 +114,7 @@ NS_IMETHODIMP SandboxReportWrapper::GetArg(uint32_t aIndex,
   } else {
     str.AppendInt(arg, 10);
   }
-  aRetval = str;
+  aRetval = std::move(str);
   return NS_OK;
 }
 

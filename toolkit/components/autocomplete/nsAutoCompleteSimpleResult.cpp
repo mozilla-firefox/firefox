@@ -24,7 +24,7 @@ nsresult nsAutoCompleteSimpleResult::AppendResult(
   nsAutoString searchString;
   nsresult rv = aResult->GetSearchString(searchString);
   NS_ENSURE_SUCCESS(rv, rv);
-  mSearchString = searchString;
+  mSearchString = std::move(searchString);
 
   uint16_t searchResult;
   rv = aResult->GetSearchResult(&searchResult);
@@ -34,7 +34,7 @@ nsresult nsAutoCompleteSimpleResult::AppendResult(
   nsAutoString errorDescription;
   if (NS_SUCCEEDED(aResult->GetErrorDescription(errorDescription)) &&
       !errorDescription.IsEmpty()) {
-    mErrorDescription = errorDescription;
+    mErrorDescription = std::move(errorDescription);
   }
 
   int32_t defaultIndex = -1;
