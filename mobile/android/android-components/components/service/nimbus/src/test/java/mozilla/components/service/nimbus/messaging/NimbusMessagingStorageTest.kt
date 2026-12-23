@@ -368,6 +368,37 @@ class NimbusMessagingStorageTest {
         }
 
     @Test
+    fun `GIVEN surface keys WHEN calling getMessages THEN drop and report the messages that their surfaces cannot show`() =
+        runTest {
+            val (messagingFeature, _) =
+                createMessagingFeature(
+                    messages =
+                        mapOf(
+                            "card" to createMessageData(surface = HOMESCREEN),
+                            "not-a-card" to createMessageData(surface = HOMESCREEN),
+                            "control" to createMessageData(surface = HOMESCREEN, isControl = true),
+                            "notification" to createMessageData(surface = NOTIFICATION),
+                        )
+                )
+            val homescreenKey =
+                MessageSurfaceKey(HOMESCREEN) { message ->
+                    if (message.id == "card") TypedMessage(message.id, NoSurfaceOptions, TestContent) else null
+                }
+            val storage =
+                NimbusMessagingStorage(
+                    testContext,
+                    metadataStorage,
+                    reportMalformedMessage,
+                    nimbus,
+                    messagingFeature,
+                    surfaceKeys = listOf(homescreenKey),
+                )
+
+            assertEquals(listOf("card", "control", "notification"), storage.getMessages().map { it.id })
+            assertEquals(setOf("not-a-card"), malformedMessageIds)
+        }
+
+    @Test
     fun `GIVEN a malformed action WHEN calling sanitizeAction THEN return null`() {
         val actionsMap = mapOf("action-1" to "action-1-url")
 
@@ -1018,6 +1049,8 @@ class NimbusMessagingStorageTest {
         `when`(style1.maxDisplayCount).thenReturn(maxDisplayCount)
         return style1
     }
+
+    private object TestContent : MessageContent
 
     companion object {
         private const val HOMESCREEN = "homescreen"

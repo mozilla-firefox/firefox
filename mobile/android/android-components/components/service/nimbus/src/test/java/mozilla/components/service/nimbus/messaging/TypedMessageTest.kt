@@ -4,6 +4,8 @@
 
 package mozilla.components.service.nimbus.messaging
 
+import kotlinx.coroutines.test.runTest
+import mozilla.components.support.test.mock
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -124,6 +126,34 @@ class TypedMessageTest {
         assertEquals(cardKey.hashCode(), otherCardKey.hashCode())
         assertNotEquals(cardKey, sheetKey)
     }
+
+    @Test
+    fun `WHEN getNextMessage is called with a key THEN return the next message and the decoded message, or null`() =
+        runTest {
+            val survey =
+                createMessage(
+                    "message-1",
+                    "survey",
+                    text = "Question?",
+                    microsurveyConfig = MicrosurveyConfig(utmContent = "utm"),
+                )
+            val notSurvey = createMessage("message-2", "other_survey", text = "Not a survey")
+            val nextMessages = mapOf("survey" to survey, "other_survey" to notSurvey)
+            val controller =
+                object : NimbusMessagingControllerInterface by mock<NimbusMessagingControllerInterface>() {
+                    override suspend fun getNextMessage(surfaceId: MessageSurfaceId) = nextMessages[surfaceId]
+                }
+            val otherSurveyKey = MessageSurfaceKey("other_survey", surveyKey.decoder)
+
+            assertEquals(
+                listOf(survey to TypedMessage("message-1", NoSurfaceOptions, Survey("Question?", "utm")), null, null),
+                listOf(
+                    controller.getNextMessage(surveyKey),
+                    controller.getNextMessage(otherSurveyKey),
+                    controller.getNextMessage(cardKey),
+                ),
+            )
+        }
 
     private fun createMessage(
         id: String,

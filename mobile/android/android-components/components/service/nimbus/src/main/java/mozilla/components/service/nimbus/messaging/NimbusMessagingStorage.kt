@@ -33,7 +33,12 @@ const val MESSAGING_FEATURE_ID = "messaging"
 /** The maximum number of times to retry [NimbusMessagingInterface.createMessageHelper]. */
 private const val MAX_RETRY_ATTEMPTS = 5
 
-/** Provides messages from [messagingFeature] and combine with the metadata store on [metadataStorage]. */
+/**
+ * Provides messages from [messagingFeature] and combine with the metadata store on [metadataStorage].
+ *
+ * @param surfaceKeys The keys of the message surfaces of the app. A message that the key of its surface cannot decode
+ *   is malformed.
+ */
 class NimbusMessagingStorage(
     private val context: Context,
     private val metadataStorage: MessageMetadataStorage,
@@ -43,6 +48,7 @@ class NimbusMessagingStorage(
     private val nimbus: NimbusMessagingInterface,
     private val messagingFeature: FeatureHolder<Messaging>,
     private val attributeProvider: JexlAttributeProvider? = null,
+    surfaceKeys: Collection<MessageSurfaceKey<*, *>> = emptyList(),
     private val now: () -> Long = { System.currentTimeMillis() },
 ) {
     /**
@@ -50,6 +56,7 @@ class NimbusMessagingStorage(
      * message id.
      */
     @VisibleForTesting val malFormedMap = mutableMapOf<String, String>()
+    private val surfaceDecoders = surfaceKeys.associate { it.id to it.decoder }
     private val logger = Logger("MessagingStorage")
 
     /**
@@ -92,11 +99,23 @@ class NimbusMessagingStorage(
     suspend fun getMessage(key: String): Message? = createMessage(messagingFeature.value(), key)
 
     private suspend fun createMessage(featureValue: Messaging, key: String): Message? {
-        val message = createMessageOrNull(featureValue, key)
+        val message = createMessageOrNull(featureValue, key)?.takeIf { canShow(it) }
         if (message == null) {
             reportMalformedMessage(key)
         }
         return message
+    }
+
+    /**
+     * Returns true if the surface of [message] can show it. A control message, and a message for a surface that has no
+     * key, are not decoded.
+     */
+    private fun canShow(message: Message): Boolean {
+        if (message.data.isControl) {
+            return true
+        }
+        val decoder = surfaceDecoders[message.surface] ?: return true
+        return decoder.decode(message) != null
     }
 
     @Suppress("ReturnCount")

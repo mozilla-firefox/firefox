@@ -25,6 +25,7 @@ import org.mozilla.fenix.experiments.createNimbus
 import org.mozilla.fenix.experiments.prefhandling.NimbusGeckoPrefHandler
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.messaging.CustomAttributeProvider
+import org.mozilla.fenix.messaging.FenixMessageSurfaces
 
 /** Component group for access to Nimbus and other Nimbus services. */
 class NimbusComponents(
@@ -121,6 +122,7 @@ class NimbusComponents(
             nimbus = sdk,
             messagingFeature = FxNimbusMessaging.features.messaging,
             attributeProvider = CustomAttributeProvider,
+            surfaceKeys = FenixMessageSurfaces.all.values,
         )
     }
 

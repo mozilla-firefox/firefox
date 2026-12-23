@@ -22,3 +22,15 @@ class MessageSurfaceKey<out O : MessageSurfaceOptions, out C : MessageContent>(
 
     override fun toString() = "MessageSurfaceKey($id)"
 }
+
+/**
+ * Returns the next message to show on the message surface of [key], and the message decoded by
+ * [MessageSurfaceKey.decoder]. Returns null if there is no message to show, or if the message surface cannot show the
+ * message.
+ */
+suspend fun <O : MessageSurfaceOptions, C : MessageContent> NimbusMessagingControllerInterface.getNextMessage(
+    key: MessageSurfaceKey<O, C>
+): Pair<Message, TypedMessage<O, C>>? {
+    val message = getNextMessage(key.id) ?: return null
+    return key.decoder.decode(message)?.let { message to it }
+}
