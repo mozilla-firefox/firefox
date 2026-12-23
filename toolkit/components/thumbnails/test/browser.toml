@@ -79,4 +79,6 @@ skip-if = [
   "true", # Bug 1592079
 ]
 
+["browser_thumbnails_storage_migrate4.js"]
+
 ["browser_thumbnails_update.js"]

@@ -3,7 +3,7 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 const PREF_STORAGE_VERSION = "browser.pagethumbnails.storage_version";
-const LATEST_STORAGE_VERSION = 3;
+const LATEST_STORAGE_VERSION = 4;
 
 const EXPIRATION_MIN_CHUNK_SIZE = 50;
 const EXPIRATION_INTERVAL_SECS = 3600;
@@ -841,7 +841,7 @@ export var PageThumbsStorage = {
   },
 };
 
-var PageThumbsStorageMigrator = {
+export var PageThumbsStorageMigrator = {
   get currentVersion() {
     try {
       return Services.prefs.getIntPref(PREF_STORAGE_VERSION);
@@ -871,6 +871,11 @@ var PageThumbsStorageMigrator = {
 
     if (version < 3) {
       this.migrateToVersion3();
+    }
+
+    // Discard all stored thumbnails so they are recaptured.
+    if (version < 4) {
+      PageThumbsStorage.wipe().catch(console.error);
     }
 
     this.currentVersion = LATEST_STORAGE_VERSION;

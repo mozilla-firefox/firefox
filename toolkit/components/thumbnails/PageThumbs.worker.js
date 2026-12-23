@@ -132,7 +132,7 @@ var Agent = {
   },
 
   async wipe(path) {
-    let children = await IOUtils.getChildren(path);
+    let children = await IOUtils.getChildren(path, { ignoreAbsent: true });
     try {
       await Promise.all(children.map(entry => IOUtils.remove(entry)));
     } catch (ex) {
