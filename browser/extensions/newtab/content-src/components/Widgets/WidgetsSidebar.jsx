@@ -6,7 +6,6 @@ import React from "react";
 import { useSelector } from "react-redux";
 import { resolveSidebarWidget } from "common/WidgetsRegistry.mjs";
 import { isSpaceOverridden, SPACE_IDS } from "common/PageLayoutVariants.mjs";
-import { Weather as WeatherWidget } from "./Weather/Weather";
 import { ErrorBoundary } from "content-src/components/ErrorBoundary/ErrorBoundary";
 import { WIDGET_SIDEBAR_COMPONENTS } from "./WidgetsComponentRegistry.jsx";
 import { WIDGET_LOCATIONS, WidgetLocationContext } from "./WidgetPlacement";
@@ -17,8 +16,6 @@ function WidgetsSidebar({ dispatch }) {
   const prefs = useSelector(state => state.Prefs.values);
   const widgetsEnabled =
     prefs[PREF_WIDGETS_ENABLED] || isSpaceOverridden(SPACE_IDS.WIDGETS, prefs);
-  // @nova-cleanup(remove-conditional): Nova is always on; delete this const and collapse every novaEnabled branch below.
-  const novaEnabled = true;
 
   // Only one widget fits here: .sidebar-inline-end subgrids two rows of the
   // outer grid, and anything past that overflows into the .content-full-width
@@ -36,26 +33,14 @@ function WidgetsSidebar({ dispatch }) {
   );
 
   // Keyed so a widget swap gets a fresh ErrorBoundary.
-  if (novaEnabled) {
-    const Component = WIDGET_SIDEBAR_COMPONENTS[sidebarWidget.id];
-    return Component
-      ? inSidebar(
-          <ErrorBoundary key={sidebarWidget.id}>
-            <Component dispatch={dispatch} />
-          </ErrorBoundary>
-        )
-      : null;
-  }
-
-  // @nova-cleanup: remove below
-  if (sidebarWidget.id === "weather" && prefs.showWeather) {
-    return inSidebar(
-      <ErrorBoundary key="weather">
-        <WeatherWidget dispatch={dispatch} size="small" />
-      </ErrorBoundary>
-    );
-  }
-  return null;
+  const Component = WIDGET_SIDEBAR_COMPONENTS[sidebarWidget.id];
+  return Component
+    ? inSidebar(
+        <ErrorBoundary key={sidebarWidget.id}>
+          <Component dispatch={dispatch} />
+        </ErrorBoundary>
+      )
+    : null;
 }
 
 export { WidgetsSidebar };
