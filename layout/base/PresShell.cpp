@@ -4013,24 +4013,29 @@ void PresShell::ScrollFrameIntoVisualViewport(
         visualViewport.Contains(clampedPositionFixedRect.BottomRight())) {
       return;
     }
-    // position:fixed elements move with the layout viewport, so compute the
-    // visual viewport position relative to the layout viewport and keep the
-    // visual viewport inside it; scrolling the layout viewport can't reveal
-    // more of the element.
-    const nsPoint visualOffsetInLayoutViewport =
-        visualViewport.TopLeft() - layoutOffset;
-    nscoord x = ComputeWhereToScroll(
-        aHorizontal.mWhereToScroll, visualOffsetInLayoutViewport.x,
-        aPositionFixedRect.x, aPositionFixedRect.XMost(),
-        visualViewportSize.width, 0,
-        std::max(0, layoutViewportSize.width - visualViewportSize.width));
-    nscoord y = ComputeWhereToScroll(
-        aVertical.mWhereToScroll, visualOffsetInLayoutViewport.y,
-        aPositionFixedRect.y, aPositionFixedRect.YMost(),
-        visualViewportSize.height, 0,
-        std::max(0, layoutViewportSize.height - visualViewportSize.height));
+    // Offset the position:fixed element position by the layout scroll
+    // position because the position:fixed origin (0, 0) is the layout scroll
+    // position. Otherwise if we've already scrolled, this scrollIntoView
+    // operation will jump back to near (0, 0) position.
+    const auto scrollRange = rootScrollContainer->GetVisualScrollRange();
 
-    aDestination = Some(layoutOffset + nsPoint(x, y));
+    const nsRect visibleRect(layoutOffset, visualViewportSize);
+    nscoord x = ComputeWhereToScroll(
+        aScrollFlags & ScrollFlags::ForZoomToFocusedInput
+            ? WhereToScroll::Nearest
+            : aHorizontal.mWhereToScroll,
+        layoutOffset.x, aPositionFixedRect.x, aPositionFixedRect.XMost(),
+        visibleRect.width, scrollRange.x, scrollRange.XMost());
+    nscoord y = ComputeWhereToScroll(
+        aScrollFlags & ScrollFlags::ForZoomToFocusedInput
+            ? WhereToScroll::Nearest
+            : aVertical.mWhereToScroll,
+        layoutOffset.y, aPositionFixedRect.y, aPositionFixedRect.YMost(),
+        visibleRect.height, scrollRange.y, scrollRange.YMost());
+
+    layoutOffset.x += x;
+    layoutOffset.y += y;
+    aDestination = Some(layoutOffset);
   }
 
   // NOTE: It seems chrome doesn't respect the root element's
