@@ -684,8 +684,18 @@ class SourceSurface : public SupportsThreadSafeWeakPtr<SourceSurface> {
   /**
    * This function will get a DataSourceSurface for this surface, a
    * DataSourceSurface's data can be accessed directly.
+   * For some surface types the data may change later. Use it immediately, or
+   * use GetOwnedDataSurface() if you need to retain the result.
    */
   virtual already_AddRefed<DataSourceSurface> GetDataSurface() = 0;
+
+  /**
+   * Like GetDataSurface(), but the result is safe to retain. Surface types
+   * whose data may change later must override this.
+   */
+  virtual already_AddRefed<DataSourceSurface> GetOwnedDataSurface() {
+    return GetDataSurface();
+  }
 
   /** This function will return a SourceSurface without any offset. */
   virtual already_AddRefed<SourceSurface> GetUnderlyingSurface() {

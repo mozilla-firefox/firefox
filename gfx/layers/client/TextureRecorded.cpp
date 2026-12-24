@@ -92,7 +92,11 @@ void RecordedTextureData::DetachAndReleaseSnapshotWrapper(bool aInvalidate) {
 void RecordedTextureData::Unlock() {
   if ((mLockedMode == OpenMode::OPEN_READ_WRITE) &&
       mCanvasChild->ShouldCacheDataSurface()) {
-    DetachAndReleaseSnapshotWrapper();
+    // Invalidate now: we are about to drop our own reference to the
+    // wrapper, so nothing will be able to trigger a copy-on-invalidate for
+    // it later, even though the underlying data can still be overwritten
+    // after this point.
+    DetachAndReleaseSnapshotWrapper(true);
     mSnapshot = mDT->Snapshot();
     mDT->DetachAllSnapshots();
     mCanvasChild->RecordEvent(RecordedCacheDataSurface(mSnapshot.get()));
@@ -116,7 +120,8 @@ void RecordedTextureData::EndDraw() {
   MOZ_ASSERT(mLockedMode == OpenMode::OPEN_READ_WRITE);
 
   if (mCanvasChild->ShouldCacheDataSurface()) {
-    DetachAndReleaseSnapshotWrapper();
+    // See the comment in Unlock().
+    DetachAndReleaseSnapshotWrapper(true);
     mSnapshot = mDT->Snapshot();
     mCanvasChild->RecordEvent(RecordedCacheDataSurface(mSnapshot.get()));
   }

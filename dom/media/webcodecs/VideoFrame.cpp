@@ -1723,7 +1723,7 @@ already_AddRefed<VideoFrame> VideoFrame::Constructor(
       &aImageBitmap, nsLayoutUtils::SFE_ALLOW_NON_PREMULT);
   RefPtr<gfx::SourceSurface> surface = res.GetSourceSurface();
   RefPtr<gfx::DataSourceSurface> dataSurface =
-      surface ? surface->GetDataSurface() : nullptr;
+      surface ? surface->GetOwnedDataSurface() : nullptr;
 
   // If the origin of the ImageBitmap's image data is not same origin with the
   // entry settings object's origin, then throw a SecurityError DOMException.
