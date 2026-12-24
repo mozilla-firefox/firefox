@@ -1218,7 +1218,7 @@
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">Data wedi\'i gydweddu</string>
   <!-- Title of the section in account settings that lists the types of data (bookmarks, history, passwords...) the user can choose to sync. These choices only apply to the current device. -->
-  <string name="preferences_category_sync_2">Rheoli\'r hyn sy\'n cysoni ar y ddyfais hon</string>
+  <string name="preferences_category_sync_2">Rheoli\'r hyn sy\'n cydweddu ar y ddyfais hon</string>
   <!-- Body of the sync update banner in account settings. Explains that the user's sync preferences affect only the current device. -->
   <string name="per_device_sync_notice_message">Mae eich dewisiadau cydweddu bellach yn berthnasol i\'r ddyfais hon.</string>
   <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
@@ -2717,7 +2717,7 @@
   <!-- Body text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_body_2">Yn dileu hanes (gan gynnwys hanes wedi’i gydweddu o ddyfeisiau eraill)</string>
   <!-- Message of the confirmation dialog shown when the user deletes history. History is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
-  <string name="delete_history_prompt_body_3">Mae hyn yn dileu hanes o %s, gan gynnwys hanes wedi\'i gysoni â dyfeisiau eraill.</string>
+  <string name="delete_history_prompt_body_3">Mae hyn yn dileu hanes o %s, gan gynnwys hanes wedi\'i gydweddu â dyfeisiau eraill.</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->
   <string name="delete_history_prompt_button_last_hour">Awr diwethaf</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for today and yesterday. -->
@@ -2727,7 +2727,7 @@
   <!-- Dialog message to the user asking to delete browsing data. %s is the name of the app (for example "Firefox"). -->
   <string name="delete_browsing_data_prompt_message_3">Bydd %s yn dileu’r data pori hyn.</string>
   <!-- Message of the confirmation dialog shown when the user deletes the browsing data selected in the "Delete browsing data" settings. -->
-  <string name="delete_browsing_data_prompt_message_4">Dileu data pori a ddewiswyd?</string>
+  <string name="delete_browsing_data_prompt_message_4">Dileu data pori dewiswyd?</string>
   <!-- Text for the cancel button for the data deletion dialog -->
   <string name="delete_browsing_data_prompt_cancel">Na</string>
   <!-- Text for the allow button for the data deletion dialog -->
@@ -2781,7 +2781,7 @@
   <!-- Body of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_message">Mae data sydd wedi\'u cydweddu\'n aros yn eich cyfrif.</string>
   <!-- Message of the confirmation dialog shown when the user signs out of their account. %s is the name of the app (for example "Firefox"). -->
-  <string name="sign_out_dialog_message_2">Bydd %s yn stopio cysoni\'r ddyfais hon â\'ch cyfrif. Mae eich data pori yn aros ar y ddyfais hon.</string>
+  <string name="sign_out_dialog_message_2">Bydd %s yn stopio cydweddu\'r ddyfais hon â\'ch cyfrif. Mae eich data pori yn aros ar y ddyfais hon.</string>
   <!-- Text for the primary action button of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_confirm_button">Allgofnodi</string>
   <!-- Option to continue signing out of account shown in confirmation dialog to sign out of account -->
@@ -3183,11 +3183,11 @@
   <!-- Label for button to import passwords from file. -->
   <string name="passwords_import_menu_button">Mewnforio o ffeil</string>
   <!-- Snackbar message shown when password import finished successfully -->
-  <string name="passwords_import_snackbar_success">Mewnforio yn llwyddiannus</string>
+  <string name="passwords_import_snackbar_success">Mewnforio yn llwyddiant</string>
   <!-- Snackbar message shown when password import fails (general error, no specific reason provided) -->
   <string name="passwords_import_snackbar_failure_general">Methu mewnforio cyfrineiriau. Ceisiwch eto.</string>
   <!-- Snackbar message shown when password import fails when the format of the import file is not supported -->
-  <string name="passwords_import_snackbar_failure_unsupported_type">Methu mewnforio cyfrineiriau. Ni chefnogir fformat y ffeil.</string>
+  <string name="passwords_import_snackbar_failure_unsupported_type">Methu mewnforio cyfrineiriau. Dyw fformat y ffeil ddim yn cael ei gefnogi.</string>
   <!--
     Email Masks
 
@@ -3434,7 +3434,7 @@
   <!-- The text for the confirmation message of "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_confirmation_2">Dileu cerdyn?</string>
   <!-- Message of the confirmation dialog shown when the user deletes a saved payment card. This card is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
-  <string name="credit_cards_delete_dialog_confirmation_3">Dileu\'r cerdyn hwn o %s ar bob un o\'ch dyfeisiau sydd wedi\'u cysoni?</string>
+  <string name="credit_cards_delete_dialog_confirmation_3">Dileu\'r cerdyn hwn o %s ar bob un o\'ch dyfeisiau sydd wedi\'u cydweddu?</string>
   <!-- The text for the positive button on "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_button">Dileu</string>
   <!-- The title for the "Save" menu item for saving a credit card -->
@@ -3550,7 +3550,7 @@
   <!-- The title for the "Delete address" confirmation dialog -->
   <string name="addressess_confirm_dialog_message_2">Dileu\'r cyfeiriad hwn?</string>
   <!-- Message of the confirmation dialog shown when the user deletes a saved address. The address is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
-  <string name="addresses_confirm_dialog_message_3">Dileu\'r cyfeiriad hwn o %s ar bob un o\'ch dyfeisiau sydd wedi\'u cysoni?</string>
+  <string name="addresses_confirm_dialog_message_3">Dileu\'r cyfeiriad hwn o %s ar bob un o\'ch dyfeisiau sydd wedi\'u cydweddu?</string>
   <!-- The text for the positive button on "Delete address" dialog -->
   <string name="addressess_confirm_dialog_ok_button">Dileu</string>
   <!-- The text for the negative button on "Delete address" dialog -->
@@ -3620,7 +3620,7 @@
   <!-- Message in delete confirmation dialog for password -->
   <string name="login_deletion_confirmation_2">Ydych chi\'n siŵr eich bod am ddileu\'r cyfrinair hwn?</string>
   <!-- Message of the confirmation dialog shown when the user deletes a saved password. The password is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
-  <string name="login_deletion_confirmation_3">Dileu\'r cyfrinair hwn o %s ar bob un o\'ch dyfeisiau sydd wedi\'u cysoni?</string>
+  <string name="login_deletion_confirmation_3">Dileu\'r cyfrinair hwn o %s ar bob un o\'ch dyfeisiau sydd wedi\'u cydweddu?</string>
   <!-- The page title for editing a saved password. -->
   <string name="edit_2">Golygu cyfrinair</string>
   <!-- The page title for adding new password. -->
@@ -3656,7 +3656,7 @@
   <!-- Text displayed when user has disabled tab syncing in Firefox Sync Account -->
   <string name="synced_tabs_enable_tab_syncing">Galluogwch gydweddu tabiau.</string>
   <!-- Message on the synced tabs page of the tabs tray, shown when the user has turned off tab syncing on this device. -->
-  <string name="synced_tabs_tab_syncing_off">Mae cysoni tab wedi\'i ddiffodd.</string>
+  <string name="synced_tabs_tab_syncing_off">Mae cydweddu tabiau wedi\'i ddiffodd.</string>
   <!-- Text displayed when user has no tabs that have been synced -->
   <string name="synced_tabs_no_tabs" tools:ignore="BrandUsage">Does gennych ddim tabiau ar agor yn Firefox ar eich dyfeisiau eraill.</string>
   <!-- Text displayed in the synced tabs screen when a user is not signed in to Firefox Sync describing Synced Tabs -->

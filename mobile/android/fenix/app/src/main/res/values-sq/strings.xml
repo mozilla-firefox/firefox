@@ -57,6 +57,8 @@
   <string name="tab_manager_empty_synced_tabs_page_header">Përlani skeda nga cilado pajisje</string>
   <!-- The supplementary text displayed on the synced tabs page when the user is not logged into an account. -->
   <string name="tab_manager_empty_synced_tabs_page_description">Bëni hyrjen në llogari, që të administroni skeda të njëkohësuara nga krejt pajisjet tuaja.</string>
+  <!-- Message displayed on the synced tabs section, displayed when the view is empty because the user is not signed in. Signing in populates the section with the list of tabs open on the user's other devices. -->
+  <string name="tab_manager_empty_synced_tabs_page_description_2">Bëni hyrjen, që të shihni skeda të hapura te pajisje tuajat.</string>
   <!-- The action text displayed on the synced tabs page when the user is not logged into an account, prompting the user to sign into their account. When clicked, it takes the user to the account sign-in flow. -->
   <string name="tab_manager_empty_synced_tabs_page_sign_in_cta">Hyni</string>
   <!-- Text for the button used to show all stories -->
@@ -157,6 +159,8 @@
   <string name="recent_tabs_show_all">Shfaqi krejt</string>
   <!-- Text for button in synced tab card that opens synced tabs tray -->
   <string name="recent_tabs_see_all_synced_tabs_button_text">Shihni krejt skedat e njëkohësuara</string>
+  <!-- Text for the button in Synced tabs banner, displayed on the homepage. Tapping it opens the list of tabs open on the user's other devices. -->
+  <string name="recent_tabs_view_open_tabs_from_other_devices">Shihni skeda të hapura nga pajisje të tjera</string>
   <!-- Accessibility description for device icon used for recent synced tab -->
   <string name="recent_tabs_synced_device_icon_content_description">Pajisje e njëkohësuar</string>
   <!-- Text for the dropdown menu to remove a recent synced tab from the homescreen -->
@@ -1209,6 +1213,12 @@
   <string name="preferences_sync_category">Zgjidhni çfarë të njëkohësohet</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">Të dhëna të njëkohësuara</string>
+  <!-- Title of the section in account settings that lists the types of data (bookmarks, history, passwords...) the user can choose to sync. These choices only apply to the current device. -->
+  <string name="preferences_category_sync_2">Administroni ç’të dhëna njëkohësohen në këtë pajisje</string>
+  <!-- Body of the sync update banner in account settings. Explains that the user's sync preferences affect only the current device. -->
+  <string name="per_device_sync_notice_message">Zgjedhjet tuaja për njëkohësim tani zbatohen vetëm mbi këtë pajisje.</string>
+  <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
+  <string name="per_device_sync_notice_learn_more">Mësoni më tepër</string>
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
   <string name="preferences_enable_sync_title">Njëkohësoje këtë pajisje</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
@@ -2678,8 +2688,12 @@
   <string name="preference_summary_delete_browsing_data_on_quit_2">Fshin automatikisht të dhënat e shfletimit, kur përzgjidhni “Dil” nga menuja kryesore</string>
   <!-- Title text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_title">Interval kohor për t’u fshirë</string>
+  <!-- Title of the confirmation dialog shown when the user deletes history. The dialog lets users pick a time range to delete. -->
+  <string name="delete_history_prompt_title_2">Të fshihet historiku?</string>
   <!-- Body text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_body_2">Heq historikun (përfshi historik të njëkohësuar prej pajisjesh të tjera)</string>
+  <!-- Message of the confirmation dialog shown when the user deletes history. History is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="delete_history_prompt_body_3">Kjo fshin historikun nga %s, përfshi historik të njëkohësuar me pajisje të tjera.</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->
   <string name="delete_history_prompt_button_last_hour">Orën e fundit</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for today and yesterday. -->
@@ -2688,6 +2702,8 @@
   <string name="delete_history_prompt_button_everything">Gjithçka</string>
   <!-- Dialog message to the user asking to delete browsing data. %s is the name of the app (for example "Firefox"). -->
   <string name="delete_browsing_data_prompt_message_3">%s do të fshijë të dhënat e përzgjedhura të shfletimit.</string>
+  <!-- Message of the confirmation dialog shown when the user deletes the browsing data selected in the "Delete browsing data" settings. -->
+  <string name="delete_browsing_data_prompt_message_4">Të fshihen të dhënat e përzgjedhura të shfletimit?</string>
   <!-- Text for the cancel button for the data deletion dialog -->
   <string name="delete_browsing_data_prompt_cancel">Anuloje</string>
   <!-- Text for the allow button for the data deletion dialog -->
@@ -2740,6 +2756,8 @@
   <string name="sign_out_dialog_title">Të dilet nga llogaria juaj?</string>
   <!-- Body of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_message">Të dhënat e njëkohësuara mbeten të ruajtura në llogarinë tuaj.</string>
+  <!-- Message of the confirmation dialog shown when the user signs out of their account. %s is the name of the app (for example "Firefox"). -->
+  <string name="sign_out_dialog_message_2">%s-i do të reshtë së njëkohësuari këtë pajisje me llogarinë tuaj. Të dhënat e shfletimit tuaj mbeten në këtë pajisje.</string>
   <!-- Text for the primary action button of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_confirm_button">Dilni</string>
   <!-- Option to continue signing out of account shown in confirmation dialog to sign out of account -->
@@ -3136,6 +3154,12 @@
   <string name="saved_logins_menu_dropdown_chevron_icon_content_description_2">Menu renditjeje fjalëkalimesh</string>
   <!-- Label for button to import passwords from file. -->
   <string name="passwords_import_menu_button">Importoje prej kartele</string>
+  <!-- Snackbar message shown when password import finished successfully -->
+  <string name="passwords_import_snackbar_success">Importim i suksesshëm</string>
+  <!-- Snackbar message shown when password import fails (general error, no specific reason provided) -->
+  <string name="passwords_import_snackbar_failure_general">S’u importuan dot fjalëkalime. Riprovoni.</string>
+  <!-- Snackbar message shown when password import fails when the format of the import file is not supported -->
+  <string name="passwords_import_snackbar_failure_unsupported_type">S’u importuan dot fjalëkalime. Formati i kartelës nuk mbulohet.</string>
   <!--
     Email Masks
 
@@ -3381,6 +3405,8 @@
   <string name="credit_cards_delete_card_button">Fshije kartën</string>
   <!-- The text for the confirmation message of "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_confirmation_2">Të fshihet karta?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved payment card. This card is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="credit_cards_delete_dialog_confirmation_3">Të fshihet kjo kartë nga %s në krejt pajisjet tuaja të njëkohësuara?</string>
   <!-- The text for the positive button on "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_button">Fshije</string>
   <!-- The title for the "Save" menu item for saving a credit card -->
@@ -3495,6 +3521,8 @@
   <string name="addresses_cancel_button">Anuloje</string>
   <!-- The title for the "Delete address" confirmation dialog -->
   <string name="addressess_confirm_dialog_message_2">Të fshihet kjo adresë?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved address. The address is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="addresses_confirm_dialog_message_3">Të fshihet kjo adresë nga %s në krejt pajisjet tuaja të njëkohësuara?</string>
   <!-- The text for the positive button on "Delete address" dialog -->
   <string name="addressess_confirm_dialog_ok_button">Fshije</string>
   <!-- The text for the negative button on "Delete address" dialog -->
@@ -3563,6 +3591,8 @@
   <string name="browser_menu_remove_from_shortcuts">Hiqe prej shkurtoresh</string>
   <!-- Message in delete confirmation dialog for password -->
   <string name="login_deletion_confirmation_2">Jeni i sigurt se doni të fshihet ky fjalëkalim?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved password. The password is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="login_deletion_confirmation_3">Të fshihet ky fjalëkalim nga %s në krejt pajisjet tuaja të njëkohësuara?</string>
   <!-- The page title for editing a saved password. -->
   <string name="edit_2">Përpunoni fjalëkalimin</string>
   <!-- The page title for adding new password. -->
@@ -3597,6 +3627,8 @@
   <string name="synced_tabs_reauth">Ju lutemi, ribëni mirëfilltësimin.</string>
   <!-- Text displayed when user has disabled tab syncing in Firefox Sync Account -->
   <string name="synced_tabs_enable_tab_syncing">Ju lutemi, aktivizoni njëkohësim skedash.</string>
+  <!-- Message on the synced tabs page of the tabs tray, shown when the user has turned off tab syncing on this device. -->
+  <string name="synced_tabs_tab_syncing_off">Njëkohësimi i skedave është i çaktivizuar.</string>
   <!-- Text displayed when user has no tabs that have been synced -->
   <string name="synced_tabs_no_tabs" tools:ignore="BrandUsage">S’keni ndonjë skedë të hapur te Firefox-i në pajisje tuajat të tjera.</string>
   <!-- Text displayed in the synced tabs screen when a user is not signed in to Firefox Sync describing Synced Tabs -->

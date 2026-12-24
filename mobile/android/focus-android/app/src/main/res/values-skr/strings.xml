@@ -129,6 +129,11 @@
   -->
   <string name="preference_search_summary">ڈیفالٹ مقرر کرو، خودکار مکمل</string>
   <!--
+    Preference summary for settings related to accessibility for web content,
+    including display font size and page zoom level.
+  -->
+  <string name="preference_accessibility_summary">فونٹ دا ناپ، زوم</string>
+  <!--
     Preference category description for settings screen for settings related to Mozilla
 
     About the app and help are links that are inside this menu
@@ -306,6 +311,8 @@
   <string name="search_add_error_duplicate_name">ہک انسٹال تھیا ڳولݨ انجݨ پہلے ہی ایہ ناں ورتیندا پئے۔</string>
   <string name="search_add_error_empty_search">ڳولݨ تن٘د درج کرو</string>
   <string name="search_add_error_format">پڑتال کرو جو ڳولݨ تند مثال دے نمونے مطابق ہے</string>
+  <!-- Preference category for Accessibility settings -->
+  <string name="preference_category_accessibility">پڄݨ دی سوکھ</string>
   <!--
     Content description (not visible, for screen readers etc.): Clicking on the website overlay
     while in typing mode will dismiss and go back to the browser. This text will be read when the
@@ -426,6 +433,16 @@
     indicates that the website uses a QWAC.
   -->
   <string name="qualified_text">ریگولیشن (EU) 2024/1183 وچ ݙسی ڳئی شرائط دے مطابق اہل ہے۔</string>
+  <!-- Link in the header of the tracking protection panel when the site is secure. Tapping it opens a page showing the website's certificate details. -->
+  <string name="connection_details_secure_connection_link">محفوظ کنکشن</string>
+  <!-- Action description (not visible, for screen readers etc.) for the “Secure connection” link in the tracking protection panel header, which opens a page showing the website's certificate details. Screen readers announce it after “Double tap to” -->
+  <string name="connection_details_view_certificate_details">سرٹیفکیٹ دی تفصیل ݙیکھو</string>
+  <!-- Title of the section that contains the website's certificate information (issued to, verified by, etc.) as verified by the browser (thus guaranteeing the HTTPS connection is secure) -->
+  <string name="certificate_details_secure_connection_title">محفوظ کنکشن</string>
+  <!-- Label for the organization, locality and country the website's certificate was issued to -->
+  <string name="certificate_details_issued_to_label">سرٹیفکیٹ جینکوں ݙتا گیا:</string>
+  <!-- Label for the name of the certificate authority that verified and issued the website's certificate -->
+  <string name="certificate_details_verified_by_label">جینیں تصدیق کیتی:</string>
   <!-- Content description (not visible, for screen readers etc.) for the EU trust mark logo, shown when the website's certificate is a Qualified Website Authentication Certificate (QWAC) as specified in EU Regulation 2024/1183 -->
   <string name="certificate_details_eu_trust_mark_content_description">EU بھروسہ نشان</string>
   <string name="preference_autocomplete_duplicate_url_error">یوآرایل پہلے ہی موجود ہے</string>

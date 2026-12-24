@@ -1213,6 +1213,10 @@
   <string name="preferences_sync_category">Vel kva som skal synkroniserast</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">Synkroniserte data</string>
+  <!-- Title of the section in account settings that lists the types of data (bookmarks, history, passwords...) the user can choose to sync. These choices only apply to the current device. -->
+  <string name="preferences_category_sync_2">Handsam kva som blir synkronisert på denne eininga</string>
+  <!-- Body of the sync update banner in account settings. Explains that the user's sync preferences affect only the current device. -->
+  <string name="per_device_sync_notice_message">Vala dine for synkronisering gjeld no berre for denne eininga.</string>
   <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
   <string name="per_device_sync_notice_learn_more">Les meir</string>
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
@@ -2688,6 +2692,8 @@
   <string name="delete_history_prompt_title_2">Slette historikk?</string>
   <!-- Body text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_body_2">Fjernar historikk (inkludert historikk synkronisert frå andre einingar)</string>
+  <!-- Message of the confirmation dialog shown when the user deletes history. History is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="delete_history_prompt_body_3">Dette slettar historikken frå %s, inkludert historikk som er synkronisert med andre einingar.</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->
   <string name="delete_history_prompt_button_last_hour">Den siste timen</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for today and yesterday. -->
@@ -2696,6 +2702,8 @@
   <string name="delete_history_prompt_button_everything">Alt</string>
   <!-- Dialog message to the user asking to delete browsing data. %s is the name of the app (for example "Firefox"). -->
   <string name="delete_browsing_data_prompt_message_3">%s vil slette valde nettlesardata.</string>
+  <!-- Message of the confirmation dialog shown when the user deletes the browsing data selected in the "Delete browsing data" settings. -->
+  <string name="delete_browsing_data_prompt_message_4">Slette valde nettlesardata?</string>
   <!-- Text for the cancel button for the data deletion dialog -->
   <string name="delete_browsing_data_prompt_cancel">Avbryt</string>
   <!-- Text for the allow button for the data deletion dialog -->
@@ -2748,6 +2756,8 @@
   <string name="sign_out_dialog_title">Logge ut av kontoen din?</string>
   <!-- Body of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_message">Synkroniserte data held fram med å vere lagra på kontoen din.</string>
+  <!-- Message of the confirmation dialog shown when the user signs out of their account. %s is the name of the app (for example "Firefox"). -->
+  <string name="sign_out_dialog_message_2">%s vil stoppe synkroniseringa av denne eininga med kontoen din. Nettlesardataa dine held fram på denne eininga.</string>
   <!-- Text for the primary action button of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_confirm_button">Logg ut</string>
   <!-- Option to continue signing out of account shown in confirmation dialog to sign out of account -->
@@ -3144,6 +3154,12 @@
   <string name="saved_logins_menu_dropdown_chevron_icon_content_description_2">Sorter passord-menyen</string>
   <!-- Label for button to import passwords from file. -->
   <string name="passwords_import_menu_button">Importer frå fil</string>
+  <!-- Snackbar message shown when password import finished successfully -->
+  <string name="passwords_import_snackbar_success">Vellykka import</string>
+  <!-- Snackbar message shown when password import fails (general error, no specific reason provided) -->
+  <string name="passwords_import_snackbar_failure_general">Klarte ikkje å importere passord. Prøv på nytt.</string>
+  <!-- Snackbar message shown when password import fails when the format of the import file is not supported -->
+  <string name="passwords_import_snackbar_failure_unsupported_type">Klarte ikkje å importere passord. Filformatet er ikkje støtta.</string>
   <!--
     Email Masks
 
@@ -3389,6 +3405,8 @@
   <string name="credit_cards_delete_card_button">Slett kort</string>
   <!-- The text for the confirmation message of "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_confirmation_2">Slette kort?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved payment card. This card is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="credit_cards_delete_dialog_confirmation_3">Vil du slette dette kortet frå %s på alle dei synkroniserte einingane dine?</string>
   <!-- The text for the positive button on "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_button">Slett</string>
   <!-- The title for the "Save" menu item for saving a credit card -->
@@ -3503,6 +3521,8 @@
   <string name="addresses_cancel_button">Avbryt</string>
   <!-- The title for the "Delete address" confirmation dialog -->
   <string name="addressess_confirm_dialog_message_2">Slette denne adressa?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved address. The address is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="addresses_confirm_dialog_message_3">Vil du slette denne adressa frå %s på alle dei synkroniserte einingane dine?</string>
   <!-- The text for the positive button on "Delete address" dialog -->
   <string name="addressess_confirm_dialog_ok_button">Slett</string>
   <!-- The text for the negative button on "Delete address" dialog -->
@@ -3571,6 +3591,8 @@
   <string name="browser_menu_remove_from_shortcuts">Fjern frå snarvegar</string>
   <!-- Message in delete confirmation dialog for password -->
   <string name="login_deletion_confirmation_2">Er du sikker på at du ønskjer å slette dette passordet?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved password. The password is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="login_deletion_confirmation_3">Vil du slette dette passordet frå %s på alle dei synkroniserte einingane dine?</string>
   <!-- The page title for editing a saved password. -->
   <string name="edit_2">Rediger passord</string>
   <!-- The page title for adding new password. -->
@@ -3605,6 +3627,8 @@
   <string name="synced_tabs_reauth">Godkjenn på nytt.</string>
   <!-- Text displayed when user has disabled tab syncing in Firefox Sync Account -->
   <string name="synced_tabs_enable_tab_syncing">Slå på fane-synkronisering.</string>
+  <!-- Message on the synced tabs page of the tabs tray, shown when the user has turned off tab syncing on this device. -->
+  <string name="synced_tabs_tab_syncing_off">Fanesynkronisering er av.</string>
   <!-- Text displayed when user has no tabs that have been synced -->
   <string name="synced_tabs_no_tabs" tools:ignore="BrandUsage">Du har ingen faner opne i Firefox på andre einingar.</string>
   <!-- Text displayed in the synced tabs screen when a user is not signed in to Firefox Sync describing Synced Tabs -->
