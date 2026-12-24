@@ -402,7 +402,7 @@ class IMEContentObserver final : public nsStubMutationObserver,
   /**
    * UpdateSelectionCache() updates mSelectionData with the latest selection.
    */
-  MOZ_CAN_RUN_SCRIPT_BOUNDARY bool UpdateSelectionCache();
+  MOZ_CAN_RUN_SCRIPT bool UpdateSelectionCache();
 
   /**
    * Return the document node if aNode is in the design mode.  Return the
@@ -430,8 +430,22 @@ class IMEContentObserver final : public nsStubMutationObserver,
    * Helper classes to notify IME.
    */
 
-  class AChangeEvent : public Runnable {
-   protected:
+  class IMENotificationSender final : public Runnable {
+   public:
+    explicit IMENotificationSender(IMEContentObserver& aObserver)
+        : Runnable("IMENotificationSender"),
+          mIMEContentObserver(do_GetWeakReference(
+              static_cast<nsIReflowObserver*>(&aObserver))) {}
+
+    MOZ_CAN_RUN_SCRIPT_BOUNDARY NS_IMETHOD Run() override {
+      return RunInternal(true);
+    }
+
+    void Dispatch(IMEContentObserver&);
+
+    MOZ_CAN_RUN_SCRIPT void RunSync() { RunInternal(false); }
+
+   private:
     enum class ChangeEventType {
       Focus,
       ContentChange,
@@ -452,14 +466,6 @@ class IMEContentObserver final : public nsStubMutationObserver,
       return "<illegal value>";
     }
 
-    explicit AChangeEvent(const char* aName,
-                          IMEContentObserver* aIMEContentObserver)
-        : Runnable(aName),
-          mIMEContentObserver(do_GetWeakReference(
-              static_cast<nsIReflowObserver*>(aIMEContentObserver))) {
-      MOZ_ASSERT(aIMEContentObserver);
-    }
-
     already_AddRefed<IMEContentObserver> GetObserver() const {
       nsCOMPtr<nsIReflowObserver> observer =
           do_QueryReferent(mIMEContentObserver);
@@ -467,18 +473,6 @@ class IMEContentObserver final : public nsStubMutationObserver,
     }
 
     nsWeakPtr mIMEContentObserver;
-
-    /**
-     * CanNotifyIME() checks if mIMEContentObserver can and should notify IME.
-     */
-    [[nodiscard]] bool CanNotifyIME(IMEContentObserver&,
-                                    ChangeEventType aChangeEventType) const;
-
-    /**
-     * IsSafeToNotifyIME() checks if it's safe to notify IME.
-     */
-    [[nodiscard]] bool IsSafeToNotifyIME(IMEContentObserver&,
-                                         ChangeEventType) const;
 
     enum class PreSendingNotificationState {
       // Cannot send the notification anymore
@@ -489,26 +483,15 @@ class IMEContentObserver final : public nsStubMutationObserver,
       Send,
     };
 
-    /**
-     * Flush the pending notifications of the document.
-     */
-    [[nodiscard]] PreSendingNotificationState
-    FlushPendingNotificationsOfDocument(IMEContentObserver&, ChangeEventType);
-  };
+    enum class CheckPhase { Initial, AfterLayoutFlush };
+    // Decide whether to send, retry or drop the notification without flushing.
+    [[nodiscard]] PreSendingNotificationState GetPreSendingNotificationState(
+        const IMEContentObserver&, ChangeEventType, CheckPhase) const;
+    // Check readiness, then flush layout and recheck if ready to send.
+    // Composition acknowledgements only need the initial check.
+    [[nodiscard]] MOZ_CAN_RUN_SCRIPT PreSendingNotificationState
+    PrepareToSend(IMEContentObserver&, ChangeEventType);
 
-  class IMENotificationSender : public AChangeEvent {
-   public:
-    explicit IMENotificationSender(IMEContentObserver* aIMEContentObserver)
-        : AChangeEvent("IMENotificationSender", aIMEContentObserver) {}
-    MOZ_CAN_RUN_SCRIPT_BOUNDARY NS_IMETHOD Run() override {
-      return RunInternal(true);
-    }
-
-    void Dispatch(IMEContentObserver&);
-
-    MOZ_CAN_RUN_SCRIPT void RunSync() { RunInternal(false); }
-
-   private:
     MOZ_CAN_RUN_SCRIPT nsresult RunInternal(bool aCalledAsync);
     MOZ_CAN_RUN_SCRIPT void SendFocusSet(IMEContentObserver&);
     MOZ_CAN_RUN_SCRIPT void MaybeSendContentChange(IMEContentObserver&);
