@@ -1013,10 +1013,12 @@ void IMEContentObserver::CharacterDataChanged(
 void IMEContentObserver::EditContextTextChanged(uint32_t aRangeStart,
                                                 uint32_t aRangeEnd,
                                                 const nsAString& aText) {
+  MOZ_ASSERT_IF(mEditorBase, mEditorBase->IsHTMLEditor());
   TextChangeData data(aRangeStart, aRangeEnd, aRangeStart + aText.Length(),
                       IsEditorHandlingEventForComposition(),
                       IsEditorComposing());
-  MaybeNotifyIMEOfTextChange(data);
+  mTextChangeData += data;
+  MaybeNotifyIMEOfTextChange();
 }
 
 void IMEContentObserver::EditContextSelectionChanged() {
@@ -1321,16 +1323,6 @@ void IMEContentObserver::MaybeNotifyIMEOfFocusSet() {
 
   mNeedsToNotifyIMEOfFocusSet = true;
   FlushMergeableNotifications();
-}
-
-void IMEContentObserver::MaybeNotifyIMEOfTextChange(
-    const TextChangeData& aTextChangeData) {
-  MOZ_LOG(sIMECOLog, LogLevel::Debug,
-          ("0x%p MaybeNotifyIMEOfTextChange(aTextChangeData=%s)", this,
-           ToString(aTextChangeData).c_str()));
-
-  MergeTextChangeData(aTextChangeData);
-  MaybeNotifyIMEOfTextChange();
 }
 
 void IMEContentObserver::MergeTextChangeData(
