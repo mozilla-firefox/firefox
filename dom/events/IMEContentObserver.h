@@ -497,9 +497,6 @@ class IMEContentObserver final : public nsStubMutationObserver,
     MOZ_CAN_RUN_SCRIPT void MaybeSendContentChange(IMEContentObserver&);
     MOZ_CAN_RUN_SCRIPT void SendCompositionEventHandled(IMEContentObserver&);
 
-    [[nodiscard]] static bool AllowToNotifyIMEOfLayoutChange(
-        const IMEContentObserver&);
-
     enum class ContentChangeEventType {
       Text,
       Selection,
@@ -661,8 +658,7 @@ class IMEContentObserver final : public nsStubMutationObserver,
   // SendNotification restores it when the synchronous call returns.
   IMEMessage mSendingNotification = widget::NOTIFY_IME_OF_NOTHING;
 
-  // If this is set to non-zero, we need to notify IME of a position change when
-  // it becomes 0.
+  // Zero means no pending layout change. One means it's due next tick.
   uint8_t mTicksUntilNotifyIMEOfLayoutChange = 0;
 
   bool mIsObserving = false;

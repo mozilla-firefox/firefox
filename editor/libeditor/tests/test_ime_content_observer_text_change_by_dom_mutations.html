@@ -23,6 +23,7 @@ const TIPListener = Cc[
   "@mozilla.org/text-input-processor-listener;1"
 ].createInstance(Ci.nsITextInputProcessorListener);
 let textChanges = [];
+let onTextChange;
 TIPListener.setCallback(() => {
   const notification = TIPListener.getNotification();
   if (notification.type == "notify-content-change") {
@@ -32,6 +33,7 @@ TIPListener.setCallback(() => {
         removedLength: notification.removedLength,
         addedLength: notification.addedLength,
       });
+      onTextChange?.(notification);
     }
   }
   return true;
@@ -290,6 +292,41 @@ SimpleTest.waitForFocus(async () => {
     30,
     "All children of the paragraphs should've been wrapped"
   );
+
+  editingHost.textContent = "abc";
+  getSelection().collapse(editingHost.firstChild, 0);
+  await waitForFlush();
+  textChanges = [];
+  let nestedSelectionOffset;
+  onTextChange = notification => {
+    if (textChanges.length == 1) {
+      editingHost.firstChild.insertData(0, "y");
+      getSelection().collapse(editingHost.firstChild, 2);
+      is(textChanges.length, 1, "A nested edit should not notify recursively");
+    } else if (notification.selectionChanged) {
+      nestedSelectionOffset = notification.selectionOffset;
+    }
+  };
+  try {
+    editingHost.firstChild.appendData("x");
+    await waitForFlush();
+    await waitForFlush();
+    isDeeply(
+      textChanges,
+      [
+        {textChangeOffset: 3, removedLength: 0, addedLength: 1},
+        {textChangeOffset: 0, removedLength: 0, addedLength: 1},
+      ],
+      "Send the edit made during a text notification in the next batch"
+    );
+    is(
+      nestedSelectionOffset,
+      2,
+      "Deliver the new selection with the nested text change"
+    );
+  } finally {
+    onTextChange = null;
+  }
 
   // Modify all text nodes in the tree order in a task, including in nested
   // inline elements.

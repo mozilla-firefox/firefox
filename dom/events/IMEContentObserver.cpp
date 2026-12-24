@@ -1721,15 +1721,6 @@ void IMEContentObserver::IMENotificationSender::Dispatch(
 }
 
 // static
-bool IMEContentObserver::IMENotificationSender::AllowToNotifyIMEOfLayoutChange(
-    const IMEContentObserver& aObserver) {
-  return aObserver.mNeedsToNotifyIMEOfTextChange ||
-         aObserver.mNeedsToNotifyIMEOfSelectionChange ||
-         aObserver.mNeedsToNotifyIMEOfCompositionEventHandled ||
-         aObserver.mTicksUntilNotifyIMEOfLayoutChange == 1;
-}
-
-// static
 auto IMEContentObserver::IMENotificationSender::ComputeContentChangeEventTypes(
     const IMEContentObserver& aObserver) -> ContentChangeEventTypes {
   ContentChangeEventTypes types;
@@ -1739,13 +1730,15 @@ auto IMEContentObserver::IMENotificationSender::ComputeContentChangeEventTypes(
   if (aObserver.mNeedsToNotifyIMEOfSelectionChange) {
     types += ContentChangeEventType::Selection;
   }
-  // If text or selection is changed, IME may need to the latest layout
-  // information immediately. Thus, we need to send a layout change
-  // notification right now.  Otherwise, we should put it off to stop
-  // notifying too many position change notifications during a scroll or a
-  // layout change caused by the web app.
-  if (aObserver.mTicksUntilNotifyIMEOfLayoutChange &&
-      AllowToNotifyIMEOfLayoutChange(aObserver)) {
+  // If text or selection is changed, IME may need the latest layout
+  // information immediately. We also need to send a pending layout change
+  // before acknowledging a composition event. Otherwise, we should put it
+  // off to avoid too many position change notifications during a scroll or
+  // a layout change caused by the web app.
+  const uint8_t ticks = aObserver.mTicksUntilNotifyIMEOfLayoutChange;
+  if (ticks == 1 ||
+      (ticks && (!types.isEmpty() ||
+                 aObserver.mNeedsToNotifyIMEOfCompositionEventHandled))) {
     types += ContentChangeEventType::Layout;
   }
   return types;
@@ -1827,20 +1820,8 @@ nsresult IMEContentObserver::IMENotificationSender::RunInternal(
     return NS_OK;
   }
 
-  const bool allowToNotifyIMEOfPositionChange =
-      AllowToNotifyIMEOfLayoutChange(*observer);
-
   MaybeSendContentChange(*observer);
   if (observer->mQueuedSender != this) {
-    return NS_OK;
-  }
-
-  // If we need to notify IME of a layout change later, we should enqueue
-  // this again to save the cost of creating new sender and notify IME of
-  // the other things at that time.
-  if (!allowToNotifyIMEOfPositionChange &&
-      observer->NeedsLayoutChangeNotification()) {
-    observer->mTicksUntilNotifyIMEOfLayoutChange--;
     return NS_OK;
   }
 
@@ -1850,9 +1831,6 @@ nsresult IMEContentObserver::IMENotificationSender::RunInternal(
   if (observer->mNeedsToNotifyIMEOfCompositionEventHandled &&
       !observer->HasPendingContentChangeNotification()) {
     SendCompositionEventHandled(*observer);
-    if (observer->mQueuedSender != this) {
-      return NS_OK;
-    }
   }
 
   return NS_OK;
@@ -1937,19 +1915,23 @@ void IMEContentObserver::IMENotificationSender::MaybeSendContentChange(
   ContentChangeEventTypes contentChangedTypes =
       ComputeContentChangeEventTypes(aObserver);
   if (contentChangedTypes.isEmpty()) {
+    // Only deferred layout changes count down here. When we send a content
+    // change below, ClearNotifyingIMEOfContentChange() resets the count
+    // before the widget can trigger another change.
+    if (aObserver.mTicksUntilNotifyIMEOfLayoutChange) {
+      MOZ_ASSERT(!aObserver.mNeedsToNotifyIMEOfCompositionEventHandled);
+      MOZ_ASSERT(aObserver.mTicksUntilNotifyIMEOfLayoutChange > 1);
+      --aObserver.mTicksUntilNotifyIMEOfLayoutChange;
+    }
     return;
   }
 
-  const auto GetChangeEventType =
-      [&](ContentChangeEventTypes& aContentChangeEventTypes) {
-        return aContentChangeEventTypes.size() == 1 &&
-                       aContentChangeEventTypes.contains(
-                           ContentChangeEventType::Layout)
-                   ? ChangeEventType::ContentLayoutChangeOnly
-                   : ChangeEventType::ContentChange;
-      };
-
-  ChangeEventType changeEventType = GetChangeEventType(contentChangedTypes);
+  const bool sendLayout =
+      contentChangedTypes.contains(ContentChangeEventType::Layout);
+  const ChangeEventType changeEventType =
+      sendLayout && contentChangedTypes.size() == 1
+          ? ChangeEventType::ContentLayoutChangeOnly
+          : ChangeEventType::ContentChange;
   switch (PrepareToSend(aObserver, changeEventType)) {
     case PreSendingNotificationState::Abort:
       aObserver.ClearNotifyingIMEOfContentChange();
@@ -1981,13 +1963,10 @@ void IMEContentObserver::IMENotificationSender::MaybeSendContentChange(
   // already considered to send a layout change, we should keep doing it because
   // we may stop sending the layout notification too long if the tick count is
   // increased.
-  if (contentChangedTypes.contains(ContentChangeEventType::Layout)) {
-    contentChangedTypes = {ContentChangeEventType::Layout};
-  } else {
-    contentChangedTypes.clear();
+  contentChangedTypes = ComputeContentChangeEventTypes(aObserver);
+  if (sendLayout) {
+    contentChangedTypes += ContentChangeEventType::Layout;
   }
-  contentChangedTypes += ComputeContentChangeEventTypes(aObserver);
-  changeEventType = GetChangeEventType(contentChangedTypes);
 
   IMENotification notification(NOTIFY_IME_OF_CONTENT_CHANGE);
   if (contentChangedTypes.contains(ContentChangeEventType::Selection)) {
