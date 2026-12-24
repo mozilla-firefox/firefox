@@ -2033,6 +2033,7 @@ tab-group {
   }
   #tabbrowser-tabs[orient="vertical"] & {
     margin-block-start: var(--tab-group-label-margin-flow-start);
+    -moz-window-dragging: no-drag;
 
     tab-group:not([collapsedbydrag]) > & {
       --tab-group-label-spacing-duration: var(--tab-group-motion-duration-enter);
@@ -2127,6 +2128,8 @@ tab-group {
   }
 
   #tabbrowser-tabs[orient="vertical"] & {
+    -moz-window-dragging: no-drag;
+
     #tabbrowser-tabs[expanded] & {
       margin-inline-start: var(--space-medium);
     }
@@ -2609,6 +2612,10 @@ tab-group {
   /* Don't allow resizing below the height of 3 tabs */
   min-height: calc(3 * var(--tab-height-with-margin-padding));
 
+  &[overflowing] {
+    -moz-window-dragging: no-drag;
+  }
+
   &::part(scrollbutton-up),
   &::part(scrollbutton-down) {
     display: none;
@@ -2708,11 +2715,16 @@ tab-group {
   }
 }
 
+#drag-to-pin-promo-card {
+  -moz-window-dragging: no-drag;
+}
+
 #pinned-tabs-container[orient="vertical"] {
   --tab-pinned-min-width: var(--tab-collapsed-width);
 
   /* Don't allow resizing below the height of 1 row of pinned tabs */
   min-height: var(--tab-height-with-margin-padding);
+  -moz-window-dragging: no-drag;
 
   &:empty {
     display: none;
