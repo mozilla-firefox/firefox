@@ -292,7 +292,7 @@ class IMEContentObserver final : public nsStubMutationObserver,
 
   void MaybeNotifyIMEOfFocusSet();
   void ClearNotifyingIMEOfFocusSet() { mNeedsToNotifyIMEOfFocusSet = false; }
-  void PostTextChangeNotification();
+  void MaybeNotifyIMEOfTextChange();
   void MaybeNotifyIMEOfTextChange(const TextChangeData&);
   void CancelNotifyingIMEOfTextChange();
   void ClearNotifyingIMEOfTextChange() {

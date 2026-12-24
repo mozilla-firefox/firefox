@@ -1144,8 +1144,7 @@ void IMEContentObserver::AddPendingTextChange(
               ToString(mPendingTextChange.mEnd.AsRaw()),
               mPendingTextChange.mDifference);
 
-  PostTextChangeNotification();
-  FlushMergeableNotifications();
+  MaybeNotifyIMEOfTextChange();
 }
 
 void IMEContentObserver::FlushPendingTextChange() {
@@ -1293,10 +1292,12 @@ bool IMEContentObserver::EditorIsHandlingEditSubAction() const {
   return mEditorBase && mEditorBase->IsInEditSubAction();
 }
 
-void IMEContentObserver::PostTextChangeNotification() {
-  MOZ_LOG(sIMECOLog, LogLevel::Debug,
-          ("0x%p PostTextChangeNotification(mTextChangeData=%s)", this,
-           ToString(mTextChangeData).c_str()));
+void IMEContentObserver::MaybeNotifyIMEOfTextChange() {
+  MOZ_LOG_FMT(sIMECOLog, LogLevel::Debug,
+              "{} MaybeNotifyIMEOfTextChange(mTextChangeData={}, "
+              "mPendingTextChange.HasChange()={})",
+              static_cast<void*>(this), mTextChangeData,
+              mPendingTextChange.HasChange());
 
   MOZ_ASSERT(mTextChangeData.IsValid() || mPendingTextChange.HasChange(),
              "mTextChangeData or mPendingTextChange must have text change");
@@ -1311,6 +1312,7 @@ void IMEContentObserver::PostTextChangeNotification() {
   // too.  eQuerySelectedText event may be dispatched at sending a text change
   // notification.
   mNeedsToNotifyIMEOfSelectionChange = true;
+  FlushMergeableNotifications();
 }
 
 void IMEContentObserver::MaybeNotifyIMEOfFocusSet() {
@@ -1328,8 +1330,7 @@ void IMEContentObserver::MaybeNotifyIMEOfTextChange(
            ToString(aTextChangeData).c_str()));
 
   MergeTextChangeData(aTextChangeData);
-  PostTextChangeNotification();
-  FlushMergeableNotifications();
+  MaybeNotifyIMEOfTextChange();
 }
 
 void IMEContentObserver::MergeTextChangeData(
