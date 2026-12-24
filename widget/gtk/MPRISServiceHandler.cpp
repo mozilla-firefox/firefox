@@ -18,9 +18,7 @@
 #include "mozilla/ScopeExit.h"
 #include "mozilla/Sprintf.h"
 #include "mozilla/WidgetUtils.h"
-#include "mozilla/XREAppData.h"
 #include "mozilla/dom/MediaControlUtils.h"
-#include "nsAppRunner.h"
 #include "nsIOutputStream.h"
 #include "nsIXULAppInfo.h"
 #include "nsNetUtil.h"
@@ -483,8 +481,10 @@ void MPRISServiceHandler::InitIdentity() {
       do_GetService("@mozilla.org/xre/app-info;1", &rv);
   MOZ_ASSERT(NS_SUCCEEDED(rv));
 
-  if (gAppData) {
-    mDesktopEntry = gAppData->remotingName;
+  // The program name is also the window's application ID. --name can set it,
+  // as the Flatpak does.
+  if (const gchar* prgname = g_get_prgname()) {
+    mDesktopEntry = prgname;
   } else {
     rv = appInfo->GetName(mDesktopEntry);
     MOZ_ASSERT(NS_SUCCEEDED(rv));
