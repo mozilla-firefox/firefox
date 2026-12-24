@@ -660,16 +660,13 @@ nsINode* IMEContentObserver::GetMostDistantInclusiveEditableAncestorNode(
              : nullptr;
 }
 
+TextComposition* IMEContentObserver::GetTextComposition() const {
+  return mWidget ? IMEStateManager::GetTextCompositionFor(mWidget) : nullptr;
+}
+
 bool IMEContentObserver::IsEditorHandlingEventForComposition() const {
-  if (!mWidget) {
-    return false;
-  }
-  RefPtr<TextComposition> composition =
-      IMEStateManager::GetTextCompositionFor(mWidget);
-  if (!composition) {
-    return false;
-  }
-  return composition->EditorIsHandlingLatestChange();
+  const TextComposition* const composition = GetTextComposition();
+  return composition && composition->EditorIsHandlingLatestChange();
 }
 
 bool IMEContentObserver::IsPreparingTextEditor() const {
@@ -816,10 +813,10 @@ nsresult IMEContentObserver::HandleQueryContentEvent(
   // after calling MakeOffsetAbsolute() here.
   if (aEvent->mInput.mRelativeToInsertionPoint &&
       aEvent->mInput.IsValidEventMessage(aEvent->mMessage)) {
-    RefPtr<TextComposition> composition =
-        IMEStateManager::GetTextCompositionFor(aEvent->mWidget);
-    if (composition) {
-      uint32_t compositionStart = composition->NativeOffsetOfStartComposition();
+    if (const TextComposition* composition =
+            IMEStateManager::GetTextCompositionFor(aEvent->mWidget)) {
+      const uint32_t compositionStart =
+          composition->NativeOffsetOfStartComposition();
       if (NS_WARN_IF(!aEvent->mInput.MakeOffsetAbsolute(compositionStart))) {
         return NS_ERROR_FAILURE;
       }
@@ -984,16 +981,14 @@ void IMEContentObserver::CharacterDataChanged(
     return;
   }
 
-  // Let TextComposition have a change to update composition string range in
-  // the text node if the change is caused by the web apps.
-  if (mWidget && !IsEditorHandlingEventForComposition()) {
-    if (RefPtr<TextComposition> composition =
-            IMEStateManager::GetTextCompositionFor(mWidget)) {
-      composition->OnCharacterDataChanged(*aContent->AsText(), aInfo);
+  Text& text = *aContent->AsText();
+  bool causedByComposition = false;
+  if (TextComposition* composition = GetTextComposition()) {
+    causedByComposition = composition->EditorIsHandlingLatestChange();
+    if (!causedByComposition) {
+      composition->OnCharacterDataChanged(text, aInfo);
     }
   }
-
-  const Text& text = *aContent->AsText();
   mPendingTextChange.CharacterDataChanged(text, aInfo);
 
   if (!NeedsTextChangeNotification()) {
@@ -1011,7 +1006,8 @@ void IMEContentObserver::CharacterDataChanged(
                        RangeBoundarySetBy::Offset),
       RawRangeBoundary(aContent, aInfo.mChangeStart + addedLength,
                        RangeBoundarySetBy::Offset),
-      static_cast<int64_t>(addedLength) - removedLength, DOMChanged::Yes);
+      static_cast<int64_t>(addedLength) - removedLength, DOMChanged::Yes,
+      causedByComposition);
 }
 
 void IMEContentObserver::EditContextTextChanged(uint32_t aRangeStart,
@@ -1072,18 +1068,20 @@ void IMEContentObserver::RecordContentChange(nsIContent& aFirst,
   }
 
   const RawRangeBoundary start(parent, aFirst.GetPreviousSibling());
+  const bool causedByComposition = IsEditorHandlingEventForComposition();
   if (aChange == ContentChange::Remove) {
     AddPendingTextChange(start, start, -static_cast<int64_t>(length),
-                         DOMChanged::No);
+                         DOMChanged::No, causedByComposition);
   } else {
     AddPendingTextChange(start, RawRangeBoundary(parent, last), length,
-                         DOMChanged::Yes);
+                         DOMChanged::Yes, causedByComposition);
   }
 }
 
 void IMEContentObserver::AddPendingTextChange(
     const RawRangeBoundary& aStart, const RawRangeBoundary& aEnd,
-    int64_t aDifference, [[maybe_unused]] DOMChanged aDOMChanged) {
+    int64_t aDifference, [[maybe_unused]] DOMChanged aDOMChanged,
+    bool aCausedByComposition) {
   MOZ_ASSERT(mRootElement);
   MOZ_ASSERT(aStart.IsSet());
   MOZ_ASSERT(aEnd.IsSet());
@@ -1135,8 +1133,8 @@ void IMEContentObserver::AddPendingTextChange(
     }
   }
   mPendingTextChange.mDifference += aDifference;
-  mPendingTextChange.MergeCompositionState(
-      IsEditorHandlingEventForComposition(), IsEditorComposing());
+  mPendingTextChange.MergeCompositionState(aCausedByComposition,
+                                           IsEditorComposing());
 
   MOZ_LOG_FMT(sCacheLog, LogLevel::Debug,
               "{} AddPendingTextChange(aStart={}, aEnd={}, aDifference={}), "

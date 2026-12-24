@@ -177,7 +177,6 @@ class IMEContentObserver final : public nsStubMutationObserver,
 
     return mEditorBase == &aEditorBase;
   }
-  bool IsEditorHandlingEventForComposition() const;
   bool IsPreparingTextEditor() const;
   bool KeepAliveDuringDeactive() const {
     return mIMENotificationRequests &&
@@ -285,6 +284,8 @@ class IMEContentObserver final : public nsStubMutationObserver,
 
   [[nodiscard]] bool IsReflowLocked() const;
   [[nodiscard]] bool IsSafeToNotifyIME() const;
+  [[nodiscard]] TextComposition* GetTextComposition() const;
+  [[nodiscard]] bool IsEditorHandlingEventForComposition() const;
   [[nodiscard]] bool IsEditorComposing() const;
 
   [[nodiscard]] bool EditorIsHandlingEditSubAction() const;
@@ -349,10 +350,14 @@ class IMEContentObserver final : public nsStubMutationObserver,
    *                            text length caused by the mutation.
    * @param aDOMChanged         Whether the DOM has already been changed by the
    *                            mutation.  This is used only by a debug check.
+   * @param aCausedByComposition True if the mutation was caused by the
+   *                             editor handling the latest composition change
+   *                             (EditorIsHandlingLatestChange()). Excludes
+   *                             script edits during composition.
    */
   void AddPendingTextChange(const RawRangeBoundary& aStart,
                             const RawRangeBoundary& aEnd, int64_t aDifference,
-                            DOMChanged aDOMChanged);
+                            DOMChanged aDOMChanged, bool aCausedByComposition);
 
   /**
    * Compute the flattened text offsets of mPendingTextChange in the current
