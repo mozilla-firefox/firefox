@@ -75,6 +75,7 @@ class BigInt final : public js::gc::CellWithLengthAndFlags {
   };
 
   void setLengthAndFlags(uint32_t len, uint32_t flags) {
+    MOZ_ASSERT(len <= MaxDigitLength);
     setHeaderLengthAndFlags(len, flags);
   }
 
@@ -403,8 +404,11 @@ class BigInt final : public js::gc::CellWithLengthAndFlags {
   // able to count and index bits using a 32-bit signed ints, so until those
   // sites are fixed, the practical limit is 0x7fffffff bits.
   static constexpr size_t MaxBitLength = 1024 * 1024;
+
+ public:
   static constexpr size_t MaxDigitLength = MaxBitLength / DigitBits;
 
+ private:
   // BigInts can be serialized to strings of radix between 2 and 36.  For a
   // given bigint, radix 2 will take the most characters (one per bit).
   // Ensure that the max bigint size is small enough so that we can fit the

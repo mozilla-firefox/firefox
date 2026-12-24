@@ -177,6 +177,16 @@ enum StructuredDataType : uint32_t {
   SCTAG_END_OF_BUILTIN_TYPES
 };
 
+static constexpr uint32_t StringLatin1Flag = 1u << 31;
+static constexpr uint32_t StringBufferFlag = 1u << 30;
+static constexpr uint32_t StringLengthMask =
+    ~(StringLatin1Flag | StringBufferFlag);
+static_assert(JSString::MAX_LENGTH <= StringLengthMask);
+
+static constexpr uint32_t BigIntSignFlag = 1u << 31;
+static constexpr uint32_t BigIntLengthMask = ~BigIntSignFlag;
+static_assert(BigInt::MaxDigitLength <= BigIntLengthMask);
+
 /*
  * Format of transfer map:
  *   - <SCTAG_TRANSFER_MAP_HEADER, UNREAD|TRANSFERRING|TRANSFERRED>
@@ -1115,8 +1125,6 @@ void JSStructuredCloneData::discardTransferables() {
   }
 }
 
-static_assert(JSString::MAX_LENGTH < UINT32_MAX);
-
 bool JSStructuredCloneWriter::parseTransferable() {
   // NOTE: The transferables set is tested for non-emptiness at various
   //       junctures in structured cloning, so this set must be initialized
@@ -1289,17 +1297,14 @@ bool JSStructuredCloneWriter::writeString(uint32_t tag, JSString* str) {
   }
 #endif
 
-  static_assert(JSString::MAX_LENGTH < (1 << 30),
-                "String length must fit in 30 bits");
-
   // Try to share the underlying StringBuffer without copying the contents.
   bool useBuffer = linear->hasStringBuffer() &&
                    output().scope() == JS::StructuredCloneScope::SameProcess;
 
   uint32_t length = linear->length();
   bool isLatin1 = linear->hasLatin1Chars();
-  uint32_t lengthAndBits =
-      length | (uint32_t(isLatin1) << 31) | (uint32_t(useBuffer) << 30);
+  uint32_t lengthAndBits = length | (isLatin1 ? StringLatin1Flag : 0) |
+                           (useBuffer ? StringBufferFlag : 0);
   if (!out.writePair(tag, lengthAndBits)) {
     return false;
   }
@@ -1320,18 +1325,10 @@ bool JSStructuredCloneWriter::writeString(uint32_t tag, JSString* str) {
 }
 
 bool JSStructuredCloneWriter::writeBigInt(uint32_t tag, BigInt* bi) {
-  bool signBit = bi->isNegative();
-  size_t length = bi->digitLength();
-  // The length must fit in 31 bits to leave room for a sign bit.
-  if (length > size_t(INT32_MAX)) {
-    return false;
-  }
-  uint32_t lengthAndSign = length | (static_cast<uint32_t>(signBit) << 31);
-
-  if (!out.writePair(tag, lengthAndSign)) {
-    return false;
-  }
-  return out.writeArray(bi->digits().data(), length);
+  uint32_t length = AssertedCast<uint32_t>(bi->digitLength());
+  uint32_t lengthAndSign = length | (bi->isNegative() ? BigIntSignFlag : 0);
+  return out.writePair(tag, lengthAndSign) &&
+         out.writeArray(bi->digits().data(), length);
 }
 
 inline void JSStructuredCloneWriter::checkStack() {
@@ -2576,9 +2573,9 @@ JSString* JSStructuredCloneReader::readStringImpl(
 
 JSString* JSStructuredCloneReader::readString(uint32_t data,
                                               ShouldAtomizeStrings atomize) {
-  uint32_t nchars = data & BitMask(30);
-  bool latin1 = data & (1 << 31);
-  bool hasBuffer = data & (1 << 30);
+  uint32_t nchars = data & StringLengthMask;
+  bool latin1 = data & StringLatin1Flag;
+  bool hasBuffer = data & StringBufferFlag;
 
   if (nchars > JSString::MAX_LENGTH) {
     JS_ReportErrorNumberASCII(context(), GetErrorMessage, nullptr,
@@ -2638,8 +2635,8 @@ JSString* JSStructuredCloneReader::readString(uint32_t data,
 }
 
 BigInt* JSStructuredCloneReader::readBigInt(uint32_t data) {
-  size_t length = data & BitMask(31);
-  bool isNegative = data & (1 << 31);
+  size_t length = data & BigIntLengthMask;
+  bool isNegative = data & BigIntSignFlag;
   if (length == 0) {
     return BigInt::zero(context());
   }
