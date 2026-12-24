@@ -6,6 +6,7 @@ import { Preferences } from "chrome://global/content/preferences/Preferences.mjs
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
 import {
   CLOSED_DELIVERY_AVAILABLE_PREF,
+  DEFAULT_PERMISSION_PREF,
   WHEN_OPEN_PREF,
   getNotificationSites,
   isClosedDeliveryAvailable,
@@ -19,6 +20,8 @@ import {
 
 const FILTER_ID = "notificationsFilter";
 const LIST_ID = "notification-sites-list";
+const BLOCK_NEW_REQUESTS_ID = "blockNewNotificationRequests";
+const PERM_DEFAULT_BLOCK = 2;
 const CLOSED_DELIVERY_ID = "closedBrowserNotifications";
 const CLOSED_DELIVERY_ENABLED_PREF =
   "app.backgroundNotifications.helper.enabled";
@@ -74,7 +77,34 @@ function messageRow(id, l10nId) {
 Preferences.addAll([
   { id: CLOSED_DELIVERY_AVAILABLE_PREF, type: "bool" },
   { id: CLOSED_DELIVERY_ENABLED_PREF, type: "bool" },
+  { id: DEFAULT_PERMISSION_PREF, type: "int" },
 ]);
+
+Preferences.addSetting({
+  id: BLOCK_NEW_REQUESTS_ID,
+  pref: DEFAULT_PERMISSION_PREF,
+  get: prefVal => prefVal == PERM_DEFAULT_BLOCK,
+  set: checked =>
+    checked ? PERM_DEFAULT_BLOCK : Services.perms.UNKNOWN_ACTION,
+  controllingExtensionInfo: {
+    storeId: "webNotificationsDisabled",
+    l10nId: "extension-controlling-web-notifications-noicon",
+  },
+  getControlConfig(config, deps, setting) {
+    return {
+      ...config,
+      options: config.options.map(option => {
+        if (option.key == "block-new-requests-locked") {
+          return { ...option, hidden: !setting.locked };
+        }
+        if (option.key == "block-new-requests-desc") {
+          return { ...option, hidden: setting.locked };
+        }
+        return option;
+      }),
+    };
+  },
+});
 
 Preferences.addSetting({
   id: "closedDeliveryAvailable",
@@ -168,6 +198,7 @@ function rowActions(site) {
         size: "small",
         "data-origin": site.origin,
         "data-site": site.displayHost,
+        "?disabled": site.locked,
       },
       options,
     },
@@ -182,6 +213,7 @@ function rowActions(site) {
         action: "remove",
         value: site.origin,
         "data-site": site.displayHost,
+        "?disabled": site.locked,
       },
     },
   ];
@@ -245,6 +277,8 @@ Preferences.addSetting(
           ...matches.map(site => ({
             key: site.origin,
             control: "moz-box-item",
+            l10nId: site.locked ? "notifications-site-locked" : undefined,
+            l10nArgs: { site: site.displayHost },
             iconSrc: `page-icon:${site.origin}/#size=${iconSize}`,
             controlAttrs: {
               label: site.displayHost,
@@ -259,7 +293,7 @@ Preferences.addSetting(
 
     onUserClick(event) {
       let button = event.target;
-      if (button.getAttribute("action") !== "remove") {
+      if (button.getAttribute("action") !== "remove" || button.disabled) {
         return;
       }
       // The row is about to be re-rendered away, so move focus to a row that
@@ -332,6 +366,9 @@ Preferences.addSetting(
       if (!select.closest(`#${LIST_ID}`)) {
         return;
       }
+      if (select.disabled) {
+        return;
+      }
       let state = select.value;
       setNotificationState(select.dataset.origin, state);
       announce(announcementL10nId(state), select.dataset.site);
@@ -368,6 +405,24 @@ SettingGroupManager.registerGroups({
             control: "span",
             slot: "description",
             l10nId: "permissions-site-notification-closed-delivery-desc",
+          },
+        ],
+      },
+      {
+        id: BLOCK_NEW_REQUESTS_ID,
+        l10nId: "permissions-site-notification-disable-label",
+        options: [
+          {
+            key: "block-new-requests-desc",
+            control: "span",
+            slot: "description",
+            l10nId: "permissions-site-notification-disable-desc",
+          },
+          {
+            key: "block-new-requests-locked",
+            control: "span",
+            slot: "description",
+            l10nId: "notifications-block-new-requests-locked",
           },
         ],
       },

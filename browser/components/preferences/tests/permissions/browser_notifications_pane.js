@@ -7,7 +7,9 @@ const SECTION_PREF = "browser.preferences.notifications-section.enabled";
 const CLOSED_DELIVERY_PREF = "app.backgroundNotifications.helper.available";
 const WHEN_OPEN_PREF =
   "browser.preferences.notifications-section.when-open.enabled";
-const DEFAULT_PERMISSION_PREF = "permissions.default.desktop-notification";
+const { DEFAULT_PERMISSION_PREF } = ChromeUtils.importESModule(
+  "chrome://browser/content/preferences/config/notification-permissions.mjs"
+);
 const NOTIFICATION_PERMISSION = "desktop-notification";
 const CLOSED_DELIVERY_PERMISSION = "desktop-notification-closed";
 
@@ -567,6 +569,7 @@ add_task(async function test_remove() {
     "Remove is named for its site"
   );
 
+  await SimpleTest.promiseFocus(tab.linkedBrowser);
   button.focus();
   EventUtils.synthesizeKey("KEY_Enter", {}, win);
   await TestUtils.waitForCondition(
@@ -660,6 +663,217 @@ add_task(async function test_policy_duplicate_excluded() {
     getRows(control).map(row => row.label),
     [...SORTED_HOSTS, "policy.example.com"],
     "A policy permission repeated for the trailing dot host is listed once"
+  );
+
+  BrowserTestUtils.removeTab(tab);
+  Services.perms.removeAll();
+});
+
+add_task(async function test_block_new_requests_checkbox() {
+  registerCleanupFunction(() =>
+    Services.prefs.clearUserPref(DEFAULT_PERMISSION_PREF)
+  );
+  let { tab, win } = await openNotificationsPane();
+  try {
+    let checkbox = await settingControlRenders(
+      "blockNewNotificationRequests",
+      win
+    );
+    let input = () => checkbox.controlEl;
+
+    ok(!input().checked, "Unchecked while new requests are not blocked");
+    ok(!input().disabled, "Enabled when the pref is not locked");
+
+    input().click();
+    is(
+      Services.prefs.getIntPref(DEFAULT_PERMISSION_PREF),
+      Services.perms.DENY_ACTION,
+      "Checking blocks new requests"
+    );
+
+    input().click();
+    is(
+      Services.prefs.getIntPref(DEFAULT_PERMISSION_PREF),
+      Services.perms.UNKNOWN_ACTION,
+      "Unchecking stops blocking new requests"
+    );
+
+    Services.prefs.setIntPref(
+      DEFAULT_PERMISSION_PREF,
+      Services.perms.DENY_ACTION
+    );
+    await BrowserTestUtils.waitForMutationCondition(
+      checkbox,
+      { attributes: true, childList: true, subtree: true },
+      () => input().checked
+    );
+    Services.prefs.clearUserPref(DEFAULT_PERMISSION_PREF);
+    await BrowserTestUtils.waitForMutationCondition(
+      checkbox,
+      { attributes: true, childList: true, subtree: true },
+      () => !input().checked
+    );
+    ok(true, "Checkbox follows the pref");
+  } finally {
+    Services.prefs.clearUserPref(DEFAULT_PERMISSION_PREF);
+    BrowserTestUtils.removeTab(tab);
+  }
+});
+
+add_task(async function test_block_new_requests_unchecks_over_policy_default() {
+  Services.prefs
+    .getDefaultBranch("")
+    .setIntPref(DEFAULT_PERMISSION_PREF, Services.perms.DENY_ACTION);
+  registerCleanupFunction(() => {
+    Services.prefs.clearUserPref(DEFAULT_PERMISSION_PREF);
+    Services.prefs
+      .getDefaultBranch("")
+      .setIntPref(DEFAULT_PERMISSION_PREF, Services.perms.UNKNOWN_ACTION);
+  });
+  let { tab, win } = await openNotificationsPane();
+  try {
+    let checkbox = await settingControlRenders(
+      "blockNewNotificationRequests",
+      win
+    );
+    ok(checkbox.controlEl.checked, "Checked by the policy default");
+
+    checkbox.controlEl.click();
+    is(
+      Services.prefs.getIntPref(DEFAULT_PERMISSION_PREF),
+      Services.perms.UNKNOWN_ACTION,
+      "Unchecking overrides the policy default"
+    );
+    await BrowserTestUtils.waitForMutationCondition(
+      checkbox,
+      { attributes: true, childList: true, subtree: true },
+      () => !checkbox.controlEl.checked
+    );
+  } finally {
+    Services.prefs.clearUserPref(DEFAULT_PERMISSION_PREF);
+    Services.prefs
+      .getDefaultBranch("")
+      .setIntPref(DEFAULT_PERMISSION_PREF, Services.perms.UNKNOWN_ACTION);
+    BrowserTestUtils.removeTab(tab);
+  }
+});
+
+add_task(async function test_block_new_requests_extension_controlled() {
+  let { tab, win } = await openNotificationsPane();
+  let extension;
+  try {
+    let checkbox = await settingControlRenders(
+      "blockNewNotificationRequests",
+      win
+    );
+    ok(!checkbox.controlEl.disabled, "Enabled before an extension controls it");
+
+    extension = ExtensionTestUtils.loadExtension({
+      manifest: {
+        name: "TestExtension",
+        browser_specific_settings: { gecko: { id: "notifications@test" } },
+        permissions: ["browserSettings"],
+      },
+      useAddonManager: "permanent",
+      background() {
+        // eslint-disable-next-line no-undef
+        browser.browserSettings.webNotificationsDisabled.set({ value: true });
+        // eslint-disable-next-line no-undef
+        browser.test.sendMessage("ready");
+      },
+    });
+    await extension.startup();
+    await extension.awaitMessage("ready");
+
+    await BrowserTestUtils.waitForMutationCondition(
+      checkbox,
+      { attributes: true, childList: true, subtree: true },
+      () => checkbox.controlEl.disabled,
+      "Checkbox is disabled while an extension controls the pref"
+    );
+    await BrowserTestUtils.waitForMutationCondition(
+      checkbox.extensionMessage.shadowRoot,
+      { childList: true, subtree: true },
+      () => checkbox.extensionMessage.controlledMessageBar,
+      "The extension message is shown"
+    );
+    let bar = checkbox.extensionMessage.controlledMessageBar;
+    is(
+      bar.messageL10nId,
+      "extension-controlling-web-notifications-noicon",
+      "The message names the controlling extension"
+    );
+    is(bar.messageL10nArgs.name, "TestExtension", "The extension is named");
+  } finally {
+    await extension?.unload();
+    Services.prefs.clearUserPref(DEFAULT_PERMISSION_PREF);
+    BrowserTestUtils.removeTab(tab);
+  }
+});
+
+add_task(async function test_block_new_requests_locked() {
+  registerCleanupFunction(() =>
+    Services.prefs.unlockPref(DEFAULT_PERMISSION_PREF)
+  );
+  Services.prefs.lockPref(DEFAULT_PERMISSION_PREF);
+  let { tab, win } = await openNotificationsPane();
+  try {
+    let checkbox = await settingControlRenders(
+      "blockNewNotificationRequests",
+      win
+    );
+    ok(
+      checkbox.controlEl.disabled,
+      "Checkbox is disabled while pref is locked"
+    );
+    Assert.strictEqual(
+      checkbox.querySelector(
+        "[data-l10n-id='notifications-block-new-requests-locked']"
+      )?.hidden,
+      false,
+      "The explanation is shown"
+    );
+    ok(
+      checkbox.querySelector(
+        "[data-l10n-id='permissions-site-notification-disable-desc']"
+      )?.hidden,
+      "The usual helper text is hidden"
+    );
+  } finally {
+    Services.prefs.unlockPref(DEFAULT_PERMISSION_PREF);
+    BrowserTestUtils.removeTab(tab);
+  }
+});
+
+add_task(async function test_policy_locked_row() {
+  let origin = "https://policy.example.com";
+  PermissionTestUtils.add(
+    origin,
+    NOTIFICATION_PERMISSION,
+    Services.perms.DENY_ACTION,
+    Services.perms.EXPIRE_POLICY,
+    0
+  );
+  addPermission("https://beta.example.com", Services.perms.ALLOW_ACTION);
+  let { tab, win, control } = await openNotificationsPane();
+
+  ok(getSelect(control, origin).disabled, "Policy row dropdown is disabled");
+  ok(
+    getRemoveButton(control, origin).disabled,
+    "Policy row Remove is disabled"
+  );
+  is(
+    win.document.l10n.getAttributes(getRow(control, origin)).id,
+    "notifications-site-locked",
+    "Policy row explains why"
+  );
+  let others = getRows(control).filter(
+    row => row.getAttribute("value") != origin
+  );
+  ok(others.length, "There are other rows");
+  ok(
+    others.every(row => !row.querySelector("moz-select").disabled),
+    "Other rows stay enabled"
   );
 
   BrowserTestUtils.removeTab(tab);

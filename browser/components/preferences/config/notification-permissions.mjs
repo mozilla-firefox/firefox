@@ -26,6 +26,9 @@ const CLOSED_DELIVERY_PERMISSION = "desktop-notification-closed";
 export const CLOSED_DELIVERY_AVAILABLE_PREF =
   "app.backgroundNotifications.helper.available";
 
+export const DEFAULT_PERMISSION_PREF =
+  "permissions.default.desktop-notification";
+
 export const WHEN_OPEN_PREF =
   "browser.preferences.notifications-section.when-open.enabled";
 
@@ -34,6 +37,8 @@ export const WHEN_OPEN_PREF =
  * @property {string} origin The origin the decision is stored against.
  * @property {string} displayHost The host as shown to the user.
  * @property {NotificationState} state
+ * @property {boolean} locked Whether an enterprise policy controls this site's
+ *   setting, so the user can't change or remove it.
  */
 
 /**
@@ -126,6 +131,7 @@ export function getNotificationSites() {
       origin: siteOrigin,
       displayHost: displayHostFor(perm.principal),
       state,
+      locked: perm.expireType === Services.perms.EXPIRE_POLICY,
     });
   }
 
