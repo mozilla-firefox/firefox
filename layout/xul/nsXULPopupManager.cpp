@@ -2277,20 +2277,6 @@ void nsXULPopupManager::UpdateMenuItems(Element* aPopup) {
           grandChildElement->SetBoolAttr(
               nsGkAtoms::disabled,
               commandElement->GetBoolAttr(nsGkAtoms::disabled));
-
-          // The menu's label and accesskey states need to be updated to match
-          // the command. Note that unlike the disabled state if the command has
-          // *no* value, we assume the menu is supplying its own.
-          nsAutoString commandValue;
-          if (commandElement->GetAttr(nsGkAtoms::label, commandValue)) {
-            grandChildElement->SetAttr(kNameSpaceID_None, nsGkAtoms::label,
-                                       commandValue, true, IsKnownNewAttr::No);
-          }
-
-          if (commandElement->GetAttr(nsGkAtoms::accesskey, commandValue)) {
-            grandChildElement->SetAttr(kNameSpaceID_None, nsGkAtoms::accesskey,
-                                       commandValue, true, IsKnownNewAttr::No);
-          }
         }
       }
     }

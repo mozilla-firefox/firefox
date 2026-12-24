@@ -62,8 +62,8 @@ function runTestSet(suffix)
   }
 
   checkAttributes(one, "One", null, false, true);
-  checkAttributes(two, "Cat", "C", false, true);
-  checkAttributes(three, "Dog", "D", true, true);
+  checkAttributes(two, null, null, false, true);
+  checkAttributes(three, "Three", "T", true, true);
   checkAttributes(four, "Four", "F", true, true);
 
   $("menu" + suffix).open = false;
