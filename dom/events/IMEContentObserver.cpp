@@ -86,7 +86,6 @@ NS_IMPL_CYCLE_COLLECTION_UNLINK_BEGIN(IMEContentObserver)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mRootEditableNodeOrTextControlElement)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mDocShell)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mEditorBase)
-  NS_IMPL_CYCLE_COLLECTION_UNLINK(mDocumentObserver)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mPendingTextChange.mStart.mContainer)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mPendingTextChange.mStart.mRef)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mPendingTextChange.mEnd.mContainer)
@@ -104,7 +103,6 @@ NS_IMPL_CYCLE_COLLECTION_TRAVERSE_BEGIN(IMEContentObserver)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mRootEditableNodeOrTextControlElement)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mDocShell)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mEditorBase)
-  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mDocumentObserver)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mPendingTextChange.mStart.mContainer)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mPendingTextChange.mStart.mRef)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mPendingTextChange.mEnd.mContainer)
@@ -287,8 +285,6 @@ bool IMEContentObserver::InitWithEditor(nsPresContext& aPresContext,
     return false;
   }
 
-  mDocumentObserver = new DocumentObserver(*this);
-
   return true;
 }
 
@@ -349,12 +345,6 @@ void IMEContentObserver::Clear() {
   mRootEditableNodeOrTextControlElement = nullptr;
   mRootElement = nullptr;
   mDocShell = nullptr;
-  // Should be safe to clear mDocumentObserver here even though it grabs
-  // this instance in most cases because this is called by Init() or Destroy().
-  // The callers of Init() grab this instance with local RefPtr.
-  // The caller of Destroy() also grabs this instance with local RefPtr.
-  // So, this won't cause refcount of this instance become 0.
-  mDocumentObserver = nullptr;
 }
 
 void IMEContentObserver::ObserveEditableNode() {
@@ -387,13 +377,6 @@ void IMEContentObserver::ObserveEditableNode() {
   // or text input.
   if (!mIsForEditContext) {
     mRootElement->AddMutationObserver(this);
-    // If it's in a document (should be so), we can use document observer to
-    // reduce redundant computation of text change offsets.
-    Document* doc = mRootElement->GetComposedDoc();
-    if (doc) {
-      RefPtr<DocumentObserver> documentObserver = mDocumentObserver;
-      documentObserver->Observe(doc);
-    }
   }
 
   if (mDocShell) {
@@ -480,11 +463,6 @@ void IMEContentObserver::UnregisterObservers() {
 
   if (mRootElement) {
     mRootElement->RemoveMutationObserver(this);
-  }
-
-  if (mDocumentObserver) {
-    RefPtr<DocumentObserver> documentObserver = mDocumentObserver;
-    documentObserver->StopObserving();
   }
 
   if (mDocShell) {
@@ -1380,14 +1358,6 @@ MOZ_CAN_RUN_SCRIPT_BOUNDARY void IMEContentObserver::ParentChainChanged(
   MOZ_ASSERT(mIsObserving);
   OwningNonNull<IMEContentObserver> observer(*this);
   IMEStateManager::OnParentChainChangedOfObservingElement(observer, *aContent);
-}
-
-void IMEContentObserver::BeginDocumentUpdate() {
-  MOZ_LOG(sIMECOLog, LogLevel::Debug, ("0x%p BeginDocumentUpdate()", this));
-}
-
-void IMEContentObserver::EndDocumentUpdate() {
-  MOZ_LOG(sIMECOLog, LogLevel::Debug, ("0x%p EndDocumentUpdate()", this));
 }
 
 void IMEContentObserver::SuppressNotifyingIME() {
@@ -2436,89 +2406,6 @@ void IMEContentObserver::IMENotificationSender::SendCompositionEventHandled(
               aObserver.mNeedsToNotifyIMEOfSelectionChange,
               aObserver.mTicksUntilNotifyIMEOfLayoutChange,
               aObserver.mNeedsToNotifyIMEOfCompositionEventHandled);
-}
-
-/******************************************************************************
- * mozilla::IMEContentObserver::DocumentObservingHelper
- ******************************************************************************/
-
-NS_IMPL_CYCLE_COLLECTION_CLASS(IMEContentObserver::DocumentObserver)
-
-NS_IMPL_CYCLE_COLLECTION_UNLINK_BEGIN(IMEContentObserver::DocumentObserver)
-  // StopObserving() releases mIMEContentObserver and mDocument.
-  tmp->StopObserving();
-NS_IMPL_CYCLE_COLLECTION_UNLINK_END
-
-NS_IMPL_CYCLE_COLLECTION_TRAVERSE_BEGIN(IMEContentObserver::DocumentObserver)
-  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mIMEContentObserver)
-  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mDocument)
-NS_IMPL_CYCLE_COLLECTION_TRAVERSE_END
-
-NS_INTERFACE_MAP_BEGIN_CYCLE_COLLECTION(IMEContentObserver::DocumentObserver)
-  NS_INTERFACE_MAP_ENTRY(nsIDocumentObserver)
-  NS_INTERFACE_MAP_ENTRY(nsIMutationObserver)
-  NS_INTERFACE_MAP_ENTRY(nsISupports)
-NS_INTERFACE_MAP_END
-
-NS_IMPL_CYCLE_COLLECTING_ADDREF(IMEContentObserver::DocumentObserver)
-NS_IMPL_CYCLE_COLLECTING_RELEASE(IMEContentObserver::DocumentObserver)
-
-void IMEContentObserver::DocumentObserver::Observe(Document* aDocument) {
-  MOZ_ASSERT(aDocument);
-
-  // Guarantee that aDocument won't be destroyed during a call of
-  // StopObserving().
-  RefPtr<Document> newDocument = aDocument;
-
-  StopObserving();
-
-  mDocument = std::move(newDocument);
-  mDocument->AddObserver(this);
-}
-
-void IMEContentObserver::DocumentObserver::StopObserving() {
-  if (!IsObserving()) {
-    return;
-  }
-
-  // Grab IMEContentObserver which could be destroyed during method calls.
-  RefPtr<IMEContentObserver> observer = std::move(mIMEContentObserver);
-
-  // Stop observing the document first.
-  RefPtr<Document> document = std::move(mDocument);
-  document->RemoveObserver(this);
-
-  // Notify IMEContentObserver of ending of document updates if this already
-  // notified it of beginning of document updates.
-  for (; IsUpdating(); --mDocumentUpdating) {
-    // FYI: IsUpdating() returns true until mDocumentUpdating becomes 0.
-    //      However, IsObserving() returns false now because mDocument was
-    //      already cleared above.  Therefore, this method won't be called
-    //      recursively.
-    observer->EndDocumentUpdate();
-  }
-}
-
-void IMEContentObserver::DocumentObserver::Destroy() {
-  StopObserving();
-  mIMEContentObserver = nullptr;
-}
-
-void IMEContentObserver::DocumentObserver::BeginUpdate(Document* aDocument) {
-  if (NS_WARN_IF(Destroyed()) || NS_WARN_IF(!IsObserving())) {
-    return;
-  }
-  mIMEContentObserver->BeginDocumentUpdate();
-  mDocumentUpdating++;
-}
-
-void IMEContentObserver::DocumentObserver::EndUpdate(Document* aDocument) {
-  if (NS_WARN_IF(Destroyed()) || NS_WARN_IF(!IsObserving()) ||
-      NS_WARN_IF(!IsUpdating())) {
-    return;
-  }
-  mDocumentUpdating--;
-  mIMEContentObserver->EndDocumentUpdate();
 }
 
 /******************************************************************************

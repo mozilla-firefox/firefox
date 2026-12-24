@@ -21,7 +21,6 @@
 #include "nsIReflowObserver.h"
 #include "nsIScrollObserver.h"
 #include "nsIWidget.h"
-#include "nsStubDocumentObserver.h"
 #include "nsStubMutationObserver.h"
 #include "nsThreadUtils.h"
 #include "nsWeakReference.h"
@@ -287,23 +286,6 @@ class IMEContentObserver final : public nsStubMutationObserver,
   [[nodiscard]] bool IsSafeToNotifyIME() const;
   [[nodiscard]] bool IsEditorComposing() const;
 
-  // Following methods are called by DocumentObserver when
-  // beginning to update the contents and ending updating the contents.
-  void BeginDocumentUpdate();
-  void EndDocumentUpdate();
-
-  // Following methods manages added nodes during a document change.
-
-  /**
-   * IsInDocumentChange() returns true while the DOM tree is being modified
-   * with mozAutoDocUpdate.  E.g., it's being modified by setting innerHTML or
-   * insertAdjacentHTML().  This returns false when user types something in
-   * the focused editor editor.
-   */
-  bool IsInDocumentChange() const {
-    return mDocumentObserver && mDocumentObserver->IsUpdating();
-  }
-
   [[nodiscard]] bool EditorIsHandlingEditSubAction() const;
 
   void PostFocusSetNotification();
@@ -547,46 +529,6 @@ class IMEContentObserver final : public nsStubMutationObserver,
 
   // mQueuedSender is, it was put into the event queue but not run yet.
   RefPtr<IMENotificationSender> mQueuedSender;
-
-  /**
-   * IMEContentObserver is a mutation observer of mRootContent.  However,
-   * it needs to know the beginning of content changes and end of it too for
-   * reducing redundant computation of text offset with ContentEventHandler.
-   * Therefore, it needs helper class to listen only them since if
-   * both mutations were observed by IMEContentObserver directly, each
-   * methods need to check if the changing node is in mRootContent but it's
-   * too expensive.
-   */
-  class DocumentObserver final : public nsStubDocumentObserver {
-   public:
-    DocumentObserver() = delete;
-    explicit DocumentObserver(IMEContentObserver& aIMEContentObserver)
-        : mIMEContentObserver(&aIMEContentObserver), mDocumentUpdating(0) {
-      SetEnabledCallbacks(nsIMutationObserver::kBeginUpdate |
-                          nsIMutationObserver::kEndUpdate);
-    }
-
-    NS_DECL_CYCLE_COLLECTION_CLASS(DocumentObserver)
-    NS_DECL_CYCLE_COLLECTING_ISUPPORTS_FINAL
-    NS_DECL_NSIDOCUMENTOBSERVER_BEGINUPDATE
-    NS_DECL_NSIDOCUMENTOBSERVER_ENDUPDATE
-
-    void Observe(dom::Document*);
-    void StopObserving();
-    void Destroy();
-
-    bool Destroyed() const { return !mIMEContentObserver; }
-    bool IsObserving() const { return mDocument != nullptr; }
-    bool IsUpdating() const { return mDocumentUpdating != 0; }
-
-   private:
-    virtual ~DocumentObserver() { Destroy(); }
-
-    RefPtr<IMEContentObserver> mIMEContentObserver;
-    RefPtr<dom::Document> mDocument;
-    uint32_t mDocumentUpdating;
-  };
-  RefPtr<DocumentObserver> mDocumentObserver;
 
   /**
    * PendingTextChange stores a DOM range which contains all text changed by
