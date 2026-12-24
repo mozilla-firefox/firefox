@@ -11,6 +11,7 @@
       rel="stylesheet"
       href="chrome://mochikit/content/tests/SimpleTest/test.css"
     />
+    <link rel="stylesheet" href="chrome://global/skin/global.css" />
   </head>
   <body>
     <p id="display"></p>
@@ -155,6 +156,37 @@
           !panelList.matches(":popover-open"),
           "Panel should no longer match :popover-open after hide()"
         );
+      });
+
+      add_task(async function testCloseAnimationKeepsPopoverOpen() {
+        await SpecialPowers.pushPrefEnv({
+          set: [["ui.prefersReducedMotion", 0]],
+        });
+
+        let shown = BrowserTestUtils.waitForEvent(panelList, "shown");
+        panelList.show();
+        await shown;
+
+        let hidden = BrowserTestUtils.waitForEvent(panelList, "hidden");
+        panelList.hide();
+
+        ok(
+          panelList.matches(":popover-open"),
+          "Panel should stay in the top layer while the close animation runs"
+        );
+        ok(
+          panelList.getAnimations().length,
+          "Panel should be running its close animation"
+        );
+
+        await hidden;
+
+        ok(
+          !panelList.matches(":popover-open"),
+          "Panel should leave the top layer once the close animation ends"
+        );
+
+        await SpecialPowers.popPrefEnv();
       });
 
       add_task(async function testNoRecursionOnShow() {
