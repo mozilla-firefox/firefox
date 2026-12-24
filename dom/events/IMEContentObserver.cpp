@@ -1486,6 +1486,18 @@ bool IMEContentObserver::IsSafeToNotifyIME() const {
   return true;
 }
 
+void IMEContentObserver::SendNotification(
+    const IMENotification& aNotification) {
+  MOZ_RELEASE_ASSERT(mSendingNotification == NOTIFY_IME_OF_NOTHING);
+  MOZ_ASSERT(aNotification.HasNotification());
+  // Clearing changes after the widget callback could discard new ones.
+  MOZ_ASSERT(!HasPendingContentChangeNotification(),
+             "Content changes must be flushed or cleared before sending");
+  AutoRestore<IMEMessage> sending(mSendingNotification);
+  mSendingNotification = aNotification.mMessage;
+  IMEStateManager::NotifyIME(aNotification, mWidget);
+}
+
 void IMEContentObserver::FlushMergeableNotifications() {
   // Notifying something may cause nested call of this method.  For example,
   // when somebody notified one of the notifications may dispatch query content
@@ -1977,11 +1989,7 @@ void IMEContentObserver::IMENotificationSender::SendFocusSet(
   // And now, we can say IME has focus.
   aObserver.mIMEHasFocus = true;
 
-  MOZ_RELEASE_ASSERT(aObserver.mSendingNotification == NOTIFY_IME_OF_NOTHING);
-  aObserver.mSendingNotification = NOTIFY_IME_OF_FOCUS;
-  IMEStateManager::NotifyIME(IMENotification(NOTIFY_IME_OF_FOCUS),
-                             aObserver.mWidget);
-  aObserver.mSendingNotification = NOTIFY_IME_OF_NOTHING;
+  aObserver.SendNotification(NOTIFY_IME_OF_FOCUS);
 
   // IMENotificationRequests referred by ObserveEditableNode() may be different
   // before or after widget receives NOTIFY_IME_OF_FOCUS.  Therefore, we need
@@ -2166,10 +2174,7 @@ void IMEContentObserver::IMENotificationSender::MaybeSendContentChange(
       static_cast<void*>(this), notification.mTextChangeData,
       notification.mSelectionChangeData, notification.mLayoutChanged);
 
-  MOZ_RELEASE_ASSERT(aObserver.mSendingNotification == NOTIFY_IME_OF_NOTHING);
-  aObserver.mSendingNotification = NOTIFY_IME_OF_CONTENT_CHANGE;
-  IMEStateManager::NotifyIME(notification, aObserver.mWidget);
-  aObserver.mSendingNotification = NOTIFY_IME_OF_NOTHING;
+  aObserver.SendNotification(notification);
 
   MOZ_LOG_FMT(sIMECOLog, LogLevel::Debug,
               "{}   IMENotificationSender::MaybeSendContentChange(), sent "
@@ -2230,12 +2235,7 @@ void IMEContentObserver::IMENotificationSender::SendCompositionEventHandled(
 
   aObserver.ClearNotifyingIMEOfCompositionEventHandled();
 
-  MOZ_RELEASE_ASSERT(aObserver.mSendingNotification == NOTIFY_IME_OF_NOTHING);
-  aObserver.mSendingNotification = NOTIFY_IME_OF_COMPOSITION_EVENT_HANDLED;
-  IMEStateManager::NotifyIME(
-      IMENotification(NOTIFY_IME_OF_COMPOSITION_EVENT_HANDLED),
-      aObserver.mWidget);
-  aObserver.mSendingNotification = NOTIFY_IME_OF_NOTHING;
+  aObserver.SendNotification(NOTIFY_IME_OF_COMPOSITION_EVENT_HANDLED);
 
   MOZ_LOG_FMT(sIMECOLog, LogLevel::Debug,
               "{}   IMENotificationSender::SendCompositionEventHandled(), sent "

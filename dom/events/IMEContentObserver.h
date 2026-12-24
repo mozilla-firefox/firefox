@@ -46,8 +46,9 @@ class IMEContentObserver final : public nsStubMutationObserver,
                                  public nsIScrollObserver,
                                  public nsSupportsWeakReference {
  public:
-  using SelectionChangeData = widget::IMENotification::SelectionChangeData;
-  using TextChangeData = widget::IMENotification::TextChangeData;
+  using IMENotification = widget::IMENotification;
+  using SelectionChangeData = IMENotification::SelectionChangeData;
+  using TextChangeData = IMENotification::TextChangeData;
   using IMENotificationRequest = widget::IMENotificationRequest;
   using IMENotificationRequests = widget::IMENotificationRequests;
   using IMEMessage = widget::IMEMessage;
@@ -377,6 +378,7 @@ class IMEContentObserver final : public nsStubMutationObserver,
    */
   void UnregisterObservers();
   void FlushMergeableNotifications();
+  MOZ_CAN_RUN_SCRIPT void SendNotification(const IMENotification&);
   [[nodiscard]] bool NeedsTextChangeNotification() const {
     return mIMENotificationRequests && mIMENotificationRequests->contains(
                                            IMENotificationRequest::TextChange);
@@ -510,7 +512,7 @@ class IMEContentObserver final : public nsStubMutationObserver,
     MOZ_CAN_RUN_SCRIPT nsresult RunInternal(bool aCalledAsync);
     MOZ_CAN_RUN_SCRIPT void SendFocusSet(IMEContentObserver&);
     MOZ_CAN_RUN_SCRIPT void MaybeSendContentChange(IMEContentObserver&);
-    void SendCompositionEventHandled(IMEContentObserver&);
+    MOZ_CAN_RUN_SCRIPT void SendCompositionEventHandled(IMEContentObserver&);
 
     [[nodiscard]] static bool AllowToNotifyIMEOfLayoutChange(
         const IMEContentObserver&);
@@ -672,9 +674,8 @@ class IMEContentObserver final : public nsStubMutationObserver,
   // length.
   uint32_t mTextControlValueLength = 0;
 
-  // mSendingNotification is a notification which is now sending from
-  // IMENotificationSender.  When the value is NOTIFY_IME_OF_NOTHING, it's
-  // not sending any notification.
+  // The message being sent, or NOTIFY_IME_OF_NOTHING while idle.
+  // SendNotification restores it when the synchronous call returns.
   IMEMessage mSendingNotification = widget::NOTIFY_IME_OF_NOTHING;
 
   // If this is set to non-zero, we need to notify IME of a position change when
