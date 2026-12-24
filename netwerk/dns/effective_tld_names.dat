@@ -5,8 +5,8 @@
 // Please pull this list from, and only from https://publicsuffix.org/list/public_suffix_list.dat,
 // rather than any other VCS sites. Pulling from any other URL is not guaranteed to be supported.
 
-// VERSION: 2026-12-22_12-08-17_UTC
-// COMMIT: c3fc87ac38bd6b421d5d767147f99f87e15e1fcc
+// VERSION: 2026-12-23_14-22-00_UTC
+// COMMIT: fb7b2f6c14cfb03225337305b59adbc9a0fadc1e
 
 // Instructions on pulling and using this list can be found at https://publicsuffix.org/list/.
 
@@ -13028,6 +13028,7 @@ realm.cz
 
 // Crescendo Lab : https://agentlab.cresclab.com/
 // Submitted by Crescendo Lab Security <security@agentlab.run>
+hosting.agentlab.page
 hosting.agentlab.run
 
 // CTFd : https://ctfd.io/
@@ -15083,6 +15084,10 @@ mediatech.dev
 // Submitted by Michael Olson <molson@medicomhealth.com>
 hra.health
 
+// MEDO : https://appmedo.com
+// Submitted by MEDO <admin@medo.dev>
+appmedo.com
+
 // MedusaJS, Inc : https://medusajs.com/
 // Submitted by Stevche Radevski <engineering@medusajs.com>
 medusajs.app
@@ -15856,6 +15861,10 @@ pley.games
 // Submitted by Plurabase Security <abuse@plurabase.com>
 plurabase.app
 
+// Poehali : https://poehali.dev
+// Submitted by Daniil Iarotskii <abuse@poehali.dev>
+poehali.ws
+
 // Popcan : https://popcan.app/
 // Submitted by Jonas Danila <security@cans.page>
 cans.page
@@ -15882,6 +15891,10 @@ httpbin.org
 // prequalifyme.today : https://prequalifyme.today
 // Submitted by DeepakTiwari deepak@ivylead.io
 prequalifyme.today
+
+// PreviewShip : https://previewship.com
+// Submitted by PreviewShip Security <security@previewship.net>
+previewship.net
 
 // prgmr.com : https://prgmr.com/
 // Submitted by Sarah Newman <owner@prgmr.com>
@@ -16057,6 +16070,10 @@ rhcloud.com
 // Redgate Software : https://red-gate.com
 // Submitted by Andrew Farries <andrew.farries@red-gate.com>
 instances.spawn.cc
+
+// Redo : https://redo.com
+// Submitted by Redo Security <security@redo.com>
+apps.redo.cloud
 
 // Redpanda Data : https://redpanda.com
 // Submitted by Infrastructure Team <security@redpanda.com>
