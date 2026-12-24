@@ -228,6 +228,9 @@ PrintTargetSkPDF::~PrintTargetSkPDF() {
 
 already_AddRefed<PrintTargetSkPDF> PrintTargetSkPDF::CreateOrNull(
     nsIOutputStream* aStream) {
+  if (NS_WARN_IF(!aStream)) {
+    return nullptr;
+  }
   return do_AddRef(
       new PrintTargetSkPDF(std::make_unique<GkSkWStream>(aStream)));
 }
