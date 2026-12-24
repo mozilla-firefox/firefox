@@ -1248,11 +1248,8 @@ class MOZ_STACK_CLASS RemoveReset {
 }  // namespace
 
 void SMILTimedElement::Reset() {
-  Reset(mCurrentInterval ? mCurrentInterval->Begin() : nullptr);
-}
-
-void SMILTimedElement::Reset(const SMILInstanceTime* aProtectedBegin) {
-  RemoveReset resetBegin(aProtectedBegin);
+  RemoveReset resetBegin(mCurrentInterval ? mCurrentInterval->Begin()
+                                          : nullptr);
   RemoveInstanceTimes(mBeginInstances, resetBegin);
 
   RemoveReset resetEnd(nullptr);
@@ -1298,27 +1295,13 @@ void SMILTimedElement::DoPostSeek() {
   // Finish backwards seek
   if (mSeekState == SMILSeekState::BackwardFromInactive ||
       mSeekState == SMILSeekState::BackwardFromActive) {
-    // SMIL 3.0, 'Hyperlinks and timing' also clears resolved begin times
-    // added by events or DOM method calls when seeking to a time earlier than
-    // them, so a current interval whose dynamic begin lies after the
-    // seeked-to time does not shield that begin from the reset below.
-    const SMILInstanceTime* protectedBegin = nullptr;
-    if (mCurrentInterval) {
-      SMILTimeContainer* container = GetTimeContainer();
-      if (container &&
-          mCurrentInterval->Begin()->Time() <=
-              SMILTimeValue(container->GetCurrentTimeAsSMILTime())) {
-        protectedBegin = mCurrentInterval->Begin();
-      }
-    }
-
     // Previously some dynamic instance times may have been marked to be
     // preserved because they were endpoints of an historic interval (which may
     // or may not have been filtered). Now that we've finished a seek we should
     // clear that flag for those instance times whose intervals are no longer
     // historic.
-    UnpreserveInstanceTimes(mBeginInstances, protectedBegin);
-    UnpreserveInstanceTimes(mEndInstances, protectedBegin);
+    UnpreserveInstanceTimes(mBeginInstances);
+    UnpreserveInstanceTimes(mEndInstances);
 
     // Now that the times have been unmarked perform a reset. This might seem
     // counter-intuitive when we're only doing a seek within an interval but
@@ -1326,7 +1309,7 @@ void SMILTimedElement::DoPostSeek() {
     //   Resolved end times associated with events, Repeat-values,
     //   Accesskey-values or added via DOM method calls are cleared when seeking
     //   to time earlier than the resolved end time.
-    Reset(protectedBegin);
+    Reset();
     UpdateCurrentInterval();
   }
 
@@ -1353,12 +1336,11 @@ void SMILTimedElement::DoPostSeek() {
   mSeekState = SMILSeekState::NotSeeking;
 }
 
-void SMILTimedElement::UnpreserveInstanceTimes(
-    InstanceTimeList& aList, const SMILInstanceTime* aProtectedBegin) {
+void SMILTimedElement::UnpreserveInstanceTimes(InstanceTimeList& aList) {
   const SMILInterval* prevInterval = GetPreviousInterval();
-  const SMILInstanceTime* cutoff = aProtectedBegin ? aProtectedBegin
-                                   : prevInterval  ? prevInterval->Begin()
-                                                   : nullptr;
+  const SMILInstanceTime* cutoff = mCurrentInterval ? mCurrentInterval->Begin()
+                                   : prevInterval   ? prevInterval->Begin()
+                                                    : nullptr;
   for (RefPtr<SMILInstanceTime>& instance : aList) {
     if (!cutoff || cutoff->Time().CompareTo(instance->Time()) < 0) {
       instance->UnmarkShouldPreserve();
