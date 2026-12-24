@@ -1,0 +1,83 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tests that zoomToFocusedInput reveals the whole position:fixed bar containing the focused textarea</title>
+  <script src="apz_test_utils.js"></script>
+  <script src="/tests/SimpleTest/paint_listener.js"></script>
+</head>
+<style>
+body {
+  margin: 0px;
+  padding: 0px;
+}
+#bar {
+  position: fixed;
+  bottom: 0px;
+  left: 0px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 16px 12px;
+  background: gray;
+}
+#box {
+  padding: 11px 16px;
+}
+textarea {
+  display: block;
+  width: 100%;
+  height: 26px;
+  padding: 0px;
+  border: none;
+  font-size: 16px;
+  line-height: 26px;
+  resize: none;
+}
+</style>
+<body>
+<div id="bar">
+  <div id="box"><textarea></textarea></div>
+</div>
+<script>
+const scrolled = location.search.includes("scrolled");
+if (scrolled) {
+  document.documentElement.style.height = "10000px";
+}
+
+async function test() {
+  is(visualViewport.scale, 2.0, "The document should get scaled by 2.0");
+  if (scrolled) {
+    window.scrollTo(0, 2000);
+    await promiseApzFlushedRepaints();
+  }
+  const scrollY = window.scrollY;
+  is(visualViewport.offsetTop, 0,
+     "The visual viewport should start at the top of the layout viewport");
+
+  const textarea = document.querySelector("textarea");
+  const focusPromise = new Promise(resolve => {
+    textarea.addEventListener("focus", resolve, { once: true });
+  });
+  textarea.focus({ preventScroll: true });
+  await focusPromise;
+
+  const scrollPromise = new Promise(resolve => {
+    visualViewport.addEventListener("scroll", resolve, { once: true });
+  });
+  SpecialPowers.getDOMWindowUtils(window).zoomToFocusedInput();
+  await scrollPromise;
+
+  is(window.scrollY, scrollY, "The layout viewport should not scroll");
+  const barBottom = document.querySelector("#bar").getBoundingClientRect().bottom;
+  isfuzzy(visualViewport.offsetTop + visualViewport.height, barBottom, 1.0,
+    "The bottom of the bar is at the bottom of the visual viewport");
+}
+
+SpecialPowers.getDOMWindowUtils(window).setResolutionAndScaleTo(2.0);
+waitUntilApzStable()
+.then(test)
+.then(subtestDone, subtestFailed);
+</script>
+</body>
+</html>
