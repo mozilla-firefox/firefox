@@ -37,6 +37,18 @@ namespace widget {
 // used to form a unique image file name.
 static uint32_t gImageNumber = 0;
 
+// MPRIS times are in microseconds. Keep the fraction of a second, and give
+// nothing for a time that doesn't fit in an int64.
+static Maybe<int64_t> SecondsToMicroseconds(double aSeconds) {
+  const double microseconds = aSeconds * 1.e6;
+  if (!(microseconds >= 0 &&
+        microseconds <
+            static_cast<double>(std::numeric_limits<int64_t>::max()))) {
+    return Nothing();
+  }
+  return Some(static_cast<int64_t>(microseconds));
+}
+
 static inline Maybe<dom::MediaControlKey> GetMediaControlKey(
     const gchar* aMethodName) {
   const std::unordered_map<std::string, dom::MediaControlKey> map = {
@@ -203,11 +215,9 @@ static GVariant* HandleGetProperty(GDBusConnection* aConnection,
       return handler->GetPlaybackStatus();
     case Property::eGetMetadata:
       return handler->GetMetadataAsGVariant();
-    case Property::eGetPosition: {
-      CheckedInt64 position =
-          CheckedInt64((int64_t)handler->GetPositionSeconds()) * 1000000;
-      return g_variant_new_int64(position.isValid() ? position.value() : 0);
-    }
+    case Property::eGetPosition:
+      return g_variant_new_int64(
+          SecondsToMicroseconds(handler->GetPositionSeconds()).valueOr(0));
     case Property::eGetRate:
       return g_variant_new_double(handler->GetPlaybackRate());
     case Property::eVolume:
@@ -829,11 +839,10 @@ GVariant* MPRISServiceHandler::GetMetadataAsGVariant() const {
                               mMPRISMetadata.mUrl.get())));
   }
   if (mPositionState.isSome()) {
-    CheckedInt64 length =
-        CheckedInt64((int64_t)mPositionState.value().mDuration) * 1000000;
-    if (length.isValid()) {
+    if (Maybe<int64_t> length =
+            SecondsToMicroseconds(mPositionState.value().mDuration)) {
       g_variant_builder_add(&builder, "{sv}", "mpris:length",
-                            g_variant_new_int64(length.value()));
+                            g_variant_new_int64(*length));
     }
   }
 
@@ -1045,19 +1054,15 @@ bool MPRISServiceHandler::EmitSeekedSignal() const {
     return false;
   }
 
-  constexpr double kMaxMicroseconds =
-      static_cast<double>(std::numeric_limits<gint64>::max());
-
   double currentPositionSec = mPositionState->CurrentPlaybackPosition();
-  double currentPositionUs = currentPositionSec * 1.e6;
-  if (currentPositionUs > kMaxMicroseconds) {
-    LOGMPRIS("Failed to convert %f microseconds to gint64 (overflow)",
-             currentPositionUs);
+  Maybe<int64_t> currentPositionUs = SecondsToMicroseconds(currentPositionSec);
+  if (!currentPositionUs) {
+    LOGMPRIS("Failed to convert %f seconds to microseconds",
+             currentPositionSec);
     return false;
   }
 
-  GVariant* position =
-      g_variant_new("(x)", static_cast<gint64>(currentPositionUs));
+  GVariant* position = g_variant_new("(x)", *currentPositionUs);
 
   GError* error = nullptr;
   if (!g_dbus_connection_emit_signal(
