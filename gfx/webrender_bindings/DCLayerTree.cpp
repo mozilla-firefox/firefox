@@ -3235,25 +3235,25 @@ class SavedD3D11State {
   D3D11_PRIMITIVE_TOPOLOGY primitiveTopology;
   RefPtr<ID3D11VertexShader> vertexShader;
   RefPtr<ID3D11ClassInstance>
-      vertexShaderClassInstances[D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT];
-  UINT vertexShaderClassInstanceCount;
+      vertexShaderClassInstances[D3D11_SHADER_MAX_INTERFACES];
+  UINT vertexShaderClassInstanceCount = D3D11_SHADER_MAX_INTERFACES;
   RefPtr<ID3D11ShaderResourceView>
       vertexShaderResources[D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT];
   RefPtr<ID3D11Buffer>
       vertexConstantBuffers[D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT];
   RefPtr<ID3D11PixelShader> pixelShader;
   RefPtr<ID3D11ClassInstance>
-      pixelShaderClassInstances[D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT];
-  UINT pixelShaderClassInstanceCount;
+      pixelShaderClassInstances[D3D11_SHADER_MAX_INTERFACES];
+  UINT pixelShaderClassInstanceCount = D3D11_SHADER_MAX_INTERFACES;
   RefPtr<ID3D11ShaderResourceView>
       pixelShaderResources[D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT];
   RefPtr<ID3D11Buffer>
       pixelConstantBuffers[D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT];
   RefPtr<ID3D11SamplerState>
       pixelSamplerStates[D3D11_COMMONSHADER_SAMPLER_SLOT_COUNT];
-  UINT viewportsCount = 0;
+  UINT viewportsCount = D3D11_VIEWPORT_AND_SCISSORRECT_MAX_INDEX + 1;
   D3D11_VIEWPORT viewports[D3D11_VIEWPORT_AND_SCISSORRECT_MAX_INDEX + 1];
-  UINT scissorRectsCount = 0;
+  UINT scissorRectsCount = D3D11_VIEWPORT_AND_SCISSORRECT_MAX_INDEX + 1;
   D3D11_RECT scissorRects[D3D11_VIEWPORT_AND_SCISSORRECT_MAX_INDEX + 1];
   RefPtr<ID3D11RasterizerState> rasterizerState;
   RefPtr<ID3D11RenderTargetView>
@@ -3273,14 +3273,14 @@ class SavedD3D11State {
         savedVertexBuffers[D3D11_IA_VERTEX_INPUT_RESOURCE_SLOT_COUNT] = {};
     ID3D11Buffer* savedVertexConstantBuffers
         [D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT] = {};
-    ID3D11ClassInstance* savedVertexClassInstances
-        [D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT] = {};
+    ID3D11ClassInstance*
+        savedVertexClassInstances[D3D11_SHADER_MAX_INTERFACES] = {};
     ID3D11ShaderResourceView* savedVertexShaderResources
         [D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT] = {};
     ID3D11Buffer* savedPixelConstantBuffers
         [D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT] = {};
-    ID3D11ClassInstance* savedPixelShaderClassInstances
-        [D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT] = {};
+    ID3D11ClassInstance*
+        savedPixelShaderClassInstances[D3D11_SHADER_MAX_INTERFACES] = {};
     ID3D11ShaderResourceView* savedPixelShaderResources
         [D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT] = {};
     ID3D11SamplerState*
@@ -3329,7 +3329,7 @@ class SavedD3D11State {
     for (UINT i = 0; i < D3D11_IA_VERTEX_INPUT_RESOURCE_SLOT_COUNT; ++i) {
       vertexBuffers[i] = dont_AddRef(savedVertexBuffers[i]);
     }
-    for (UINT i = 0; i < D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT; ++i) {
+    for (UINT i = 0; i < D3D11_SHADER_MAX_INTERFACES; ++i) {
       vertexShaderClassInstances[i] = dont_AddRef(savedVertexClassInstances[i]);
     }
     for (UINT i = 0; i < D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT;
@@ -3339,7 +3339,7 @@ class SavedD3D11State {
     for (UINT i = 0; i < D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT; ++i) {
       vertexShaderResources[i] = dont_AddRef(savedVertexShaderResources[i]);
     }
-    for (UINT i = 0; i < D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT; ++i) {
+    for (UINT i = 0; i < D3D11_SHADER_MAX_INTERFACES; ++i) {
       pixelShaderClassInstances[i] =
           dont_AddRef(savedPixelShaderClassInstances[i]);
     }
@@ -3364,14 +3364,14 @@ class SavedD3D11State {
         savedVertexBuffers[D3D11_IA_VERTEX_INPUT_RESOURCE_SLOT_COUNT] = {};
     ID3D11Buffer* savedVertexConstantBuffers
         [D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT] = {};
-    ID3D11ClassInstance* savedVertexShaderClassInstances
-        [D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT] = {};
+    ID3D11ClassInstance*
+        savedVertexShaderClassInstances[D3D11_SHADER_MAX_INTERFACES] = {};
     ID3D11ShaderResourceView* savedVertexShaderResources
         [D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT] = {};
     ID3D11Buffer* savedPixelConstantBuffers
         [D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT] = {};
-    ID3D11ClassInstance* savedPixelShaderClassInstances
-        [D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT] = {};
+    ID3D11ClassInstance*
+        savedPixelShaderClassInstances[D3D11_SHADER_MAX_INTERFACES] = {};
     ID3D11ShaderResourceView* savedPixelShaderResources
         [D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT] = {};
     ID3D11SamplerState*
@@ -3382,7 +3382,7 @@ class SavedD3D11State {
     for (UINT i = 0; i < D3D11_IA_VERTEX_INPUT_RESOURCE_SLOT_COUNT; ++i) {
       savedVertexBuffers[i] = vertexBuffers[i];
     }
-    for (UINT i = 0; i < D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT; ++i) {
+    for (UINT i = 0; i < D3D11_SHADER_MAX_INTERFACES; ++i) {
       savedVertexShaderClassInstances[i] = vertexShaderClassInstances[i];
     }
     for (UINT i = 0; i < D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT;
@@ -3392,7 +3392,7 @@ class SavedD3D11State {
     for (UINT i = 0; i < D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT; ++i) {
       savedVertexShaderResources[i] = vertexShaderResources[i];
     }
-    for (UINT i = 0; i < D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT; ++i) {
+    for (UINT i = 0; i < D3D11_SHADER_MAX_INTERFACES; ++i) {
       savedPixelShaderClassInstances[i] = pixelShaderClassInstances[i];
     }
     for (UINT i = 0; i < D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT;
@@ -3427,7 +3427,8 @@ class SavedD3D11State {
     context->RSSetViewports(viewportsCount, viewports);
     context->RSSetScissorRects(scissorRectsCount, scissorRects);
     context->RSSetState(rasterizerState);
-    context->OMSetRenderTargets(1, savedRenderTargetViews, depthStencilView);
+    context->OMSetRenderTargets(D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT,
+                                savedRenderTargetViews, depthStencilView);
     context->OMSetDepthStencilState(depthStencilState, stencilRef);
     context->OMSetBlendState(blendState, blendFactors, sampleMask);
   }
