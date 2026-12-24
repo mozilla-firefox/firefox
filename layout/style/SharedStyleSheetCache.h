@@ -81,6 +81,7 @@ class SharedStyleSheetCache final
   struct InlineSheetEntry {
     RefPtr<StyleSheet> mSheet;
     bool mWasLoadedAsImage = false;
+    bool mWasLoadedAsData = false;
   };
   using InlineSheetCandidates = nsTArray<InlineSheetEntry>;
 

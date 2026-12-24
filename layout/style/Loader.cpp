@@ -1752,12 +1752,17 @@ static bool BaseURIsArePathCompatible(nsIURI* aA, nsIURI* aB) {
 }
 
 static bool CanReuseInlineSheet(SharedStyleSheetCache::InlineSheetEntry& aEntry,
-                                nsIURI* aNewBaseURI, bool aIsImage) {
+                                nsIURI* aNewBaseURI, bool aIsImage,
+                                bool aIsData) {
   auto dependency = aEntry.mSheet->OriginalContentsUriDependency();
   if (aIsImage != aEntry.mWasLoadedAsImage) {
     // If the document was loaded as an image on one document, but wasn't on
     // another, we can't cache the sheet. Non-local URIs should not load in
     // those, see bug 1982344 and bug 2081280.
+    return false;
+  }
+  if (aIsData != aEntry.mWasLoadedAsData) {
+    // Data documents can't load anything, so their @imports are empty.
     return false;
   }
   if (dependency == StyleNonLocalUriDependency::No) {
@@ -1856,6 +1861,7 @@ Result<Loader::LoadSheetResult, nsresult> Loader::LoadInlineStyle(
   MediaMatched matched;
   mSheets->WithInlineEntryHandle(loadingPrincipal, aBuffer, [&](auto aHandle) {
     const bool asImage = mDocument->IsBeingUsedAsImage();
+    const bool asData = mDocument->IsLoadedAsData();
     if (aHandle) {
       for (auto& candidate : aHandle.Data()) {
         auto* cachedSheet = candidate.mSheet.get();
@@ -1866,7 +1872,7 @@ Result<Loader::LoadSheetResult, nsresult> Loader::LoadInlineStyle(
           // it from the cache. XXX can this happen now that we eagerly clone?
           continue;
         }
-        if (!CanReuseInlineSheet(candidate, baseURI, asImage)) {
+        if (!CanReuseInlineSheet(candidate, baseURI, asImage, asData)) {
           continue;
         }
         sheet = cachedSheet->Clone(nullptr, nullptr);
@@ -1920,7 +1926,7 @@ Result<Loader::LoadSheetResult, nsresult> Loader::LoadInlineStyle(
       if (completed == Completed::Yes) {
         aHandle.OrInsert().AppendElement(
             SharedStyleSheetCache::InlineSheetEntry{data->ValueForCache(),
-                                                    asImage});
+                                                    asImage, asData});
       } else {
         data->mMustNotify = true;
       }
