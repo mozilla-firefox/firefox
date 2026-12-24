@@ -4,7 +4,7 @@
 
 import React, { useRef } from "react";
 import { actionCreators as ac } from "common/Actions.mjs";
-import { getLinkMenuOptions } from "content-src/lib/link-menu-options";
+import { getLinkMenuOptions } from "content-src/lib/link-menu-options.mjs";
 import { PanelListItems } from "content-src/components/LinkMenu/PanelListItems";
 import { usePanelListIsOpen } from "content-src/lib/panel-list-utils";
 

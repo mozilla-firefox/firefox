@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { getLinkMenuOptions } from "content-src/lib/link-menu-options";
+import { getLinkMenuOptions } from "content-src/lib/link-menu-options.mjs";
 import { PanelListItems } from "content-src/components/LinkMenu/PanelListItems";
 import { subscribePanelListToggle } from "content-src/lib/panel-list-utils";
 import { actionCreators as ac } from "common/Actions.mjs";

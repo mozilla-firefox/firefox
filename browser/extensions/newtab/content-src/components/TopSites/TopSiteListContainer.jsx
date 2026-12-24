@@ -10,7 +10,7 @@ import {
   TOP_SITES_MAX_SITES_PER_ROW,
 } from "common/Reducers.sys.mjs";
 import { TopSiteList } from "./TopSite";
-import { isSponsored, TOP_SITES_SOURCE } from "./TopSitesConstants";
+import { isSponsored, TOP_SITES_SOURCE } from "./TopSitesConstants.mjs";
 import { useTopSitesDnD } from "./useTopSitesDnD.jsx";
 
 // Build the displayed list: truncate/extend to the grid and place the Add button.

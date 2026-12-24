@@ -3,14 +3,14 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { actionCreators as ac, actionTypes as at } from "common/Actions.mjs";
-import { cardContextTypes } from "./types";
+import { cardContextTypes } from "./types.mjs";
 import { connect } from "react-redux";
 import { formatRelativeDate } from "content-src/lib/utils";
-import { getLinkMenuOptions } from "content-src/lib/link-menu-options";
+import { getLinkMenuOptions } from "content-src/lib/link-menu-options.mjs";
 import { PanelListItems } from "content-src/components/LinkMenu/PanelListItems";
 import { subscribePanelListToggle } from "content-src/lib/panel-list-utils";
 import React from "react";
-import { ScreenshotUtils } from "content-src/lib/screenshot-utils";
+import { ScreenshotUtils } from "content-src/lib/screenshot-utils.mjs";
 
 // Keep track of pending image loads to only request once
 const gImageLoading = new Map();

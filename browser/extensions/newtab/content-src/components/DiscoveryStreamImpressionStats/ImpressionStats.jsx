@@ -8,7 +8,7 @@ import {
   getCardColumn,
   getNovaColumnLayout,
 } from "../../lib/utils";
-import { TOP_SITES_SOURCE } from "../TopSites/TopSitesConstants";
+import { TOP_SITES_SOURCE } from "../TopSites/TopSitesConstants.mjs";
 import { SpaceActiveContext } from "../../lib/SpaceActiveContext";
 import React from "react";
 

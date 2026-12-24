@@ -3,7 +3,7 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { actionCreators as ac, actionTypes as at } from "common/Actions.mjs";
-import { nextDwellId } from "content-src/lib/dwell-id";
+import { nextDwellId } from "content-src/lib/dwell-id.mjs";
 import React from "react";
 
 export class SafeAnchor extends React.PureComponent {

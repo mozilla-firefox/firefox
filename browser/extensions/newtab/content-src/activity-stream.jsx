@@ -4,8 +4,8 @@
 
 import { actionCreators as ac, actionTypes as at } from "common/Actions.mjs";
 import { Base } from "content-src/components/Base/Base";
-import { DetectUserSessionStart } from "content-src/lib/detect-user-session-start";
-import { initStore } from "content-src/lib/init-store";
+import { DetectUserSessionStart } from "content-src/lib/detect-user-session-start.mjs";
+import { initStore } from "content-src/lib/init-store.mjs";
 import { Provider } from "react-redux";
 import React from "react";
 import ReactDOM from "react-dom";

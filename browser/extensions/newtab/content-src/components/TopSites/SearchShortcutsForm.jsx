@@ -4,7 +4,7 @@
 
 import { actionCreators as ac, actionTypes as at } from "common/Actions.mjs";
 import React from "react";
-import { TOP_SITES_SOURCE } from "./TopSitesConstants";
+import { TOP_SITES_SOURCE } from "./TopSitesConstants.mjs";
 
 export class SelectableSearchShortcut extends React.PureComponent {
   render() {

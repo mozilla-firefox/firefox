@@ -5,7 +5,7 @@
 import { actionCreators as ac, actionTypes as at } from "common/Actions.mjs";
 import { A11yLinkButton } from "content-src/components/A11yLinkButton/A11yLinkButton";
 import React from "react";
-import { TOP_SITES_SOURCE } from "./TopSitesConstants";
+import { TOP_SITES_SOURCE } from "./TopSitesConstants.mjs";
 import { TopSiteFormInput } from "./TopSiteFormInput";
 import { TopSiteLink } from "./TopSite";
 

@@ -7,7 +7,7 @@ import { useDispatch } from "react-redux";
 import { actionCreators as ac, actionTypes as at } from "common/Actions.mjs";
 import { TopSiteList } from "./TopSite";
 import { buildTopSitesList } from "./TopSiteListContainer";
-import { isSponsored, TOP_SITES_SOURCE } from "./TopSitesConstants";
+import { isSponsored, TOP_SITES_SOURCE } from "./TopSitesConstants.mjs";
 import { useTopSitesDnD } from "./useTopSitesDnD.jsx";
 import { useAppendPinDrop } from "./useAppendPinDrop.jsx";
 import { useZeroPinDrop } from "./useZeroPinDrop.jsx";

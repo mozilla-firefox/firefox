@@ -20,7 +20,7 @@ import {
   getDefaultTimeZones,
   getRandomLabelColor,
   isValidTimeZone,
-} from "./ClocksHelpers";
+} from "./ClocksHelpers.mjs";
 import { useCuratedCityNames } from "./useCuratedCityNames";
 
 const MAX_NICKNAME_LENGTH = 11;

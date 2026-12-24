@@ -36,7 +36,7 @@ import {
   parseClockZonesPref,
   removeClockZoneAtIndex,
   shouldUse12HourTimeFormat,
-} from "./ClocksHelpers";
+} from "./ClocksHelpers.mjs";
 
 const USER_ACTION_TYPES = {
   ...WIDGET_USER_ACTIONS,

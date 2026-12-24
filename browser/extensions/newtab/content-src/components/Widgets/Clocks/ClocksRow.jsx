@@ -11,7 +11,7 @@ import {
   getClockCityDisplay,
   getTimeZoneAbbreviation,
   isValidPaletteName,
-} from "./ClocksHelpers";
+} from "./ClocksHelpers.mjs";
 
 /**
  * Single row for the Clocks widget; parent pre-computes per-row flags.

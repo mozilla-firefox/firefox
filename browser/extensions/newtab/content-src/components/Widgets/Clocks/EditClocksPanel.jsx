@@ -3,7 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 import React, { useEffect, useRef } from "react";
-import { getClockCityDisplay } from "./ClocksHelpers";
+import { getClockCityDisplay } from "./ClocksHelpers.mjs";
 
 export function EditClocksPanel({
   clockZones,

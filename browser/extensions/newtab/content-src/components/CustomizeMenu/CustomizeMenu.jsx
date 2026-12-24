@@ -3,12 +3,12 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { ContentSection } from "content-src/components/CustomizeMenu/ContentSection/ContentSection";
-import { CUSTOMIZE_SUBPANELS } from "content-src/lib/constants";
+import { CUSTOMIZE_SUBPANELS } from "content-src/lib/constants.mjs";
 import {
   PANEL_HIDDEN,
   notifyThemePickersOnTransition,
-} from "content-src/lib/theme-picker-shown";
-import { recordCustomizePanelTransitions } from "content-src/lib/customize-panel-telemetry";
+} from "content-src/lib/theme-picker-shown.mjs";
+import { recordCustomizePanelTransitions } from "content-src/lib/customize-panel-telemetry.mjs";
 import { connect } from "react-redux";
 import React from "react";
 

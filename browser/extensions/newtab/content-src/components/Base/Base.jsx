@@ -13,7 +13,7 @@ import { BaseContext } from "content-src/lib/BaseContext";
 import {
   CUSTOMIZE_PANEL_SOURCES,
   CUSTOMIZE_SUBPANELS,
-} from "content-src/lib/constants";
+} from "content-src/lib/constants.mjs";
 import React, { useState, useEffect } from "react";
 import { Search } from "content-src/components/Search/Search";
 import { TopSites } from "content-src/components/TopSites/TopSites";

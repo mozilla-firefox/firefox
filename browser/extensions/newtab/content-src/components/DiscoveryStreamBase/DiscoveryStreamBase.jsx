@@ -15,7 +15,7 @@ import { SectionTitle } from "content-src/components/DiscoveryStreamComponents/S
 import {
   keepOnlySections,
   selectLayoutRender,
-} from "content-src/lib/selectLayoutRender";
+} from "content-src/lib/selectLayoutRender.mjs";
 import { CardSections } from "../DiscoveryStreamComponents/CardSections/CardSections";
 import { Widgets } from "content-src/components/Widgets/Widgets";
 import { Spaces } from "content-src/components/Spaces/Spaces";

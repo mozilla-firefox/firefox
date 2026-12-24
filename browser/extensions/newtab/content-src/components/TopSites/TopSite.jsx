@@ -11,15 +11,15 @@ import {
   TOP_SITES_SPONSORED_POSITION_CONTEXT_MENU_OPTIONS,
   TOP_SITES_SEARCH_SHORTCUTS_CONTEXT_MENU_OPTIONS,
   TOP_SITES_SOURCE,
-} from "./TopSitesConstants";
+} from "./TopSitesConstants.mjs";
 import { PinnedAreaOverlay } from "./PinnedAreaOverlay.jsx";
 import { TopSitesHoverCard } from "content-src/components/TopSitesHoverCard/TopSitesHoverCard";
 import { TopSiteWebNotification } from "content-src/components/TopSiteWebNotification/TopSiteWebNotification";
-import { getLinkMenuOptions } from "content-src/lib/link-menu-options";
+import { getLinkMenuOptions } from "content-src/lib/link-menu-options.mjs";
 import { PanelListItems } from "content-src/components/LinkMenu/PanelListItems";
 import { subscribePanelListToggle } from "content-src/lib/panel-list-utils";
 import React from "react";
-import { ScreenshotUtils } from "content-src/lib/screenshot-utils";
+import { ScreenshotUtils } from "content-src/lib/screenshot-utils.mjs";
 import { TOP_SITES_MAX_SITES_PER_ROW } from "common/Reducers.sys.mjs";
 import { TopSiteImpressionWrapper } from "./TopSiteImpressionWrapper";
 import { connect } from "react-redux";
