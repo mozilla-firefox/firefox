@@ -21,7 +21,6 @@
 #include "nsEffectiveTLDService.h"
 #include "nsIObserverService.h"
 #include "nsISizeOf.h"
-#include "mozilla/net/MozURL.h"
 #include "mozilla/Telemetry.h"
 #include "mozilla/DebugOnly.h"
 #include "mozilla/Services.h"
@@ -29,6 +28,7 @@
 #include "mozilla/StaticPrefs_network.h"
 #include "mozilla/StoragePrincipalHelper.h"
 #include "mozilla/UniquePtrExtensions.h"
+#include "nsContentUtils.h"
 #include "nsDirectoryServiceUtils.h"
 #include "nsAppDirectoryServiceDefs.h"
 #include "private/pprio.h"
@@ -1637,13 +1637,17 @@ nsresult CacheFileIOManager::OpenFileInternal(const SHA1Sum::Hash* aHash,
   RefPtr<CacheFileHandle> handle;
   mHandles.GetHandle(aHash, getter_AddRefs(handle));
 
-  if ((aFlags & (OPEN | CREATE | CREATE_NEW)) == CREATE_NEW) {
-    if (handle) {
-      rv = DoomFileInternal(handle);
-      NS_ENSURE_SUCCESS(rv, rv);
-      handle = nullptr;
-    }
+  const bool createNew = (aFlags & (OPEN | CREATE | CREATE_NEW)) == CREATE_NEW;
 
+  // A handle that is invalid or has no data yet can't be shared with a new
+  // CacheFile.
+  if (handle && (createNew || handle->mInvalid || !handle->mFileSize)) {
+    rv = DoomFileInternal(handle);
+    NS_ENSURE_SUCCESS(rv, rv);
+    handle = nullptr;
+  }
+
+  if (createNew) {
     handle = mHandles.NewHandle(aHash, aFlags & PRIORITY, pinning);
 
     bool exists;
@@ -3264,7 +3268,6 @@ nsresult CacheFileIOManager::EvictByContextInternal(
     }
   }
 
-  NS_ConvertUTF16toUTF8 origin(aOrigin);
   NS_ConvertUTF16toUTF8 baseDomain(aBaseDomain);
 
   // Doom all active handles that matches the load context
@@ -3325,17 +3328,20 @@ nsresult CacheFileIOManager::EvictByContextInternal(
       }
 
       // Filter by origin.
-      if (!origin.IsEmpty()) {
-        RefPtr<MozURL> url;
-        rv = MozURL::Init(getter_AddRefs(url), uriSpec);
-        if (NS_FAILED(rv)) {
+      if (!aOrigin.IsEmpty()) {
+        nsCOMPtr<nsIURI> uri;
+        rv = NS_NewURI(getter_AddRefs(uri), uriSpec);
+        if (NS_WARN_IF(NS_FAILED(rv))) {
           return false;
         }
 
-        nsAutoCString urlOrigin;
-        url->Origin(urlOrigin);
+        nsAutoString urlOrigin;
+        rv = nsContentUtils::GetUTFOrigin(uri, urlOrigin);
+        if (NS_WARN_IF(NS_FAILED(rv))) {
+          return false;
+        }
 
-        if (!urlOrigin.Equals(origin)) {
+        if (!urlOrigin.Equals(aOrigin)) {
           return false;
         }
       }
