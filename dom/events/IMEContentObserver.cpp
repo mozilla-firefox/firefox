@@ -5,6 +5,7 @@
 #include "IMEContentObserver.h"
 
 #include <algorithm>
+#include <utility>
 
 #include "ContentEventHandler.h"
 #include "WritingModes.h"
@@ -1154,15 +1155,14 @@ void IMEContentObserver::FlushPendingTextChange() {
     return;
   }
 
-  PendingTextChange pendingTextChange = mPendingTextChange;
-  mPendingTextChange.Clear();
+  PendingTextChange pendingTextChange = std::exchange(mPendingTextChange, {});
 
   if (NS_WARN_IF(!mRootElement)) {
     return;
   }
 
-  if (NS_WARN_IF(!pendingTextChange.mStart.IsValidIn(*mRootElement)) ||
-      NS_WARN_IF(!pendingTextChange.mEnd.IsValidIn(*mRootElement))) {
+  if (NS_WARN_IF(!pendingTextChange.ExtendToContainNonContainerDescendants(
+          *mRootElement))) {
     MOZ_LOG_FMT(sIMECOLog, LogLevel::Warning,
                 "{}   FlushPendingTextChange(), Warning, notifying IME of a "
                 "change of all content due to the pending text change having "
@@ -1170,7 +1170,6 @@ void IMEContentObserver::FlushPendingTextChange() {
                 static_cast<void*>(this));
     pendingTextChange.SetToAllContentOf(*mRootElement);
   }
-  pendingTextChange.MoveOutOfNonContainerElements(*mRootElement);
 
   Result<std::pair<uint32_t, uint32_t>, nsresult> startOffsetAndLengthOrError =
       pendingTextChange.ComputeStartOffsetAndLength(*mRootElement);
@@ -2347,17 +2346,6 @@ Maybe<int32_t> IMEContentObserver::PendingTextChange::Point::Compare(
                                                       &aRootElement);
 }
 
-bool IMEContentObserver::PendingTextChange::Point::IsValidIn(
-    const Element& aRootElement) const {
-  if (!mContainer || !mContainer->IsInclusiveDescendantOf(&aRootElement)) {
-    return false;
-  }
-  if (const Text* const text = Text::FromNode(mContainer.get())) {
-    return mOffset <= text->TextDataLength();
-  }
-  return !mRef || mRef->GetParentNode() == mContainer;
-}
-
 void IMEContentObserver::PendingTextChange::SetToAllContentOf(
     Element& aRootElement) {
   mStart.Set(
@@ -2399,17 +2387,10 @@ void IMEContentObserver::PendingTextChange::Point::CharacterDataChanged(
   mOffset = aOffsetIfReplaced;
 }
 
-nsIContent*
-IMEContentObserver::PendingTextChange::Point::GetOutermostNonContainerElement(
-    const Element& aRootElement) const {
-  nsIContent* outermostNonContainerElement = nullptr;
-  for (nsINode* node = mContainer; node && node != &aRootElement;
-       node = node->GetParentNode()) {
-    if (nsHTMLElement::IsNonContainer(*node)) {
-      outermostNonContainerElement = node->AsContent();
-    }
-  }
-  return outermostNonContainerElement;
+bool IMEContentObserver::PendingTextChange::Point::IsValidInContainer() const {
+  return mContainer && (!mRef || mRef->GetParentNode() == mContainer) &&
+         (!mContainer->IsText() ||
+          mOffset <= mContainer->AsText()->TextDataLength());
 }
 
 void IMEContentObserver::PendingTextChange::ContentWillBeRemoved(
@@ -2431,17 +2412,43 @@ void IMEContentObserver::PendingTextChange::CharacterDataChanged(
                             aInfo.mChangeStart + aInfo.mReplaceLength);
 }
 
-void IMEContentObserver::PendingTextChange::MoveOutOfNonContainerElements(
-    const Element& aRootElement) {
-  if (nsIContent* const element =
-          mStart.GetOutermostNonContainerElement(aRootElement)) {
-    mStart.Set(RawRangeBoundary(element->GetParentNode(),
-                                element->GetPreviousSibling()));
+bool IMEContentObserver::PendingTextChange::
+    ExtendToContainNonContainerDescendants(const Element& aRootElement) {
+  if (!mStart.IsValidInContainer() || !mEnd.IsValidInContainer()) {
+    return false;
   }
-  if (nsIContent* const element =
-          mEnd.GetOutermostNonContainerElement(aRootElement)) {
-    mEnd.Set(RawRangeBoundary(element->GetParentNode(), element));
+  auto GetMostDistantInclusiveAncestorNonContainerElement =
+      [&aRootElement](nsINode* aNode, Element*& aNonContainerElement) {
+        MOZ_ASSERT(!aNonContainerElement);
+        for (; aNode != &aRootElement; aNode = aNode->GetParentNode()) {
+          if (!aNode) {
+            return false;
+          }
+          if (nsHTMLElement::IsNonContainer(*aNode)) {
+            aNonContainerElement = aNode->AsElement();
+          }
+        }
+        return true;
+      };
+  Element* start = nullptr;
+  Element* end = nullptr;
+  if (!GetMostDistantInclusiveAncestorNonContainerElement(mStart.mContainer,
+                                                          start)) {
+    return false;
   }
+  if (mStart.mContainer == mEnd.mContainer) {
+    end = start;
+  } else if (!GetMostDistantInclusiveAncestorNonContainerElement(
+                 mEnd.mContainer, end)) {
+    return false;
+  }
+  if (start) {
+    mStart.Set(RawRangeBoundary::FromChild(*start));
+  }
+  if (end) {
+    mEnd.Set(RawRangeBoundary::After(*end));
+  }
+  return true;
 }
 
 Result<std::pair<uint32_t, uint32_t>, nsresult>

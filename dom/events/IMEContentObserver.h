@@ -559,7 +559,6 @@ class IMEContentObserver final : public nsStubMutationObserver,
       [[nodiscard]] Maybe<int32_t> Compare(
           const RawRangeBoundary& aPoint,
           const dom::Element& aRootElement) const;
-      [[nodiscard]] bool IsValidIn(const dom::Element& aRootElement) const;
 
       /**
        * Move this to the point where aContent is if this is in aContent or
@@ -578,23 +577,14 @@ class IMEContentObserver final : public nsStubMutationObserver,
                                 const CharacterDataChangeInfo& aInfo,
                                 uint32_t aOffsetIfReplaced);
 
-      /**
-       * Return the outermost non-container element like <br> which contains
-       * this.
-       */
-      [[nodiscard]] nsIContent* GetOutermostNonContainerElement(
-          const dom::Element& aRootElement) const;
+      // Check the offset or child reference. Check root membership later.
+      [[nodiscard]] bool IsValidInContainer() const;
 
       bool operator==(const Point& aOther) const {
         return mContainer == aOther.mContainer && mRef == aOther.mRef &&
                mOffset == aOther.mOffset;
       }
       bool operator!=(const Point& aOther) const { return !(*this == aOther); }
-      void Clear() {
-        mContainer = nullptr;
-        mRef = nullptr;
-        mOffset = 0;
-      }
 
       nsCOMPtr<nsINode> mContainer;
       nsCOMPtr<nsIContent> mRef;
@@ -602,17 +592,7 @@ class IMEContentObserver final : public nsStubMutationObserver,
     };
 
     [[nodiscard]] bool HasChange() const { return mStart.IsSet(); }
-    void Clear() {
-      mStart.Clear();
-      mEnd.Clear();
-      mDifference = 0;
-      mCausedOnlyByComposition = true;
-      mIncludingChangesDuringComposition = false;
-      mIncludingChangesWithoutComposition = false;
-#ifdef DEBUG
-      mFlatTextLengthBeforeChange.reset();
-#endif
-    }
+    void Clear() { *this = PendingTextChange{}; }
 
     /**
      * Make the range contain all children of aRootElement.
@@ -635,13 +615,14 @@ class IMEContentObserver final : public nsStubMutationObserver,
                               const CharacterDataChangeInfo& aInfo);
 
     /**
-     * ContentIterator does not treat the start of a non-container element like
-     * <br> as after its open tag.  So, the line break caused by it is not
-     * counted consistently if a boundary is in it.  Such element can have
-     * children only when web apps add them with the DOM API.  In that case,
-     * move the boundaries to outside the element.  This extends the range.
+     * Return false without changing either point if a reference or offset is
+     * stale or either point is outside aRootElement. Otherwise expand the range
+     * before the outermost non-container enclosing the start and after the one
+     * enclosing the end. This includes the open tag's line break even when a
+     * script has inserted children into a void element such as <br>.
      */
-    void MoveOutOfNonContainerElements(const dom::Element& aRootElement);
+    [[nodiscard]] bool ExtendToContainNonContainerDescendants(
+        const dom::Element& aRootElement);
 
     /**
      * Return the flattened text offset of mStart and the flattened text length
