@@ -51,12 +51,15 @@ class IMEContentObserver final : public nsStubMutationObserver,
   using IMENotificationRequests = widget::IMENotificationRequests;
   using IMEMessage = widget::IMEMessage;
 
-  IMEContentObserver() = default;
+  IMEContentObserver() {
+    SetEnabledCallbacks(kCharacterDataChanged | kContentAppended |
+                        kContentInserted | kContentWillBeRemoved |
+                        kParentChainChanged);
+  }
 
   NS_DECL_CYCLE_COLLECTING_ISUPPORTS_FINAL
   NS_DECL_CYCLE_COLLECTION_CLASS_AMBIGUOUS(IMEContentObserver,
                                            nsIReflowObserver)
-  NS_DECL_NSIMUTATIONOBSERVER_CHARACTERDATAWILLCHANGE
   NS_DECL_NSIMUTATIONOBSERVER_CHARACTERDATACHANGED
   NS_DECL_NSIMUTATIONOBSERVER_CONTENTAPPENDED
   NS_DECL_NSIMUTATIONOBSERVER_CONTENTINSERTED
@@ -684,7 +687,6 @@ class IMEContentObserver final : public nsStubMutationObserver,
   EventStateManager* mESM = nullptr;
 
   const IMENotificationRequests* mIMENotificationRequests = nullptr;
-  int64_t mPreCharacterDataChangeLength = -1;
   uint32_t mSuppressNotifications = 0;
 
   // If the observing editor is a text control's one, this is set to the value

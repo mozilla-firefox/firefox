@@ -345,16 +345,9 @@ class MOZ_STACK_CLASS ContentEventHandler {
       const RawNodePosition& aStartPosition,
       const RawNodePosition& aEndPosition, const Element* aRootElement);
 
-  // Computes the native text length between aStartOffset and aEndOffset of
-  // aTextNode.
-  static uint32_t GetNativeTextLength(const dom::Text& aTextNode,
-                                      uint32_t aStartOffset,
-                                      uint32_t aEndOffset);
   // Get the native text length of aTextNode.
   static uint32_t GetNativeTextLength(const dom::Text& aTextNode,
                                       uint32_t aMaxLength = UINT32_MAX);
-
-  static uint32_t GetNativeTextLength(const nsAString& aText);
 
   // Get the range between start offset and end offset
   MOZ_CAN_RUN_SCRIPT

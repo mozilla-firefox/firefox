@@ -988,25 +988,6 @@ bool IMEContentObserver::OnMouseButtonEvent(nsPresContext& aPresContext,
   return consumed;
 }
 
-void IMEContentObserver::CharacterDataWillChange(
-    nsIContent* aContent, const CharacterDataChangeInfo& aInfo) {
-  if (!NeedsTextChangeNotification() || !aContent->IsText() ||
-      !nsContentUtils::IsInSameAnonymousTree(mRootElement, aContent)) {
-    // Ignore if it's a comment node, a node in a shadow tree or so, or some
-    // other invisible data node.
-    return;
-  }
-  MOZ_ASSERT(mPreCharacterDataChangeLength < 0,
-             "CharacterDataChanged() should've reset "
-             "mPreCharacterDataChangeLength");
-
-  mPreCharacterDataChangeLength = ContentEventHandler::GetNativeTextLength(
-      *aContent->AsText(), aInfo.mChangeStart, aInfo.mChangeEnd);
-  MOZ_ASSERT(
-      mPreCharacterDataChangeLength >= aInfo.mChangeEnd - aInfo.mChangeStart,
-      "The computed length must be same as or larger than XP length");
-}
-
 void IMEContentObserver::CharacterDataChanged(
     nsIContent* aContent, const CharacterDataChangeInfo& aInfo) {
   if (!aContent->IsText() ||
@@ -1032,19 +1013,8 @@ void IMEContentObserver::CharacterDataChanged(
     return;
   }
 
-  const int64_t removedLength = mPreCharacterDataChangeLength;
-  mPreCharacterDataChangeLength = -1;
-
-  MOZ_ASSERT(removedLength >= 0,
-             "mPreCharacterDataChangeLength should've been set by "
-             "CharacterDataWillChange()");
-  if (NS_WARN_IF(removedLength < 0)) {
-    return;
-  }
-
-  const uint32_t replacedEnd = aInfo.mChangeStart + aInfo.mReplaceLength;
-  const uint32_t addedLength = ContentEventHandler::GetNativeTextLength(
-      text, aInfo.mChangeStart, replacedEnd);
+  const uint32_t removedLength = aInfo.LengthOfRemovedText();
+  const uint32_t addedLength = aInfo.mReplaceLength;
   if (!removedLength && !addedLength) {
     return;
   }
@@ -1052,7 +1022,8 @@ void IMEContentObserver::CharacterDataChanged(
   AddPendingTextChange(
       RawRangeBoundary(aContent, aInfo.mChangeStart,
                        RangeBoundarySetBy::Offset),
-      RawRangeBoundary(aContent, replacedEnd, RangeBoundarySetBy::Offset),
+      RawRangeBoundary(aContent, aInfo.mChangeStart + addedLength,
+                       RangeBoundarySetBy::Offset),
       static_cast<int64_t>(addedLength) - removedLength, DOMChanged::Yes);
 }
 

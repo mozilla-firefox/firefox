@@ -523,6 +523,21 @@ SimpleTest.waitForFocus(async () => {
     await checkTextChange(mutator, description);
   }
 
+  editingHost.textContent = "ab\n\u{1F600}cdef";
+  editingHost.focus();
+  getSelection().collapse(editingHost.firstChild, 0);
+  await waitForFlush();
+  await checkTextChange(
+    () => editingHost.firstChild.replaceData(2, 3, "xy"),
+    "Replace a newline and a surrogate pair inside a text node",
+    {start: 2, removedEnd: 5, addedEnd: 4}
+  );
+  await checkTextChange(
+    () => editingHost.firstChild.deleteData(4, 100),
+    "Clamp the removed length at the end of the text node",
+    {start: 4, removedEnd: 8, addedEnd: 4}
+  );
+
   // IMEContentObserver compares the DOM points of the mutations with the
   // boundaries of the pending change.  Check that the merged change is exact
   // when the points are deep in different subtrees or at different depths.

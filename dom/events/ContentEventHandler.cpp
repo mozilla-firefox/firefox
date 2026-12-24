@@ -668,19 +668,6 @@ static void AppendSubString(nsString& aString, const Text& aTextNode,
 
 /* static */
 uint32_t ContentEventHandler::GetNativeTextLength(const Text& aTextNode,
-                                                  uint32_t aStartOffset,
-                                                  uint32_t aEndOffset) {
-  MOZ_ASSERT(aEndOffset >= aStartOffset,
-             "aEndOffset must be equals or larger than aStartOffset");
-  if (aStartOffset == aEndOffset) {
-    return 0;
-  }
-  return GetTextLength(aTextNode, aEndOffset) -
-         GetTextLength(aTextNode, aStartOffset);
-}
-
-/* static */
-uint32_t ContentEventHandler::GetNativeTextLength(const Text& aTextNode,
                                                   uint32_t aMaxLength) {
   return GetTextLength(aTextNode, aMaxLength);
 }
@@ -689,11 +676,6 @@ uint32_t ContentEventHandler::GetNativeTextLength(const Text& aTextNode,
 uint32_t ContentEventHandler::GetTextLength(const Text& aTextNode,
                                             uint32_t aMaxLength) {
   return std::min(aTextNode.DataBuffer().GetLength(), aMaxLength);
-}
-
-/* static */
-uint32_t ContentEventHandler::GetNativeTextLength(const nsAString& aText) {
-  return aText.Length();
 }
 
 /* static */
