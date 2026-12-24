@@ -1675,25 +1675,48 @@ static bool ValidateCopyTexImageForFeedback(const WebGLContext& webgl,
                                             const uint32_t mipLevel,
                                             const uint32_t zLayer) {
   const auto& fb = webgl.BoundReadFb();
-  if (fb) {
-    MOZ_ASSERT(fb->ColorReadBuffer());
-    const auto& attach = *fb->ColorReadBuffer();
-    MOZ_ASSERT(attach.ZLayerCount() ==
-               1);  // Multiview invalid for copyTexImage.
 
-    if (attach.Texture() == &tex && attach.Layer() == zLayer &&
-        attach.MipLevel() == mipLevel) {
-      // Note that the TexImageTargets *don't* have to match for this to be
-      // undefined per GLES 3.0.4 p211, thus an INVALID_OP in WebGL.
-      webgl.ErrorInvalidOperation(
-          "Feedback loop detected, as this texture"
-          " is already attached to READ_FRAMEBUFFER's"
-          " READ_BUFFER-selected COLOR_ATTACHMENT%u.",
-          attach.mAttachmentPoint);
-      return false;
+  // no framebuffer: not feedback
+  if (!fb) {
+    return true;
+  }
+
+  MOZ_ASSERT(fb->ColorReadBuffer());
+  const auto& attach = *fb->ColorReadBuffer();
+  MOZ_ASSERT(attach.ZLayerCount() == 1);  // Multiview invalid for copyTexImage.
+
+  // Note that the TexImageTargets *don't* have to match for this to be
+  // undefined per GLES 3.0.4 p211, thus an INVALID_OP in WebGL.
+
+  auto emitError = [&] {
+    webgl.ErrorInvalidOperation(
+        "Feedback loop detected, as this texture"
+        " is already attached to READ_FRAMEBUFFER's"
+        " READ_BUFFER-selected COLOR_ATTACHMENT%u.",
+        attach.mAttachmentPoint);
+  };
+
+  // when the attached texture is not the same as the texture: not feedback
+  if (attach.Texture() != &tex) {
+    return true;
+  }
+
+  // texture is the same, check internal properties of the texture
+  {
+    // for non cube maps, if the layers differ: not feedback
+    if (tex.FaceCount() != 6 && attach.Layer() != zLayer) {
+      return true;
+    }
+
+    // attached mip level is not the same as source mip level: not feedback
+    if (attach.MipLevel() != mipLevel) {
+      return true;
     }
   }
-  return true;
+
+  // it's feedback
+  emitError();
+  return false;
 }
 
 static bool DoCopyTexOrSubImage(WebGLContext* webgl, bool isSubImage,
