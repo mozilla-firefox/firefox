@@ -21994,19 +21994,6 @@
   value: true
   mirror: once
 
-# The time we should spend on a DBUS call to the FileManager1 interface before
-# giving up and trying an alternative method.
-#
-# -1 for the default system timeout, INT_MAX for "infinite time".
-#
-# This happens right now on the main thread so 1 second should be enough, we
-# should consider moving it to a background task and just use the default
-# timeout.
-- name: widget.gtk.file-manager-show-items-timeout-ms
-  type: int32_t
-  value: 1000
-  mirror: always
-
 # The timeout we should spend on a DBUS call to the Settings proxy before
 # giving up.
 #

@@ -16,7 +16,6 @@
 #include "mozilla/GUniquePtr.h"
 #include "mozilla/WidgetUtilsGtk.h"
 #include "mozilla/ScopeExit.h"
-#include "mozilla/StaticPrefs_widget.h"
 #include "mozilla/net/DNS.h"
 #include "prenv.h"
 
@@ -1084,9 +1083,6 @@ static nsresult RevealFileViaDBusWithProxy(GDBusProxy* aProxy, nsIFile* aFile,
     }
   }
 
-  const int32_t timeout =
-      StaticPrefs::widget_gtk_file_manager_show_items_timeout_ms();
-
   nsAppShell::DBusConnectionCheck();
   if (!(strcmp(aMethod, kMethodOpenDirectory) == 0)) {
     GUniquePtr<gchar> uri(g_filename_to_uri(path.get(), nullptr, nullptr));
@@ -1103,8 +1099,9 @@ static nsresult RevealFileViaDBusWithProxy(GDBusProxy* aProxy, nsIFile* aFile,
         "(ass)", &builder, activationToken ? activationToken : "")));
     g_variant_builder_clear(&builder);
 
-    widget::DBusProxyCall(aProxy, aMethod, variant, G_DBUS_CALL_FLAGS_NONE,
-                          timeout)
+    // No timeout of our own: a call we stop waiting for is still delivered,
+    // so falling back early would open the folder a second time.
+    widget::DBusProxyCall(aProxy, aMethod, variant, G_DBUS_CALL_FLAGS_NONE)
         ->Then(
             GetCurrentSerialEventTarget(), __func__,
             [](RefPtr<GVariant>&& aResult) {
@@ -1138,8 +1135,9 @@ static nsresult RevealFileViaDBusWithProxy(GDBusProxy* aProxy, nsIFile* aFile,
         "(sha{sv})", activationToken ? activationToken : "", 0, &options)));
     g_variant_builder_clear(&options);
 
-    widget::DBusProxyCallWithUnixFDList(
-        aProxy, aMethod, variant, G_DBUS_CALL_FLAGS_NONE, timeout, fd_list)
+    widget::DBusProxyCallWithUnixFDList(aProxy, aMethod, variant,
+                                        G_DBUS_CALL_FLAGS_NONE,
+                                        /* aTimeout = */ -1, fd_list)
         ->Then(
             GetCurrentSerialEventTarget(), __func__,
             [](std::pair<RefPtr<GVariant>, RefPtr<GUnixFDList>>&& aResult) {
