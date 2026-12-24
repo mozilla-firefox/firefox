@@ -4,6 +4,8 @@
 
 #include "PersistentBufferProvider.h"
 
+#include <functional>
+
 #include "gfxPlatform.h"
 #include "mozilla/Maybe.h"
 #include "mozilla/StaticPrefs_layers.h"
@@ -417,6 +419,38 @@ bool PersistentBufferProviderShared::SetKnowsCompositor(
   return true;
 }
 
+/**
+ * Locks the destination and the source of a copy between shared textures. Their
+ * roles swap from one frame to the next, so they are locked in the order of
+ * their addresses to take the same pair of locks in the same order every time.
+ *
+ * @param aDest the texture to copy into, locked with aDestMode.
+ * @param aSource the texture to copy from, which may be null. A failure to
+ *                lock it only skips the copy.
+ * @param aSourceLocked set to whether aSource was locked.
+ * @return whether aDest was locked. If not, aSource is not locked either.
+ */
+static bool LockForCopy(TextureClient* aDest, OpenMode aDestMode,
+                        TextureClient* aSource, bool* aSourceLocked) {
+  *aSourceLocked = false;
+  if (aSource && std::less<>()(aSource, aDest)) {
+    *aSourceLocked = aSource->Lock(OpenMode::OPEN_READ);
+    if (!aDest->Lock(aDestMode)) {
+      if (*aSourceLocked) {
+        aSource->Unlock();
+        *aSourceLocked = false;
+      }
+      return false;
+    }
+    return true;
+  }
+  if (!aDest->Lock(aDestMode)) {
+    return false;
+  }
+  *aSourceLocked = aSource && aSource->Lock(OpenMode::OPEN_READ);
+  return true;
+}
+
 TextureClient* PersistentBufferProviderShared::GetTexture(
     const Maybe<uint32_t>& aIndex) {
   if (aIndex.isNothing() || !CheckIndex(aIndex.value())) {
@@ -534,9 +568,10 @@ PersistentBufferProviderShared::BorrowDrawTarget(
     tex = mPermanentBackBuffer;
   } else {
     // Copy from the previous back buffer if required.
-    Maybe<TextureClientAutoLock> autoReadLock;
     TextureClient* previous = nullptr;
+    bool previousLocked = false;
     if (mBack != previousBackBuffer && !aPersistedRect.IsEmpty()) {
+      previous = GetTexture(previousBackBuffer);
       if (tex->HasSynchronization()) {
         // We are about to read lock a texture that is in use by the compositor
         // and has synchronization. To prevent possible future contention we
@@ -546,26 +581,30 @@ PersistentBufferProviderShared::BorrowDrawTarget(
         if (!mPermanentBackBuffer) {
           return nullptr;
         }
-        if (!tex->Lock(OpenMode::OPEN_WRITE)) {
+        // The permanent back buffer stays locked from now on, and the shared
+        // textures are locked while holding it, so it is locked first.
+        if (!mPermanentBackBuffer->Lock(OpenMode::OPEN_READ_WRITE)) {
+          mPermanentBackBuffer = nullptr;
+          return nullptr;
+        }
+        if (!LockForCopy(tex, OpenMode::OPEN_WRITE, previous,
+                         &previousLocked)) {
           return nullptr;
         }
         tex = mPermanentBackBuffer;
+      } else if (!LockForCopy(tex, OpenMode::OPEN_READ_WRITE, previous,
+                              &previousLocked)) {
+        return nullptr;
       }
-
-      previous = GetTexture(previousBackBuffer);
-      if (previous) {
-        autoReadLock.emplace(previous, OpenMode::OPEN_READ);
-      }
-    }
-
-    if (!tex->Lock(OpenMode::OPEN_READ_WRITE)) {
+    } else if (!tex->Lock(OpenMode::OPEN_READ_WRITE)) {
       return nullptr;
     }
 
-    if (autoReadLock.isSome() && autoReadLock->Succeeded() && previous) {
+    if (previousLocked) {
       DebugOnly<bool> success =
           previous->CopyToTextureClient(tex, &aPersistedRect, nullptr);
       MOZ_ASSERT(success);
+      previous->Unlock();
     }
   }
 
@@ -684,6 +723,7 @@ PersistentBufferProviderShared::BorrowSnapshot(gfx::DrawTarget* aTarget) {
         CreateTexture(mKnowsCompositor, mFormat, mSize, mWillReadFrequently);
     if (!mPermanentBackBuffer ||
         !mPermanentBackBuffer->Lock(OpenMode::OPEN_READ_WRITE)) {
+      mPermanentBackBuffer = nullptr;
       return nullptr;
     }
 
