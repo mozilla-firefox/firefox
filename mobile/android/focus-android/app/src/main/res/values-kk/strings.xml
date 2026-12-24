@@ -11,7 +11,7 @@
   <string name="action_cancel">Бас тарту</string>
   <string name="action_save">Сақтау</string>
   <!-- This text is shown in the URL bar when it's empty -->
-  <string name="urlbar_hint">Іздеу немесе адрес</string>
+  <string name="urlbar_hint">Іздеу немесе адрес енгізу</string>
   <!-- "Snackbar" shown after the user has pressed the 'erase' button at the end of a browsing session -->
   <string name="feedback_erase2">Шолу тарихы тазартылды</string>
   <!-- "Snackbar" shown after the user has pressed the 'erase' button at the end of a custom tab browsing session -->
@@ -32,18 +32,18 @@
     browser or in case Focus is actually the default browser. Clicking this menu item will show
     a screen with multiple browsers (or other apps that can open the current URL) to choose from.
   -->
-  <string name="menu_open_with_a_browser2">Көмегімен ашу…</string>
+  <string name="menu_open_with_a_browser2">Қолданбада ашу…</string>
   <!-- Menu item: Add the current page as a shortcut to the device's home screen (launcher). -->
-  <string name="menu_add_to_home_screen">Үй экранына қосу</string>
+  <string name="menu_add_to_home_screen">Негізгі экранға қосу</string>
   <!-- Menu item: Add the current site as a shortcut on the Home screen -->
   <string name="menu_add_to_shortcuts">Жарлықтарға қосу</string>
   <!-- Menu item: Remove the current site as a shortcut from the Home screen -->
   <string name="menu_remove_from_shortcuts">Жарлықтардан өшіру</string>
   <!-- Menu item: Shows information about features and changes that are new to this version -->
   <string name="menu_settings">Баптаулар</string>
-  <string name="menu_about">Осы туралы</string>
+  <string name="menu_about">Бұл туралы</string>
   <string name="menu_help">Көмек</string>
-  <string name="menu_terms_of_use">Қолдану шарттары</string>
+  <string name="menu_terms_of_use">Пайдалану шарттары</string>
   <!--
     This is a small text at the bottom of the menu shown in a "custom tab" for branding purposes.
     See https://github.com/mozilla-mobile/focus-android/issues/2106
@@ -60,7 +60,7 @@
     Text shown in the notification description that pops up to remind the user that a browsing session is active
     for Android 14+.
   -->
-  <string name="notification_erase_text_android_14_1">Шолу журналын қауіпсіз түрде өшіру үшін осы хабарландыруды шертіңіз немесе сырғытыңыз.</string>
+  <string name="notification_erase_text_android_14_1">Шолу тарихын қауіпсіз өшіру үшін осы хабарландыруды түртіңіз немесе сырғытыңыз.</string>
   <string name="notification_erase_text">Шолу тарихын өшіру</string>
   <!-- Notification action to open Focus and resume the current browsing session. -->
   <string name="notification_action_open">Ашу</string>
@@ -84,7 +84,7 @@
     On Android 7+ users can add a shortcut for erasing the browsing history to the home screen.
     This is the label for this shortcut. Android recommends a maximum length of 10 characters.
   -->
-  <string name="shortcut_erase_and_open_short_label">Өшіру және ашу</string>
+  <string name="shortcut_erase_and_open_short_label">Өшіріп ашу</string>
   <!--
     These labels are selected per variant through manifestPlaceholders in build.gradle, so
     UnusedResources does not see the ones for the variants it is not analyzing.
@@ -116,18 +116,18 @@
     Content of about focus. %1$s is the name of the app (for example "Firefox Focus" or "Firefox Klar").
     %2$s is the url for the learn-more link.
   -->
-  <string name="about_content" tools:ignore="BrandUsage,IncorrectStraightDoubleQuote"><![CDATA[<p>%1$s басқаруды қолыңызға береді.</p>\n<p>Оны жекелік браузері ретінде қолданыңыз:\n<ul>\n<li>Қолданба ішінен тікелей іздеу және шолу</li>\n<li>Трекерлерді блоктау (немесе, оларды рұқсат ету үшін, баптауларды жаңарту)</li>\n<li>Cookie файлдарын және іздеу мен шолу тарихын кетіру үшін өшіру</li>\n</ul> </p>\n<p>%1$s жасаған Mozilla. Мақсатымыз - интернет денсаулығын және ашықтығын сақтау.<br/>\n<a href=\"%2$s\">Көбірек білу</a></p>]]></string>
+  <string name="about_content" tools:ignore="BrandUsage,IncorrectStraightDoubleQuote"><![CDATA[<p>%1$s браузерінде шолуды өзіңіз басқарасыз.</p>\n<p>Оны жекелік шолуға арналған браузер ретінде пайдаланыңыз:\n<ul>\n<li>Қолданбаның өзінде іздеңіз және вебті шолыңыз</li>\n<li>Трекерлерді бұғаттаңыз (немесе баптаулардан оларға рұқсат беріңіз)</li>\n<li>«Өшіру» батырмасымен cookie файлдары мен іздеу және шолу тарихын өшіріңіз</li>\n</ul> </p>\n<p>%1$s браузерін Mozilla әзірледі. Мақсатымыз — Интернеттің ашық әрі салауатты орта болуына ықпал ету.<br/>\n<a href=\"%2$s\">Көбірек білу</a></p>]]></string>
   <!-- A link to SUMO at the bottom of About Focus screen. -->
   <string name="about_screen_learn_more">Көбірек білу</string>
   <!-- Header for the Privacy and Security settings menu -->
   <string name="preference_privacy_and_security_header">Жекелік және қауіпсіздік</string>
   <!-- Preference summary for settings related to privacy and security -->
-  <string name="preference_privacy_and_security_summary">Бақылау, cookies файлдары, деректер таңдауы</string>
+  <string name="preference_privacy_and_security_summary">Бақылау, cookie файлдары, деректер баптаулары</string>
   <!--
     Preference category description for settings related to search, set default
     and autocomplete are settings a user can find and change inside the "search" settings screen
   -->
-  <string name="preference_search_summary">Бастапқы мәні, автотолықтыру</string>
+  <string name="preference_search_summary">Негізгі іздеу жүйесі, автотолтыру</string>
   <!--
     Preference summary for settings related to accessibility for web content,
     including display font size and page zoom level.
@@ -144,7 +144,7 @@
   <!-- Preference category for ad blocking and enhanced tracking protection settings -->
   <string name="preference_category_tracking_protection3">Бақылаудан кеңейтілген қорғаныс</string>
   <!-- Preference category for settings related to controlling web content -->
-  <string name="preference_category_web_content">Веб құрамасы</string>
+  <string name="preference_category_web_content">Веб мазмұны</string>
   <!-- Preference category: stealth settings for while switching apps -->
   <string name="preference_category_switching_apps">Қолданбаларды ауыстыру</string>
   <!-- Preference category for General Settings -->
@@ -158,159 +158,159 @@
     Description of the preference that enables/disables search suggestions
     %1$s will be replaced by the app name (e.g. Firefox Focus)
   -->
-  <string name="preference_show_search_suggestions_summary">%1$s сіз адрестік жолақта терген нәрсені сіздің іздеу жүйеңізге жіберетін болады</string>
+  <string name="preference_show_search_suggestions_summary">Адрес жолағына енгізген мәтінді %1$s қолданбасы іздеу жүйеңізге жібереді</string>
   <!-- This label is shown above the currently selected search engine in settings -->
   <string name="preference_search_engine_label">Іздеу жүйесі</string>
   <!-- Text that is shown below a "switch" preference that is enabled. -->
   <string name="preference_state_on">Іске қосулы</string>
   <!-- Text that is shown below a "switch" preference that is disabled. -->
-  <string name="preference_state_off">Сөндірілген</string>
+  <string name="preference_state_off">Сөндірулі</string>
   <!-- Item in settings that will open a new preference screen for configuring the URL autocomplete behavior. -->
-  <string name="preference_subitem_autocomplete">URL автотолықтыру</string>
+  <string name="preference_subitem_autocomplete">URL адрестерін автотолтыру</string>
   <!-- Title of "switch" preference that enables/disables autocomplete for the default list -->
-  <string name="preference_switch_autocomplete_topsites">Үздік сайттар үшін</string>
+  <string name="preference_switch_autocomplete_topsites">Танымал сайттар үшін</string>
   <!--
     Summary for the toggle to enable autocomplete for the topsites list
     %s is the name of the app (for example "Firefox Focus" or "Firefox Klar").
   -->
-  <string name="preference_autocomplete_topsite_summary2">%s адрестік жолақта 450-ден астам әйгілі URL-ді автотолықтыру үшін іске қосыңыз.</string>
+  <string name="preference_autocomplete_topsite_summary2">%s қолданбасы адрес жолағында 450-ден астам танымал URL адресін автотолтырсын десеңіз, осы баптауды қосыңыз.</string>
   <!-- Title of "switch" preference that enables/disables autocomplete for the user-defined list -->
-  <string name="preference_switch_autocomplete_user_list">Қосылатын сайттар үшін</string>
+  <string name="preference_switch_autocomplete_user_list">Өзіңіз қосқан сайттар үшін</string>
   <!--
     Summary for the toggle to enable autocomplete for the user-defined list
     %s is the name of the app (for example "Firefox Focus" or "Firefox Klar").
   -->
-  <string name="preference_autocomplete_user_list_summary2">%s сіздің таңдамалы URL автотолықтыруды іске қосу.</string>
+  <string name="preference_autocomplete_user_list_summary2">%s қолданбасы таңдаулы URL адрестеріңізді автотолтырсын десеңіз, осы баптауды қосыңыз.</string>
   <!-- Item in autocomplete settings that will open a new preference screen for adding and removing URLs to the user-defined list -->
   <string name="preference_autocomplete_subitem_manage_sites">Сайттарды басқару</string>
   <!-- Action at the bottom of the list of custom autocomplete URLs that will open a new screen to add a new URL to the list. -->
-  <string name="preference_autocomplete_action_add">+ Таңдауыңызша URL қосу</string>
+  <string name="preference_autocomplete_action_add">+ Арнайы URL адресін қосу</string>
   <!-- Title of the screen for adding custom autocomplete URLs. -->
-  <string name="preference_autocomplete_title_add">Таңдауыңызша URL қосу</string>
+  <string name="preference_autocomplete_title_add">Арнайы URL адресін қосу</string>
   <!-- Preference category for settings about cookies and site data -->
-  <string name="preference_category_cookies">Cookies файлдары және сайт деректері</string>
+  <string name="preference_category_cookies">Cookie файлдары және сайт деректері</string>
   <!-- Preference category for settings about data choices -->
-  <string name="preference_category_data_choices">Деректер таңдауы</string>
+  <string name="preference_category_data_choices">Деректер баптаулары</string>
   <!-- Title of the screen for removing custom autocomplete URLs. -->
-  <string name="preference_autocomplete_title_remove">Таңдауыңызша URL-дер өшіру</string>
+  <string name="preference_autocomplete_title_remove">Арнайы URL адрестерін өшіру</string>
   <!-- A link to SUMO at autocomplete settings. -->
   <string name="preference_autocomplete_learn_more">Көбірек білу</string>
   <!-- Label for the "custom autocomplete URL" input field -->
-  <string name="preference_autocomplete_add_title">Қосылатын URL</string>
+  <string name="preference_autocomplete_add_title">Қосылатын URL адресі</string>
   <!-- "Hint" text for the "custom autocomplete URL" input field. Shown when the field is empty. -->
-  <string name="preference_autocomplete_add_hint">URL кірістіріңіз немесе енгізіңіз</string>
+  <string name="preference_autocomplete_add_hint">URL адресін кірістіріңіз немесе енгізіңіз</string>
   <!-- Example how a custom domain autocomplete URL be added (e.g. without http://) -->
   <string name="preference_autocomplete_add_example2" tools:ignore="BrandUsage">Мысалы: mozilla.org</string>
   <!-- Confirmation "snackbar" shown after a new custom autocomplete URL has been added. -->
-  <string name="preference_autocomplete_add_confirmation">Жаңа таңдауыңызша URL қосылды.</string>
+  <string name="preference_autocomplete_add_confirmation">Жаңа URL адресі қосылды.</string>
   <!-- Menu item to remove existing autocomplete URLs. -->
   <string name="preference_autocomplete_menu_remove">Өшіру</string>
   <!-- Content description (not visible, for screen readers etc.): Button that will delete all selected custom autocomplete URLs. -->
   <string name="preference_autocomplete_action_remove_content_description">Өшіру</string>
   <!-- Error message shown if the entered custom autocomplete URL is not valid or empty. -->
-  <string name="preference_autocomplete_add_error">Енгізілген URL тексеріңіз.</string>
+  <string name="preference_autocomplete_add_error">Енгізген URL адресін қайта тексеріңіз.</string>
   <string name="preference_language">Тіл</string>
   <!--
     This is shown when the user hasn't set a focus specific language, i.e. when Focus
     is using the system default language.
   -->
   <string name="preference_language_systemdefault">Жүйелік</string>
-  <string name="preference_privacy_block_ads">Жарнама трекерлерін блоктау</string>
-  <string name="preference_privacy_block_ads_summary">Кейбір жарналамалар сайт шолуды бақылайды, жарнамаларға шертпесеңіз де</string>
-  <string name="preference_privacy_block_analytics">Аналитикалық трекерлерді блоктау</string>
-  <string name="preference_privacy_block_analytics_summary">Шерту және айналдыру әрекеттерін жинау, зерттеу және өлшеуге пайдаланылады</string>
-  <string name="preference_privacy_block_social">Әлеуметтік желілер трекерлерін блоктау</string>
-  <string name="preference_privacy_block_social_summary">Шолуыңызды бақылау және бөлісу батырмалары сияқты мүмкіндіктерді көрсету мақсатымен сайттарға ендірілген</string>
-  <string name="preference_privacy_block_content">Басқа құрама трекерлерін блоктау</string>
-  <string name="preference_privacy_block_content_summary2">Бұны іске қосу кейбір сайттардың мінез-құлығын күтпегендей өзгертеді</string>
-  <string name="preference_privacy_category_cookies">Cookies файлдарын бұғаттау</string>
+  <string name="preference_privacy_block_ads">Жарнама трекерлерін бұғаттау</string>
+  <string name="preference_privacy_block_ads_summary">Кейбір жарнамалар оларды шертпесеңіз де, қай сайттарға кіргеніңізді бақылайды</string>
+  <string name="preference_privacy_block_analytics">Аналитикалық трекерлерді бұғаттау</string>
+  <string name="preference_privacy_block_analytics_summary">Түрту және айналдыру сияқты әрекеттер туралы деректерді жинау, талдау және өлшеу үшін қолданылады</string>
+  <string name="preference_privacy_block_social">Әлеуметтік желілердің трекерлерін бұғаттау</string>
+  <string name="preference_privacy_block_social_summary">Сайттарға кіруіңізді бақылау және бөлісу батырмалары сияқты элементтерді көрсету үшін сайттарға кірістіріледі</string>
+  <string name="preference_privacy_block_content">Басқа мазмұн трекерлерін бұғаттау</string>
+  <string name="preference_privacy_block_content_summary2">Бұл баптауды қоссаңыз, кейбір беттер дұрыс жұмыс істемеуі мүмкін</string>
+  <string name="preference_privacy_category_cookies">Cookie файлдарын бұғаттау</string>
   <!--
     Three options for Cookie blocking. Yes (All cookies Blocked), Block 3rd-party cookies
     only (Only 3rd-party Cookies Blocked), No (No cookies blocked)
   -->
-  <string name="preference_privacy_should_block_cookies_no_option2">Жоқ, рахмет</string>
-  <string name="preference_privacy_should_block_cookies_third_party_tracker_cookies_option">Тек үшінші жақты cookies файлдарын бұғаттау</string>
-  <string name="preference_privacy_should_block_cookies_third_party_only_option">Тек үшінші жақты cookies файлдарын бұғаттау</string>
+  <string name="preference_privacy_should_block_cookies_no_option2">Жоқ, рақмет</string>
+  <string name="preference_privacy_should_block_cookies_third_party_tracker_cookies_option">Тек үшінші тарап трекерлерінің cookie файлдарын бұғаттау</string>
+  <string name="preference_privacy_should_block_cookies_third_party_only_option">Тек үшінші тараптың cookie файлдарын бұғаттау</string>
   <string name="preference_privacy_should_block_cookies_cross_site_option">Сайтаралық cookie файлдарын бұғаттау</string>
   <string name="preference_privacy_should_block_cookies_yes_option2">Иә</string>
   <!-- Preference Title: Biometrics can be used to unlock Focus if the previous session's data was not erased by the user. -->
-  <string name="preference_security_biometric">Қолданбаны босату үшін саусақ баспасын қолдану</string>
+  <string name="preference_security_biometric">Қолданба құлпын саусақ ізімен ашу</string>
   <!--
     Preference Summary: Biometrics (iris scan, fingerprint, or facial scan) can be used to unlock Focus if the app had a URL
     open when the app was last run to ensure that only the phone's owner can view a previous session.
     %s is the name of the app (for example "Firefox Focus" or "Firefox Klar")
     Shortcuts is a feature that allows the user to pin his favorite websites to Focus home screen so he can quickly access them.
   -->
-  <string name="preference_security_biometric_summary2">Жарлықтарды қосқан болсаңыз немесе веб-сайт %s ішінде қазір ашық болса, саусақ ізі арқылы құлыпты ашыңыз.</string>
+  <string name="preference_security_biometric_summary2">Жарлықтар қосылған болса немесе %s қолданбасында веб-сайт ашық тұрса, құлыпты саусақ ізімен ашыңыз.</string>
   <!--
     Preference Title: Secure Mode is a setting that prevents the app's content to show up in the "recent apps" screen
     and prevents the user from taking screenshots or casting the app to other displays.
   -->
-  <string name="preference_privacy_secure_mode">Жасырын</string>
+  <string name="preference_privacy_secure_mode">Жасырын режим</string>
   <!--
     Preference Summary: Stealth mode (previously "Secure mode") is a setting that prevents the
     app's content (in our case especially the content of webpages) to show up in the "recent apps"
     screen. Additionally Android will prevent the user from taking screenshots or casting the app
     to other displays.
   -->
-  <string name="preference_privacy_stealth_summary">Қолданбаларды ауыстыру кезінде веб парақтарды жасыру және скриншот түсіруді бұғаттау.</string>
+  <string name="preference_privacy_stealth_summary">Қолданбалар арасында ауысқанда веб-беттерді жасыру және скриншот түсіруге тыйым салу.</string>
   <string name="preference_category_security">Қауіпсіздік</string>
-  <string name="preference_performance_block_webfonts">Веб қаріптерін блоктау</string>
+  <string name="preference_performance_block_webfonts">Веб қаріптерін бұғаттау</string>
   <!-- This text is shown below the setting for disabling web fonts. Some websites use icons/images from a font and those do not show up if fonts are blocked. -->
-  <string name="preference_performance_block_webfonts_summary">Жоқ болып тұрған таңбашалар немесе суреттерге әкеп соғуы мүмкін</string>
-  <string name="preference_performance_block_javascript">JavaScript бұғаттау</string>
+  <string name="preference_performance_block_webfonts_summary">Кейбір таңбашалар немесе суреттер көрінбей қалуы мүмкін</string>
+  <string name="preference_performance_block_javascript">JavaScript-ті бұғаттау</string>
   <!-- This text is shown below setting for disabling JavaScript. Some websites may not work correctly when JavaScript is disabled -->
-  <string name="preference_performance_block_javascript_summary">Беттер жылдамдау жүктелуі мүмкін, бірақ, мінез-құлығы күтпегендей өзгеруі мүмкін</string>
+  <string name="preference_performance_block_javascript_summary">Беттер тезірек жүктелуі, бірақ кейде дұрыс жұмыс істемеуі мүмкін</string>
   <!--
     This preference does not set Focus as the default browser but instead links to Android's
     "default apps" settings screen or if not supported by this Android version to a SUMO page describing
     how to set Focus as a default browser.
     %1$s will be replaced by the app name (e.g. Firefox Focus)
   -->
-  <string name="preference_default_browser2">%1$s-ты негізгі браузер қылу</string>
+  <string name="preference_default_browser2">%1$s қолданбасын негізгі браузер ету</string>
   <string name="preference_category_mozilla" tools:ignore="BrandUsage">Mozilla</string>
-  <string name="preference_mozilla_telemetry2">Қолдану деректерін жіберу</string>
+  <string name="preference_mozilla_telemetry2">Пайдалану деректерін жіберу</string>
   <!-- A link to SUMO at the end of the summary (preference_mozilla_telemetry_summary2) of the "Send anonymous usage data" setting. -->
   <string name="preference_mozilla_telemetry_summary">Көбірек білу</string>
   <!-- %1$s will be replaced with the name of the app (e.g. Firefox Focus) -->
-  <string name="preference_mozilla_telemetry_summary2" tools:ignore="BrandUsage">Mozilla тек %1$s әркім үшін ұсыну және жақсарту мақсатында керек деректерді жинауға тырысады.</string>
+  <string name="preference_mozilla_telemetry_summary2" tools:ignore="BrandUsage">Mozilla %1$s қолданбасын баршаға ұсынуға және оны жақсартуға қажет деректерді ғана жинауға тырысады.</string>
   <!-- Preference switch for daily usage ping data collection -->
   <string name="preference_daily_usage_ping_title">Күнделікті пайдалану пингі</string>
-  <string name="preference_daily_usage_ping_description" tools:ignore="BrandUsage">Бұл Mozilla-ға белсенді пайдаланушылар санын бағалауға көмектеседі.</string>
+  <string name="preference_daily_usage_ping_description" tools:ignore="BrandUsage">Бұл Mozilla-ға белсенді пайдаланушылардың шамамен қанша екенін анықтауға көмектеседі.</string>
   <!-- In-app link (in settings) to Focus privacy notice. -->
-  <string name="preference_privacy_notice">Жекелік ескертуі</string>
+  <string name="preference_privacy_notice">Жекелік туралы ескерту</string>
   <!-- In-app link (in settings) to Focus licensing information. -->
-  <string name="preference_licensing_info">Лицензиялық ақпарат</string>
+  <string name="preference_licensing_info">Лицензия туралы ақпарат</string>
   <!-- Link to Focus licensing information from other libraries that we use. -->
-  <string name="preference_libraries_we_use">Біз пайдаланатын библиотекалар</string>
+  <string name="preference_libraries_we_use">Біз пайдаланатын кітапханалар</string>
   <!-- Link to Focus Crash reports list. -->
-  <string name="preference_crashes">Құлаулар</string>
+  <string name="preference_crashes">Істен шығулар</string>
   <!-- Open Source Licenses page title. %s is the name of the app (for example "Firefox Focus" or "Firefox Klar"). -->
-  <string name="open_source_licenses_title">%s | Ашық библиотекалар</string>
+  <string name="open_source_licenses_title">%s | Ашық кодты кітапханалар</string>
   <!-- Item in Preferences that shows the about page. %1$s is the name of the app (for example "Firefox Focus" or "Firefox Klar"). -->
   <string name="preference_about">%1$s туралы</string>
   <!-- Header for the list of installed search engines -->
   <string name="preference_choose_search_engine">Іздеу жүйесін таңдау</string>
   <!-- Action for restoring the default list of search engines -->
-  <string name="preference_search_restore">Үнсіз келісім іздеу жүйелерін қалпына келтіру</string>
+  <string name="preference_search_restore">Бастапқы іздеу жүйелерін қалпына келтіру</string>
   <string name="preference_search_remove_title">Іздеу жүйелерін өшіру</string>
   <string name="preference_search_remove">Өшіру</string>
   <!-- Action for dding an additional search engine to the list -->
   <string name="preference_search_add3">Басқа іздеу жүйесін қосу</string>
   <!-- Explanation text above the list of search engines -->
-  <string name="preference_select_preferred_engine">Өзіңіз қалайтын іздеу жүйесін таңдаңыз:</string>
+  <string name="preference_select_preferred_engine">Қалаған іздеу жүйесін таңдаңыз:</string>
   <!-- Clickable action text that shows when user long-presses on a search engine search field (this is similar to paste or copy when long-pressing a text field) -->
   <string name="action_option_add_search_engine">Іздеу жүйесін қосу</string>
-  <string name="search_add_manually_name_hint">Іздеу жүйесінің аты</string>
+  <string name="search_add_manually_name_hint">Іздеу жүйесінің атауы</string>
   <string name="search_add_manually_string">Қолданылатын іздеу жолы</string>
   <string name="search_add_manually_save">Сақтау</string>
   <!-- Example of search engine url. %s represents the search query and should be kept as-is. -->
   <string name="search_add_manually_example">Мысалы: example.com/search/?q=%s</string>
   <string name="search_add_confirmation">Жаңа іздеу жүйесі қосылды.</string>
-  <string name="search_add_error_empty_name">Іздеу жүйесі атын енгізіңіз</string>
-  <string name="search_add_error_duplicate_name">Орнатылған іздеу жүйесі бұл атын қолданып тұр.</string>
+  <string name="search_add_error_empty_name">Іздеу жүйесінің атауын енгізіңіз</string>
+  <string name="search_add_error_duplicate_name">Бұл атауды орнатылған іздеу жүйелерінің бірі қолданып тұр.</string>
   <string name="search_add_error_empty_search">Іздеу жолын енгізіңіз</string>
-  <string name="search_add_error_format">Іздеу жолы мысал пішіміне сай келетінін тексеріңіз</string>
+  <string name="search_add_error_format">Іздеу жолының пішімін мысалмен салыстырып тексеріңіз</string>
   <!-- Preference category for Accessibility settings -->
   <string name="preference_category_accessibility">Қолжетімділік</string>
   <!--
@@ -318,7 +318,7 @@
     while in typing mode will dismiss and go back to the browser. This text will be read when the
     overlay if focused. See https://github.com/mozilla-mobile/focus-android/issues/50
   -->
-  <string name="content_description_dismiss_input">Тайдыру</string>
+  <string name="content_description_dismiss_input">Жабу</string>
   <!--
     Content description (not visible, for screen readers etc.): Erase button: Erase the browsing
     history and go back to the home screen.
@@ -327,13 +327,13 @@
   <!-- Content description (not visible, for screen readers etc.): Navigate forward (browsing history) -->
   <string name="content_description_forward">Алға өту</string>
   <!-- Content description (not visible, for screen readers etc.): Reload current website -->
-  <string name="content_description_reload">Вебсайтты қайта жүктеу</string>
+  <string name="content_description_reload">Веб-сайтты қайта жүктеу</string>
   <!-- Content description (not visible, for screen readers etc.): Navigate back (browsing history) -->
   <string name="content_description_back">Артқа өту</string>
   <!-- Content description (not visible, for screen readers etc.): Stop loading the current website. This button will turn into the refresh button once loading has been completed (see content_description_reload) -->
-  <string name="content_description_stop">Вебсайтты жүктеуді тоқтату</string>
+  <string name="content_description_stop">Веб-сайтты жүктеуді тоқтату</string>
   <!-- Snackbar that will be displayed after a download has completed. %1$s is the file name. -->
-  <string name="download_snackbar_finished">%1$s аяқталған</string>
+  <string name="download_snackbar_finished">«%1$s» файлы жүктеп алынды</string>
   <!-- Snackbar action to immediately open the successfully downloaded file. -->
   <string name="download_snackbar_open">Ашу</string>
   <!-- Snackbar that will be displayed after a website has been added to shortcuts. -->
@@ -344,15 +344,15 @@
 
     %1$s is the app name and build variant (for example "Firefox Focus", "Firefox Klar Nightly").
   -->
-  <string name="onboarding_first_screen_title">%1$s өніміне қош келдіңіз</string>
+  <string name="onboarding_first_screen_title">%1$s қолданбасына қош келдіңіз</string>
   <!-- New Onboarding flow first screen subtitle the one that appears under title -->
-  <string name="onboarding_first_screen_subtitle">Жылдам. Жеке. Ешқандай алаңдаушылығы жоқ.</string>
+  <string name="onboarding_first_screen_subtitle">Жылдам. Жекелігіңіз қорғалған. Алаңдататын ештеңе жоқ.</string>
   <!--
     New Onboarding flow first screen 'terms of use' text
 
     %1$s will be replaced by a link using onboarding_first_screen_terms_of_use_link as text
   -->
-  <string name="onboarding_first_screen_terms_of_use_text_2" tools:ignore="UnusedResources">Жалғастыру арқылы сіз %1$s шарттарымен келісесіз.</string>
+  <string name="onboarding_first_screen_terms_of_use_text_2" tools:ignore="UnusedResources">Жалғастырсаңыз, «%1$s» құжатына келісесіз.</string>
   <!--
     New Onboarding flow first screen 'terms of use link'
 
@@ -364,9 +364,9 @@
 
     %1$s will be replaced by a link using onboarding_first_screen_privacy_notice_link as text
   -->
-  <string name="onboarding_first_screen_privacy_notice_text_2" tools:ignore="BrandUsage">Firefox сіздің жекелігіңізге мән береді. Көбірек біздің %1$s ішінен біліңіз.</string>
+  <string name="onboarding_first_screen_privacy_notice_text_2" tools:ignore="BrandUsage">Firefox жекелігіңізді қорғауға мән береді. Толығырақ «%1$s» құжатынан біліңіз.</string>
   <!-- Text for the link used in onboarding_first_screen_privacy_notice_text -->
-  <string name="onboarding_first_screen_privacy_notice_link_2">Жекелік ескертуі</string>
+  <string name="onboarding_first_screen_privacy_notice_link_2">Жекелік туралы ескерту</string>
   <!-- New Onboarding flow first screen button label -->
   <string name="onboarding_first_screen_button_agree_and_continue_2">Жалғастыру</string>
   <!-- In the first screen of new onboarding flow, additional accessibility description for content that contain urls. -->
@@ -378,15 +378,15 @@
   -->
   <string name="onboarding_second_screen_title">%1$s басқа браузерлер сияқты емес</string>
   <!-- New Onboarding flow second screen subtitle the one that appears under title -->
-  <string name="onboarding_second_screen_subtitle_one">Қосымша жекелік үшін сіз қолданбаны жапқан кезде тарихыңызды тазартамыз.</string>
+  <string name="onboarding_second_screen_subtitle_one">Жекелігіңізді жақсырақ қорғау үшін қолданба жабылғанда шолу тарихын тазартамыз.</string>
   <!--
     New Onboarding flow second screen subtitle two the one that appears under subtitle one
 
     %1$s will be replaced by the app short name(Focus)
   -->
-  <string name="onboarding_second_screen_subtitle_two">Әрбір ашылған сілтеме кезінде деректеріңізді қорғау үшін %1$s өнімін негізгі етіп орнатыңыз.</string>
+  <string name="onboarding_second_screen_subtitle_two">Ашқан әр сілтемеде деректеріңізді қорғау үшін %1$s қолданбасын негізгі браузер етіңіз.</string>
   <!-- New Onboarding flow second screen make Focus default browser button label -->
-  <string name="onboarding_second_screen_default_browser_button_text">Негізгі браузер қылу</string>
+  <string name="onboarding_second_screen_default_browser_button_text">Негізгі браузер ету</string>
   <!-- New Onboarding flow second screen skip onboarding button label -->
   <string name="onboarding_second_screen_skip_button_text">Аттап кету</string>
   <!-- Label of the action that will add the current website to the home screen (shown in the confirmation dialog). -->
@@ -397,7 +397,7 @@
     When enhanced tracking protection is disabled for the current session then we will show this warning in the "Add to home screen" dialog to
     let the user know that the shortcut will always be opened with enhanced tracking protection disabled.
   -->
-  <string name="dialog_addtohomescreen_tracking_protection2">Жарлық Бақылаудан жақсартылған қорғанысы сөндірілген түрімен ашылады</string>
+  <string name="dialog_addtohomescreen_tracking_protection2">Жарлық ашылғанда бақылаудан кеңейтілген қорғаныс сөндірулі болады</string>
   <!--
     The user visible name of the "notification channel" (Android 8+ feature) for the ongoing notification shown while a browsing session is active.
     The recommended maximum length is 40 characters; the value may be truncated if it is too long.
@@ -405,7 +405,7 @@
     * To understand what notification channels are, see: https://www.androidcentral.com/notification-channels
     * To see how this string will look like in Android's UI, see: https://github.com/mozilla-mobile/focus-android/issues/863#issuecomment-324105723
   -->
-  <string name="notification_browsing_session_channel_name">Жекелік шолу сессиясы</string>
+  <string name="notification_browsing_session_channel_name">Жекелік шолу сеансы</string>
   <!--
     The user visible description of the "notification channel" (Android 8+ feature) for the ongoing notification shown while a browsing session is active.
     The recommended maximum length is 300 characters; the value may be truncated if it is too long. %1$s will be replaced with the name of the app (e.g. Firefox Focus).
@@ -413,11 +413,11 @@
     * To understand what notification channels are, see: https://www.androidcentral.com/notification-channels
     * To see how this string will look like in Android's UI, see: https://github.com/mozilla-mobile/focus-android/issues/863#issuecomment-324105723
   -->
-  <string name="notification_browsing_session_channel_description">Хабарламалар сізге %1$s сессиясын бір шертумен өшіруді мүмкін етеді. Сізге браузерді ашуды немесе браузерде не орындалғанын көру керек емес.</string>
+  <string name="notification_browsing_session_channel_description">Хабарландыруды бір рет түртіп, %1$s қолданбасындағы шолу сеансын өшіре аласыз. Ол үшін қолданбаны ашудың немесе браузерде не ашық тұрғанын көрудің қажеті жоқ.</string>
   <!-- Label for the option in the Focus "tabs tray" to clos the other tabs except the current tab. -->
   <string name="tabs_tray_action_erase_other">Басқа беттерді жабу</string>
   <!-- Label for the option in the Focus "tabs tray" to add a new tab. -->
-  <string name="tabs_tray_action_add_new_tab">Жаңа бетті қосу</string>
+  <string name="tabs_tray_action_add_new_tab">Жаңа бет қосу</string>
   <!--
     If the user decides to open the current page in another browser and if Firefox is not installed then we show this
     item in the list of browsers. Clicking it will open the app store installed on the device (usually that's Google Play).
@@ -432,7 +432,7 @@
     text was paraphrased from ETSI TS 119 411-5 V2.1.1 section 6.3 and
     indicates that the website uses a QWAC.
   -->
-  <string name="qualified_text">2024/1183 Регламентінде (ЕО) көрсетілгендей квалификацияланған.</string>
+  <string name="qualified_text">ЕО-ның 2024/1183 регламентінде көзделген білікті сертификат.</string>
   <!-- Link in the header of the tracking protection panel when the site is secure. Tapping it opens a page showing the website's certificate details. -->
   <string name="connection_details_secure_connection_link">Қауіпсіз байланыс</string>
   <!-- Action description (not visible, for screen readers etc.) for the “Secure connection” link in the tracking protection panel header, which opens a page showing the website's certificate details. Screen readers announce it after “Double tap to” -->
@@ -440,18 +440,18 @@
   <!-- Title of the section that contains the website's certificate information (issued to, verified by, etc.) as verified by the browser (thus guaranteeing the HTTPS connection is secure) -->
   <string name="certificate_details_secure_connection_title">Қауіпсіз байланыс</string>
   <!-- Label for the organization, locality and country the website's certificate was issued to -->
-  <string name="certificate_details_issued_to_label">Сертификат кімге шығарылған:</string>
+  <string name="certificate_details_issued_to_label">Сертификат иесі:</string>
   <!-- Label for the name of the certificate authority that verified and issued the website's certificate -->
   <string name="certificate_details_verified_by_label">Растаған:</string>
   <!-- Content description (not visible, for screen readers etc.) for the EU trust mark logo, shown when the website's certificate is a Qualified Website Authentication Certificate (QWAC) as specified in EU Regulation 2024/1183 -->
   <string name="certificate_details_eu_trust_mark_content_description">ЕО сенім белгісі</string>
-  <string name="preference_autocomplete_duplicate_url_error">URL бар болып тұр</string>
+  <string name="preference_autocomplete_duplicate_url_error">Бұл URL адресі бұрыннан бар</string>
   <!-- Label for the Find in page button -->
-  <string name="find_in_page">Беттен табу</string>
+  <string name="find_in_page">Беттен іздеу</string>
   <!-- Checkbox menu item text to request desktop site -->
-  <string name="preference_performance_request_desktop_site2">Жұмыс үстелі сайты</string>
+  <string name="preference_performance_request_desktop_site2">Сайттың компьютерлік нұсқасы</string>
   <!-- Displayed after a user long presses on the URL in a custom tab to copy the URL -->
-  <string name="custom_tab_copy_url_action">URL сілтемесі көшірілді</string>
+  <string name="custom_tab_copy_url_action">URL адресі көшірілді</string>
   <!-- Description of what a user may find in the Advanced Setting category, used for debugging -->
   <string name="preference_advanced_summary">Әзірлеуші құралдары</string>
   <!-- Preference for open links in third party apps -->
@@ -467,23 +467,23 @@
   <!-- First step for the allowing a permission -->
   <string name="phone_feature_blocked_step_settings">1. Android баптауларына өтіңіз</string>
   <!-- Second step for the allowing a permission -->
-  <string name="phone_feature_blocked_step_permissions"><![CDATA[2. <b>Рұқсаттар</b> басыңыз]]></string>
+  <string name="phone_feature_blocked_step_permissions"><![CDATA[2. <b>Рұқсаттар</b> бөлімін ашыңыз]]></string>
   <!-- Button label that take the user to the Android App setting -->
-  <string name="phone_feature_go_to_settings">Баптауларға өтіңіз</string>
+  <string name="phone_feature_go_to_settings">Баптауларға өту</string>
   <!-- Third step for allowing a permission. %1$s is the permission name, for example, "Camera" -->
-  <string name="phone_feature_blocked_step_feature"><![CDATA[3. <b>%1$s</b> ауыстырғышын іске қосыңыз]]></string>
+  <string name="phone_feature_blocked_step_feature"><![CDATA[3. <b>%1$s</b> ауыстырғышын қосыңыз]]></string>
   <!-- Preference for altering the camera access for all websites -->
   <string name="preference_phone_feature_camera">Камера</string>
   <!-- Preference for altering the microphone access for all websites -->
   <string name="preference_phone_feature_microphone">Микрофон</string>
   <!-- Preference for altering the location access for all websites -->
-  <string name="preference_phone_feature_location">Орналасу</string>
+  <string name="preference_phone_feature_location">Орналасқан жер</string>
   <!-- Preference for altering the notification access for all websites -->
-  <string name="preference_phone_feature_notification">Ескерту</string>
+  <string name="preference_phone_feature_notification">Хабарландыру</string>
   <!-- Preference for altering the EME access for all websites -->
-  <string name="preference_phone_feature_media_key_system_access">DRM-мен басқарылатын құрама</string>
+  <string name="preference_phone_feature_media_key_system_access">DRM арқылы қорғалған мазмұн</string>
   <!-- Label that indicates that a permission must be asked always -->
-  <string name="preference_option_phone_feature_ask_to_allow">Рұқсат ету үшін сұрау</string>
+  <string name="preference_option_phone_feature_ask_to_allow">Рұқсат сұрау</string>
   <!-- Label that indicates that a permission must be blocked -->
   <string name="preference_option_phone_feature_blocked">Бұғатталған</string>
   <!-- Label that indicates that a permission must be allowed -->
@@ -491,7 +491,7 @@
   <!-- Label that indicates a permission is by the Android OS -->
   <string name="phone_feature_blocked_by_android">Android бұғаттаған</string>
   <!-- Preference for allow autoplay audio and video -->
-  <string name="preference_allow_audio_video_autoplay">Аудио мен видеоны рұқсат ету</string>
+  <string name="preference_allow_audio_video_autoplay">Аудио мен видеоға рұқсат беру</string>
   <!-- Preference for block autoplay audio only -->
   <string name="preference_block_autoplay_audio_only">Тек аудионы бұғаттау</string>
   <!-- Preference summary for block autoplay audio only -->
@@ -501,20 +501,20 @@
   <!-- Preference to enable remote debugging of the app via USB or Wi-Fi -->
   <string name="preference_remote_debugging">USB/Wi-Fi арқылы қашықтан жөндеу</string>
   <!-- Text Button for show biometric prompt -->
-  <string name="show_biometric_button_text">Босату</string>
+  <string name="show_biometric_button_text">Құлыпты ашу</string>
   <!-- Title text for biometric prompt pop-up -->
-  <string name="biometric_prompt_title">Саусақ ізін пайдаланап растаңыз</string>
+  <string name="biometric_prompt_title">Саусақ ізімен растаңыз</string>
   <!-- Subtitle text for biometric prompt pop-up -->
-  <string name="biometric_prompt_subtitle">Ағымдағы қолданба сеансын жалғастыру үшін саусақ ізін пайдалануға болады.</string>
+  <string name="biometric_prompt_subtitle">Ағымдағы сеансты жалғастыру үшін саусақ ізін пайдалануға болады.</string>
   <!-- Description for the fingerprint authentication image. Used for accessibility purposes. -->
-  <string name="biometric_auth_image_description">Саусақ баспасы таңбашасы</string>
+  <string name="biometric_auth_image_description">Саусақ ізінің таңбашасы</string>
   <!-- Title for the prompt to enable search suggestions -->
   <string name="enable_search_suggestion_title2">Іздеу ұсыныстарын көрсету керек пе?</string>
   <!--
     Description for the prompt to enable search suggestions
     %1$s will be replaced by the app name (e.g. Firefox Focus)
   -->
-  <string name="enable_search_suggestion_description">Іздеу ұсыныстарын алу үшін, %1$s сіз адрестік жолақта терген нәрсені іздеу жүйесіне жіберуі тиіс.</string>
+  <string name="enable_search_suggestion_description">Іздеу ұсыныстарын алу үшін %1$s қолданбасы адрес жолағына енгізген мәтінді іздеу жүйесіне жіберуі керек.</string>
   <!-- Label used for the "NO button" for the prompt to enable search suggestions -->
   <string name="enable_search_suggestions_no">Жоқ</string>
   <!-- Label used for the "YES button" for the prompt to enable search suggestions -->
@@ -522,53 +522,55 @@
   <!-- Message displayed when using a search engine that doesn't provide suggestions -->
   <string name="no_suggestions_message">Кейбір іздеу жүйелері ұсыныстарды көрсете алмайды.</string>
   <!-- Button to dismiss the message displayed  when using a search engine that doesn't provide suggestions -->
-  <string name="dismiss_no_suggestions_prompt_button">Тайдыру</string>
+  <string name="dismiss_no_suggestions_prompt_button">Жабу</string>
   <!-- Preference title for safe browsing which when enabled, blocks dangerous or deceptive webpages that may include phishing or malware -->
-  <string name="preference_safe_browsing_title">Қауіпті және алдамшы болуы мүмкін сайттарды блоктау</string>
+  <string name="preference_safe_browsing_title">Қауіпті болуы мүмкін және алдамшы сайттарды бұғаттау</string>
   <!-- Preference summary for safe browsing which when enabled, blocks dangerous or deceptive webpages that may include phishing or malware -->
-  <string name="preference_safe_browsing_summary">Хабарланған алмамшы, шабуылшы, зиянкес және қаламайтын БҚ орнататын сайттарды бұғаттау.</string>
+  <string name="preference_safe_browsing_summary">Алдамшы, шабуыл жасайтын, зиянды немесе қажетсіз бағдарламалар тарататын сайттар туралы хабар түскенде, оларды бұғаттау.</string>
   <!-- Title of the preference to enable "HTTPS-Only" mode -->
   <string name="preference_https_only_title">Тек-HTTPS режимі</string>
   <!-- Description of the preference to enable "HTTPS-Only" mode. -->
-  <string name="preference_https_only_summary3">Қауіпсіздікті арттыру үшін сайттарға HTTPS шифрлеу хаттамасын пайдаланып автоматты түрде қосылу әрекетін жасайды.</string>
+  <string name="preference_https_only_summary3">Қауіпсіздікті арттыру үшін сайттарға HTTPS шифрлау хаттамасы арқылы автоматты түрде қосылып көреді.</string>
   <!-- Preference for exceptions tracking protection -->
-  <string name="preference_exceptions">Ережеден бөлек</string>
+  <string name="preference_exceptions">Ерекшеліктер</string>
   <!-- Description for the exceptions preference screen -->
-  <string name="preference_exceptions_description">Бұл веб-сайттар үшін құраманы бұғаттауды сөндіргенсіз.</string>
+  <string name="preference_exceptions_description">Осы веб-сайттар үшін мазмұнды бұғаттауды сөндірдіңіз.</string>
+  <!-- Content description of the button removing a website from the exception list. %1$s is the domain of the website, for example "mozilla.org". -->
+  <string name="preference_exceptions_remove_content_description">%1$s өшіру</string>
   <!-- Menu item to remove existing exceptions. -->
   <string name="preference_exceptions_menu_remove">Өшіру</string>
   <!-- Button to remove all websites from the exception list -->
   <string name="preference_exceptions_remove_all_button_label">Барлық веб-сайттарды өшіру</string>
   <!-- Headline for the tab crash report screen -->
-  <string name="tab_crash_report_headline">Кешіріңіз. Бұл бетпен мәселе бар.</string>
+  <string name="tab_crash_report_headline">Кешіріңіз. Бұл бетте мәселе туындады.</string>
   <!-- Subtitle for the tab crash report screen -->
-  <string name="tab_crash_report_description">Жеке браузер ретінде ешқашан сақтамаймыз және осы бетті қалпына келтіре алмаймыз.</string>
+  <string name="tab_crash_report_description">Бұл браузер жекелігіңізді қорғау үшін бетті сақтамайды, сондықтан оны қалпына келтіру мүмкін емес.</string>
   <!-- Label for button to close the tab -->
   <string name="tab_crash_report_close_tab_button_label">Бетті жабу</string>
   <!-- Label for the checkbox to send the tab crash report to Mozilla -->
-  <string name="crash_report_send_crash_label" tools:ignore="BrandUsage">Mozilla-ға құлау хабарламасын жіберу</string>
+  <string name="crash_report_send_crash_label" tools:ignore="BrandUsage">Істен шығу туралы есепті Mozilla-ға жіберу</string>
   <!-- Label for the total number of trackers blocked. %s is the app install date. -->
-  <string name="trackers_count_note">%s бастап, бұғатталған трекер саны</string>
+  <string name="trackers_count_note">%s күнінен бері бұғатталған трекерлер саны</string>
   <!-- Category of trackers (content) that can be blocked by Enhanced Tracking Protection. -->
   <string name="content">Мазмұн</string>
   <!-- Category of trackers (advertising) that can be blocked by Enhanced Tracking Protection. -->
   <string name="advertising">Жарнама</string>
   <!-- Category of trackers (social media) that can be blocked by Enhanced Tracking Protection. -->
-  <string name="social">Әлеуметтік</string>
+  <string name="social">Әлеуметтік желілер</string>
   <!-- Category of trackers (analytics) that can be blocked by Enhanced Tracking Protection. -->
   <string name="analytics">Аналитика</string>
   <!-- Preference title for enhanced tracking protection settings. -->
   <string name="enhanced_tracking_protection">Бақылаудан кеңейтілген қорғаныс</string>
   <!-- Enhanced tracking protection preference description when the tracking protection is disabled for this site. -->
-  <string name="enhanced_tracking_protection_state_off">Бұл сайт үшін қорғаныс СӨНДІРІЛГЕН</string>
+  <string name="enhanced_tracking_protection_state_off">Бұл сайт үшін қорғаныс сөндірулі</string>
   <!-- Enhanced tracking protection preference description when the tracking protection is enabled for this site. -->
-  <string name="enhanced_tracking_protection_state_on">Бұл сайт үшін қорғаныс ІСКЕ ҚОСЫЛҒАН</string>
+  <string name="enhanced_tracking_protection_state_on">Бұл сайт үшін қорғаныс іске қосулы</string>
   <!-- Label that indicates a site is using a secure connection. -->
   <string name="secure_connection">Байланыс қауіпсіз</string>
   <!-- Label that indicates a site is using a insecure connection. -->
   <string name="insecure_connection">Байланыс қауіпсіз емес</string>
   <!-- Title for the list of trackers enhanced tracking protection can block. -->
-  <string name="trackers_and_scripts">Бұғаттау үшін трекерлер және скрипттер</string>
+  <string name="trackers_and_scripts">Бұғатталатын трекерлер мен скрипттер</string>
   <!-- Content description (not visible, for screen readers etc.): Navigate back button description. -->
   <string name="go_back">Артқа</string>
   <!--
@@ -587,7 +589,7 @@
     Text for context menu additional note.
     %1$s is a placeholder for the app name.
   -->
-  <string name="contextmenu_erased_images_note2"><![CDATA[%1$s тарихы өшірілген кезде сақталған және бөліскен суреттер <b>өшірілмейді</b>]]></string>
+  <string name="contextmenu_erased_images_note2"><![CDATA[%1$s қолданбасындағы шолу тарихын өшірсеңіз, сақталған және бөліскен суреттер <b>өшірілмейді</b>]]></string>
   <!--
     Theme Preferences
 
@@ -597,18 +599,18 @@
   <!-- Preference for using light theme -->
   <string name="preference_light_theme">Ашық түсті</string>
   <!-- Preference for using dark theme -->
-  <string name="preference_dark_theme">Күңгірт</string>
+  <string name="preference_dark_theme">Күңгірт түсті</string>
   <!-- Preference for using using dark or light theme automatically set by battery -->
-  <string name="preference_auto_battery_theme">Батареяны үнемдеу режимі арқылы орнатылды</string>
+  <string name="preference_auto_battery_theme">Батареяны үнемдеу режимін ескеру</string>
   <!-- Preference for using following device theme -->
-  <string name="preference_follow_device_theme">Құрылғы темасына сүйену</string>
+  <string name="preference_follow_device_theme">Құрылғы темасын қолдану</string>
   <!-- The title of the error page for websites that do not support HTTPS when HTTPS-Only is turned on -->
   <string name="errorpage_httpsonly_title2">Бұл сайт HTTPS хаттамасын қолдамайды</string>
   <!--
     The text of the error page for websites that do not support HTTPS when HTTPS-Only is turned on. %1$s is the name of the app (for example "Firefox Focus" or "Firefox Klar"),
     %2$s is a URL to a support article. Contains a button that will redirect the user to Privacy & Security Screen.
   -->
-  <string name="errorpage_httpsonly_message2" tools:ignore="IncorrectStraightDoubleQuote"><![CDATA[%1$s көбірек қауіпсіздік үшін мүмкін болған кезде HTTPS байланысын қолдануға тырысады. <a href=\"%2$s\">Көбірек білу</a> <br/><br/> Бұл баптауды Баптаулар > Жекелік және қауіпсіздік > Қауіпсіздік ішінде өзгертуге болады.]]></string>
+  <string name="errorpage_httpsonly_message2" tools:ignore="IncorrectStraightDoubleQuote"><![CDATA[Қауіпсіздікті арттыру үшін %1$s қолданбасы мүмкіндігінше HTTPS арқылы қосылуға тырысады. <a href=\"%2$s\">Көбірек білу</a> <br/><br/> Бұл баптауды Баптаулар > Жекелік және қауіпсіздік > Қауіпсіздік бөлімінде өзгертуге болады.]]></string>
   <!--
     The strings below override AC defaults and are only referenced from there.
 
@@ -616,9 +618,9 @@
   -->
   <string name="mozac_browser_errorpages_security_bad_cert_title" tools:ignore="UnusedResources">Байланыс қауіпсіз емес</string>
   <!-- The error message shown when a website has an invalid or expired SSL certificate. -->
-  <string name="mozac_browser_errorpages_security_bad_cert_message" tools:ignore="UnusedResources"><![CDATA[Бұл сервердің қатесі болуы мүмкін, немесе біреу сізге керек серверді басқасымен ауыстырғысы келеді. <br/><br/> Осыған дейін осы серверге сәтті қосылған болсаңыз, осы қате уақытша болуы мүмкін.]]></string>
+  <string name="mozac_browser_errorpages_security_bad_cert_message" tools:ignore="UnusedResources"><![CDATA[Сервер баптауларында мәселе болуы мүмкін немесе біреу өз серверін осы сервер ретінде көрсеткісі келуі мүмкін. <br/><br/> Бұрын осы серверге сәтті қосылған болсаңыз, қате уақытша болуы мүмкін.]]></string>
   <!-- The advanced certificate information shown when a website has an invalid SSL certificate. The %1$s will be replaced by the app name and %2$s will be replaced by website URL. It's only shown when a website has an invalid SSL certificate. -->
-  <string name="mozac_browser_errorpages_security_bad_cert_techInfo" tools:ignore="UnusedResources"><![CDATA[<label>Біреу бұл сайтты еліктеу талабын жасап жатқаны мүмкін, сондықтан жалғастыру қауіпті болуы мүмкін.</label> <br><br>\n<label>%1$s қолданбасы <b>%2$s</b> адресіне сенбейді, өйткені сертификат шығарушысы белгісіз, сертификат қолтаңбасы өздігінен қойылған, немесе сервер жарамды аралық сертификаттарды жібермеген.</label>]]></string>
+  <string name="mozac_browser_errorpages_security_bad_cert_techInfo" tools:ignore="UnusedResources"><![CDATA[<label>Біреу өз сайтын осы сайт ретінде көрсеткісі келуі мүмкін, сондықтан жалғастыру қауіпті болуы ықтимал.</label> <br><br>\n<label>%1$s қолданбасы <b>%2$s</b> адресіне сенбейді, себебі сертификатты берген тарап белгісіз, сертификат өздігінен қолтаңбаланған немесе сервер дұрыс аралық сертификаттарды жібермей тұр.</label>]]></string>
   <!--
     Sessions List
 
@@ -630,7 +632,7 @@
 
     CFR for Toolbar Shield Icon (Banner Info Message)
   -->
-  <string name="cfr_for_toolbar_shield_icon2">Ұстадық! Біз бұл сайттың сізге тыңшылық жасауын тоқтаттық. Біз блоктаған нәрселер туралы ақпарат алу үшін қалқанды шертіңіз.</string>
+  <string name="cfr_for_toolbar_shield_icon2">Ұстадық! Сайттың әрекеттеріңізді бақылауына жол бермедік. Ненің бұғатталғанын көру үшін қалқанды кез келген уақытта түртіңіз.</string>
   <!--
     Tool Tip for: Privacy and Security Settings Screen  task : https://github.com/mozilla-mobile/focus-android/issues/6211
 
@@ -638,11 +640,11 @@
   -->
   <string name="tool_tip_title">Сіз қорғалғансыз!</string>
   <!-- Tool Tip Message -->
-  <string name="tool_tip_message">Бұл бастапқы баптаулар қатаң қорғаныс ұсынады. Бірақ нақты қажеттіліктеріңізді қанағаттандыру үшін баптауларды өзгерту оңай.</string>
+  <string name="tool_tip_message">Бастапқы баптаулар сенімді қорғаныс береді. Оларды өз қажетіңізге қарай оңай өзгерте аласыз.</string>
   <!-- Tool Tip "X" button Content description (not visible, for screen readers etc.) :Button that closes the tool tip -->
-  <string name="tool_tip_dismiss_button_content_description">Тайдыру</string>
+  <string name="tool_tip_dismiss_button_content_description">Жабу</string>
   <!-- CFR for Toolbar Delete Icon (Banner Info Message) -->
-  <string name="cfr_for_toolbar_delete_icon2">Барлығын қоқысқа тастау үшін осында шертіңіз — тарих, cookie файлдары, барлығы — және жаңа беттен жаңадан бастаңыз.</string>
+  <string name="cfr_for_toolbar_delete_icon2">Шолу тарихын, cookie файлдарын және қалған деректерді өшіріп, жаңа беттен бастау үшін осы жерді түртіңіз.</string>
   <!--
     Content description (not visible, for screen readers etc.): This is the description for the
     close button from promote search widget dialog.
@@ -656,22 +658,22 @@
   <!-- This is the title of promote search widget dialog. -->
   <string name="promote_search_widget_dialog_title">Шолу тарихы тазартылды! 🎉</string>
   <!-- Banner Info Message than will appear when user first enters in the app. The location is at the toolbar. -->
-  <string name="cfr_for_start_browsing">Жекелік шолу сеансын бастаңыз, сонда біз трекерлерді және басқа да жаман нәрселерді бұғаттаймыз.</string>
+  <string name="cfr_for_start_browsing">Жекелік шолуды бастаңыз. Шолу кезінде трекерлерді және басқа да зиянды элементтерді бұғаттаймыз.</string>
   <!--
     This is the subtitle of promote search widget dialog. %1$s will get replaced with the name
     of the app (e.g. "Focus")
   -->
-  <string name="promote_search_widget_dialog_subtitle">Біз сізді жеке шолуға қалдырамыз, бірақ келесі жолы негізгі экрандағы %1$s виджетімен жылдамырақ бастауға болады.</string>
+  <string name="promote_search_widget_dialog_subtitle">Жекелік шолуды жалғастырыңыз. Келесіде негізгі экрандағы %1$s виджеті арқылы шолуды тезірек бастай аласыз.</string>
   <!--
     This is te text from add search widget to home screen button .The button is located on
     promote search widget dialog.
   -->
-  <string name="promote_search_widget_button_text">Виджетті үй экранына қосу</string>
+  <string name="promote_search_widget_button_text">Виджетті негізгі экранға қосу</string>
   <!--
     This is te text of the snackbar that appears after the search widget was added successfully
     to the home screen.
   -->
-  <string name="promote_search_widget_snackbar_message">Виджетті үй экранына қосылды</string>
+  <string name="promote_search_widget_snackbar_message">Виджет негізгі экранға қосылды</string>
   <!--
     Messages explaining how to exit fullscreen mode
 
@@ -679,11 +681,11 @@
 
     This text should be as short as possible, max 68 chars
   -->
-  <string name="exit_fullscreen_with_gesture_short">Жоғарыдан тартып әкеліңіз және шығу үшін артқа ым қимылын пайдаланыңыз</string>
+  <string name="exit_fullscreen_with_gesture_short">Шығу үшін жоғарыдан төмен сырғытып, артқа өту қимылын жасаңыз</string>
   <!--
     Message shown to explain how to exit fullscreen mode when using back button navigation.
 
     This text should be as short as possible, max 68 chars
   -->
-  <string name="exit_fullscreen_with_back_button_short">Жоғарыдан тартып әкеліңіз және шығу үшін артқа басыңыз</string>
+  <string name="exit_fullscreen_with_back_button_short">Шығу үшін жоғарыдан төмен сырғытып, «Артқа» батырмасын басыңыз</string>
 </resources>

@@ -57,6 +57,8 @@
   <string name="tab_manager_empty_synced_tabs_page_header">Vegye át a lapokat bármely eszközről</string>
   <!-- The supplementary text displayed on the synced tabs page when the user is not logged into an account. -->
   <string name="tab_manager_empty_synced_tabs_page_description">Jelentkezzen be az összes eszközéről szinkronizált lapok kezeléséhez.</string>
+  <!-- Message displayed on the synced tabs section, displayed when the view is empty because the user is not signed in. Signing in populates the section with the list of tabs open on the user's other devices. -->
+  <string name="tab_manager_empty_synced_tabs_page_description_2">Jelentkezzen be az eszközein megnyitott lapok megtekintéséhez.</string>
   <!-- The action text displayed on the synced tabs page when the user is not logged into an account, prompting the user to sign into their account. When clicked, it takes the user to the account sign-in flow. -->
   <string name="tab_manager_empty_synced_tabs_page_sign_in_cta">Bejelentkezés</string>
   <!-- Text for the button used to show all stories -->
@@ -157,6 +159,8 @@
   <string name="recent_tabs_show_all">Összes megjelenítése</string>
   <!-- Text for button in synced tab card that opens synced tabs tray -->
   <string name="recent_tabs_see_all_synced_tabs_button_text">Összes szinkronizált lap megtekintése</string>
+  <!-- Text for the button in Synced tabs banner, displayed on the homepage. Tapping it opens the list of tabs open on the user's other devices. -->
+  <string name="recent_tabs_view_open_tabs_from_other_devices">Más eszközökön megnyitott lapok megtekintése</string>
   <!-- Accessibility description for device icon used for recent synced tab -->
   <string name="recent_tabs_synced_device_icon_content_description">Szinkronizált eszköz</string>
   <!-- Text for the dropdown menu to remove a recent synced tab from the homescreen -->
@@ -1209,6 +1213,12 @@
   <string name="preferences_sync_category">Válassza ki, mit szeretne szinkronizálni</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">Szinkronizált adatok</string>
+  <!-- Title of the section in account settings that lists the types of data (bookmarks, history, passwords...) the user can choose to sync. These choices only apply to the current device. -->
+  <string name="preferences_category_sync_2">Az eszközön szinkronizálandó adatok kezelése</string>
+  <!-- Body of the sync update banner in account settings. Explains that the user's sync preferences affect only the current device. -->
+  <string name="per_device_sync_notice_message">A szinkronizálási beállításai mostantól csak erre az eszközre vonatkoznak.</string>
+  <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
+  <string name="per_device_sync_notice_learn_more">További tudnivalók</string>
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
   <string name="preferences_enable_sync_title">Eszköz szinkronizálása</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
@@ -1929,7 +1939,7 @@
   <!-- Content description for the toolbar "Navigate back" button -->
   <string name="download_navigate_back_description">Navigálás visszafelé</string>
   <!-- Content description for the toolbar "Navigate to Downloads Settings" button -->
-  <string name="download_navigate_settings_description">Navigáljon a Letöltési beállításokhoz</string>
+  <string name="download_navigate_settings_description">Navigálás a Letöltési beállításokhoz</string>
   <!-- Content description for the toolbar back button while searching the downloads -->
   <string name="download_close_search_description">Vissza és a keresés bezárása</string>
   <!--
@@ -2037,7 +2047,7 @@
     Description of a paused download item, displayed in the downloads list when the total download size is unknown.
     %1$s is the current file size that has been downloaded.
   -->
-  <string name="download_item_paused_description_unknown_total_size">%1$s • szünet</string>
+  <string name="download_item_paused_description_unknown_total_size">%1$s • szüneteltetve</string>
   <!-- Text to indicate that a download has failed to download. -->
   <string name="download_item_status_failed">Letöltés sikertelen</string>
   <!-- Text for the snackbar action button to view failed download details. -->
@@ -2678,8 +2688,12 @@
   <string name="preference_summary_delete_browsing_data_on_quit_2">Automatikusan törli a böngészési adatokat, ha a főmenüben a „Kilépés” lehetőséget választja</string>
   <!-- Title text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_title">Törlendő időtartomány</string>
+  <!-- Title of the confirmation dialog shown when the user deletes history. The dialog lets users pick a time range to delete. -->
+  <string name="delete_history_prompt_title_2">Törli az előzményeket?</string>
   <!-- Body text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_body_2">Törli az előzményeket (beleértve a más eszközökről szinkronizált előzményeket is)</string>
+  <!-- Message of the confirmation dialog shown when the user deletes history. History is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="delete_history_prompt_body_3">Ez törli a %s előzményeit, beleértve a más eszközökkel szinkronizált előzményeket is.</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->
   <string name="delete_history_prompt_button_last_hour">Utolsó egy óra</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for today and yesterday. -->
@@ -2688,6 +2702,8 @@
   <string name="delete_history_prompt_button_everything">Minden</string>
   <!-- Dialog message to the user asking to delete browsing data. %s is the name of the app (for example "Firefox"). -->
   <string name="delete_browsing_data_prompt_message_3">A %s törölni fogja a kiválasztott böngészési adatokat.</string>
+  <!-- Message of the confirmation dialog shown when the user deletes the browsing data selected in the "Delete browsing data" settings. -->
+  <string name="delete_browsing_data_prompt_message_4">Törli a kijelölt böngészési adatokat?</string>
   <!-- Text for the cancel button for the data deletion dialog -->
   <string name="delete_browsing_data_prompt_cancel">Mégse</string>
   <!-- Text for the allow button for the data deletion dialog -->
@@ -2740,6 +2756,8 @@
   <string name="sign_out_dialog_title">Kijelentkezik a fiókjából?</string>
   <!-- Body of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_message">A szinkronizált adatok a fiókjában maradnak.</string>
+  <!-- Message of the confirmation dialog shown when the user signs out of their account. %s is the name of the app (for example "Firefox"). -->
+  <string name="sign_out_dialog_message_2">A %s leállítja a szinkronizációt az eszköz és a fiókja között. Böngészési adatai ezen az eszközön maradnak.</string>
   <!-- Text for the primary action button of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_confirm_button">Kijelentkezés</string>
   <!-- Option to continue signing out of account shown in confirmation dialog to sign out of account -->
@@ -2771,6 +2789,8 @@
   </plurals>
   <!-- Text shown on the trackers blocked card when no trackers have been blocked yet -->
   <string name="trackers_blocked_empty">Védve van</string>
+  <!-- Blocked trackers badge: Option displayed if the user long-presses the badge. Tapping it removes the badge (hides it from view). Screen readers also use it to describe the long press, as in “Double tap and hold to Remove”. -->
+  <string name="trackers_blocked_menu_item_remove">Eltávolítás</string>
   <!-- Text shown below the trackers blocked card with typing animation -->
   <string name="help_catch_trackers">Segítsen a követők elfogásában</string>
   <!-- Preference for enhanced tracking protection for the standard protection settings -->
@@ -3136,6 +3156,12 @@
   <string name="saved_logins_menu_dropdown_chevron_icon_content_description_2">Jelszavak rendezése menü</string>
   <!-- Label for button to import passwords from file. -->
   <string name="passwords_import_menu_button">Importálás fájlból</string>
+  <!-- Snackbar message shown when password import finished successfully -->
+  <string name="passwords_import_snackbar_success">Az importálás sikeres</string>
+  <!-- Snackbar message shown when password import fails (general error, no specific reason provided) -->
+  <string name="passwords_import_snackbar_failure_general">Nem sikerült a jelszavak importálása. Próbálja újra.</string>
+  <!-- Snackbar message shown when password import fails when the format of the import file is not supported -->
+  <string name="passwords_import_snackbar_failure_unsupported_type">Nem sikerült importálni a jelszavakat. A fájlformátum nem támogatott.</string>
   <!--
     Email Masks
 
@@ -3381,6 +3407,8 @@
   <string name="credit_cards_delete_card_button">Kártya törlése</string>
   <!-- The text for the confirmation message of "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_confirmation_2">Törli a kártyát?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved payment card. This card is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="credit_cards_delete_dialog_confirmation_3">Törli ezt a kártyát a %s böngészőből az összes szinkronizált eszközén?</string>
   <!-- The text for the positive button on "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_button">Törlés</string>
   <!-- The title for the "Save" menu item for saving a credit card -->
@@ -3495,6 +3523,8 @@
   <string name="addresses_cancel_button">Mégse</string>
   <!-- The title for the "Delete address" confirmation dialog -->
   <string name="addressess_confirm_dialog_message_2">Törli ezt a címet?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved address. The address is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="addresses_confirm_dialog_message_3">Törli ezt a címet a %s böngészőből az összes szinkronizált eszközén?</string>
   <!-- The text for the positive button on "Delete address" dialog -->
   <string name="addressess_confirm_dialog_ok_button">Törlés</string>
   <!-- The text for the negative button on "Delete address" dialog -->
@@ -3563,6 +3593,8 @@
   <string name="browser_menu_remove_from_shortcuts">Eltávolítás az indítóikonok közül</string>
   <!-- Message in delete confirmation dialog for password -->
   <string name="login_deletion_confirmation_2">Biztos, hogy törli ezt a jelszót?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved password. The password is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="login_deletion_confirmation_3">Törli ezt a jelszót a %s böngészőből az összes szinkronizált eszközén?</string>
   <!-- The page title for editing a saved password. -->
   <string name="edit_2">Jelszó szerkesztése</string>
   <!-- The page title for adding new password. -->
@@ -3597,6 +3629,8 @@
   <string name="synced_tabs_reauth">Hitelesítsen újra.</string>
   <!-- Text displayed when user has disabled tab syncing in Firefox Sync Account -->
   <string name="synced_tabs_enable_tab_syncing">Engedélyezze a lapok szinkronizálását.</string>
+  <!-- Message on the synced tabs page of the tabs tray, shown when the user has turned off tab syncing on this device. -->
+  <string name="synced_tabs_tab_syncing_off">Lapszinkronizálás kikapcsolva.</string>
   <!-- Text displayed when user has no tabs that have been synced -->
   <string name="synced_tabs_no_tabs" tools:ignore="BrandUsage">Nincs egyetlen lap sem nyitva a Firefoxban a többi eszközén.</string>
   <!-- Text displayed in the synced tabs screen when a user is not signed in to Firefox Sync describing Synced Tabs -->
@@ -4124,6 +4158,66 @@
     <item quantity="one">%1$d nyomkövető blokkolva a héten</item>
     <item quantity="other">%1$d nyomkövető blokkolva a héten</item>
   </plurals>
+  <plurals name="trackers_blocked_panel_num_trackers_blocked_last_30_days">
+    <!--
+      Text for displaying the number of trackers blocked in the last 30 days in the trackers blocked panel. Tapping it opens the protections dashboard.
+      %1$d is the number of trackers blocked in the last 30 days.
+    -->
+    <item quantity="one">%1$d nyomkövető blokkolva az elmúlt 30 napban</item>
+    <item quantity="other">%1$d nyomkövető blokkolva az elmúlt 30 napban</item>
+  </plurals>
+  <!-- Protections dashboard - Header displayed next to the back arrow button. Only shown in the detailed view for a tracker category. Indicates the user can tap the arrow to go back to the dashboard. -->
+  <string name="protections_dashboard_title">Védelmi vezérlőpult</string>
+  <!--
+    Protections dashboard - Category details (empty state). Message displayed no tracker domains have been recorded yet for the category the user selected.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_tracker_category_no_details">A %1$s mostantól rögzíti azokat a domaineket, ahol a nyomkövetők blokkolva vannak. Böngészés közben itt fogja látni őket.</string>
+  <!--
+    Protections dashboard - Category details (empty state) for fingerprinters. Message displayed when no domains of known fingerprinters have been recorded. Domains of suspected fingerprinters are never recorded, but they are included in the number of blocked fingerprinters.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_fingerprinters_no_details">A %1$s itt jeleníti meg a blokkolt, ismert ujjlenyomat-készítők domainjeit. A feltételezett ujjlenyomat-készítőket beleszámítja, de a domainjeiket nem rögzíti.</string>
+  <plurals name="protections_dashboard_blocked_cross_site_cookies">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cross-site tracking cookies.
+      %1$d is the number of blocked cross-site tracking cookies.
+    -->
+    <item quantity="one">%1$d webhelyek közötti nyomkövető süti blokkolva</item>
+    <item quantity="other">%1$d webhelyek közötti nyomkövető süti blokkolva</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_social_media_trackers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked social media trackers.
+      %1$d is the number of blocked social media trackers.
+    -->
+    <item quantity="one">%1$d közösségimédia-követő blokkolva</item>
+    <item quantity="other">%1$d közösségimédia-követő blokkolva</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_fingerprinters">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked fingerprinters.
+      %1$d is the number of blocked fingerprinters.
+    -->
+    <item quantity="one">%1$d ujjlenyomat-készítő blokkolva</item>
+    <item quantity="other">%1$d ujjlenyomat-készítő blokkolva</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_tracking_content">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked tracking content.
+      %1$d is the number of blocked tracking content items.
+    -->
+    <item quantity="one">%1$d nyomkövető tartalom blokkolva</item>
+    <item quantity="other">%1$d nyomkövető tartalom blokkolva</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_cryptominers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cryptominers.
+      %1$d is the number of blocked cryptominers.
+    -->
+    <item quantity="one">%1$d kriptobányász blokkolva</item>
+    <item quantity="other">%1$d kriptobányász blokkolva</item>
+  </plurals>
   <!--
     Description text for a dialog confirming whether the user wants to delete all data for current site.
     %s is a placeholder for the base domain of website.
@@ -4148,6 +4242,8 @@
   <string name="connection_security_panel_verified_by">Ellenőrizte: %s</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the protections dashboard to the bottom of the screen and close it. -->
   <string name="tracker_protections_dashboard_close_handlebar_content_description">Vezérlőpult bezárása</string>
+  <!-- Button in the protections dashboard. Tapping it opens a screen where the user can confirm they want to delete all past cookies and site data. -->
+  <string name="tracker_protections_dashboard_clear_cookies_and_site_data">Sütik és oldaladatok törlése</string>
   <!--
     Text for the connection security panel when the site uses a QWAC.
     %s is a placeholder for the organization for which the certificate was issued.
