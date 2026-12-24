@@ -141,6 +141,13 @@ class AddToHomescreenDialogFragment : DialogFragment() {
         return super.onCreateView(inflater, container, savedInstanceState)
     }
 
+    override fun onStart() {
+        super.onStart()
+        // AlertDialog blocks the keyboard when its view has no text editor when created, which a ComposeView only
+        // reports while one of its text fields is focused.
+        dialog?.window?.clearFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
+    }
+
     companion object {
         const val FRAGMENT_TAG = "add-to-homescreen-prompt-dialog"
         private const val TAB_ID = "tab_id"

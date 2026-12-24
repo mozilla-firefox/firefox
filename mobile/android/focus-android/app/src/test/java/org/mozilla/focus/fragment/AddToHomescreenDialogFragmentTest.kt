@@ -8,6 +8,7 @@ import android.content.pm.ShortcutManager
 import android.os.Bundle
 import android.os.Looper
 import android.os.Parcel
+import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -164,6 +165,16 @@ class AddToHomescreenDialogFragmentTest {
                 .config
                 .getOrNull(SemanticsProperties.TextSelectionRange)
         assertEquals(TextRange(0).toString(), selection?.toString())
+    }
+
+    @Test
+    fun `WHEN the dialog is shown THEN its window lets the keyboard open`() {
+        val tab = addTab(title = "Example")
+        val controller = createActivity()
+        val fragment = showDialog(controller, tab.id)
+
+        val flags = checkNotNull(fragment.requireDialog().window).attributes.flags
+        assertEquals(0, flags and WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
     }
 
     @Test
