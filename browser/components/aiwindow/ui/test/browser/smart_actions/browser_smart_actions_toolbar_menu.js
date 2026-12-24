@@ -147,13 +147,19 @@ describe("Smart actions toolbar menu", () => {
     let details;
     await SimpleTest.promiseClipboardChange(
       data => {
-        details = JSON.parse(data);
-        return true;
+        // Not until it has read the page.
+        details = data.startsWith("{") ? JSON.parse(data) : null;
+        return !!details;
       },
       () => chooseItem(menu, "smart-actions-menu-copy-details")
     );
 
     Assert.equal(details.page, pageUrl, "Names the page");
+    Assert.equal(
+      details.metadata.documentUrl,
+      pageUrl,
+      "Has what the page declares"
+    );
     Assert.deepEqual(
       details.actions,
       [{ source: "model", type: "chat", label: "Make it vegan" }],
@@ -214,11 +220,15 @@ describe("Smart actions toolbar menu", () => {
     const record = copied.requests.at(-1);
     Assert.equal(copied.template, "Suggest for {url}", "Has the template once");
     Assert.equal(record.values.url, second, "Has what filled it in");
-    Assert.equal(record.prompt, `Suggest for ${second}`, "Has what was sent");
     Assert.equal(
-      record.parameters.response_format.json_schema.name,
+      copied.parameters.response_format.json_schema.name,
       "SmartActions",
-      "Has the answer's schema"
+      "Has the answer's schema once"
+    );
+    Assert.deepEqual(
+      ["parameters", "template"].filter(key => key in record),
+      [],
+      "Doesn't repeat them for the request"
     );
     Assert.ok(record.answer.includes("Double it"), "Has the answer");
     Assert.deepEqual(
@@ -243,6 +253,33 @@ describe("Smart actions toolbar menu", () => {
       () => !SmartActionsToolbar.debugDetails(page.win).request.loading,
       "Waiting for the answer"
     );
+  });
+
+  it("copies the parameters of a request that differ from the latest's", async () => {
+    await loadInTab(page.tab, newPageUrl());
+    await suggest(page, [{ type: "chat", label: "Make it vegan" }]);
+    await SpecialPowers.pushPrefEnv({
+      set: [["browser.smartwindow.actionsToolbar.disabledActions", "search"]],
+    });
+    onTestFinished(() => SpecialPowers.popPrefEnv());
+    await loadInTab(page.tab, newPageUrl());
+    await suggest(page, [{ type: "chat", label: "Double it" }]);
+
+    const { parameters, requests } = SmartActionsToolbar.sentPrompts(page.win);
+
+    const offersSearch = ({ response_format: format }) =>
+      format.json_schema.schema.properties.actions.items.properties.type.enum.includes(
+        "search"
+      );
+    Assert.ok(
+      !offersSearch(parameters),
+      "The latest couldn't suggest searches"
+    );
+    Assert.ok(
+      offersSearch(requests.at(-2).parameters),
+      "The one before keeps that it could"
+    );
+    Assert.ok(!requests.at(-1).parameters, "The latest doesn't repeat its own");
   });
 
   it("refreshes the suggestions", async () => {
@@ -592,9 +629,11 @@ describe("Smart actions toolbar menu", () => {
 
       await chooseItem(menu, "smart-actions-experimental");
 
+      // The answer lacks the types the model can now suggest.
+      await waitForSuggestButton(page.win);
       const reopened = await openMenu(page.win, button);
       Assert.ok(
-        shownItems(reopened).includes("smart-actions-menu-copy-action"),
+        shownItems(reopened).includes("smart-actions-menu-copy-details"),
         "The experimental items are shown"
       );
       const hidden = BrowserTestUtils.waitForPopupEvent(reopened, "hidden");

@@ -1284,6 +1284,14 @@ function useFilePrefs(prefs) {
 }
 
 /**
+ * Turns the suggestions toolbar off for the whole file, since the sidebar asks
+ * for its own starters only without the toolbar's suggestions.
+ */
+function useSidebarStarters() {
+  useFilePrefs([["browser.smartwindow.actionsToolbar.enabled", false]]);
+}
+
+/**
  * Pushes prefs before each test of the enclosing describe and pops them after
  * it, once its nested describes' afterEach have run.
  *

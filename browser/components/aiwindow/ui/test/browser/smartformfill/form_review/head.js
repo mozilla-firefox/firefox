@@ -13,6 +13,8 @@ const { FORM_REVIEW_ERRORS, FORM_REVIEW_STATES } = ChromeUtils.importESModule(
   "chrome://browser/content/aiwindow/modules/SmartFormFillConstants.mjs"
 );
 
+useSidebarStarters();
+
 /**
  * @typedef {AIWindowTestPage} FormReviewTestContext The page a review test
  *   runs in, whose `engine` is its mock engine.

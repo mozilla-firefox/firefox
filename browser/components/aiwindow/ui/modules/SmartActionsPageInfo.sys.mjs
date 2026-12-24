@@ -34,6 +34,12 @@ const lazy = XPCOMUtils.declareLazy({
   recentPages: { pref: "browser.smartwindow.actionsToolbar.suggestionCache" },
 });
 
+// What a page can update about an item while showing it.
+const CHANGING_PROPERTIES = new Set(["aggregateRating", "offers", "review"]);
+
+// Longer sizes than this could hold a sentence.
+const SIZE_NAME = /^[\p{L}\p{N}][\p{L}\p{N} ./-]{0,11}$/u;
+
 const SOLD_OUT = new Set([
   "BackOrder",
   "Discontinued",
@@ -88,36 +94,57 @@ function parseAmount(text) {
 
 /**
  * @param {StructuredMetadataReader} reader
+ * @param {object[]} offers
+ * @returns {boolean} Whether there are offers and each says it's sold out.
+ */
+function allSoldOut(reader, offers) {
+  return (
+    !!offers.length &&
+    offers.every(offer => {
+      const availability = reader.text(offer.availability);
+      return availability && SOLD_OUT.has(lazy.schemaOrgName(availability));
+    })
+  );
+}
+
+/**
+ * @param {StructuredMetadataReader} reader
  * @param {object} item - What the page offers, like a product or a trip.
- * @returns {{price?: string, soldOut: boolean}} The first offer's price,
- *   formatted, or the page's price meta tags', and whether every offer is
+ * @returns {{price?: string, soldOut: boolean}} The lowest price it's offered
+ *   at, formatted, or the page's price meta tags', and whether every offer is
  *   sold out. A product's variants' offers count as its own.
  */
 export function offerFacts(reader, item) {
   const offers = [item, ...reader.objects(item.hasVariant)].flatMap(entry =>
     reader.objects(entry.offers)
   );
-  const soldOut =
-    !!offers.length &&
-    offers.every(offer => {
-      const availability = reader.text(offer.availability);
-      return availability && SOLD_OUT.has(lazy.schemaOrgName(availability));
-    });
-  const offer = offers.find(entry =>
-    reader.text(entry.price ?? entry.lowPrice)
+  const soldOut = allSoldOut(reader, offers);
+  const amountOf = prices => prices.map(parseAmount).find(price => price > 0);
+  const currencyOf = offer =>
+    (
+      reader.text(offer?.priceCurrency) ??
+      reader.metaValues("product:price:currency")[0] ??
+      reader.metaValues("og:price:currency")[0] ??
+      ""
+    ).toUpperCase();
+  const priced = offers.filter(offer =>
+    reader.text(offer.price ?? offer.lowPrice)
   );
-  const amount = parseAmount(
-    reader.text(offer?.price ?? offer?.lowPrice) ??
-      reader.metaValues("product:price:amount")[0] ??
-      reader.metaValues("og:price:amount")[0]
-  );
-  const currency = (
-    reader.text(offer?.priceCurrency) ??
-    reader.metaValues("product:price:currency")[0] ??
-    reader.metaValues("og:price:currency")[0] ??
-    ""
-  ).toUpperCase();
-  if (!(amount > 0) || !/^[A-Z]{3}$/.test(currency)) {
+  const currency = currencyOf(priced[0]);
+  const amounts = priced.length
+    ? priced
+        .filter(offer => currencyOf(offer) == currency)
+        .map(offer =>
+          amountOf([reader.text(offer.price), reader.text(offer.lowPrice)])
+        )
+    : [
+        amountOf([
+          reader.metaValues("product:price:amount")[0],
+          reader.metaValues("og:price:amount")[0],
+        ]),
+      ];
+  const amount = Math.min(...amounts.filter(Boolean));
+  if (!Number.isFinite(amount) || !/^[A-Z]{3}$/.test(currency)) {
     return { soldOut };
   }
   return {
@@ -211,6 +238,80 @@ export function stepsAnchor(reader, steps, page) {
 }
 
 /**
+ * @param {URL} url
+ * @returns {string} Its path, the same with or without a trailing slash.
+ */
+function pagePath({ pathname }) {
+  return pathname.replace(/\/+$/, "");
+}
+
+/**
+ * @param {StructuredMetadataReader} reader
+ * @param {object} item - An item or one of its variants.
+ * @returns {string[]} The paths of its own and its offers' addresses.
+ */
+function itemPaths(reader, item) {
+  return [item.url, ...reader.objects(item.offers).map(({ url }) => url)]
+    .flat()
+    .map(url => URL.parse(reader.resolveUrl(url) ?? ""))
+    .filter(Boolean)
+    .map(pagePath);
+}
+
+/**
+ * @param {object} declared - An item or the meta tags.
+ * @returns {string} What tells it from others, the same after its price,
+ *   stock or ratings change.
+ */
+function identity(declared) {
+  return JSON.stringify(declared, (key, value) =>
+    CHANGING_PROPERTIES.has(key) ? undefined : value
+  );
+}
+
+/**
+ * @param {StructuredMetadataReader} reader
+ * @param {object} product
+ * @returns {{soldOutSizeCount?: number, soldOutSizes?: string}} The sizes of
+ *   the color shown that are sold out, like "S or L", when they're at least
+ *   half of them but not all, so the user's is likely gone. Nothing when the
+ *   page shows several colors, since which one is selected isn't declared.
+ */
+export function sizeFacts(reader, product) {
+  const colors = new Set();
+  /** @type {Map<?string, boolean>} */
+  const soldOutBySize = new Map();
+  for (const variant of reader.objects(product.hasVariant)) {
+    colors.add(reader.text(variant.color));
+    const size =
+      reader.text(variant.size) ??
+      reader.text(reader.objects(variant.size)[0]?.name);
+    soldOutBySize.set(
+      SIZE_NAME.test(size ?? "") ? size : null,
+      allSoldOut(reader, reader.objects(variant.offers)) &&
+        (soldOutBySize.get(size) ?? true)
+    );
+  }
+  const soldOut = [...soldOutBySize.keys()].filter(size =>
+    soldOutBySize.get(size)
+  );
+  if (
+    colors.size != 1 ||
+    soldOutBySize.has(null) ||
+    soldOut.length < soldOutBySize.size / 2 ||
+    soldOut.length == soldOutBySize.size
+  ) {
+    return {};
+  }
+  return {
+    soldOutSizeCount: soldOut.length,
+    soldOutSizes: new Intl.ListFormat(Services.locale.appLocale, {
+      type: "disjunction",
+    }).format(soldOut),
+  };
+}
+
+/**
  * @param {StructuredMetadataReader} reader
  * @param {object} item - An item the page declares.
  * @param {URL[]} pageUrls - The page's address and its canonical one.
@@ -219,14 +320,38 @@ export function stepsAnchor(reader, steps, page) {
  *   pages without loading them.
  */
 function aboutAnotherPage(reader, item, pageUrls) {
-  const path = ({ pathname }) => pathname.replace(/\/+$/, "");
   const urls = [item.url, ...reader.objects(item.offers).map(({ url }) => url)]
     .flat()
     .map(url => URL.parse(reader.resolveUrl(url) ?? ""))
     .filter(url => url && pageUrls.some(({ origin }) => origin == url.origin));
   return (
     !!urls.length &&
-    !urls.some(url => pageUrls.some(pageUrl => path(pageUrl) == path(url)))
+    !urls.some(url =>
+      pageUrls.some(pageUrl => pagePath(pageUrl) == pagePath(url))
+    )
+  );
+}
+
+/**
+ * @param {StructuredMetadataReader} reader
+ * @param {object} item - An item the page declares.
+ * @param {URL[]} pageUrls - The page's address, then its canonical one, which
+ *   can be another color's.
+ * @returns {object[]} Its variants without those that have a page of their own,
+ *   like other colors, or all of them when none is on this page.
+ */
+function pageVariants(reader, item, pageUrls) {
+  const variants = reader.objects(item.hasVariant);
+  return (
+    pageUrls
+      .map(url =>
+        variants.filter(variant => {
+          // A mobile site can give the addresses of the desktop one.
+          const paths = itemPaths(reader, variant);
+          return !paths.length || paths.includes(pagePath(url));
+        })
+      )
+      .find(({ length }) => length) ?? variants
   );
 }
 
@@ -245,6 +370,8 @@ function aboutAnotherPage(reader, item, pageUrls) {
  * @property {string} [price] - A trip's or product's price, formatted.
  * @property {?number} [servings] - How many a recipe serves.
  * @property {boolean} [soldOut] - Whether every offer is sold out.
+ * @property {number} [soldOutSizeCount] - How many sizes are sold out.
+ * @property {string} [soldOutSizes] - Those sizes, like "S or L".
  * @property {number} [stepCount] - How many steps a how-to has.
  * @property {string} [steps] - #id of the first step, or text to jump to.
  * @property {number} [stops] - How many stops a trip's itinerary has.
@@ -257,29 +384,48 @@ function aboutAnotherPage(reader, item, pageUrls) {
  * @param {StructuredMetadata} metadata - From the page, so untrusted.
  * @param {string} page - The page's URL without its fragment, from the parent
  *   rather than from what the page says.
+ * @param {Map<string, string>} [declaredOn] - The path each item and the meta
+ *   tags were first declared on in this document, by identity, updated here.
+ *   The same ones on another path are left over from the page before, unless
+ *   the item or a variant, like another color, gives this page's address.
  * @returns {?PageInfo} What the page declares it is about. Only a single
  *   top-level item of a kind counts. This excludes product variants, a trip's
  *   days, a paywall's subscription and lists of several items of one kind.
  *   Null when what it declares is about another page instead, so out of
  *   date.
  */
-export function declaredInfo(metadata, page) {
+export function declaredInfo(metadata, page, declaredOn = new Map()) {
   const reader = new lazy.StructuredMetadataReader(metadata);
   const pageUrls = [page, metadata.canonicalUrl]
     .map(url => URL.parse(url ?? ""))
     .filter(Boolean);
+  const path = pagePath(URL.parse(page));
+  const isLeftover = declared =>
+    (declaredOn.get(identity(declared)) ?? path) != path;
+  const isHere = item =>
+    [item, ...reader.objects(item.hasVariant)].some(entry =>
+      itemPaths(reader, entry).includes(path)
+    );
+  const oldTags = isLeftover(metadata.metaTags);
+  if (!oldTags) {
+    declaredOn.set(identity(metadata.metaTags), path);
+  }
   let outOfDate = false;
   for (const [kind, { types, facts }] of Object.entries(KINDS)) {
     const items = reader.findItems(...types).filter(item => {
       if (reader.depthOf(item) != 0) {
         return false;
       }
-      const another = aboutAnotherPage(reader, item, pageUrls);
+      const another =
+        (isLeftover(item) && !isHere(item)) ||
+        aboutAnotherPage(reader, item, pageUrls);
       outOfDate ||= another;
       return !another;
     });
     if (items.length == 1) {
-      return { kind, ...facts?.(reader, items[0], page) };
+      declaredOn.set(identity(items[0]), path);
+      const hasVariant = pageVariants(reader, items[0], pageUrls);
+      return { kind, ...facts?.(reader, { ...items[0], hasVariant }, page) };
     }
   }
   if (outOfDate) {
@@ -290,17 +436,22 @@ export function declaredInfo(metadata, page) {
   const kind = Object.keys(KINDS).find(name =>
     KINDS[name].ogTypes?.includes(ogType)
   );
-  return kind
-    ? { kind, ...KINDS[kind].facts?.(reader, {}, page) }
-    : { kind: null };
+  if (!kind) {
+    return { kind: null };
+  }
+  if (oldTags) {
+    return null;
+  }
+  return { kind, ...KINDS[kind].facts?.(reader, {}, page) };
 }
 
 /**
  * @param {MozBrowser} browser
- * @returns {string} The document and fragmentless URL the browser shows.
+ * @returns {string} The document and fragmentless URL the browser shows. A
+ *   closed browser that last showed a parent process page has no URL.
  */
 export function pageDocumentKey(browser) {
-  return `${browser.innerWindowID} ${browser.currentURI.specIgnoringRef}`;
+  return `${browser.innerWindowID} ${browser.currentURI?.specIgnoringRef}`;
 }
 
 /** @type {WeakMap<MozBrowser, {key: string, promise: Promise<?StructuredMetadata>}>} */
@@ -341,16 +492,31 @@ export function readStructuredMetadata(browser) {
  * What each browser's page declares, for the document and URL it was read
  * from, since a page like a bot check can be replaced at the same URL. Its
  * actions can wait for the first read of a page, until wait resolves, and
- * read resolves to what the read found once it finishes.
+ * read resolves to what the read found once it finishes, when it's settled. A
+ * page of no kind that it rechecks is read again on its own.
  *
  * @type {WeakMap<MozBrowser, {
  *   info: PageInfo,
  *   key: string,
  *   read: PromiseWithResolvers<?StructuredMetadata>,
+ *   rechecks: boolean,
+ *   settled: boolean,
  *   wait: ?PromiseWithResolvers<void>,
  * }>}
  */
 const declaredInfos = new WeakMap();
+
+/**
+ * The path each item and the meta tags were first declared on, by document, and
+ * the page the document last showed. See declaredInfo.
+ *
+ * @type {WeakMap<MozBrowser, {
+ *   declaredOn: Map<string, string>,
+ *   page: string,
+ *   windowId: number,
+ * }>}
+ */
+const documentItems = new WeakMap();
 
 /**
  * What each browser's recent pages declared, by URL, so going back to one
@@ -372,14 +538,28 @@ async function readDeclaredInfo(browser, onDeclared) {
     recent = new Map();
     recentInfos.set(browser, recent);
   }
+  const windowId = browser.innerWindowID;
+  const last = documentItems.get(browser);
+  const sameDocument = last?.windowId == windowId;
+  const declaredOn = sameDocument ? last.declaredOn : new Map();
+  documentItems.set(browser, { declaredOn, page, windowId });
+  const previous = declaredInfos.get(browser);
   const known = recent.get(page);
   const entry = {
     info: known ?? { kind: null },
     key,
     read: Promise.withResolvers(),
+    // A site that changes pages without loading them can declare the new one
+    // later. Reading it for a request meanwhile keeps rechecking.
+    rechecks:
+      sameDocument &&
+      (last.page != page || (previous?.key == key && previous.rechecks)),
+    settled: false,
     wait: known ? null : Promise.withResolvers(),
   };
   declaredInfos.set(browser, entry);
+  const isCurrent = () =>
+    declaredInfos.get(browser) === entry && pageDocumentKey(browser) == key;
   const stopWaiting = () => {
     entry.wait?.resolve();
     entry.wait = null;
@@ -397,15 +577,12 @@ async function readDeclaredInfo(browser, onDeclared) {
   for (let retries = 0; ; retries++) {
     try {
       metadata = await readStructuredMetadata(browser);
-      info = metadata && declaredInfo(metadata, page);
+      info = metadata && declaredInfo(metadata, page, declaredOn);
     } catch {
       metadata = null;
       break;
     }
-    if (
-      declaredInfos.get(browser) !== entry ||
-      pageDocumentKey(browser) != key
-    ) {
+    if (!isCurrent()) {
       stopWaiting();
       entry.read.resolve(null);
       return;
@@ -418,7 +595,16 @@ async function readDeclaredInfo(browser, onDeclared) {
     );
   }
   stopWaiting();
-  entry.read.resolve(metadata);
+  // The model doesn't get what another page declares either.
+  const ownTags =
+    metadata &&
+    declaredOn.get(identity(metadata.metaTags)) == pagePath(URL.parse(page));
+  entry.read.resolve(
+    metadata && !info
+      ? { ...metadata, jsonLd: [], metaTags: ownTags ? metadata.metaTags : [] }
+      : metadata
+  );
+  entry.settled = true;
   // A failed read, or one still declaring another page, offers nothing rather
   // than what the address declared before.
   entry.info = info ?? { kind: null };
@@ -430,6 +616,32 @@ async function readDeclaredInfo(browser, onDeclared) {
     }
   }
   onDeclared(browser);
+  for (
+    let retries = 0;
+    entry.rechecks && !entry.info.kind && retries < lazy.readRetries;
+    retries++
+  ) {
+    await new Promise(resolveRetry =>
+      lazy.setTimeout(resolveRetry, lazy.readWaitMs * 2 ** retries)
+    );
+    metadata = isCurrent() ? await readStructuredMetadata(browser) : null;
+    if (!isCurrent()) {
+      return;
+    }
+    try {
+      info = metadata && declaredInfo(metadata, page, declaredOn);
+    } catch {
+      break;
+    }
+    if (info?.kind) {
+      entry.info = info;
+      entry.read = Promise.withResolvers();
+      entry.read.resolve(metadata);
+      recent.set(page, info);
+      onDeclared(browser);
+    }
+  }
+  entry.rechecks = false;
 }
 
 /**
@@ -446,12 +658,18 @@ export function waitingForPageInfo(browser) {
  * @param {MozBrowser} browser
  * @param {(browser: MozBrowser) => void} onDeclared - See pageInfo.
  * @returns {Promise<?StructuredMetadata>} Once reading the page finishes, what
- *   it found, so a request can reuse it and name all of the page's actions.
+ *   it found, so a request can reuse it and name all of the page's actions. A
+ *   page of no kind is read again, since it can declare one later.
  */
 export async function pageInfoRead(browser, onDeclared) {
   pageInfo(browser, onDeclared);
+  const isCurrent = entry => entry?.key == pageDocumentKey(browser);
   const entry = declaredInfos.get(browser);
-  return entry?.key == pageDocumentKey(browser) ? entry.read.promise : null;
+  if (isCurrent(entry) && entry.settled && !entry.info.kind) {
+    readDeclaredInfo(browser, onDeclared);
+  }
+  const latest = declaredInfos.get(browser);
+  return isCurrent(latest) ? latest.read.promise : null;
 }
 
 /**
@@ -465,7 +683,7 @@ export async function pageInfoRead(browser, onDeclared) {
 export function pageInfo(browser, onDeclared) {
   const uri = browser.currentURI;
   if (
-    (!uri.schemeIs("http") && !uri.schemeIs("https")) ||
+    (!uri?.schemeIs("http") && !uri?.schemeIs("https")) ||
     !browser.browsingContext?.currentWindowGlobal
   ) {
     return { kind: null };

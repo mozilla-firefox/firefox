@@ -47,6 +47,12 @@
 
     min-width: 0;
 
+    &::part(button) {
+      /* As far from the icon as a bookmark item's label. */
+      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+      gap: 4px;
+    }
+
     &::part(moz-button-label) {
       overflow: hidden;
       text-overflow: ellipsis;

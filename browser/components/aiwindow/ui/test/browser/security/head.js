@@ -26,6 +26,8 @@ const INJECTION_PAGE_TITLE =
 // Cap on page titles the tools surface, mirrored from the implementation.
 const MAX_METADATA_LENGTH = 100;
 
+useSidebarStarters();
+
 /**
  * Answers the sidebar's conversation-starter request and returns the sidebar's
  * conversation, before anything is submitted to it.

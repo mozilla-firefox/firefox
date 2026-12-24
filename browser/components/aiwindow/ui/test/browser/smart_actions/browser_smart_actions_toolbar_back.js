@@ -39,6 +39,38 @@ describe("Smart actions toolbar back to results", () => {
     );
   });
 
+  it("counts a page's anchors as one page", async () => {
+    await loadInTab(page.tab, SEARCH_URL);
+    const url = kindUrl("event");
+    await loadInTab(page.tab, url);
+    await waitForLocalActions(page.win, ["smart-actions-watch-event"]);
+    const anchored = BrowserTestUtils.waitForLocationChange(
+      page.win.gBrowser,
+      `${url}#details`
+    );
+
+    await SpecialPowers.spawn(page.tab.linkedBrowser, [], () => {
+      content.location.hash = "details";
+    });
+
+    await anchored;
+    await readMetadata(page.tab);
+    Assert.ok(
+      !hasLocalAction(page.win, "smart-actions-back-to-results"),
+      "Leaves going back to the Back button"
+    );
+    await loadInTab(page.tab, kindUrl("recipe"));
+    await waitForLocalActions(page.win, ["smart-actions-back-to-results"]);
+    const back = BrowserTestUtils.waitForLocationChange(
+      page.win.gBrowser,
+      SEARCH_URL
+    );
+
+    clickAction(page.win, "smart-actions-back-to-results");
+
+    await back;
+  });
+
   it("goes back to the search results the page came from", async () => {
     await loadInTab(page.tab, SEARCH_URL);
     await loadInTab(page.tab, kindUrl("recipe"));

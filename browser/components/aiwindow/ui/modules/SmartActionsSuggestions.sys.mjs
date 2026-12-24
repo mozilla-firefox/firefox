@@ -45,7 +45,6 @@ import { readStructuredMetadata } from "moz-src:///browser/components/aiwindow/u
  * @typedef {object} SentPrompt
  * @property {object} parameters - The inference parameters, with the
  *   answer's JSON schema.
- * @property {string} prompt - The message sent, the template filled in.
  * @property {string} template - The prompt without its placeholders' limits,
  *   which renderPrompt fills in from values.
  * @property {Record<string, string | number | boolean>} values - What each
@@ -80,6 +79,9 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/models/ConversationSuggestions.sys.mjs",
   sensitiveInfoDetector: () => new lazy.SensitiveInfoDetector(),
   suggestionValidator: () => new lazy.JsonSchema.Validator(SUGGESTION_SCHEMA),
+  maxLabelLength: {
+    pref: "browser.smartwindow.actionsToolbar.maxLabelLength",
+  },
   metadataListLength: {
     pref: "browser.smartwindow.actionsToolbar.metadataListLength",
   },
@@ -198,6 +200,15 @@ function metadataLines(metadata, first = []) {
 }
 
 /**
+ * @param {string} text - Text from the page.
+ * @returns {string} The text with its closing tags escaped, so it can't end
+ *   the block the prompt puts it in, whatever tag that uses.
+ */
+function escapeClosingTags(text) {
+  return text.replace(/<(?=\s*\/)/g, "<\\");
+}
+
+/**
  * @param {string} pref - Comma-separated preference value.
  * @returns {Set<string>} The nonempty entries.
  */
@@ -228,7 +239,7 @@ export function parsePrefList(pref) {
 const PROMPT_VALUES = {
   // Reading page text waits for load before the title is read.
   page_text: async (tab, limit, readPage) =>
-    (await readPage(limit))?.text.slice(0, limit) ?? "",
+    escapeClosingTags((await readPage(limit))?.text ?? "").slice(0, limit),
   page_anchors: async (tab, limit, readPage) => {
     const page = tab.linkedBrowser.currentURI.specIgnoringRef;
     const anchors = new Set();
@@ -250,7 +261,7 @@ const PROMPT_VALUES = {
     for (const entry of metadataLines(
       metadata,
       lazy.KINDS[info?.kind]?.types
-    )) {
+    ).map(escapeClosingTags)) {
       // Whole entries only, so the model never gets half of one.
       if (length + entry.length <= (limit ?? Infinity)) {
         lines.push(entry);
@@ -409,6 +420,8 @@ export async function generateFromPrompt(
     maxRetries: 0,
   });
   request.model = conversation.engine.model;
+  conversation.securityProperties.setPrivateData();
+  conversation.securityProperties.setUntrustedInput();
   const message = lazy.renderPrompt(template, values);
   conversation.addUserMessage(message);
   const inferenceParams = {
@@ -431,7 +444,6 @@ export async function generateFromPrompt(
   };
   request.sent = {
     parameters: { ...conversation.parameters, ...inferenceParams },
-    prompt: message,
     template,
     values,
   };
@@ -448,12 +460,18 @@ export async function generateFromPrompt(
   request.answer = result?.finalOutput ?? null;
   const actions = lazy.parseAndExtractJSON(result, {})?.actions;
   return Array.isArray(actions)
-    ? actions.filter(
-        action =>
-          lazy.suggestionValidator.validate(action).valid &&
-          allowed.includes(action.type) &&
-          action.label.trim()
-      )
+    ? actions
+        .filter(
+          action =>
+            lazy.suggestionValidator.validate(action).valid &&
+            allowed.includes(action.type) &&
+            action.label.trim()
+        )
+        .map(action => ({
+          ...action,
+          // By character, so it can't end in half an emoji.
+          label: [...action.label].slice(0, lazy.maxLabelLength).join(""),
+        }))
     : [];
 }
 

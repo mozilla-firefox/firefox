@@ -18,7 +18,6 @@ const PREFS = {
   blockedActions: "browser.smartwindow.actionsToolbar.blockedActions",
   continueChat: "browser.smartwindow.actionsToolbar.continueChat",
   disabledActions: "browser.smartwindow.actionsToolbar.disabledActions",
-  // TODO: Bug 2104010 - off by default before the toolbar is offered to users
   experimental: "browser.smartwindow.actionsToolbar.experimental",
   experimentalMenu: "browser.smartwindow.actionsToolbar.experimentalMenu",
   localActions: "browser.smartwindow.actionsToolbar.localActions",
@@ -42,6 +41,8 @@ const lazy = XPCOMUtils.declareLazy({
   },
   parsePrefList:
     "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsSuggestions.sys.mjs",
+  readStructuredMetadata:
+    "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsPageInfo.sys.mjs",
   SmartActionsToolbar:
     "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsToolbar.sys.mjs",
 });
@@ -131,7 +132,12 @@ const COMMANDS = {
       source: action.source,
       ...(action.suggestion ?? { label, type: action.type }),
     }),
-  copyDetails: win => copyJSON(lazy.SmartActionsToolbar.debugDetails(win)),
+  copyDetails: async win =>
+    copyJSON({
+      ...lazy.SmartActionsToolbar.debugDetails(win),
+      // What the page declares now, which pageInfo can be out of date with.
+      metadata: await lazy.readStructuredMetadata(win.gBrowser.selectedBrowser),
+    }),
   copyPrompts: win => copyJSON(lazy.SmartActionsToolbar.sentPrompts(win)),
   hideExperimental: () =>
     Services.prefs.setBoolPref(PREFS.experimentalMenu, false),
@@ -189,7 +195,7 @@ function onCommand(win, item, shown) {
 }
 
 /**
- * @param {DocumentFragment} items - Includes the Show Suggestions submenu.
+ * @param {DocumentFragment} items - Includes the Suggestions Toolbar submenu.
  */
 function setupVisibility(items) {
   for (const item of items.querySelectorAll("[data-visible]")) {

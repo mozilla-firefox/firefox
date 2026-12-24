@@ -6605,6 +6605,161 @@ smartWindow:
         to search. While pinned, detected_intent telemetry reports the pinned
         value rather than the classifier's for non-navigate requests.
 
+smartActionsToolbar:
+  description: >-
+    The Smart Window suggestions toolbar (Page Suggestions), which shows
+    actions for the current page below the toolbars. Leaves out the prefs
+    users can change from its menus and Settings outside the experimental
+    items, since changing a pref Nimbus set would unenroll them.
+  owner: edilee@mozilla.com
+  hasExposure: true
+  exposureDescription: >-
+    Recorded the first time in a session that the toolbar updates for a Smart
+    Window, whether or not it's enabled to show there.
+  variables:
+    actionCount:
+      type: int
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.actionCount
+      description: >-
+        How many buttons the toolbar shows in all.
+    autoSuggest:
+      type: boolean
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.autoSuggest
+      description: >-
+        Asks the model for a page's suggestions on its own, rather than only
+        when the user clicks the button asking for them.
+    blockedActions:
+      type: string
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.blockedActions
+      description: >-
+        Comma-separated action types to turn off, from the model and found on
+        the device, and leave out of Customize Suggestions: chat, search,
+        jump, watch, smart_page, group, back_to_results or resume.
+    blockedKinds:
+      type: string
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.blockedKinds
+      description: >-
+        Comma-separated page kinds whose actions found on the device to turn
+        off, like recipe, product or event.
+    continueChat:
+      type: boolean
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.continueChat
+      description: >-
+        Continues the sidebar's chat when a chat suggestion is clicked, rather
+        than starting a new one.
+    enabled:
+      type: boolean
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.enabled
+      description: >-
+        Shows the toolbar in Smart Windows, after the user's consent.
+    localActions:
+      type: boolean
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.localActions
+      description: >-
+        Shows actions found on the device from what the page declares, like
+        watching an event or picking up a journey.
+    maxLabelLength:
+      type: int
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.maxLabelLength
+      description: >-
+        How many characters of a suggestion from the model to keep, as its
+        label and as what a chat or search sends.
+    metadataListLength:
+      type: int
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.metadataListLength
+      description: >-
+        How many items of each list the page declares the prompt includes.
+    metadataTextLength:
+      type: int
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.metadataTextLength
+      description: >-
+        How many characters of each text the page declares the prompt
+        includes.
+    modelTypes:
+      type: string
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.modelTypes
+      description: >-
+        Comma-separated action types the model can suggest without the
+        experimental items: chat, search, jump, watch or smart_page.
+    moveChatsToSidebar:
+      type: boolean
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.moveChatsToSidebar
+      description: >-
+        Moves the toolbar's chat suggestions to the open sidebar's starters.
+    openSearchInTab:
+      type: boolean
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.openSearchInTab
+      description: >-
+        Opens a search suggestion in a new tab without a modifier key.
+    pageInfoRetries:
+      type: int
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.pageInfoRetries
+      description: >-
+        How many times to read what a loading page declares before giving up.
+    pageInfoWaitMs:
+      type: int
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.pageInfoWaitMs
+      description: >-
+        How long to wait between reads of what a loading page declares.
+    refreshDelayMs:
+      type: int
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.refreshDelayMs
+      description: >-
+        How long a new page stays before the toolbar asks about it on its own.
+    sidebarMenu:
+      type: boolean
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.sidebarMenu
+      description: >-
+        Offers where page suggestions show in the sidebar's menu.
+    skipPlaceholders:
+      type: string
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.skipPlaceholders
+      description: >-
+        Comma-separated prompt placeholders to leave empty, like page_text.
+    suggestionCache:
+      type: int
+      setPref:
+        branch: default
+        pref: browser.smartwindow.actionsToolbar.suggestionCache
+      description: >-
+        How many pages each window keeps suggestions for.
+
 smartWindowAgentWatch:
   description: >-
     Controls the Smart Window agent watch feature - whether users can create a

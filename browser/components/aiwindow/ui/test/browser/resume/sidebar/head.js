@@ -19,6 +19,7 @@ const JOURNEY_URL = "https://example.com/1";
 const OTHER_JOURNEY_PAGE_URL = "https://example.com/2";
 const OTHER_URL = "https://example.org/";
 
+useSidebarStarters();
 useFilePrefs([
   ...RESUME_ACTIVITY_PREFS,
   [SIDEBAR_JOURNEYS_PREF, true],

@@ -13,6 +13,7 @@ describe("settings ai features - Smart Window default settings", () => {
     await SpecialPowers.pushPrefEnv({
       set: [
         ["browser.preferences.aiControls", true],
+        ["browser.smartwindow.actionsToolbar.enabled", false],
         ["browser.smartwindow.enabled", true],
         ["browser.smartwindow.tos.consentTime", 1770830464],
         ["browser.smartwindow.sidebar.openByDefault", false],

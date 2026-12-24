@@ -182,6 +182,34 @@ describe("Smart actions toolbar compare", () => {
     );
   });
 
+  it("compares a page that declares its recipe after the site changes to it", async () => {
+    await loadInTab(page.tab, kindUrl("two-recipes"));
+    const nextPage = new URL("/changed", kindUrl("recipe")).href;
+    const locationChanged = BrowserTestUtils.waitForLocationChange(
+      page.win.gBrowser,
+      nextPage
+    );
+    await SpecialPowers.spawn(page.tab.linkedBrowser, [nextPage], url => {
+      content.document.getElementById("declared").textContent = "{}";
+      content.history.pushState(null, "", url);
+    });
+    await locationChanged;
+    await readMetadata(page.tab);
+
+    await SpecialPowers.spawn(page.tab.linkedBrowser, [], () => {
+      content.document.getElementById("declared").textContent = JSON.stringify({
+        "@type": "Recipe",
+        name: "Chili",
+      });
+    });
+    await waitForLocalActions(page.win, ["smart-actions-smart-page-recipe"]);
+    await page.openTab(kindUrl("recipe-without-anchors"));
+
+    await waitForLocalActions(page.win, [
+      ["smart-actions-compare", { count: 2 }],
+    ]);
+  });
+
   it("watches and compares places to stay", async () => {
     await loadInTab(page.tab, kindUrl("stay"));
     await waitForLocalActions(page.win, ["smart-actions-watch-stay"]);
@@ -244,7 +272,7 @@ describe("Smart actions toolbar compare", () => {
     await BrowserTestUtils.switchTab(page.win.gBrowser, page.tab);
     await waitForLocalActions(page.win, [
       "smart-actions-watch-product",
-      ["smart-actions-compare-with", { name: "Example" }],
+      ["smart-actions-compare-with-price", { name: "Example", price: "$399" }],
     ]);
   });
 

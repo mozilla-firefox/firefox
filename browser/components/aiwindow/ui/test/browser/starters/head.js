@@ -9,6 +9,8 @@ Services.scriptloader.loadSubScript(
   this
 );
 
+useSidebarStarters();
+
 // Turns memories off for the file, so resume cards only load where a test
 // turns memories on.
 const MEMORIES_OFF_PREFS = [

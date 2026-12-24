@@ -54,6 +54,7 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsSuggestions.sys.mjs",
   MAX_SIDEBAR_STARTERS:
     "moz-src:///browser/components/aiwindow/ui/modules/StarterSlots.sys.mjs",
+  NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   parsePrefList:
     "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsSuggestions.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
@@ -102,6 +103,10 @@ const lazy = XPCOMUtils.declareLazy({
     pref: "browser.smartwindow.actionsToolbar.enabled",
     onUpdate: () => SmartActionsToolbar.updateAll(),
   },
+  experimental: {
+    pref: "browser.smartwindow.actionsToolbar.experimental",
+    onUpdate: () => refreshBarsAndSidebars(),
+  },
   modelTypes: {
     pref: "browser.smartwindow.actionsToolbar.modelTypes",
     transform: value => lazy.parsePrefList(value),
@@ -128,7 +133,6 @@ const lazy = XPCOMUtils.declareLazy({
     onUpdate: forgetSuggestions,
   },
   // Whether the sidebar's menu offers where page suggestions show.
-  // TODO: Bug 2104010 - decide whether V1 offers it, which Figma leaves out
   sidebarMenu: { pref: "browser.smartwindow.actionsToolbar.sidebarMenu" },
   // Comma-separated placeholders the prompt leaves empty.
   skipPlaceholders: {
@@ -472,7 +476,7 @@ function contextKey(browser) {
   const uri = browser.currentURI;
   if (
     !lazy.AIWindow.isEnabled ||
-    (!uri.schemeIs("http") && !uri.schemeIs("https"))
+    (!uri?.schemeIs("http") && !uri?.schemeIs("https"))
   ) {
     return null;
   }
@@ -990,6 +994,7 @@ export const SmartActionsToolbar = {
   init(win) {
     // Read for their onUpdate, which observes each pref once read.
     lazy.blockedKinds;
+    lazy.experimental;
     lazy.modelTypes;
     windowStates.set(win, new ToolbarWindow(win));
     addOptions(win.document);
@@ -1046,6 +1051,11 @@ export const SmartActionsToolbar = {
     }
     const tab = win.gBrowser.selectedTab;
     const browser = tab.linkedBrowser;
+    if (isSmartWindow(win)) {
+      lazy.NimbusFeatures.smartActionsToolbar.recordExposureEvent({
+        once: true,
+      });
+    }
     const mode = this.suggestionsMode(win);
     const listen = mode == "toolbar";
     state.followNavigation(listen);
@@ -1271,38 +1281,39 @@ export const SmartActionsToolbar = {
 
   /**
    * @param {ChromeWindow} win
-   * @returns {{build: object, requests: object[], template: ?string}} What
-   *   the window's finished requests sent the model, page content included,
-   *   and what came back, least recently shown first, for asking again with
-   *   a changed prompt, with the build that filled them in and the latest
-   *   request's template.
+   * @returns {object} What the window's finished requests sent the model, page
+   *   content included, and what came back, least recently shown first, for
+   *   asking again with a changed prompt, with the build that filled them in.
+   *   What the latest request shares with others, like the template, is beside
+   *   the requests, which have their own only when it differs. Filling in a
+   *   template with a request's values gives what it sent.
    */
   sentPrompts(win) {
-    const requests = [];
-    let template = null;
-    for (const [page, request] of windowStates.get(win)?.requests.entries() ??
-      []) {
-      if (request.sent && !request.loading) {
-        requests.push({
-          ...request,
-          ...request.sent,
-          loading: undefined,
-          page,
-          sent: undefined,
-          // The answer has them.
-          suggestions: undefined,
-          template: undefined,
-        });
-        template = request.sent.template;
-      }
-    }
+    const finished = [
+      ...(windowStates.get(win)?.requests.entries() ?? []),
+    ].filter(([, request]) => request.sent && !request.loading);
+    const shared = { ...finished.at(-1)?.[1].sent, values: undefined };
+    const differs = ([key, value]) =>
+      JSON.stringify(value) != JSON.stringify(shared[key]);
     return {
       build: {
         buildID: Services.appinfo.appBuildID,
         version: Services.appinfo.version,
       },
-      requests,
-      template,
+      ...shared,
+      requests: finished.map(([page, request]) => ({
+        ...request,
+        ...Object.fromEntries(Object.entries(request.sent).filter(differs)),
+        loading: undefined,
+        page,
+        sent: undefined,
+        // Only requests that weren't skipped have something sent.
+        skipped: undefined,
+        // The answer has them.
+        suggestions: undefined,
+        // The values have them.
+        types: undefined,
+      })),
     };
   },
 };

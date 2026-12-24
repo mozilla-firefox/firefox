@@ -6,6 +6,8 @@
 // A page no other request in the file mentions, to find its starter request.
 const NAVIGATED_PAGE = "https://example.org/";
 
+useSidebarStarters();
+
 describe("Smartbar context chip for a tab added with the + button", () => {
   const page = useSharedAIWindow({ engine: true });
   let sidebarBrowser;

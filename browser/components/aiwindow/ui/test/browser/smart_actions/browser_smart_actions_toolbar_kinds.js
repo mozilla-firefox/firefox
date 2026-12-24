@@ -3,6 +3,10 @@
 
 "use strict";
 
+const { pageInfoRead } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsPageInfo.sys.mjs"
+);
+
 describe("Smart actions toolbar local actions", () => {
   const page = useFeaturesWindow();
   const sandbox = useSandbox();
@@ -219,6 +223,26 @@ describe("Smart actions toolbar local actions", () => {
     await loadInTab(page.tab, kindUrl("sold-out"));
 
     await waitForLocalActions(page.win, ["smart-actions-watch-restock"]);
+  });
+
+  it("watches for sold out sizes with the condition filled in", async () => {
+    const showCreateForm = sandbox.stub(MonitorPanel, "showCreateForm");
+    await loadInTab(page.tab, kindUrl("sold-out-sizes"));
+    await waitForLocalActions(page.win, [
+      ["smart-actions-watch-sizes", { sizes: "S or L" }],
+    ]);
+
+    clickAction(page.win, "smart-actions-watch-sizes");
+
+    await TestUtils.waitForCondition(
+      () => showCreateForm.calledOnce,
+      "Waiting for the create form"
+    );
+    Assert.equal(
+      showCreateForm.firstCall.args[1].condition,
+      "Size S or L is back in stock",
+      "Fills in the sizes"
+    );
   });
 
   it("plans and watches a trip", async () => {
@@ -469,6 +493,139 @@ describe("Smart actions toolbar local actions", () => {
     await SpecialPowers.popPrefEnv();
   });
 
+  describe("when a site changes pages without loading them", () => {
+    usePrefs([customPrompt("Declared:\n{page_metadata}")]);
+
+    const SPEC_SHEET = "smart-actions-smart-page-spec-sheet-brand";
+
+    /**
+     * Shows a product, then changes the address.
+     *
+     * @param {object} [options]
+     * @param {boolean} [options.clear] - Whether the page stops declaring the
+     *   product first, rather than leaving it.
+     * @param {string} [options.description] - What the new page's meta tag says.
+     */
+    async function leaveProduct({ clear = false, description = "" } = {}) {
+      // An address not seen before, so its actions show only once it's read.
+      await loadInTab(
+        page.tab,
+        `${kindUrl("brand-example")}&${crypto.randomUUID()}`
+      );
+      await waitForLocalActions(page.win, [[SPEC_SHEET, { brand: "Example" }]]);
+      const nextPage = new URL("/elsewhere", KIND_PAGE_URL).href;
+      const locationChanged = BrowserTestUtils.waitForLocationChange(
+        page.win.gBrowser,
+        nextPage
+      );
+      await SpecialPowers.spawn(
+        page.tab.linkedBrowser,
+        [nextPage, clear, description],
+        (url, clearFirst, text) => {
+          if (text) {
+            const meta = content.document.createElement("meta");
+            meta.name = "description";
+            meta.content = text;
+            content.document.head.append(meta);
+          }
+          if (clearFirst) {
+            content.document.getElementById("declared").textContent = "{}";
+          }
+          content.history.pushState(null, "", url);
+        }
+      );
+      await locationChanged;
+    }
+
+    /**
+     * Declares a product of this brand on the page shown.
+     *
+     * @param {string} brand
+     */
+    async function declareProduct(brand) {
+      await SpecialPowers.spawn(page.tab.linkedBrowser, [brand], name => {
+        content.document.getElementById("declared").textContent =
+          JSON.stringify({ "@type": "Product", brand: name, name: "Pan" });
+      });
+    }
+
+    async function waitForNoActions() {
+      await waitForToolbar(
+        page.win,
+        () => JSON.stringify(toolbarIds(page.win)) == JSON.stringify(SUGGEST),
+        "Waiting for only the suggest button"
+      );
+    }
+
+    it("offers and sends nothing from the page before", async () => {
+      await SpecialPowers.pushPrefEnv({
+        set: [["browser.smartwindow.actionsToolbar.pageInfoRetries", 0]],
+      });
+      onTestFinished(() => SpecialPowers.popPrefEnv());
+
+      await leaveProduct();
+
+      await waitForNoActions();
+      const { content } = await askForSuggestions(page);
+      Assert.equal(content, "Declared:\n", "The model doesn't get it either");
+    });
+
+    it("shows the page's own actions once it declares them", async () => {
+      await leaveProduct();
+
+      await declareProduct("Other");
+
+      await waitForLocalActions(page.win, [[SPEC_SHEET, { brand: "Other" }]]);
+    });
+
+    it("adds the page's actions when it declares them after it's read", async () => {
+      await leaveProduct({ clear: true });
+      await waitForNoActions();
+
+      await declareProduct("Late");
+
+      await waitForLocalActions(page.win, [[SPEC_SHEET, { brand: "Late" }]]);
+    });
+
+    it("sends the page's own description beside an item left over", async () => {
+      await SpecialPowers.pushPrefEnv({
+        set: [["browser.smartwindow.actionsToolbar.pageInfoRetries", 0]],
+      });
+      onTestFinished(() => SpecialPowers.popPrefEnv());
+      await leaveProduct({ description: "All about pots" });
+      await waitForNoActions();
+
+      const { content } = await askForSuggestions(page);
+
+      Assert.equal(
+        content,
+        "Declared:\ndescription: All about pots",
+        "Leaves out only the item"
+      );
+    });
+
+    it("reads a page of no kind again when asking about it", async () => {
+      await SpecialPowers.pushPrefEnv({
+        // So asking comes before it would be read again on its own. The timer
+        // keeps the window until it fires, so longer could leak at shutdown.
+        set: [["browser.smartwindow.actionsToolbar.pageInfoWaitMs", 2000]],
+      });
+      onTestFinished(() => SpecialPowers.popPrefEnv());
+      await leaveProduct({ clear: true });
+      await waitForNoActions();
+      await declareProduct("Asked");
+
+      const { content } = await askForSuggestions(page);
+
+      Assert.stringContains(
+        content,
+        `"brand":"Asked"`,
+        "The model gets what the page declares now"
+      );
+      await waitForLocalActions(page.win, [[SPEC_SHEET, { brand: "Asked" }]]);
+    });
+  });
+
   it("shows a page's actions at once when it comes back", async () => {
     await loadInTab(page.tab, kindUrl("recipe"));
     await waitForLocalActions(page.win, ["smart-actions-smart-page-recipe"]);
@@ -487,6 +644,34 @@ describe("Smart actions toolbar local actions", () => {
       ],
       "The first draw has the recipe's actions"
     );
+  });
+
+  describe("without the toolbar reading pages itself", () => {
+    usePrefs([[TOOLBAR_PREF, false]]);
+
+    it("stops reading a page left for a browser page once the window closes", async () => {
+      const win = await BrowserTestUtils.openNewBrowserWindow();
+      onTestFinished(() => win.closed || BrowserTestUtils.closeWindow(win));
+      const tab = win.gBrowser.selectedTab;
+      await loadInTab(tab, newPageUrl());
+      const browser = tab.linkedBrowser;
+      const answer = Promise.withResolvers();
+      const getMetadata = sandbox
+        .stub(
+          browser.browsingContext.currentWindowGlobal.getActor("PageExtractor"),
+          "getStructuredMetadata"
+        )
+        .returns(answer.promise);
+      const read = pageInfoRead(browser, () => {});
+      Assert.ok(getMetadata.calledOnce, "Reads the page");
+      await loadInTab(tab, "about:config");
+      await BrowserTestUtils.closeWindow(win);
+      Assert.equal(browser.currentURI, null, "The browser has no address");
+
+      answer.resolve(null);
+
+      Assert.equal(await read, null, "Finds nothing on the page it left");
+    });
   });
 
   describe("with a page kind turned off remotely", () => {

@@ -3,6 +3,8 @@
 
 "use strict";
 
+useSidebarStarters();
+
 // Each test opens its own window: the sidebar's chat document belongs to the
 // window, and the messages and scroll positions these tests leave in it would
 // otherwise carry over to the next test.

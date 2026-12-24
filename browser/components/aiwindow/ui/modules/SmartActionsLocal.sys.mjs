@@ -292,11 +292,19 @@ function compareAction(browser, info, pages, onChange) {
   if (!name && site != siteName(browser.currentURI)) {
     name = site;
   }
+  const price = otherInfo?.price;
+  let l10n = { l10nArgs: { count }, l10nId: "smart-actions-compare" };
+  if (name) {
+    l10n = price
+      ? {
+          l10nArgs: { name, price },
+          l10nId: "smart-actions-compare-with-price",
+        }
+      : { l10nArgs: { name }, l10nId: "smart-actions-compare-with" };
+  }
   return {
     ...SMART_PAGE_ACTION,
-    ...(name
-      ? { l10nArgs: { name }, l10nId: "smart-actions-compare-with" }
-      : { l10nArgs: { count }, l10nId: "smart-actions-compare" }),
+    ...l10n,
     // The tabs can change while the button shows the same count.
     run: () =>
       lazy.AIWindow.createAITab(
@@ -325,35 +333,40 @@ function smartPageAction(browser, info) {
 /**
  * @param {MozBrowser} browser
  * @returns {?ToolbarAction} Goes back to the search results this tab came
- *   from, when they are further back than the Back button goes.
+ *   from, when they are more than one page back.
  */
 function backToResultsAction(browser) {
   const history = browser.browsingContext.sessionHistory;
+  const entry = index => history.getEntryAtIndex(index);
   const isResults = index =>
-    !!lazy.SearchService.parseSubmissionURL(
-      history.getEntryAtIndex(index).URI.spec
-    )?.terms;
-  // Back already goes there, or this is a search itself.
-  if (
-    isResults(history.index) ||
-    (history.index >= 1 && isResults(history.index - 1))
-  ) {
-    return null;
-  }
-  for (let index = history.index - 2; index >= 0; index--) {
-    if (isResults(index)) {
-      return {
-        iconSrc: "chrome://browser/skin/back.svg",
-        l10nId: "smart-actions-back-to-results",
-        run: () => {
-          browser.gotoIndex(index);
-          browser.focus();
-        },
-        type: "back_to_results",
-      };
+    !!lazy.SearchService.parseSubmissionURL(entry(index).URI.spec)?.terms;
+  const samePage = (a, b) =>
+    a.sharesDocumentWith(b) && a.URI.specIgnoringRef == b.URI.specIgnoringRef;
+  // The latest entry of each page back from this one, so that following the
+  // page's own #anchors doesn't count as going to other pages.
+  const pages = [];
+  for (let index = history.index; index >= 0; index--) {
+    if (!pages.length || !samePage(entry(index), entry(pages.at(-1)))) {
+      pages.push(index);
     }
   }
-  return null;
+  // One page back is the Back button's, or this is a search itself.
+  if (pages.slice(0, 2).some(isResults)) {
+    return null;
+  }
+  const index = pages.slice(2).find(isResults);
+  if (index === undefined) {
+    return null;
+  }
+  return {
+    iconSrc: "chrome://browser/skin/back.svg",
+    l10nId: "smart-actions-back-to-results",
+    run: () => {
+      browser.gotoIndex(index);
+      browser.focus();
+    },
+    type: "back_to_results",
+  };
 }
 
 /**

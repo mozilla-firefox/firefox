@@ -41,6 +41,8 @@ const serveRecipePage = () => MLTestUtils.serveHTML().html`
   <p>Simmer the tomatoes and the onion for twenty minutes, then blend.</p>
 `;
 
+useSidebarStarters();
+
 let win;
 
 /**

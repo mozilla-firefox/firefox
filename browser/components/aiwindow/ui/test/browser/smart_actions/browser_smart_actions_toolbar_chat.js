@@ -96,6 +96,17 @@ describe("Suggestions toolbar chats", () => {
     );
   });
 
+  it("marks the chat as private and untrusted", async () => {
+    const { conversation } = await askChat("Make it vegan");
+
+    const { privateData, untrustedInput } = conversation.securityProperties;
+    Assert.deepEqual(
+      { privateData, untrustedInput },
+      { privateData: true, untrustedInput: true },
+      "What the model wrote from the page isn't trusted as the user's words"
+    );
+  });
+
   describe("starting a new chat each time", () => {
     usePrefs([[CONTINUE_PREF, false]]);
 

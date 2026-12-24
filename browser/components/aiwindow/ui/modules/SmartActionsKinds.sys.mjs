@@ -24,6 +24,8 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsPageInfo.sys.mjs",
   shortName:
     "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsPageInfo.sys.mjs",
+  sizeFacts:
+    "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsPageInfo.sys.mjs",
   stepCount:
     "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsPageInfo.sys.mjs",
   stepsAnchor:
@@ -258,6 +260,7 @@ export const KINDS = {
     facts: (reader, product) => ({
       ...lazy.offerFacts(reader, product),
       ...lazy.productNames(reader, product),
+      ...lazy.sizeFacts(reader, product),
     }),
     group: "smart-actions-group-products",
     ogTypes: ["product"],
@@ -273,11 +276,20 @@ export const KINDS = {
             "smart-actions-smart-page-spec-sheet-focus",
           ],
     types: ["Product", "ProductGroup"],
-    watch: ({ price, soldOut }) => {
+    watch: ({ price, soldOut, soldOutSizeCount, soldOutSizes }) => {
       if (soldOut) {
         return [
           "smart-actions-watch-restock",
           "smart-actions-watch-restock-condition",
+        ];
+      }
+      if (soldOutSizes) {
+        return [
+          soldOutSizeCount <= 2
+            ? "smart-actions-watch-sizes"
+            : "smart-actions-watch-more-sizes",
+          "smart-actions-watch-sizes-condition",
+          { sizes: soldOutSizes },
         ];
       }
       return price

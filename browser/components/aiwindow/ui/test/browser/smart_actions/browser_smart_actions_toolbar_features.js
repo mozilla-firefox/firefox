@@ -3,6 +3,10 @@
 
 "use strict";
 
+const { NimbusTestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/NimbusTestUtils.sys.mjs"
+);
+
 describe("Smart actions toolbar suggested features", () => {
   const FEATURES_PROMPT =
     "{#can_watch}watch{/can_watch} {#can_smart_page}smart_page{/can_smart_page}{#local_actions}\n{local_actions}{/local_actions}";
@@ -317,6 +321,34 @@ describe("Smart actions toolbar suggested features", () => {
         "Drops the model's Smart Page suggestion"
       );
     });
+  });
+
+  it("records exposure for a Smart Window once enrolled", async () => {
+    const unenroll = await NimbusTestUtils.enrollWithFeatureConfig({
+      featureId: "smartActionsToolbar",
+      value: { modelTypes: "chat,watch" },
+    });
+    onTestFinished(unenroll);
+    Assert.equal(
+      Services.prefs.getStringPref(
+        "browser.smartwindow.actionsToolbar.modelTypes"
+      ),
+      "chat,watch",
+      "The rollout sets the model's types"
+    );
+    // Nimbus records it once per session, and not in every build's Glean.
+    const { promise: exposure, resolve } = Promise.withResolvers();
+    sandbox
+      .stub(NimbusFeatures.smartActionsToolbar, "recordExposureEvent")
+      .callsFake(resolve);
+
+    await loadInTab(page.tab, newPageUrl());
+
+    Assert.deepEqual(
+      await exposure,
+      { once: true },
+      "Records the toolbar's exposure once per session"
+    );
   });
 });
 

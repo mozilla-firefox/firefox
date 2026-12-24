@@ -122,8 +122,11 @@ function chatAction(win, label) {
             { label: win.gBrowser.selectedTab.label, type: "currentTab", url },
           ],
           contextPageUrl: URL.parse(url),
+          // The model wrote the label from what the page and other tabs say.
+          privateData: true,
           submitType: "toolbar",
           text: label,
+          untrustedInput: true,
         },
         { continueChat: lazy.continueChat }
       ),

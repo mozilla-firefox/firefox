@@ -7,6 +7,8 @@
  * @import { ChatConversation } from "../../../modules/ChatConversation.sys.mjs"
  */
 
+useSidebarStarters();
+
 describe("get_page_content read failures", () => {
   const testWindow = useAIWindowPerTest({ engine: true });
   let sidebarBrowser;
