@@ -20,6 +20,12 @@
 #  include <sys/socket.h>
 #endif
 
+#ifdef __GLIBC__
+#  include <errno.h>
+#  include <netdb.h>
+#  include <unistd.h>
+#endif
+
 #include <string.h>
 
 #include <algorithm>
@@ -234,6 +240,89 @@ static bool SkipIPv6DNSLookup() {
 #endif
 }
 
+#ifdef __GLIBC__
+// AppArmor in some Ubuntu kernels denies disconnecting a socket with
+// connect(AF_UNSPEC).  glibc's getaddrinfo() ignores that failure when sorting
+// a mix of IPv6 and IPv4 addresses, and then aborts.  See
+// https://bugs.launchpad.net/bugs/2193793
+static bool IsSocketDisconnectDenied() {
+  static const bool sDenied = [] {
+    int fd = socket(AF_INET6, SOCK_DGRAM | SOCK_CLOEXEC, 0);
+    if (fd < 0) {
+      return false;
+    }
+    struct sockaddr addr{};
+    addr.sa_family = AF_UNSPEC;
+    bool denied = connect(fd, &addr, sizeof(addr)) != 0 && errno == EACCES;
+    close(fd);
+    return denied;
+  }();
+  return sDenied;
+}
+
+// Looks up each address family separately, so that getaddrinfo() never has to
+// sort a mix of them.
+static nsresult _GetAddrInfo_SplitFamilies(const nsCString& aCanonHost,
+                                           bool aDisableIPv4, int aPRFlags,
+                                           nsIDNSService::DNSFlags aFlags,
+                                           AddrInfo** aAddrInfo) {
+  LOG("Resolving %s with a lookup per address family", aCanonHost.get());
+
+  nsTArray<NetAddr> addresses;
+  nsAutoCString canonName;
+
+  // PR_GetAddrInfoByName doesn't support PR_AF_INET6.
+  struct addrinfo hints{};
+  hints.ai_family = AF_INET6;
+  hints.ai_socktype = SOCK_STREAM;
+  if (!IsLoopbackHostname(aCanonHost)) {
+    hints.ai_flags |= AI_ADDRCONFIG;
+  }
+  if (aFlags & nsIDNSService::RESOLVE_CANONICAL_NAME) {
+    hints.ai_flags |= AI_CANONNAME;
+  }
+  struct addrinfo* result = nullptr;
+  if (getaddrinfo(aCanonHost.get(), nullptr, &hints, &result) == 0) {
+    if (result->ai_canonname) {
+      canonName.Assign(result->ai_canonname);
+    }
+    for (struct addrinfo* ai = result; ai; ai = ai->ai_next) {
+      auto* sin6 = reinterpret_cast<struct sockaddr_in6*>(ai->ai_addr);
+      NetAddr* addr = addresses.AppendElement();
+      addr->inet6.family = AF_INET6;
+      addr->inet6.flowinfo = sin6->sin6_flowinfo;
+      memcpy(&addr->inet6.ip, &sin6->sin6_addr, sizeof(addr->inet6.ip));
+      addr->inet6.scope_id = sin6->sin6_scope_id;
+    }
+    freeaddrinfo(result);
+  }
+
+  if (!aDisableIPv4) {
+    if (PRAddrInfo* prai =
+            PR_GetAddrInfoByName(aCanonHost.get(), PR_AF_INET, aPRFlags)) {
+      if ((aFlags & nsIDNSService::RESOLVE_CANONICAL_NAME) &&
+          canonName.IsEmpty()) {
+        canonName.Assign(PR_GetCanonNameFromAddrInfo(prai));
+      }
+      bool filterNameCollision =
+          !(aFlags & nsIDNSService::RESOLVE_ALLOW_NAME_COLLISION);
+      RefPtr<AddrInfo> ipv4(new AddrInfo(aCanonHost, prai, false,
+                                         filterNameCollision, canonName));
+      PR_FreeAddrInfo(prai);
+      addresses.AppendElements(ipv4->Addresses());
+    }
+  }
+
+  if (addresses.IsEmpty()) {
+    return NS_ERROR_UNKNOWN_HOST;
+  }
+  RefPtr<AddrInfo> ai(new AddrInfo(
+      aCanonHost, canonName, DNSResolverType::Native, 0, std::move(addresses)));
+  ai.forget(aAddrInfo);
+  return NS_OK;
+}
+#endif
+
 static MOZ_ALWAYS_INLINE nsresult
 _GetAddrInfo_Portable(const nsACString& aCanonHost, uint16_t aAddressFamily,
                       nsIDNSService::DNSFlags aFlags, AddrInfo** aAddrInfo) {
@@ -280,6 +369,13 @@ _GetAddrInfo_Portable(const nsACString& aCanonHost, uint16_t aAddressFamily,
       return _DNSQuery_A_SingleLabel(aCanonHost, aAddressFamily, aFlags,
                                      aAddrInfo);
     }
+  }
+#endif
+
+#ifdef __GLIBC__
+  if (aAddressFamily == PR_AF_UNSPEC && IsSocketDisconnectDenied()) {
+    return _GetAddrInfo_SplitFamilies(PromiseFlatCString(aCanonHost),
+                                      disableIPv4, prFlags, aFlags, aAddrInfo);
   }
 #endif
 
