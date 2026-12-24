@@ -282,7 +282,6 @@ class IMEContentObserver final : public nsStubMutationObserver,
   [[nodiscard]] bool IsObservingElement(const nsPresContext& aPresContext,
                                         const dom::Element* aElement) const;
 
-  [[nodiscard]] bool IsReflowLocked() const;
   [[nodiscard]] bool IsSafeToNotifyIME() const;
   [[nodiscard]] TextComposition* GetTextComposition() const;
   [[nodiscard]] bool IsEditorHandlingEventForComposition() const;
@@ -290,7 +289,6 @@ class IMEContentObserver final : public nsStubMutationObserver,
 
   [[nodiscard]] bool EditorIsHandlingEditSubAction() const;
 
-  void PostFocusSetNotification();
   void MaybeNotifyIMEOfFocusSet();
   void ClearNotifyingIMEOfFocusSet() { mNeedsToNotifyIMEOfFocusSet = false; }
   void PostTextChangeNotification();
@@ -301,7 +299,6 @@ class IMEContentObserver final : public nsStubMutationObserver,
     mPendingTextChange.Clear();
     mNeedsToNotifyIMEOfTextChange = false;
   }
-  void PostSelectionChangeNotification();
   void MaybeNotifyIMEOfSelectionChange(bool aCausedByComposition,
                                        bool aCausedBySelectionEvent,
                                        bool aOccurredDuringComposition);
@@ -309,13 +306,11 @@ class IMEContentObserver final : public nsStubMutationObserver,
     mNeedsToNotifyIMEOfSelectionChange = false;
   }
   enum class Immediately : bool { No, Yes };
-  void PostLayoutChangeNotification(Immediately aImmediately);
   void MaybeNotifyIMEOfLayoutChange(Immediately aImmediately);
   void CancelNotifyingIMEOfLayoutChange();
   void ClearNotifyingIMEOfLayoutChange() {
     mTicksUntilNotifyIMEOfLayoutChange = 0;
   }
-  void PostCompositionEventHandledNotification();
   void ClearNotifyingIMEOfCompositionEventHandled() {
     mNeedsToNotifyIMEOfCompositionEventHandled = false;
   }

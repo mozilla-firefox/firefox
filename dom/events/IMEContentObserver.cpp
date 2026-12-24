@@ -1293,13 +1293,6 @@ bool IMEContentObserver::EditorIsHandlingEditSubAction() const {
   return mEditorBase && mEditorBase->IsInEditSubAction();
 }
 
-void IMEContentObserver::PostFocusSetNotification() {
-  MOZ_LOG(sIMECOLog, LogLevel::Debug,
-          ("0x%p PostFocusSetNotification()", this));
-
-  mNeedsToNotifyIMEOfFocusSet = true;
-}
-
 void IMEContentObserver::PostTextChangeNotification() {
   MOZ_LOG(sIMECOLog, LogLevel::Debug,
           ("0x%p PostTextChangeNotification(mTextChangeData=%s)", this,
@@ -1320,21 +1313,11 @@ void IMEContentObserver::PostTextChangeNotification() {
   mNeedsToNotifyIMEOfSelectionChange = true;
 }
 
-void IMEContentObserver::PostSelectionChangeNotification() {
-  MOZ_LOG(sIMECOLog, LogLevel::Debug,
-          ("0x%p PostSelectionChangeNotification(), mSelectionData={ "
-           "mCausedByComposition=%s, mCausedBySelectionEvent=%s }",
-           this, ToChar(mSelectionData.mCausedByComposition),
-           ToChar(mSelectionData.mCausedBySelectionEvent)));
-
-  mNeedsToNotifyIMEOfSelectionChange = true;
-}
-
 void IMEContentObserver::MaybeNotifyIMEOfFocusSet() {
   MOZ_LOG(sIMECOLog, LogLevel::Debug,
           ("0x%p MaybeNotifyIMEOfFocusSet()", this));
 
-  PostFocusSetNotification();
+  mNeedsToNotifyIMEOfFocusSet = true;
   FlushMergeableNotifications();
 }
 
@@ -1372,22 +1355,36 @@ void IMEContentObserver::MaybeNotifyIMEOfSelectionChange(
   MOZ_LOG_FMT(sIMECOLog, LogLevel::Info,
               "{} MaybeNotifyIMEOfSelectionChange(aCausedByComposition={}, "
               "aCausedBySelectionEvent={}, aOccurredDuringComposition={})",
-              static_cast<void*>(this), TrueOrFalse(aCausedByComposition),
-              TrueOrFalse(aCausedBySelectionEvent),
-              TrueOrFalse(aOccurredDuringComposition));
+              static_cast<void*>(this), ToChar(aCausedByComposition),
+              ToChar(aCausedBySelectionEvent),
+              ToChar(aOccurredDuringComposition));
 
   mSelectionData.AssignReason(aCausedByComposition, aCausedBySelectionEvent,
                               aOccurredDuringComposition);
-  PostSelectionChangeNotification();
+  mNeedsToNotifyIMEOfSelectionChange = true;
   FlushMergeableNotifications();
 }
 
 void IMEContentObserver::MaybeNotifyIMEOfLayoutChange(
     Immediately aImmediately) {
   MOZ_LOG(sIMECOLog, LogLevel::Verbose,
-          ("0x%p MaybeNotifyIMEOfLayoutChange()", this));
+          ("0x%p MaybeNotifyIMEOfLayoutChange(aImmediately=%s)", this,
+           YesOrNo(static_cast<bool>(aImmediately))));
 
-  PostLayoutChangeNotification(aImmediately);
+  // If we need to send the notification immediately, we should do it in the
+  // next tick.
+  if (aImmediately == Immediately::Yes) {
+    mTicksUntilNotifyIMEOfLayoutChange = 1u;
+  } else if (!mTicksUntilNotifyIMEOfLayoutChange) {
+    // Otherwise, we should send the notification after some ticks. To avoid
+    // delaying IME UI updates too much, apply the delay only when there is no
+    // pending position change notification.
+    mTicksUntilNotifyIMEOfLayoutChange = static_cast<
+        uint8_t>(std::min<uint32_t>(
+        StaticPrefs::
+            intl_ime_content_observer_notifications_position_change_ticks_after_scrolling(),
+        UINT8_MAX));
+  }
   FlushMergeableNotifications();
 }
 
@@ -1403,7 +1400,7 @@ void IMEContentObserver::MaybeNotifyCompositionEventHandled(
               "{} MaybeNotifyCompositionEventHandled(aEventMessage={})",
               static_cast<void*>(this), ToChar(aEventMessage));
 
-  PostCompositionEventHandledNotification();
+  mNeedsToNotifyIMEOfCompositionEventHandled = true;
   FlushMergeableNotifications();
 }
 
@@ -1439,53 +1436,6 @@ bool IMEContentObserver::UpdateSelectionCache() {
   return true;
 }
 
-void IMEContentObserver::PostLayoutChangeNotification(
-    Immediately aImmediately) {
-  MOZ_LOG(sIMECOLog, LogLevel::Debug,
-          ("0x%p PostPositionChangeNotification(aImmediately=%s)", this,
-           YesOrNo(static_cast<bool>(aImmediately))));
-
-  // If we need to send the notification immediately, we should do it in the
-  // next tick.
-  if (aImmediately == Immediately::Yes) {
-    mTicksUntilNotifyIMEOfLayoutChange = 1u;
-    return;
-  }
-
-  // Otherwise, we should send the notification after some ticks. To avoid
-  // delaying IME UI updates too much, apply the delay only when there is no
-  // pending position change notification.
-  if (!mTicksUntilNotifyIMEOfLayoutChange) {
-    mTicksUntilNotifyIMEOfLayoutChange = static_cast<
-        uint8_t>(std::min<uint32_t>(
-        StaticPrefs::
-            intl_ime_content_observer_notifications_position_change_ticks_after_scrolling(),
-        UINT8_MAX));
-  }
-}
-
-void IMEContentObserver::PostCompositionEventHandledNotification() {
-  MOZ_LOG(sIMECOLog, LogLevel::Debug,
-          ("0x%p PostCompositionEventHandledNotification()", this));
-
-  mNeedsToNotifyIMEOfCompositionEventHandled = true;
-}
-
-bool IMEContentObserver::IsReflowLocked() const {
-  nsPresContext* presContext = GetPresContext();
-  if (NS_WARN_IF(!presContext)) {
-    return false;
-  }
-  PresShell* presShell = presContext->GetPresShell();
-  if (NS_WARN_IF(!presShell)) {
-    return false;
-  }
-  // During reflow, we shouldn't notify IME because IME may query content
-  // synchronously.  Then, it causes ContentEventHandler will try to flush
-  // pending notifications during reflow.
-  return presShell->IsReflowLocked();
-}
-
 bool IMEContentObserver::IsSafeToNotifyIME() const {
   // If this is already detached from the widget, this doesn't need to notify
   // anything.
@@ -1503,7 +1453,8 @@ bool IMEContentObserver::IsSafeToNotifyIME() const {
     return false;
   }
 
-  if (!mESM || NS_WARN_IF(!GetPresContext())) {
+  nsPresContext* const presContext = GetPresContext();
+  if (!mESM || NS_WARN_IF(!presContext)) {
     MOZ_LOG(sIMECOLog, LogLevel::Debug,
             ("0x%p   IsSafeToNotifyIME(), it's not safe because of no "
              "EventStateManager and/or PresContext",
@@ -1511,9 +1462,11 @@ bool IMEContentObserver::IsSafeToNotifyIME() const {
     return false;
   }
 
-  // If it's in reflow, we should wait to finish the reflow.
-  // FYI: This should be called again from Reflow() or ReflowInterruptible().
-  if (IsReflowLocked()) {
+  // IME can query content synchronously, causing ContentEventHandler to
+  // flush layout during reflow. Retry from Reflow() or ReflowInterruptible().
+  PresShell* const presShell = presContext->GetPresShell();
+  NS_WARNING_ASSERTION(presShell, "No pres shell to check for reflow");
+  if (presShell && presShell->IsReflowLocked()) {
     MOZ_LOG(
         sIMECOLog, LogLevel::Debug,
         ("0x%p   IsSafeToNotifyIME(), it's not safe because of reflow locked",
