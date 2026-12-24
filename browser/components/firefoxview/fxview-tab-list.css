@@ -25,9 +25,4 @@ virtual-list {
   display: grid;
   grid-column: span 7;
   grid-template-columns: subgrid;
-
-  .top-padding,
-  .bottom-padding {
-    grid-column: span 7;
-  }
 }
