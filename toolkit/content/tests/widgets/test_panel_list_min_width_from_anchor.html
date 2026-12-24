@@ -47,18 +47,11 @@
         anchorButton.addEventListener("click", e => panelList.toggle(e));
       });
 
-      function waitForOpenAnimation() {
-        return Promise.allSettled(
-          panelList.getAnimations().map(a => a.finished)
-        );
-      }
-
       add_task(async function minWidthFromAnchor() {
         let anchorWidth = anchorButton.getBoundingClientRect().width;
         let shown = BrowserTestUtils.waitForEvent(panelList, "shown");
         synthesizeMouseAtCenter(anchorButton, {});
         await shown;
-        await waitForOpenAnimation();
 
         let panelWidth = panelList.getBoundingClientRect().width;
         isnot(
@@ -76,7 +69,6 @@
         shown = BrowserTestUtils.waitForEvent(panelList, "shown");
         synthesizeMouseAtCenter(anchorButton, {});
         await shown;
-        await waitForOpenAnimation();
 
         panelWidth = panelList.getBoundingClientRect().width;
         is(

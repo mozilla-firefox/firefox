@@ -14,9 +14,6 @@ export class PanelList extends HTMLElement {
   /** Whether addHideListeners() registered the keydown listeners. */
   #listening = false;
 
-  /** Ends the close animation in progress at once, if any. */
-  #finishClosing = null;
-
   static get observedAttributes() {
     return ["open"];
   }
@@ -146,7 +143,6 @@ export class PanelList extends HTMLElement {
     if (this.open) {
       return;
     }
-    this.#finishClosing?.();
 
     this.triggeringEvent = triggeringEvent;
     this.lastAnchorNode =
@@ -909,62 +905,6 @@ export class PanelList extends HTMLElement {
   }
 
   onHide() {
-    this.removeHideListeners();
-
-    // Hold lastAnchorNode, since show() can point it at another anchor before the next
-    // animation frame.
-    let lastAnchorNode = this.lastAnchorNode;
-    let sendHidden = () => {
-      this.sendEvent("hidden", { anchorNode: lastAnchorNode });
-      lastAnchorNode?.setAttribute("aria-expanded", "false");
-    };
-
-    let animations = this.#startClosing();
-    if (!animations.length) {
-      this.#hidePopover();
-      requestAnimationFrame(sendHidden);
-      return;
-    }
-
-    let finishClosing = () => {
-      this.#finishClosing = null;
-      this.removeAttribute("closing");
-      this.#hidePopover();
-      sendHidden();
-    };
-    this.#finishClosing = finishClosing;
-    Promise.allSettled(animations.map(a => a.finished)).then(() => {
-      if (this.#finishClosing == finishClosing) {
-        finishClosing();
-      }
-    });
-  }
-
-  /**
-   * Starts the close animation of a popover panel-list, keeping it in the top
-   * layer until the animation ends.
-   *
-   * @returns {Animation[]} The running close animations, if any.
-   */
-  #startClosing() {
-    if (!this.supportsPopover() || !this.matches(":popover-open")) {
-      return [];
-    }
-    this.toggleAttribute("closing", true);
-    if (!this.getAnimations().length) {
-      this.removeAttribute("closing");
-      return [];
-    }
-    // An auto popover would be light dismissed by the pointerup or Escape
-    // that follows the event closing it, cutting the animation short.
-    if (this.getAttribute("popover") != "manual") {
-      this.setAttribute("popover", "manual");
-      this.showPopover();
-    }
-    return this.getAnimations();
-  }
-
-  #hidePopover() {
     if (this.supportsPopover()) {
       try {
         this.hidePopover();
@@ -972,6 +912,15 @@ export class PanelList extends HTMLElement {
         // hidePopover may throw if the popover was already hidden or was never shown
       }
     }
+
+    // Hold lastAnchorNode, since show() can point it at another anchor before the next
+    // animation frame.
+    let lastAnchorNode = this.lastAnchorNode;
+    requestAnimationFrame(() => {
+      this.sendEvent("hidden", { anchorNode: lastAnchorNode });
+      lastAnchorNode?.setAttribute("aria-expanded", "false");
+    });
+    this.removeHideListeners();
   }
 
   sendEvent(name, detail) {

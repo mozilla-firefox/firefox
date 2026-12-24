@@ -19,69 +19,9 @@
   visibility: hidden;
 }
 
-:host(:not([open], [closing])),
+:host(:not([open])),
 :host([popover]:not(:popover-open, [showing])) {
   display: none;
-}
-
-:host([closing]) {
-  pointer-events: none;
-}
-
-/* Open and close with the same motion as XUL panels, see the "panel
-   animations" rules in popup.css. The list scales out of the corner nearest
-   its anchor while sliding towards it. [showing] is set while the list is laid
-   out hidden to be aligned, so opening starts once its alignment is known. */
-@media (prefers-reduced-motion: no-preference) {
-  :host([popover]:not([showing], [stay-open])) {
-    --panel-list-animation-origin-x: left;
-    --panel-list-animation-origin-y: top;
-    --panel-list-animation-offset-y: var(--panel-motion-translate-y);
-
-    transform-origin: var(--panel-list-animation-origin-x) var(--panel-list-animation-origin-y);
-    animation:
-      panel-list-enter var(--panel-motion-duration-enter) var(--panel-motion-easing),
-      panel-list-fade-in var(--panel-motion-duration-fade) var(--panel-motion-easing);
-  }
-
-  :host([popover][closing]) {
-    animation:
-      panel-list-exit var(--panel-motion-duration-exit) var(--panel-motion-easing) forwards,
-      panel-list-fade-out var(--panel-motion-duration-fade) var(--panel-motion-easing) forwards;
-  }
-
-  :host([popover][align="right"]) {
-    --panel-list-animation-origin-x: right;
-  }
-
-  :host([popover][valign="top"]) {
-    --panel-list-animation-origin-y: bottom;
-    --panel-list-animation-offset-y: calc(-1 * var(--panel-motion-translate-y));
-  }
-}
-
-@keyframes panel-list-enter {
-  from {
-    transform: translateY(var(--panel-list-animation-offset-y)) scale(var(--panel-motion-scale));
-  }
-}
-
-@keyframes panel-list-exit {
-  to {
-    transform: translateY(var(--panel-list-animation-offset-y)) scale(var(--panel-motion-scale));
-  }
-}
-
-@keyframes panel-list-fade-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes panel-list-fade-out {
-  to {
-    opacity: 0;
-  }
 }
 
 :host {
