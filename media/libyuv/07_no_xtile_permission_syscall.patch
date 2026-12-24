@@ -1,0 +1,27 @@
+diff --git a/source/cpu_id.cc b/source/cpu_id.cc
+index 85b9861976f2..a3dce822cdc8 100644
+--- a/source/cpu_id.cc
++++ b/source/cpu_id.cc
+@@ -33,7 +33,8 @@
+ #endif
+ 
+ #if !defined(__pnacl__) && !defined(__CLR_VER) && defined(__linux__) && \
+-    defined(__x86_64__) && !defined(CHROMIUM) && !defined(__ANDROID__)
++    defined(__x86_64__) && !defined(CHROMIUM) && !defined(MOZILLA_CLIENT) && \
++    !defined(__ANDROID__)
+ #include <sys/syscall.h>
+ #include <unistd.h>
+ #ifndef ARCH_GET_XCOMP_PERM
+@@ -58,9 +59,9 @@ static int HasXTilePermission(void) {
+ }
+ #elif !defined(__pnacl__) && !defined(__CLR_VER) && defined(__linux__) && \
+     defined(__x86_64__)
+-// Under CHROMIUM or Android, seccomp-bpf sandboxes disallow SYS_arch_prctl
+-// with SIGSYS. Skip the syscall and report no XTILEDATA permission so AMX/ACE
+-// stay safely disabled.
++// Under CHROMIUM, Firefox or Android, seccomp-bpf sandboxes disallow
++// SYS_arch_prctl with SIGSYS. Skip the syscall and report no XTILEDATA
++// permission so AMX/ACE stay safely disabled.
+ static int HasXTilePermission(void) {
+   return 0;
+ }
