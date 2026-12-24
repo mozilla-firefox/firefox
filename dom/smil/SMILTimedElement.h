@@ -429,8 +429,12 @@ class SMILTimedElement {
    * Clears certain state in response to the element restarting.
    *
    * This state is described in SMIL 3.0, section 5.4.3, Resetting element state
+   *
+   * aProtectedBegin, if set, is the one begin instance time exempt from
+   * removal (normally the begin of the current interval).
    */
   void Reset();
+  void Reset(const SMILInstanceTime* aProtectedBegin);
 
   /**
    * Clears all accumulated timing state except for those instance times for
@@ -465,8 +469,14 @@ class SMILTimedElement {
    * Unmarks instance times that were previously preserved because they were
    * considered important historical milestones but are no longer such because
    * a backwards seek has been performed.
+   *
+   * aProtectedBegin, if set, is used as the cutoff: only instance times
+   * after it are unmarked. When it is null the cutoff falls back to the
+   * previous interval's begin, including when a current interval exists but
+   * its begin lies after the seeked-to time.
    */
-  void UnpreserveInstanceTimes(InstanceTimeList& aList);
+  void UnpreserveInstanceTimes(InstanceTimeList& aList,
+                               const SMILInstanceTime* aProtectedBegin);
 
   /**
    * Helper function to iterate through this element's accumulated timing
