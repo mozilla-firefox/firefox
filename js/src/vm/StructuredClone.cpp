@@ -34,7 +34,9 @@
 #include "mozilla/ScopeExit.h"
 
 #include <algorithm>
+#include <bit>
 #include <memory>
+#include <type_traits>
 #include <utility>
 
 #include "builtin/DataViewObject.h"
@@ -358,8 +360,6 @@ struct SCOutput {
   [[nodiscard]] bool writePair(uint32_t tag, uint32_t data);
   [[nodiscard]] bool writeDouble(double d);
   [[nodiscard]] bool writeBytes(const void* p, size_t nbytes);
-  [[nodiscard]] bool writeChars(const Latin1Char* p, size_t nchars);
-  [[nodiscard]] bool writeChars(const char16_t* p, size_t nchars);
 
   template <class T>
   [[nodiscard]] bool writeArray(const T* p, size_t nelems);
@@ -378,6 +378,15 @@ struct SCOutput {
 
   JSContext* cx;
   JSStructuredCloneData buf;
+
+ private:
+  [[nodiscard]] bool appendUnpadded(const void* data, size_t nbytes) {
+    if (!buf.AppendBytes(static_cast<const char*>(data), nbytes)) {
+      ReportOutOfMemory(context());
+      return false;
+    }
+    return true;
+  }
 };
 
 class SCInput {
@@ -395,8 +404,6 @@ class SCInput {
   [[nodiscard]] bool readPair(uint32_t* tagp, uint32_t* datap);
   [[nodiscard]] bool readDouble(double* p);
   [[nodiscard]] bool readBytes(void* p, size_t nbytes);
-  [[nodiscard]] bool readChars(Latin1Char* p, size_t nchars);
-  [[nodiscard]] bool readChars(char16_t* p, size_t nchars);
   [[nodiscard]] bool readPtr(void**);
 
   [[nodiscard]] bool get(uint64_t* p);
@@ -887,23 +894,16 @@ bool SCInput::readDouble(double* p) {
 }
 
 template <typename T>
-static void swapFromLittleEndianInPlace(T* ptr, size_t nelems) {
-  if (nelems > 0) {
-    NativeEndian::swapFromLittleEndianInPlace(ptr, nelems);
-  }
+static constexpr bool ArrayNeedsByteSwap() {
+  static_assert(std::is_unsigned_v<T>);
+  static_assert(sizeof(uint64_t) % sizeof(T) == 0);
+  return sizeof(T) > 1 && std::endian::native != std::endian::little;
 }
-
-template <>
-void swapFromLittleEndianInPlace(uint8_t* ptr, size_t nelems) {}
 
 // Data is packed into an integral number of uint64_t words. Compute the
 // padding required to finish off the final word.
-static size_t ComputePadding(size_t nelems, size_t elemSize) {
-  // We want total length mod 8, where total length is nelems * sizeof(T),
-  // but that might overflow. So reduce nelems to nelems mod 8, since we are
-  // going to be doing a mod 8 later anyway.
-  size_t leftoverLength = (nelems % sizeof(uint64_t)) * elemSize;
-  return (-leftoverLength) & (sizeof(uint64_t) - 1);
+static constexpr size_t ComputePadding(size_t nbytes) {
+  return (-nbytes) & (sizeof(uint64_t) - 1);
 }
 
 template <class T>
@@ -911,8 +911,6 @@ bool SCInput::readArray(T* p, size_t nelems) {
   if (!nelems) {
     return true;
   }
-
-  static_assert(sizeof(uint64_t) % sizeof(T) == 0);
 
   // Fail if nelems is so huge that computing the full size will overflow.
   mozilla::CheckedInt<size_t> size =
@@ -928,9 +926,11 @@ bool SCInput::readArray(T* p, size_t nelems) {
     return reportTruncated();
   }
 
-  swapFromLittleEndianInPlace(p, nelems);
+  if constexpr (ArrayNeedsByteSwap<T>()) {
+    NativeEndian::swapFromLittleEndianInPlace(p, nelems);
+  }
 
-  if (!point.advance(ComputePadding(nelems, sizeof(T)))) {
+  if (!point.advance(ComputePadding(size.value()))) {
     return reportTruncated();
   }
 
@@ -938,18 +938,7 @@ bool SCInput::readArray(T* p, size_t nelems) {
 }
 
 bool SCInput::readBytes(void* p, size_t nbytes) {
-  return readArray((uint8_t*)p, nbytes);
-}
-
-bool SCInput::readChars(Latin1Char* p, size_t nchars) {
-  static_assert(sizeof(Latin1Char) == sizeof(uint8_t),
-                "Latin1Char must fit in 1 byte");
-  return readBytes(p, nchars);
-}
-
-bool SCInput::readChars(char16_t* p, size_t nchars) {
-  MOZ_ASSERT(sizeof(char16_t) == sizeof(uint16_t));
-  return readArray((uint16_t*)p, nchars);
+  return readArray(static_cast<uint8_t*>(p), nbytes);
 }
 
 void SCInput::getPtr(uint64_t data, void** ptr) {
@@ -970,11 +959,7 @@ SCOutput::SCOutput(JSContext* cx, JS::StructuredCloneScope scope)
 
 bool SCOutput::write(uint64_t u) {
   uint64_t v = NativeEndian::swapToLittleEndian(u);
-  if (!buf.AppendBytes(reinterpret_cast<char*>(&v), sizeof(u))) {
-    ReportOutOfMemory(context());
-    return false;
-  }
-  return true;
+  return appendUnpadded(&v, sizeof(v));
 }
 
 bool SCOutput::writePair(uint32_t tag, uint32_t data) {
@@ -998,69 +983,31 @@ bool SCOutput::writeDouble(double d) {
 
 template <class T>
 bool SCOutput::writeArray(const T* p, size_t nelems) {
-  static_assert(8 % sizeof(T) == 0);
-  static_assert(sizeof(uint64_t) % sizeof(T) == 0);
-
   if (nelems == 0) {
     return true;
   }
 
-  for (size_t i = 0; i < nelems; i++) {
-    T value = NativeEndian::swapToLittleEndian(p[i]);
-    if (!buf.AppendBytes(reinterpret_cast<char*>(&value), sizeof(value))) {
-      ReportOutOfMemory(context());
-      return false;
+  MOZ_ASSERT(nelems <= SIZE_MAX / sizeof(T));
+  const size_t nbytes = nelems * sizeof(T);
+  if constexpr (ArrayNeedsByteSwap<T>()) {
+    for (size_t i = 0; i < nelems; i++) {
+      T value = NativeEndian::swapToLittleEndian(p[i]);
+      if (!appendUnpadded(&value, sizeof(value))) {
+        return false;
+      }
     }
+  } else if (!appendUnpadded(p, nbytes)) {
+    return false;
   }
 
   // Zero-pad to 8 bytes boundary.
-  size_t padbytes = ComputePadding(nelems, sizeof(T));
-  char zeroes[sizeof(uint64_t)] = {0};
-  if (!buf.AppendBytes(zeroes, padbytes)) {
-    ReportOutOfMemory(context());
-    return false;
-  }
-
-  return true;
-}
-
-template <>
-bool SCOutput::writeArray<uint8_t>(const uint8_t* p, size_t nelems) {
-  if (nelems == 0) {
-    return true;
-  }
-
-  if (!buf.AppendBytes(reinterpret_cast<const char*>(p), nelems)) {
-    ReportOutOfMemory(context());
-    return false;
-  }
-
-  // zero-pad to 8 bytes boundary
-  size_t padbytes = ComputePadding(nelems, 1);
-  char zeroes[sizeof(uint64_t)] = {0};
-  if (!buf.AppendBytes(zeroes, padbytes)) {
-    ReportOutOfMemory(context());
-    return false;
-  }
-
-  return true;
+  static constexpr char zeroes[sizeof(uint64_t)] = {};
+  const size_t padbytes = ComputePadding(nbytes);
+  return padbytes == 0 || appendUnpadded(zeroes, padbytes);
 }
 
 bool SCOutput::writeBytes(const void* p, size_t nbytes) {
-  return writeArray((const uint8_t*)p, nbytes);
-}
-
-bool SCOutput::writeChars(const char16_t* p, size_t nchars) {
-  static_assert(sizeof(char16_t) == sizeof(uint16_t),
-                "required so that treating char16_t[] memory as uint16_t[] "
-                "memory is permissible");
-  return writeArray((const uint16_t*)p, nchars);
-}
-
-bool SCOutput::writeChars(const Latin1Char* p, size_t nchars) {
-  static_assert(sizeof(Latin1Char) == sizeof(uint8_t),
-                "Latin1Char must fit in 1 byte");
-  return writeBytes(p, nchars);
+  return writeArray(static_cast<const uint8_t*>(p), nbytes);
 }
 
 }  // namespace js
@@ -1368,9 +1315,8 @@ bool JSStructuredCloneWriter::writeString(uint32_t tag, JSString* str) {
   }
 
   JS::AutoCheckCannotGC nogc;
-  return linear->hasLatin1Chars()
-             ? out.writeChars(linear->latin1Chars(nogc), length)
-             : out.writeChars(linear->twoByteChars(nogc), length);
+  return isLatin1 ? out.writeArray(linear->latin1Chars(nogc), length)
+                  : out.writeArray(linear->twoByteChars(nogc), length);
 }
 
 bool JSStructuredCloneWriter::writeBigInt(uint32_t tag, BigInt* bi) {
@@ -2612,17 +2558,17 @@ JSString* JSStructuredCloneReader::readStringImpl(
   if (atomize) {
     AtomStringChars<CharT> chars;
     if (!chars.maybeAlloc(context(), nchars) ||
-        !in.readChars(chars.data(), nchars)) {
+        !in.readArray(chars.data(), nchars)) {
       return nullptr;
     }
     return chars.toAtom(context(), nchars);
   }
 
-  // Uses `StringChars::unsafeData()` because `readChars` can report an error,
+  // Uses `StringChars::unsafeData()` because `readArray` can report an error,
   // which can trigger a GC.
   StringChars<CharT> chars(context());
   if (!chars.maybeAlloc(context(), nchars, gcHeap) ||
-      !in.readChars(chars.unsafeData(), nchars)) {
+      !in.readArray(chars.unsafeData(), nchars)) {
     return nullptr;
   }
   return chars.template toStringDontDeflate<CanGC>(context(), nchars, gcHeap);
