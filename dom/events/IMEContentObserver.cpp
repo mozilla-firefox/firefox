@@ -2527,16 +2527,7 @@ IMEContentObserver::PendingTextChange::ComputeStartOffsetAndLength(
   if (NS_WARN_IF(lengthOrError.isErr())) {
     return Err(lengthOrError.inspectErr());
   }
-  uint32_t length = lengthOrError.inspect();
-  // If the range starts in a text node, ContentEventHandler computes the
-  // length from the start of the text node.
-  if (const Text* const startText = Text::FromNode(mStart.mContainer.get())) {
-    const uint32_t lengthBeforeStart =
-        ContentEventHandler::GetNativeTextLength(*startText, mStart.mOffset);
-    MOZ_ASSERT(length >= lengthBeforeStart);
-    length -= std::min(length, lengthBeforeStart);
-  }
-  return std::make_pair(startOffsetOrError.inspect(), length);
+  return std::make_pair(startOffsetOrError.inspect(), lengthOrError.inspect());
 }
 
 void IMEContentObserver::PendingTextChange::MergeCompositionState(

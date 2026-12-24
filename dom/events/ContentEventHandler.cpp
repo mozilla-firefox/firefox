@@ -187,13 +187,6 @@ ContentEventHandler::SimpleRangeBase<NodeType, RangeBoundaryType>::SetEnd(
 }
 
 template <typename NodeType, typename RangeBoundaryType>
-nsresult
-ContentEventHandler::SimpleRangeBase<NodeType, RangeBoundaryType>::SetEndAfter(
-    nsIContent* aEndContainer) {
-  return SetEnd(RawRangeBoundary::After(*aEndContainer));
-}
-
-template <typename NodeType, typename RangeBoundaryType>
 void ContentEventHandler::SimpleRangeBase<
     NodeType, RangeBoundaryType>::SetStartAndEnd(const dom::Range* aRange) {
   DebugOnly<nsresult> rv =
@@ -3187,77 +3180,56 @@ Result<uint32_t, nsresult> ContentEventHandler::GetFlatTextLengthInRange(
   MOZ_ASSERT(!aStartPosition.GetContainer()->IsBeingRemoved());
   MOZ_ASSERT(!aEndPosition.GetContainer()->IsBeingRemoved());
 
+  const Text* const startText = Text::FromNode(aStartPosition.GetContainer());
+  if (startText && startText == aEndPosition.GetContainer() &&
+      aEndPosition.IsSetAndValid()) {
+    const uint32_t start = aStartPosition.ValidOrInvalidOffset();
+    const uint32_t end = aEndPosition.ValidOrInvalidOffset();
+    if (NS_WARN_IF(start > end)) {
+      return Err(NS_ERROR_DOM_INDEX_SIZE_ERR);
+    }
+    return end - start;
+  }
+
   UnsafePreContentIterator preOrderIter;
 
-  // Working with ContentIterator, we may need to adjust the end position for
-  // including it forcibly.
   RawNodePosition endPosition(aEndPosition);
 
-  SimpleRange prevSimpleRange;
-  nsresult rv = prevSimpleRange.SetStart(aStartPosition.AsRaw());
+  if (endPosition.GetContainer() != aRootElement &&
+      endPosition.IsImmediatelyAfterOpenTag() &&
+      !endPosition.GetContainer()->HasChildren()) {
+    // Include the line break caused by the empty element's open tag.
+    if (NS_WARN_IF(!endPosition.GetContainer()->GetParent())) {
+      return Err(NS_ERROR_FAILURE);
+    }
+    endPosition =
+        RawNodePosition::After(*endPosition.GetContainer()->AsContent());
+  }
+
+  nsresult rv;
+  if (endPosition.IsSetAndValid()) {
+    rv = preOrderIter.Init(aStartPosition, endPosition);
+  } else if (endPosition.GetContainer() != aRootElement) {
+    nsIContent* const content =
+        nsIContent::FromNode(endPosition.GetContainer());
+    if (NS_WARN_IF(!content)) {
+      return Err(NS_ERROR_INVALID_ARG);
+    }
+    rv = preOrderIter.Init(aStartPosition, RawRangeBoundary::After(*content));
+  } else {
+    rv = preOrderIter.Init(aStartPosition,
+                           RawNodePosition::AtEndOf(*aRootElement));
+  }
   if (NS_WARN_IF(NS_FAILED(rv))) {
     return Err(rv);
   }
 
-  // When the end position is immediately after non-root element's open tag,
-  // we need to include a line break caused by the open tag.
-  if (endPosition.GetContainer() != aRootElement &&
-      endPosition.IsImmediatelyAfterOpenTag()) {
-    if (endPosition.GetContainer()->HasChildren()) {
-      // When the end node has some children, move the end position to before
-      // the open tag of its first child.
-      nsIContent* const firstChild =
-          endPosition.GetContainer()->GetFirstChild();
-      if (NS_WARN_IF(!firstChild)) {
-        return Err(NS_ERROR_FAILURE);
-      }
-      endPosition = RawNodePosition::Before(*firstChild);
-    } else {
-      // When the end node is empty, move the end position after the node.
-      if (NS_WARN_IF(!endPosition.GetContainer()->IsContent())) {
-        return Err(NS_ERROR_FAILURE);
-      }
-      nsIContent* const parentContent = endPosition.GetContainer()->GetParent();
-      if (NS_WARN_IF(!parentContent)) {
-        return Err(NS_ERROR_FAILURE);
-      }
-      endPosition =
-          RawNodePosition::After(*endPosition.GetContainer()->AsContent());
-    }
-  }
-
-  if (endPosition.IsSetAndValid()) {
-    // Offset is within node's length; set end of range to that offset
-    nsresult rv = prevSimpleRange.SetEnd(endPosition.AsRaw());
-    if (NS_WARN_IF(NS_FAILED(rv))) {
-      return Err(rv);
-    }
-    rv = preOrderIter.Init(prevSimpleRange.Start().AsRaw(),
-                           prevSimpleRange.End().AsRaw());
-    if (NS_WARN_IF(NS_FAILED(rv))) {
-      return Err(rv);
-    }
-  } else if (endPosition.GetContainer() != aRootElement) {
-    // Offset is past node's length; set end of range to end of node
-    nsresult rv = prevSimpleRange.SetEndAfter(
-        nsIContent::FromNode(endPosition.GetContainer()));
-    if (NS_WARN_IF(NS_FAILED(rv))) {
-      return Err(rv);
-    }
-    rv = preOrderIter.Init(prevSimpleRange.Start().AsRaw(),
-                           prevSimpleRange.End().AsRaw());
-    if (NS_WARN_IF(NS_FAILED(rv))) {
-      return Err(rv);
-    }
-  } else {
-    // Offset is past the root node; set end of range to end of root node
-    nsresult rv = preOrderIter.Init(const_cast<Element*>(aRootElement));
-    if (NS_WARN_IF(NS_FAILED(rv))) {
-      return Err(rv);
-    }
-  }
-
   uint32_t length = 0;
+  if (startText && preOrderIter.GetCurrentNode() == startText) {
+    length =
+        startText->TextDataLength() - aStartPosition.ValidOrInvalidOffset();
+    preOrderIter.Next();
+  }
   for (; !preOrderIter.IsDone(); preOrderIter.Next()) {
     nsIContent* const content =
         nsIContent::FromNode(preOrderIter.GetCurrentNode());
@@ -3265,7 +3237,6 @@ Result<uint32_t, nsresult> ContentEventHandler::GetFlatTextLengthInRange(
       continue;
     }
     if (const Text* textNode = Text::FromNode(content)) {
-      // Note: our range always starts from offset 0
       if (content == endPosition.GetContainer()) {
         // NOTE: We should have an offset here, as endPosition.GetContainer() is
         // a nsINode::eTEXT, which always has an offset.
@@ -3308,10 +3279,10 @@ Result<uint32_t, nsresult> ContentEventHandler::GetStartOffset(
   // range does _not_ include the linebreak from <p> because <p> is a container,
   // so the start offset _should_ include <p>, and the start offset should be 1.
 
-  nsINode* startNode = aSimpleRange.GetStartContainer();
-  RawNodePosition startPos(startNode, aSimpleRange.StartOffset());
+  RawNodePosition startPos(aSimpleRange.Start().AsRaw());
   // XXX We're treating non-HTML elements as container for now.
-  startPos.mAfterOpenTag = !nsHTMLElement::IsNonContainer(*startNode);
+  startPos.mAfterOpenTag =
+      !nsHTMLElement::IsNonContainer(*startPos.GetContainer());
   return GetFlatTextLengthInRange(RawNodePosition(mRootElement, 0u), startPos,
                                   mRootElement);
 }

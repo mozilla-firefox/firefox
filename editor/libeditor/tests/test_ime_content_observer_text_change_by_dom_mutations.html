@@ -387,6 +387,20 @@ SimpleTest.waitForFocus(async () => {
     "Moving an empty subtree before inserting text into it"
   );
 
+  editingHost.innerHTML = "<span>abcd</span><br><b>efgh</b>";
+  editingHost.focus();
+  getSelection().collapse(editingHost.firstChild.firstChild, 0);
+  await waitForFlush();
+  await checkTextChange(
+    () => {
+      editingHost.firstChild.firstChild.insertData(2, "X");
+      editingHost.lastChild.firstChild.deleteData(1, 2);
+      // <span>abXcd</span><br><b>eh</b> replaces "cd\nefg" with "Xcd\ne".
+    },
+    "Merge partial text nodes across a line break",
+    {start: 2, removedEnd: 8, addedEnd: 7}
+  );
+
   // The boundaries of the pending change must be kept in the DOM when the nodes
   // containing them are removed, split, merged or moved.
   for (const [description, mutator] of [
