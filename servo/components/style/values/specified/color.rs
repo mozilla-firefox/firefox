@@ -72,12 +72,6 @@ impl ColorMix {
                     percentage = try_parse_percentage(input);
                 }
 
-                // TODO(Bug 2037742) - Enable calc()-expressions that can only be resolved at
-                // computed value time (due to relative lengths, sibling-index(), etc.).
-                if matches!(percentage, Some(ref p) if p.to_percentage().is_none()) {
-                    return Err(ParseError::custom(StyleParseErrorKind::UnspecifiedError));
-                }
-
                 items.push((color, percentage));
 
                 if input.try_parse(|i| i.expect_comma()).is_err() {
@@ -97,18 +91,6 @@ impl ColorMix {
                 return Err(ParseError::custom(StyleParseErrorKind::UnspecifiedError));
             }
 
-            // Normalize percentages per:
-            // https://drafts.csswg.org/css-values-5/#normalize-mix-percentages
-            let (mut sum_specified, mut missing) = (0.0, 0);
-            for (_, percentage) in items.iter() {
-                if let Some(p) = percentage {
-                    // Percentage was enforced to be resolvable at parse time.
-                    sum_specified += p.to_percentage().unwrap();
-                } else {
-                    missing += 1;
-                }
-            }
-
             // When any specified percentage is a calc(), omitted percentages are left
             // unresolved so they serialize to nothing per
             // https://drafts.csswg.org/css-color-5/#serial-color-mix, and are filled in
@@ -120,6 +102,18 @@ impl ColorMix {
             let default_for_missing_items = if any_calc {
                 None
             } else {
+                // Normalize percentages per:
+                // https://drafts.csswg.org/css-values-5/#normalize-mix-percentages
+                let (mut sum_specified, mut missing) = (0.0, 0);
+                for (_, percentage) in items.iter() {
+                    if let Some(p) = percentage {
+                        // Percentage is not a calc(), so it is always resolvable.
+                        sum_specified += p.to_percentage().unwrap();
+                    } else {
+                        missing += 1;
+                    }
+                }
+
                 match missing {
                     0 => None,
                     m if m == items.len() => Some(Percentage::new(1.0 / items.len() as f32)),
