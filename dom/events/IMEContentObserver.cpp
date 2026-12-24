@@ -56,20 +56,6 @@ LazyLogModule sCacheLog("IMEContentObserverCache");
 
 static const char* ToChar(bool aBool) { return aBool ? "true" : "false"; }
 
-/**
- * Return flattened text length of aContent.  I.e., the length includes a line
- * break caused by the open tag of aContent if it's an element node.
- */
-static Result<uint32_t, nsresult> ComputeTextLengthOfContent(
-    const nsIContent& aContent, const Element* aRootElement) {
-  if (const Text* textNode = Text::FromNode(aContent)) {
-    return ContentEventHandler::GetNativeTextLength(*textNode);
-  }
-  return ContentEventHandler::GetFlatTextLengthInRange(
-      RawNodePosition::Before(aContent), RawNodePosition::After(aContent),
-      aRootElement);
-}
-
 /******************************************************************************
  * mozilla::IMEContentObserver
  ******************************************************************************/
@@ -276,7 +262,7 @@ bool IMEContentObserver::InitWithEditor(nsPresContext& aPresContext,
     MOZ_ASSERT(mRootElement->GetFirstChild());
     if (auto* text = Text::FromNodeOrNull(
             mRootElement ? mRootElement->GetFirstChild() : nullptr)) {
-      mTextControlValueLength = ContentEventHandler::GetNativeTextLength(*text);
+      mTextControlValueLength = text->TextDataLength();
     }
   }
 
@@ -1048,97 +1034,50 @@ void IMEContentObserver::EditContextPositionChanged() {
   MaybeNotifyIMEOfLayoutChange(Immediately::No);
 }
 
-void IMEContentObserver::ContentAdded(nsINode* aContainer,
-                                      nsIContent* aFirstContent,
-                                      nsIContent* aLastContent) {
-  if (!NeedsTextChangeNotification() ||
-      !nsContentUtils::IsInSameAnonymousTree(mRootElement, aFirstContent)) {
-    return;
-  }
-
-  // We can skip everything when a padding <br> element is added since its text
-  // length is 0.
-  if (aFirstContent == aLastContent) {
-    if (const auto* brElement = HTMLBRElement::FromNode(aFirstContent)) {
-      if (MOZ_LIKELY(!brElement->HasChildNodes()) &&
-          (brElement->IsPaddingForEmptyEditor() ||
-           brElement->IsPaddingForEmptyLastLine())) {
-        return;
-      }
-    }
-  }
-
-  MOZ_ASSERT_IF(aFirstContent, aFirstContent->GetParentNode() == aContainer);
-  MOZ_ASSERT_IF(aLastContent, aLastContent->GetParentNode() == aContainer);
-
-  const Result<uint32_t, nsresult> lengthOrError =
-      aFirstContent == aLastContent
-          ? ComputeTextLengthOfContent(*aFirstContent, mRootElement)
-          : ContentEventHandler::GetFlatTextLengthInRange(
-                RawNodePosition::Before(*aFirstContent),
-                RawNodePosition::After(*aLastContent), mRootElement);
-  if (NS_WARN_IF(lengthOrError.isErr()) || !lengthOrError.inspect()) {
-    return;
-  }
-
-  AddPendingTextChange(
-      RawRangeBoundary(aContainer, aFirstContent->GetPreviousSibling()),
-      RawRangeBoundary(aContainer, aLastContent), lengthOrError.inspect(),
-      DOMChanged::Yes);
-}
-
 void IMEContentObserver::ContentAppended(nsIContent* aFirstNewContent,
                                          const ContentAppendInfo&) {
-  nsIContent* parent = aFirstNewContent->GetParent();
-  MOZ_ASSERT(parent);
-  ContentAdded(parent, aFirstNewContent, parent->GetLastChild());
+  RecordContentChange(*aFirstNewContent, ContentChange::Append);
 }
 
 void IMEContentObserver::ContentInserted(nsIContent* aChild,
                                          const ContentInsertInfo&) {
-  MOZ_ASSERT(aChild);
-  ContentAdded(aChild->GetParentNode(), aChild, aChild);
+  RecordContentChange(*aChild, ContentChange::Insert);
 }
 
 void IMEContentObserver::ContentWillBeRemoved(nsIContent* aChild,
                                               const ContentRemoveInfo&) {
-  // mPendingTextChange may refer to aChild or its descendants, e.g., when
-  // aChild has been inserted or the text in it has been changed since the last
-  // flush. The early returns below do not notify IME of the removal, e.g., when
-  // aChild is a padding <br> element or its text length is 0.  However, even in
-  // such cases, mPendingTextChange needs to be updated to keep its boundaries
-  // in the DOM.
-  if (mRootElement) {
-    mPendingTextChange.ContentWillBeRemoved(*aChild, *mRootElement);
-  }
+  RecordContentChange(*aChild, ContentChange::Remove);
+}
 
+void IMEContentObserver::RecordContentChange(nsIContent& aFirst,
+                                             ContentChange aChange) {
+  // Even a zero-length removal can detach a pending boundary.
+  if (aChange == ContentChange::Remove && mRootElement) {
+    mPendingTextChange.ContentWillBeRemoved(aFirst, *mRootElement);
+  }
   if (!NeedsTextChangeNotification() ||
-      !nsContentUtils::IsInSameAnonymousTree(mRootElement, aChild)) {
+      !nsContentUtils::IsInSameAnonymousTree(mRootElement, &aFirst)) {
     return;
   }
 
-  // We can skip everything when padding <br> element is removed since its text
-  // length is 0.
-  if (const auto* brElement = HTMLBRElement::FromNode(aChild)) {
-    if (MOZ_LIKELY(!brElement->HasChildNodes()) &&
-        (brElement->IsPaddingForEmptyEditor() ||
-         brElement->IsPaddingForEmptyLastLine())) {
-      return;
-    }
-  }
-
-  const Result<uint32_t, nsresult> lengthOrError =
-      ComputeTextLengthOfContent(*aChild, mRootElement);
-  if (NS_WARN_IF(lengthOrError.isErr()) || !lengthOrError.inspect()) {
+  nsINode* const parent = aFirst.GetParentNode();
+  nsIContent* const last =
+      aChange == ContentChange::Append ? parent->GetLastChild() : &aFirst;
+  MOZ_ASSERT(last);
+  const uint32_t length = ContentEventHandler::GetFlatTextLengthOfSiblings(
+      aFirst, *last, mRootElement);
+  if (!length) {
     return;
   }
 
-  // The point is still valid after removing aChild.
-  const RawRangeBoundary point(aChild->GetParentNode(),
-                               aChild->GetPreviousSibling());
-  AddPendingTextChange(point, point,
-                       -static_cast<int64_t>(lengthOrError.inspect()),
-                       DOMChanged::No);
+  const RawRangeBoundary start(parent, aFirst.GetPreviousSibling());
+  if (aChange == ContentChange::Remove) {
+    AddPendingTextChange(start, start, -static_cast<int64_t>(length),
+                         DOMChanged::No);
+  } else {
+    AddPendingTextChange(start, RawRangeBoundary(parent, last), length,
+                         DOMChanged::Yes);
+  }
 }
 
 void IMEContentObserver::AddPendingTextChange(

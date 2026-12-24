@@ -330,6 +330,36 @@ SimpleTest.waitForFocus(async () => {
     }
   }
 
+  editingHost.textContent = "prefix";
+  editingHost.focus();
+  getSelection().collapse(editingHost.firstChild, 0);
+  await waitForFlush();
+  const fragment = document.createDocumentFragment();
+  const lineBreak = document.createElement("br");
+  lineBreak.append("a", document.createElement("b"), "bc");
+  lineBreak.children[0].append("d");
+  fragment.append(document.createElement("span"), lineBreak, "e");
+  // The fragment contains <span></span><br>a<b>d</b>bc</br>e.
+  await checkTextChange(
+    () => {
+      editingHost.appendChild(fragment);
+    },
+    "Append siblings including a break with nested and multiple children",
+    {start: 6, removedEnd: 6, addedEnd: 12}
+  );
+  // Inserting X after d gives <br>a<b>dX</b>bc</br>. The change covers
+  // the entire <br>, replacing "\nadbc" with "\nadXbc" after "prefix" (6).
+  await checkTextChange(
+    () => lineBreak.children[0].firstChild.insertData(1, "X"),
+    "Include the whole break when editing a nested descendant",
+    {start: 6, removedEnd: 11, addedEnd: 12}
+  );
+  await checkTextChange(
+    () => lineBreak.remove(),
+    "Remove the break and all its descendants",
+    {start: 6, removedEnd: 12, addedEnd: 6}
+  );
+
   // Text inside a void element has different flat-text boundary semantics.
   for (const tagName of ["br", "meta", "img"]) {
     editingHost.innerHTML = "<p>prefix</p>";

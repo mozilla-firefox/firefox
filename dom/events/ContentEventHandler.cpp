@@ -660,18 +660,6 @@ static void AppendSubString(nsString& aString, const Text& aTextNode,
 }
 
 /* static */
-uint32_t ContentEventHandler::GetNativeTextLength(const Text& aTextNode,
-                                                  uint32_t aMaxLength) {
-  return GetTextLength(aTextNode, aMaxLength);
-}
-
-/* static */
-uint32_t ContentEventHandler::GetTextLength(const Text& aTextNode,
-                                            uint32_t aMaxLength) {
-  return std::min(aTextNode.DataBuffer().GetLength(), aMaxLength);
-}
-
-/* static */
 bool ContentEventHandler::ShouldBreakLineBefore(const nsIContent& aContent,
                                                 const Element* aRootElement) {
   // We don't need to append linebreak at the start of the root element.
@@ -736,6 +724,31 @@ bool ContentEventHandler::ShouldBreakLineBefore(const nsIContent& aContent,
     default:
       return true;
   }
+}
+
+/* static */
+uint32_t ContentEventHandler::GetFlatTextLengthOfSiblings(
+    const nsIContent& aFirst, const nsIContent& aLast,
+    const Element* aRootElement) {
+  MOZ_ASSERT(aFirst.GetParentNode());
+  MOZ_ASSERT(aFirst.GetParentNode() == aLast.GetParentNode());
+  MOZ_ASSERT(&aFirst == &aLast || *aFirst.ComputeIndexInParentNode() <
+                                      *aLast.ComputeIndexInParentNode());
+  if (&aFirst == &aLast && aFirst.IsText()) {
+    return aFirst.AsText()->TextDataLength();
+  }
+  const nsINode* const parent = aFirst.GetParentNode();
+  const nsIContent* const after = aLast.GetNextSibling();
+  uint32_t length = 0;
+  for (const nsIContent* node = &aFirst; node && node != after;
+       node = node->GetNextNode(parent)) {
+    if (const Text* text = Text::FromNode(node)) {
+      length += text->TextDataLength();
+    } else if (ShouldBreakLineBefore(*node, aRootElement)) {
+      length += kBRLength;
+    }
+  }
+  return length;
 }
 
 nsresult ContentEventHandler::GenerateFlatTextContent(const Element* aElement,
@@ -825,13 +838,6 @@ static FontRange* AppendFontRange(nsTArray<FontRange>& aFontRanges,
 }
 
 /* static */
-uint32_t ContentEventHandler::GetTextLengthInRange(const Text& aTextNode,
-                                                   uint32_t aXPStartOffset,
-                                                   uint32_t aXPEndOffset) {
-  return aXPEndOffset - aXPStartOffset;
-}
-
-/* static */
 void ContentEventHandler::AppendFontRanges(FontRangeArray& aFontRanges,
                                            const Text& aTextNode,
                                            uint32_t aBaseOffset,
@@ -893,8 +899,7 @@ void ContentEventHandler::AppendFontRanges(FontRangeArray& aFontRanges,
       if (startXPOffset > lastXPEndOffset) {
         // Create range for skipped leading chars.
         AppendFontRange(aFontRanges, baseOffset);
-        baseOffset +=
-            GetTextLengthInRange(aTextNode, lastXPEndOffset, startXPOffset);
+        baseOffset += startXPOffset - lastXPEndOffset;
       }
 
       FontRange* fontRange = AppendFontRange(aFontRanges, baseOffset);
@@ -914,15 +919,14 @@ void ContentEventHandler::AppendFontRanges(FontRangeArray& aFontRanges,
       // hence we need to clamp it.
       uint32_t endXPOffset = iter.ConvertSkippedToOriginal(runIter.StringEnd());
       endXPOffset = std::min(frameXPEnd, endXPOffset);
-      baseOffset += GetTextLengthInRange(aTextNode, startXPOffset, endXPOffset);
+      baseOffset += endXPOffset - startXPOffset;
       lastXPEndOffset = endXPOffset;
     }
     if (lastXPEndOffset < frameXPEnd) {
       // Create range for skipped trailing chars. It also handles case
       // that the whole frame contains only skipped chars.
       AppendFontRange(aFontRanges, baseOffset);
-      baseOffset +=
-          GetTextLengthInRange(aTextNode, lastXPEndOffset, frameXPEnd);
+      baseOffset += frameXPEnd - lastXPEndOffset;
     }
 
     curr = next;
@@ -969,7 +973,7 @@ nsresult ContentEventHandler::GenerateFlatFontRanges(
                                                      : aSimpleRange.EndOffset();
       AppendFontRanges(aFontRanges, *textNode, baseOffset, startOffset,
                        endOffset);
-      baseOffset += GetTextLengthInRange(*textNode, startOffset, endOffset);
+      baseOffset += endOffset - startOffset;
     } else if (ShouldBreakLineBefore(*content, mRootElement)) {
       if (aFontRanges.IsEmpty()) {
         MOZ_ASSERT(baseOffset == 0);
@@ -1122,7 +1126,7 @@ ContentEventHandler::ConvertFlatTextOffsetToDOMRangeBase(
 
     uint32_t textLength =
         contentAsText
-            ? GetTextLength(*contentAsText)
+            ? contentAsText->TextDataLength()
             : (ShouldBreakLineBefore(*content, mRootElement) ? kBRLength : 0);
     if (!textLength) {
       continue;
@@ -3237,13 +3241,10 @@ Result<uint32_t, nsresult> ContentEventHandler::GetFlatTextLengthInRange(
       continue;
     }
     if (const Text* textNode = Text::FromNode(content)) {
-      if (content == endPosition.GetContainer()) {
-        // NOTE: We should have an offset here, as endPosition.GetContainer() is
-        // a nsINode::eTEXT, which always has an offset.
-        length += GetTextLength(*textNode, endPosition.ValidOrInvalidOffset());
-      } else {
-        length += GetTextLength(*textNode);
-      }
+      length += content == endPosition.GetContainer()
+                    ? std::min(textNode->TextDataLength(),
+                               endPosition.ValidOrInvalidOffset())
+                    : textNode->TextDataLength();
     } else if (ShouldBreakLineBefore(*content, aRootElement)) {
       // If the start position is start of this node but doesn't include the
       // open tag, don't append the line break length.

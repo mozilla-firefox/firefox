@@ -228,8 +228,7 @@ class MOZ_STACK_CLASS ContentEventHandler {
      * first content of aContainer (first child or first character in the data).
      * I.e., if aContainer is an element node, the result points before the
      * first child but after the open tag, e.g., <div>{}abc</div> if aContainer
-     * is the <div>.  This is important to understand the difference with the
-     * result of Before().
+     * is the <div>.
      */
     static RawNodePosition BeforeFirstContentOf(const nsINode& aContainer) {
       return RawNodePosition(const_cast<nsINode*>(&aContainer), 0u);
@@ -257,24 +256,6 @@ class MOZ_STACK_CLASS ContentEventHandler {
                              aContainer.IsText()
                                  ? aContainer.AsText()->TextDataLength()
                                  : aContainer.GetChildCount());
-    }
-
-    /**
-     * Factory method returning a RawNodePosition object which points before
-     * aContent.  I.e., if aContent is an element node, the result points
-     * before its open tag, e.g., `{}<div>abc</div>` if aContent is the <div>.
-     * Note that this sets different containers whether aContent is being
-     * removed or not.  If aContent is being removed, i.e., this is used in
-     * nsIMutationObserver::ContentRemoved(), aContent is already not a child
-     * of its ex-parent.  Therefore, the container becomes aContent, but
-     * indicates that it points before the container with mAfterOpenTag.
-     * On the other hand, if it's not being removed, the container is set to
-     * the parent node of aContent.  So, in this case, it points after the
-     * previous sibling of aContent actually.
-     */
-    static RawNodePosition Before(const nsIContent& aContent) {
-      return RawNodePosition(aContent.GetParentNode(),
-                             aContent.GetPreviousSibling());
     }
 
     RawNodePosition(nsINode* aContainer, uint32_t aOffset)
@@ -328,14 +309,8 @@ class MOZ_STACK_CLASS ContentEventHandler {
    *                            If the container is an element node, it's
    *                            important to start from before or after its open
    *                            tag because open tag of some elements causes a
-   *                            line break in the result.  If you need the line
-   *                            break, you need to use
-   *                            RawNodePosition::Before().
+   *                            line break in the result.
    * @param aEndPosition        End node and offset in the node of the range.
-   *                            If you don't want to include line break which is
-   *                            caused by the open tag of the container when
-   *                            you specify start of an element node, you need
-   *                            to use RawNodePosition::Before().
    * @param aRootElement        The root element of the editor or document.
    *                            aRootElement won't cause any text including
    *                            line breaks.
@@ -344,9 +319,15 @@ class MOZ_STACK_CLASS ContentEventHandler {
       const RawNodePosition& aStartPosition,
       const RawNodePosition& aEndPosition, const Element* aRootElement);
 
-  // Get the native text length of aTextNode.
-  static uint32_t GetNativeTextLength(const dom::Text& aTextNode,
-                                      uint32_t aMaxLength = UINT32_MAX);
+  /**
+   * Include the open tag and descendants of each sibling in [aFirst, aLast].
+   * In <div>{abc<br>def}</div>, the two text nodes delimit "abc\ndef".
+   * In <div>{<div>foo</div><br>}</div>, the inner <div> and <br> delimit
+   * "\nfoo\n", including the line breaks from both elements.
+   */
+  static uint32_t GetFlatTextLengthOfSiblings(const nsIContent& aFirst,
+                                              const nsIContent& aLast,
+                                              const Element* aRootElement);
 
   // Get the range between start offset and end offset
   MOZ_CAN_RUN_SCRIPT
@@ -357,14 +338,6 @@ class MOZ_STACK_CLASS ContentEventHandler {
   nsresult GenerateFlatTextContent(const dom::Range* aRange, nsString& aString);
 
  protected:
-  // Get the text length of aTextNode.
-  static uint32_t GetTextLength(const dom::Text& aTextNode,
-                                uint32_t aMaxLength = UINT32_MAX);
-  // Get the text length of a given range of a content node in
-  // the given line break type.
-  static uint32_t GetTextLengthInRange(const dom::Text& aTextNode,
-                                       uint32_t aXPStartOffset,
-                                       uint32_t aXPEndOffset);
   // Get the contents in aElement (meaning all children of aElement) as plain
   // text.  E.g., specifying mRootElement gets whole text in it.
   // Note that the result is not same as .textContent.  The result is

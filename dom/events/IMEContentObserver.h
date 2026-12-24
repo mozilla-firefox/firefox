@@ -330,8 +330,8 @@ class IMEContentObserver final : public nsStubMutationObserver,
     ClearNotifyingIMEOfLayoutChange();
   }
 
-  void ContentAdded(nsINode* aContainer, nsIContent* aFirstContent,
-                    nsIContent* aLastContent);
+  enum class ContentChange : uint8_t { Append, Insert, Remove };
+  void RecordContentChange(nsIContent& aFirst, ContentChange aChange);
 
   enum class DOMChanged : bool { No, Yes };
 
