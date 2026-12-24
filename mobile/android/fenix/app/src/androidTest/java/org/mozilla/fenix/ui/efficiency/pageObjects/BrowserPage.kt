@@ -339,8 +339,12 @@ class BrowserPage(composeRule: AndroidComposeTestRule<HomeActivityIntentTestRule
         return this
     }
 
-    fun clickPageContent(text: String): BrowserPage {
-        mozClick(BrowserPageSelectors.PAGE_CONTENT(text))
+    // Poll for the web-content element rather than taking mozClick's single-shot default: navigateToPage only waits for
+    // the browser chrome (engineView/URL bar), so a tap can fire before GeckoView has rendered the page body and throw
+    // NOT_FOUND. Mirrors the legacy clickPageObject, which waited waitingTimeLong for the item to exist before
+    // clicking.
+    fun clickPageContent(text: String, timeout: Long = waitingTimeLong): BrowserPage {
+        mozClick(BrowserPageSelectors.PAGE_CONTENT(text), policy = WaitPolicy.Poll(timeout))
         return this
     }
 
