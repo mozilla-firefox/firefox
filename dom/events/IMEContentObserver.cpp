@@ -1563,8 +1563,7 @@ bool IMEContentObserver::IsSafeToNotifyIME() const {
   // Don't notify IME of anything if it's not good time to do it.
   if (mSuppressNotifications) {
     MOZ_LOG(sIMECOLog, LogLevel::Debug,
-            ("0x%p   IsSafeToNotifyIME(), it's not safe because of no widget",
-             this));
+            ("0x%p   IsSafeToNotifyIME(), notifications are suppressed", this));
     return false;
   }
 
@@ -1599,25 +1598,23 @@ bool IMEContentObserver::IsSafeToNotifyIME() const {
 }
 
 void IMEContentObserver::FlushMergeableNotifications() {
-  if (!IsSafeToNotifyIME()) {
-    // So, if this is already called, this should do nothing.
-    MOZ_LOG(sIMECOLog, LogLevel::Warning,
-            ("0x%p   FlushMergeableNotifications(), Warning, do nothing due to "
-             "unsafe to notify IME",
-             this));
-    return;
-  }
-
   // Notifying something may cause nested call of this method.  For example,
   // when somebody notified one of the notifications may dispatch query content
   // event. Then, it causes flushing layout which may cause another layout
   // change notification.
 
   if (mQueuedSender) {
-    // So, if this is already called, this should do nothing.
     MOZ_LOG(sIMECOLog, LogLevel::Warning,
             ("0x%p   FlushMergeableNotifications(), Warning, do nothing due to "
              "already flushing pending notifications",
+             this));
+    return;
+  }
+
+  if (!IsSafeToNotifyIME()) {
+    MOZ_LOG(sIMECOLog, LogLevel::Warning,
+            ("0x%p   FlushMergeableNotifications(), Warning, do nothing due to "
+             "unsafe to notify IME",
              this));
     return;
   }
@@ -1638,9 +1635,6 @@ void IMEContentObserver::FlushMergeableNotifications() {
              this));
     return;
   }
-
-  // NOTE: Reset each pending flag because sending notification may cause
-  //       another change.
 
   MOZ_LOG(
       sIMECOLog, LogLevel::Info,
