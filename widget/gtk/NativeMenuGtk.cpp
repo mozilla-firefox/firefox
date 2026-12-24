@@ -86,7 +86,12 @@ struct Actions {
 
 static MOZ_CAN_RUN_SCRIPT void ActivateItem(dom::Element& aElement) {
   if (Maybe<bool> checked = GetChecked(aElement)) {
-    if (!aElement.AttrValueIs(kNameSpaceID_None, nsGkAtoms::autocheck,
+    // A checked radio item stays checked, as in XULButtonElement::ExecuteMenu.
+    const bool isCheckedRadio =
+        *checked && aElement.AttrValueIs(kNameSpaceID_None, nsGkAtoms::type,
+                                         nsGkAtoms::radio, eCaseMatters);
+    if (!isCheckedRadio &&
+        !aElement.AttrValueIs(kNameSpaceID_None, nsGkAtoms::autocheck,
                               nsGkAtoms::_false, eCaseMatters)) {
       bool newValue = !*checked;
       if (newValue) {
@@ -300,8 +305,9 @@ void MenuModel::AttributeChanged(dom::Element* aElement, int32_t,
                                  const nsAttrValue*) {
   if (NodeIsRelevant(*aElement) &&
       (aAttribute == nsGkAtoms::label || aAttribute == nsGkAtoms::aria_label ||
-       aAttribute == nsGkAtoms::accesskey ||
-       aAttribute == nsGkAtoms::disabled || aAttribute == nsGkAtoms::hidden)) {
+       aAttribute == nsGkAtoms::accesskey || aAttribute == nsGkAtoms::type ||
+       aAttribute == nsGkAtoms::checked || aAttribute == nsGkAtoms::disabled ||
+       aAttribute == nsGkAtoms::hidden)) {
     DirtyModel();
   } else if ((aAttribute == nsGkAtoms::src ||
               aAttribute == nsGkAtoms::srcset) &&
