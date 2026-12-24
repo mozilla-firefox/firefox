@@ -32,6 +32,7 @@ class nsPresContext;
 namespace mozilla {
 
 class EventStateManager;
+class LazyLogModule;
 class TextComposition;
 
 namespace dom {
@@ -209,15 +210,10 @@ class IMEContentObserver final : public nsStubMutationObserver,
    */
   void MaybeNotifyCompositionEventHandled(EventMessage);
 
-  /**
-   * Following methods are called when the editor:
-   *   - an edit action handled.
-   *   - before handling an edit action.
-   *   - canceled handling an edit action after calling BeforeEditAction().
-   */
-  void OnEditActionHandled();
-  void BeforeEditAction();
-  void CancelEditAction();
+  static LazyLogModule& GetLogModule() { return sIMECOLog; }
+
+  // Called when the editor finishes or cancels an edit action.
+  void OnEditActionFinished();
 
   /**
    * Return true if this is initialized for design mode.
@@ -262,6 +258,8 @@ class IMEContentObserver final : public nsStubMutationObserver,
   }
 
  private:
+  static LazyLogModule sIMECOLog;
+
   ~IMEContentObserver() = default;
 
   enum State {

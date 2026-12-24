@@ -3081,6 +3081,16 @@ void EditorBase::NotifyEditorObservers(
     NotificationForEditorObservers aNotification) {
   MOZ_ASSERT(IsEditActionDataAvailable());
 
+  const auto notifyIMEOfEditActionFinished = [this](const char* aOutcome) {
+    if (RefPtr<IMEContentObserver> observer = mIMEContentObserver) {
+      MOZ_LOG_FMT(IMEContentObserver::GetLogModule(), LogLevel::Debug,
+                  "{} The {} editor {} handling edit action",
+                  static_cast<void*>(observer.get()),
+                  mIsHTMLEditorClass ? "HTML" : "text", aOutcome);
+      observer->OnEditActionFinished();
+    }
+  };
+
   switch (aNotification) {
     case eNotifyEditorObserversOfEnd:
       mIsInEditSubAction = false;
@@ -3109,10 +3119,7 @@ void EditorBase::NotifyEditorObservers(
             "TextInputListener::OnEditActionHandled() failed, but ignored");
       }
 
-      if (mIMEContentObserver) {
-        RefPtr<IMEContentObserver> observer = mIMEContentObserver;
-        observer->OnEditActionHandled();
-      }
+      notifyIMEOfEditActionFinished("finished");
 
       if (!mDispatchInputEvent || IsEditActionAborted() ||
           IsEditActionCanceled()) {
@@ -3137,8 +3144,10 @@ void EditorBase::NotifyEditorObservers(
       mIsInEditSubAction = true;
 
       if (mIMEContentObserver) {
-        RefPtr<IMEContentObserver> observer = mIMEContentObserver;
-        observer->BeforeEditAction();
+        MOZ_LOG_FMT(IMEContentObserver::GetLogModule(), LogLevel::Debug,
+                    "{} The {} editor started to handle edit action",
+                    static_cast<void*>(mIMEContentObserver.get()),
+                    mIsHTMLEditorClass ? "HTML" : "text");
       }
       return;
     case eNotifyEditorObserversOfCancel:
@@ -3148,10 +3157,7 @@ void EditorBase::NotifyEditorObservers(
         mEditActionData->MarkAsHandled();
       }
 
-      if (mIMEContentObserver) {
-        RefPtr<IMEContentObserver> observer = mIMEContentObserver;
-        observer->CancelEditAction();
-      }
+      notifyIMEOfEditActionFinished("canceled");
       break;
     default:
       MOZ_CRASH("Handle all notifications here");

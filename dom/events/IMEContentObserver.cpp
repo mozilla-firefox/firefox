@@ -51,7 +51,7 @@ using RawNodePosition = ContentEventHandler::RawNodePosition;
 using namespace dom;
 using namespace widget;
 
-LazyLogModule sIMECOLog("IMEContentObserver");
+LazyLogModule IMEContentObserver::sIMECOLog("IMEContentObserver");
 LazyLogModule sCacheLog("IMEContentObserverCache");
 
 static const char* ToChar(bool aBool) { return aBool ? "true" : "false"; }
@@ -1349,17 +1349,7 @@ void IMEContentObserver::UnsuppressNotifyingIME() {
   FlushMergeableNotifications();
 }
 
-void IMEContentObserver::OnEditActionHandled() {
-  MOZ_LOG(sIMECOLog, LogLevel::Debug, ("0x%p OnEditActionHandled()", this));
-  FlushMergeableNotifications();
-}
-
-void IMEContentObserver::BeforeEditAction() {
-  MOZ_LOG(sIMECOLog, LogLevel::Debug, ("0x%p BeforeEditAction()", this));
-}
-
-void IMEContentObserver::CancelEditAction() {
-  MOZ_LOG(sIMECOLog, LogLevel::Debug, ("0x%p CancelEditAction()", this));
+void IMEContentObserver::OnEditActionFinished() {
   FlushMergeableNotifications();
 }
 
