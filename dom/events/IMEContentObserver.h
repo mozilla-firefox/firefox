@@ -198,8 +198,9 @@ class IMEContentObserver final : public nsStubMutationObserver,
   /**
    * TryToFlushPendingNotifications() should be called when pending events
    * should be flushed.  This tries to run the queued IMENotificationSender.
-   * Doesn't do anything in child processes where flushing happens
-   * asynchronously unless aAllowAsync is false.
+   * In a content process, aAllowAsync lets an already queued sender run
+   * later. If a previous edit prevented dispatch, we still need to create
+   * a sender and flush synchronously.
    */
   MOZ_CAN_RUN_SCRIPT_BOUNDARY void TryToFlushPendingNotifications(
       bool aAllowAsync);
@@ -378,6 +379,7 @@ class IMEContentObserver final : public nsStubMutationObserver,
   void UnregisterObservers();
   void FlushMergeableNotifications();
   MOZ_CAN_RUN_SCRIPT void SendNotification(const IMENotification&);
+  [[nodiscard]] IMENotificationSender* EnsureNotificationSender();
   [[nodiscard]] bool NeedsTextChangeNotification() const {
     return mIMENotificationRequests && mIMENotificationRequests->contains(
                                            IMENotificationRequest::TextChange);
@@ -440,7 +442,7 @@ class IMEContentObserver final : public nsStubMutationObserver,
       return RunInternal(true);
     }
 
-    void Dispatch(IMEContentObserver&);
+    void DispatchIfNeeded(IMEContentObserver&);
 
     MOZ_CAN_RUN_SCRIPT void RunSync() { RunInternal(false); }
 
@@ -509,7 +511,9 @@ class IMEContentObserver final : public nsStubMutationObserver,
     bool mIsRunning = false;
   };
 
-  // mQueuedSender is, it was put into the event queue but not run yet.
+  // The queued or running sender also handles changes posted during delivery.
+  // Only that sender clears mQueuedSender, when no notifications are pending
+  // or the observer stops observing.
   RefPtr<IMENotificationSender> mQueuedSender;
 
   /**

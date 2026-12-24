@@ -1540,10 +1540,17 @@ void IMEContentObserver::FlushMergeableNotifications() {
   // work well.  Therefore, we shouldn't use AddScriptRunner() here since
   // it may kick runnable event immediately after DOM tree is changed but
   // the selection range isn't modified yet.
-  mQueuedSender = new IMENotificationSender(*this);
-  mQueuedSender->Dispatch(*this);
+  EnsureNotificationSender()->DispatchIfNeeded(*this);
   MOZ_LOG(sIMECOLog, LogLevel::Debug,
           ("0x%p   FlushMergeableNotifications(), finished", this));
+}
+
+IMEContentObserver::IMENotificationSender*
+IMEContentObserver::EnsureNotificationSender() {
+  if (!mQueuedSender) {
+    mQueuedSender = new IMENotificationSender(*this);
+  }
+  return mQueuedSender;
 }
 
 void IMEContentObserver::TryToFlushPendingNotifications(bool aAllowAsync) {
@@ -1560,24 +1567,21 @@ void IMEContentObserver::TryToFlushPendingNotifications(bool aAllowAsync) {
     return;
   }
 
-  if (!mQueuedSender) {
-    // If it was not safe to dispatch notifications when the pending
-    // notifications are posted, this may not have IMENotificationSender
-    // instance because it couldn't dispatch it, e.g., when an edit sub-action
-    // is being handled in the editor, we shouldn't do it even if it's safe to
-    // run script.  Therefore, we need to create the sender instance here in the
-    // case.
-    if (!HasPendingNotifications()) {
-      return;
-    }
-    mQueuedSender = new IMENotificationSender(*this);
+  if (!mQueuedSender && !HasPendingNotifications()) {
+    return;
   }
 
   MOZ_LOG(sIMECOLog, LogLevel::Debug,
           ("0x%p TryToFlushPendingNotifications(), performing queued "
            "IMENotificationSender forcibly",
            this));
-  RefPtr<IMENotificationSender> queuedSender = mQueuedSender;
+  // If it was not safe to dispatch notifications when the pending
+  // notifications are posted, this may not have IMENotificationSender
+  // instance because it couldn't dispatch it, e.g., when an edit sub-action
+  // is being handled in the editor, we shouldn't do it even if it's safe to
+  // run script.  Therefore, we need to create the sender instance here in the
+  // case.
+  RefPtr<IMENotificationSender> queuedSender = EnsureNotificationSender();
   queuedSender->RunSync();
 }
 
@@ -1693,10 +1697,10 @@ auto IMEContentObserver::IMENotificationSender::PrepareToSend(
                                         CheckPhase::AfterLayoutFlush);
 }
 
-void IMEContentObserver::IMENotificationSender::Dispatch(
+void IMEContentObserver::IMENotificationSender::DispatchIfNeeded(
     IMEContentObserver& aObserver) {
-  // IMENotificationSender shouldn't be enqueued twice nor more.
-  MOZ_ASSERT(!mIsEnqueued);
+  MOZ_ASSERT(aObserver.mQueuedSender == this);
+  // A forced flush can run this sender while its async run is still queued.
   if (mIsEnqueued) [[unlikely]] {
     return;
   }
@@ -1764,45 +1768,32 @@ nsresult IMEContentObserver::IMENotificationSender::RunInternal(
 
   mIsRunning = true;
   const auto ensureCleanedUp = MakeScopeExit([&]() {
+    MOZ_ASSERT(observer->mQueuedSender == this);
     mIsRunning = false;
-    if (!observer->HasPendingNotifications()) [[likely]] {
-      if (observer->mQueuedSender == this) [[likely]] {
-        observer->mQueuedSender = nullptr;
+    const bool hasPending = observer->HasPendingNotifications();
+    if (!hasPending || observer->GetState() == eState_StoppedObserving)
+        [[likely]] {
+      if (hasPending) [[unlikely]] {
+        MOZ_LOG_FMT(sIMECOLog, LogLevel::Debug,
+                    "{} IMENotificationSender::RunInternal(aCalledAsync={}), "
+                    "waiting for the observer to be reinitialized",
+                    static_cast<void*>(this), aCalledAsync);
       }
-      return;
-    }
-    if (observer->GetState() == eState_StoppedObserving) {
-      MOZ_LOG_FMT(
-          sIMECOLog, LogLevel::Debug,
-          "{} IMENotificationSender::RunInternal(aCalledAsync={}), waiting "
-          "IMENotificationSender to be reinitialized",
-          static_cast<void*>(this), aCalledAsync);
-      if (observer->mQueuedSender == this) [[likely]] {
-        observer->mQueuedSender = nullptr;
-      }
+      observer->mQueuedSender = nullptr;
       return;
     }
     MOZ_LOG_FMT(sIMECOLog, LogLevel::Debug,
                 "{} IMENotificationSender::RunInternal(aCalledAsync={}), "
-                "retrying to send notifications with {} "
-                "IMENotificationSender later, aObserver={{ mQueuedSender={}, "
-                "mNeedsToNotifyIMEOfTextChange={}, "
+                "retrying, aObserver={{ mNeedsToNotifyIMEOfTextChange={}, "
                 "mNeedsToNotifyIMEOfSelectionChange={}, "
                 "mTicksUntilNotifyIMEOfLayoutChange={}, "
                 "mNeedsToNotifyIMEOfCompositionEventHandled={} }}",
                 static_cast<void*>(this), aCalledAsync,
-                observer->mQueuedSender == this ? "this" : "another",
-                static_cast<void*>(observer->mQueuedSender),
                 observer->mNeedsToNotifyIMEOfTextChange,
                 observer->mNeedsToNotifyIMEOfSelectionChange,
                 observer->mTicksUntilNotifyIMEOfLayoutChange,
                 observer->mNeedsToNotifyIMEOfCompositionEventHandled);
-    if (observer->mQueuedSender != this) [[unlikely]] {
-      observer->mQueuedSender = new IMENotificationSender(*observer);
-    }
-    if (!observer->mQueuedSender->mIsEnqueued) {
-      observer->mQueuedSender->Dispatch(*observer);
-    }
+    DispatchIfNeeded(*observer);
   });
 
   // NOTE: Reset each pending flag because sending notification may cause
@@ -1814,9 +1805,6 @@ nsresult IMEContentObserver::IMENotificationSender::RunInternal(
   }
 
   MaybeSendContentChange(*observer);
-  if (observer->mQueuedSender != this) {
-    return NS_OK;
-  }
 
   // Composition event handled notification should be sent after all the
   // other notifications because this notifies widget of finishing all pending
