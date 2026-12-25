@@ -232,7 +232,8 @@ bool ImageClientSingle::UpdateImage(ImageContainer* aContainer) {
     // We check if the texture's allocator is still open, since in between media
     // decoding a frame and adding it to the compositable, we could have
     // restarted the GPU process.
-    if (!texture->GetAllocator()->IPCOpen()) {
+    LayersIPCChannel* allocator = texture->GetAllocator();
+    if (!allocator || !allocator->IPCOpen()) {
       continue;
     }
     if (!AddTextureClient(texture)) {
