@@ -2913,10 +2913,9 @@ nsLocalFile::GetBundleDisplayName(nsAString& aOutBundleName) {
     return rv;
   }
 
-  int32_t length = name.Length();
-  if (Substring(name, length - 4, length).EqualsLiteral(".app")) {
-    // 4 characters in ".app"
-    aOutBundleName = Substring(name, 0, length - 4);
+  constexpr auto kAppSuffix = u".app"_ns;
+  if (StringEndsWith(name, kAppSuffix)) {
+    aOutBundleName = Substring(name, 0, name.Length() - kAppSuffix.Length());
   } else {
     aOutBundleName = name;
   }
