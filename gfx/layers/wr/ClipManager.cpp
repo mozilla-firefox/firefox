@@ -174,10 +174,9 @@ wr::WrSpaceAndClipChain ClipManager::SwitchItem(nsDisplayListBuilder* aBuilder,
       mBuilder->GetInheritedClipChain();
   if (inheritedClipChain && inheritedClipChain != clip) {
     if (!clip) {
-      clip = mBuilder->GetInheritedClipChain();
-    } else {
-      clip = aBuilder->CreateClipChainIntersection(
-          mBuilder->GetInheritedClipChain(), clip);
+      clip = inheritedClipChain;
+    } else if (clip->mParent != inheritedClipChain) {
+      clip = aBuilder->CreateClipChainIntersection(inheritedClipChain, clip);
     }
   }
   const ActiveScrolledRoot* asr = aItem->GetActiveScrolledRoot();
