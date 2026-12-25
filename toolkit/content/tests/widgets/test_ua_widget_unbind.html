@@ -31,11 +31,13 @@
           !!SpecialPowers.wrap(video).openOrClosedShadowRoot.firstChild,
           "Widget is constructed"
         );
+        const shadowRoot = SpecialPowers.wrap(video).openOrClosedShadowRoot;
         content.removeChild(video);
         ok(
           !SpecialPowers.wrap(video).openOrClosedShadowRoot,
           "UA Widget Shadow Root is removed"
         );
+        is(shadowRoot.host, null, "The removed shadow root has no host");
       });
 
       add_task(function () {

@@ -27,7 +27,9 @@ interface ShadowRoot : DocumentFragment
   readonly attribute SlotAssignmentMode slotAssignment;
   readonly attribute boolean clonable;
   readonly attribute boolean serializable;
-  readonly attribute Element host;
+  // The specification does not make this nullable, but the host is null after
+  // a UA widget is torn down or the cycle collector unlinks the shadow root.
+  readonly attribute Element? host;
   attribute EventHandler onslotchange;
 
   [Pref="dom.shadowdom.referenceTarget.enabled"]

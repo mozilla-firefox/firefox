@@ -502,7 +502,8 @@ dom.isCollection = function (seq) {
  * Determines if <var>shadowRoot</var> is detached.
  *
  * A ShadowRoot is detached if its node document is not the active document
- * or if the element node referred to as its host is stale.
+ * or if the element node referred to as its host is stale. The host is null
+ * if the shadow root was a UA widget that is torn down.
  *
  * @param {ShadowRoot} shadowRoot
  *     ShadowRoot to check for detached state.
@@ -511,7 +512,8 @@ dom.isCollection = function (seq) {
  *     True if <var>shadowRoot</var> is detached, false otherwise.
  */
 dom.isDetached = function (shadowRoot) {
-  return !shadowRoot.ownerDocument.isActive() || dom.isStale(shadowRoot.host);
+  const { host, ownerDocument } = shadowRoot;
+  return !ownerDocument.isActive() || !host || dom.isStale(host);
 };
 
 /**

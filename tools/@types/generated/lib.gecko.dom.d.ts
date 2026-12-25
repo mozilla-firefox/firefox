@@ -33100,7 +33100,7 @@ interface ShadowRoot extends DocumentFragment, DocumentOrShadowRoot {
     /** <!-- binding_to(idl, attribute, WEBIDL_ShadowRoot_delegatesFocus) --> */
     readonly delegatesFocus: boolean;
     /** <!-- binding_to(idl, attribute, WEBIDL_ShadowRoot_host) --> */
-    readonly host: Element;
+    readonly host: Element | null;
     /** <!-- binding_to(idl, attribute, WEBIDL_ShadowRoot_innerHTML) --> */
     innerHTML: TrustedHTML | string;
     /** <!-- binding_to(idl, attribute, WEBIDL_ShadowRoot_mode) --> */

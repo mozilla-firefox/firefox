@@ -523,6 +523,15 @@ add_task(function test_isDetached() {
   ok(dom.isDetached(detachedShadowRoot));
 });
 
+add_task(function test_isDetached_uaWidget() {
+  const { shadowRoot, videoEl } = setupTest();
+  ok(!dom.isDetached(shadowRoot));
+
+  videoEl.remove();
+  equal(shadowRoot.host, null);
+  ok(dom.isDetached(shadowRoot));
+});
+
 add_task(function test_getFirstNonZeroRect() {
   const makeRect = (width, height) => ({ width, height });
 
