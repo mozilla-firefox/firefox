@@ -20,5 +20,5 @@
   <!-- Title for Accessibility Force Enable Zoom Preference -->
   <string name="preference_accessibility_force_enable_zoom">Tüm siteleri yakınlaştır</string>
   <!-- Summary for Accessibility Force Enable Zoom Preference -->
-  <string name="preference_accessibility_force_enable_zoom_summary">Sıkıştırma ve yakınlaştırma hareketine izin vermeyen sitelerde bu hareketi etkinleştir.</string>
+  <string name="preference_accessibility_force_enable_zoom_summary">Sıkıştırma ve yakınlaştırma hareketine izin vermeyen sitelerde bu hareketi etkinleştirin.</string>
 </resources>

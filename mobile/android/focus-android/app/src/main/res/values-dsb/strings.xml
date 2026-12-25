@@ -535,6 +535,8 @@
   <string name="preference_exceptions">Wuwześa</string>
   <!-- Description for the exceptions preference screen -->
   <string name="preference_exceptions_description">Sćo znjemóžnił blokěrowanje wopśimjeśa za toś te sedła.</string>
+  <!-- Content description of the button removing a website from the exception list. %1$s is the domain of the website, for example "mozilla.org". -->
+  <string name="preference_exceptions_remove_content_description">%1$s wótwónoźeś</string>
   <!-- Menu item to remove existing exceptions. -->
   <string name="preference_exceptions_menu_remove">Wótwónoźeś</string>
   <!-- Button to remove all websites from the exception list -->
