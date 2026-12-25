@@ -737,7 +737,13 @@ class DBusMenuItemIcon final : public IconLoader::Listener {
   }
 
   void Update(dom::Element& aElement) {
-    NativeMenuIcon icon = NativeMenu::GetIcon(aElement);
+    // Checkbox and radio items are exported without icons, as in
+    // nsMenuItemX::SetupIcon(): a theme can use the icon for the item's check
+    // mark, which would be shown next to the check mark of the desktop.
+    NativeMenuIcon icon;
+    if (GetChecked(aElement).isNothing()) {
+      icon = NativeMenu::GetIcon(aElement);
+    }
     if (mURI == icon.mURI) {
       return;
     }
