@@ -288,18 +288,25 @@ wl_buffer* BufferTransaction::BufferBorrowLocked(
 }
 
 void BufferTransaction::BufferDetachCallback() {
-  WaylandSurfaceLock lock(mSurface);
+  RefPtr surface = mSurface;
+  if (!surface) {
+    return;
+  }
+  WaylandSurfaceLock lock(surface);
   LOGWAYLAND(
       "BufferTransaction::BufferDetach() [%p] WaylandBuffer [%p] attached to "
       "WaylandSurface %d",
-      this, (void*)mBuffer, mSurface->IsBufferAttached(mBuffer));
+      this, (void*)mBuffer, surface->IsBufferAttached(mBuffer));
 
-  if (mBufferState != BufferState::WaitingForDelete) {
+  // The transaction may have been deleted from another thread while we were
+  // waiting for the surface lock.
+  if (mBufferState != BufferState::WaitingForDelete &&
+      mBufferState != BufferState::Deleted) {
     mBufferState = BufferState::Detached;
 
     // Delete this transaction if WaylandSurface uses different WaylandBuffer
     // already, we don't need to keep it for recycling.
-    if (!mSurface->IsBufferAttached(mBuffer)) {
+    if (!surface->IsBufferAttached(mBuffer)) {
       DeleteTransactionLocked(lock);
     }
   }
