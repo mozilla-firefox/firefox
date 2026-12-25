@@ -389,6 +389,11 @@ class KeymapWrapper {
 
 #ifdef MOZ_X11
   /**
+   * The major opcode of XInput extension or 0 if it's not available.
+   */
+  int mXInputOpcode = 0;
+
+  /**
    * Only auto_repeats[] stores valid value.  If you need to use other
    * members, you need to listen notification events for them.
    * See a call of XkbSelectEventDetails() with XkbControlsNotify in
@@ -545,6 +550,14 @@ class KeymapWrapper {
    */
   static GdkFilterReturn FilterEvents(GdkXEvent* aXEvent, GdkEvent* aGdkEvent,
                                       gpointer aData);
+
+  /**
+   * OnX11KeyPress() and OnX11KeyRelease() update the auto repeat state.
+   * They are called by FilterEvents() when it receives a core key event or
+   * an XInput2 key event.
+   */
+  void OnX11KeyPress(guint aHardwareKeyCode, Time aTime);
+  static void OnX11KeyRelease(guint aHardwareKeyCode);
 #endif
 
   /**

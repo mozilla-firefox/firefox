@@ -14,6 +14,7 @@
 #include "mozilla/Logging.h"
 #ifdef MOZ_X11
 #  include <X11/XKBlib.h>
+#  include <X11/extensions/XInput2.h>
 #  include <gdk/gdkx.h>
 
 #  include "X11UndefineNone.h"
@@ -376,6 +377,10 @@ KeymapWrapper::KeymapWrapper()
 #ifdef MOZ_X11
   if (GdkIsX11Display()) {
     InitXKBExtension();
+    int firstEvent, firstError;
+    XQueryExtension(gdk_x11_display_get_xdisplay(gdk_display_get_default()),
+                    "XInputExtension", &mXInputOpcode, &firstEvent,
+                    &firstError);
   }
 #endif
 }
@@ -793,99 +798,112 @@ KeymapWrapper::~KeymapWrapper() {
 }
 
 #ifdef MOZ_X11
+void KeymapWrapper::OnX11KeyPress(guint aHardwareKeyCode, Time aTime) {
+  // If the key doesn't support auto repeat, ignore the event because
+  // even if such key (e.g., Shift) is pressed during auto repeat of
+  // another key, it doesn't stop the auto repeat.
+  if (!IsAutoRepeatableKey(aHardwareKeyCode)) {
+    return;
+  }
+  if (sRepeatState == NOT_PRESSED) {
+    sRepeatState = FIRST_PRESS;
+    MOZ_LOG(gKeyLog, LogLevel::Info,
+            ("OnX11KeyPress(aHardwareKeyCode=0x%08X, aTime=%lu), "
+             "detected first keypress",
+             aHardwareKeyCode, aTime));
+  } else if (sLastRepeatableHardwareKeyCode == aHardwareKeyCode) {
+    if (sLastRepeatableKeyTime == aTime &&
+        sLastRepeatableHardwareKeyCode ==
+            IMContextWrapper::GetWaitingSynthesizedKeyPressHardwareKeyCode()) {
+      // On some environment, IM may generate duplicated KeyPress event
+      // without any special state flags.  In such case, we shouldn't
+      // treat the event as "repeated".
+      MOZ_LOG(gKeyLog, LogLevel::Info,
+              ("OnX11KeyPress(aHardwareKeyCode=0x%08X, aTime=%lu), "
+               "ignored keypress since it must be synthesized by IME",
+               aHardwareKeyCode, aTime));
+      return;
+    }
+    sRepeatState = REPEATING;
+    MOZ_LOG(gKeyLog, LogLevel::Info,
+            ("OnX11KeyPress(aHardwareKeyCode=0x%08X, aTime=%lu), "
+             "detected repeating keypress",
+             aHardwareKeyCode, aTime));
+  } else {
+    // If a different key is pressed while another key is pressed,
+    // auto repeat system repeats only the last pressed key.
+    // So, setting new keycode and setting repeat state as first key
+    // press should work fine.
+    sRepeatState = FIRST_PRESS;
+    MOZ_LOG(gKeyLog, LogLevel::Info,
+            ("OnX11KeyPress(aHardwareKeyCode=0x%08X, aTime=%lu), "
+             "detected different keypress",
+             aHardwareKeyCode, aTime));
+  }
+  sLastRepeatableHardwareKeyCode = aHardwareKeyCode;
+  sLastRepeatableKeyTime = aTime;
+}
+
+/* static */
+void KeymapWrapper::OnX11KeyRelease(guint aHardwareKeyCode) {
+  if (sLastRepeatableHardwareKeyCode != aHardwareKeyCode) {
+    // This case means the key release event is caused by
+    // a non-repeatable key such as Shift or a repeatable key that
+    // was pressed before sLastRepeatableHardwareKeyCode was
+    // pressed.
+    return;
+  }
+  sRepeatState = NOT_PRESSED;
+  MOZ_LOG(gKeyLog, LogLevel::Info,
+          ("OnX11KeyRelease(aHardwareKeyCode=0x%08X), detected key release",
+           aHardwareKeyCode));
+}
+
 /* static */
 GdkFilterReturn KeymapWrapper::FilterEvents(GdkXEvent* aXEvent,
                                             GdkEvent* aGdkEvent,
                                             gpointer aData) {
-  XEvent* xEvent = static_cast<XEvent*>(aXEvent);
+  auto* xEvent = static_cast<XEvent*>(aXEvent);
+  auto* self = static_cast<KeymapWrapper*>(aData);
   switch (xEvent->type) {
-    case KeyPress: {
-      // If the key doesn't support auto repeat, ignore the event because
-      // even if such key (e.g., Shift) is pressed during auto repeat of
-      // anoter key, it doesn't stop the auto repeat.
-      KeymapWrapper* self = static_cast<KeymapWrapper*>(aData);
-      if (!self->IsAutoRepeatableKey(xEvent->xkey.keycode)) {
-        break;
-      }
-      if (sRepeatState == NOT_PRESSED) {
-        sRepeatState = FIRST_PRESS;
-        MOZ_LOG(gKeyLog, LogLevel::Info,
-                ("FilterEvents(aXEvent={ type=KeyPress, "
-                 "xkey={ keycode=0x%08X, state=0x%08X, time=%lu } }, "
-                 "aGdkEvent={ state=0x%08X }), "
-                 "detected first keypress",
-                 xEvent->xkey.keycode, xEvent->xkey.state, xEvent->xkey.time,
-                 reinterpret_cast<GdkEventKey*>(aGdkEvent)->state));
-      } else if (sLastRepeatableHardwareKeyCode == xEvent->xkey.keycode) {
-        if (sLastRepeatableKeyTime == xEvent->xkey.time &&
-            sLastRepeatableHardwareKeyCode ==
-                IMContextWrapper::
-                    GetWaitingSynthesizedKeyPressHardwareKeyCode()) {
-          // On some environment, IM may generate duplicated KeyPress event
-          // without any special state flags.  In such case, we shouldn't
-          // treat the event as "repeated".
-          MOZ_LOG(gKeyLog, LogLevel::Info,
-                  ("FilterEvents(aXEvent={ type=KeyPress, "
-                   "xkey={ keycode=0x%08X, state=0x%08X, time=%lu } }, "
-                   "aGdkEvent={ state=0x%08X }), "
-                   "igored keypress since it must be synthesized by IME",
-                   xEvent->xkey.keycode, xEvent->xkey.state, xEvent->xkey.time,
-                   reinterpret_cast<GdkEventKey*>(aGdkEvent)->state));
-          break;
-        }
-        sRepeatState = REPEATING;
-        MOZ_LOG(gKeyLog, LogLevel::Info,
-                ("FilterEvents(aXEvent={ type=KeyPress, "
-                 "xkey={ keycode=0x%08X, state=0x%08X, time=%lu } }, "
-                 "aGdkEvent={ state=0x%08X }), "
-                 "detected repeating keypress",
-                 xEvent->xkey.keycode, xEvent->xkey.state, xEvent->xkey.time,
-                 reinterpret_cast<GdkEventKey*>(aGdkEvent)->state));
-      } else {
-        // If a different key is pressed while another key is pressed,
-        // auto repeat system repeats only the last pressed key.
-        // So, setting new keycode and setting repeat state as first key
-        // press should work fine.
-        sRepeatState = FIRST_PRESS;
-        MOZ_LOG(gKeyLog, LogLevel::Info,
-                ("FilterEvents(aXEvent={ type=KeyPress, "
-                 "xkey={ keycode=0x%08X, state=0x%08X, time=%lu } }, "
-                 "aGdkEvent={ state=0x%08X }), "
-                 "detected different keypress",
-                 xEvent->xkey.keycode, xEvent->xkey.state, xEvent->xkey.time,
-                 reinterpret_cast<GdkEventKey*>(aGdkEvent)->state));
-      }
-      sLastRepeatableHardwareKeyCode = xEvent->xkey.keycode;
-      sLastRepeatableKeyTime = xEvent->xkey.time;
+    case KeyPress:
+      self->OnX11KeyPress(xEvent->xkey.keycode, xEvent->xkey.time);
       break;
-    }
-    case KeyRelease: {
-      if (sLastRepeatableHardwareKeyCode != xEvent->xkey.keycode) {
-        // This case means the key release event is caused by
-        // a non-repeatable key such as Shift or a repeatable key that
-        // was pressed before sLastRepeatableHardwareKeyCode was
-        // pressed.
-        break;
-      }
-      sRepeatState = NOT_PRESSED;
-      MOZ_LOG(gKeyLog, LogLevel::Info,
-              ("FilterEvents(aXEvent={ type=KeyRelease, "
-               "xkey={ keycode=0x%08X, state=0x%08X, time=%lu } }, "
-               "aGdkEvent={ state=0x%08X }), "
-               "detected key release",
-               xEvent->xkey.keycode, xEvent->xkey.state, xEvent->xkey.time,
-               reinterpret_cast<GdkEventKey*>(aGdkEvent)->state));
+    case KeyRelease:
+      OnX11KeyRelease(xEvent->xkey.keycode);
       break;
-    }
-    case FocusOut: {
+    case FocusOut:
       // At moving focus, we should reset keyboard repeat state.
       // Strictly, this causes incorrect behavior.  However, this
       // correctness must be enough for web applications.
       sRepeatState = NOT_PRESSED;
       break;
+    case GenericEvent: {
+      // With XInput2, GDK asks for XInput2 events instead of the core
+      // ones handled above. Those arrive as GenericEvents, with the actual
+      // event type in xcookie.evtype. GDK calls XGetEventData() before running
+      // filters, and frees the data afterwards, so we don't need to do either.
+      if (xEvent->xcookie.extension != self->mXInputOpcode ||
+          !xEvent->xcookie.data) {
+        break;
+      }
+      auto* xiEvent = static_cast<XIDeviceEvent*>(xEvent->xcookie.data);
+      switch (xEvent->xcookie.evtype) {
+        case XI_KeyPress:
+          self->OnX11KeyPress(xiEvent->detail, xiEvent->time);
+          break;
+        case XI_KeyRelease:
+          OnX11KeyRelease(xiEvent->detail);
+          break;
+        case XI_FocusOut:
+          sRepeatState = NOT_PRESSED;
+          break;
+        default:
+          break;
+      }
+      break;
     }
     default: {
-      KeymapWrapper* self = static_cast<KeymapWrapper*>(aData);
       if (xEvent->type != self->mXKBBaseEventCode) {
         break;
       }
