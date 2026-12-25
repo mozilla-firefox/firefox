@@ -303,16 +303,15 @@ uint32_t gBlocklistInitFlags = eDllBlocklistInitFlagDefault;
 #endif
 
 #if defined(XP_UNIX)
-static void ReserveDefaultFileDescriptors() {
-  // Reserve the lower positions of the file descriptors to make sure
-  // we don't reuse stdin/stdout/stderr in case they were closed
-  // before launch.
-  // Otherwise code explicitly writing to fd 1 or 2 might accidentally
-  // write to something else, like in bug 1820896 where FD 1 is
-  // reused for the X server display connection.
-  int fd = open("/dev/null", O_RDONLY);
-  for (int i = 0; i < 2; i++) {
-    [[maybe_unused]] int r = dup(fd);
+static void EnsureStandardFileDescriptors() {
+  static_assert(STDIN_FILENO == 0 && STDERR_FILENO == 2);
+
+  // Fill missing standard descriptors so that e.g. the X server socket can't
+  // get fd 1 (bug 1820896). Order matters: open() takes the lowest free fd.
+  for (int fd = STDIN_FILENO; fd <= STDERR_FILENO; ++fd) {
+    if (fcntl(fd, F_GETFD) == -1) {
+      (void)open("/dev/null", O_RDWR);
+    }
   }
 }
 #endif
@@ -339,7 +338,7 @@ static void ExpandFileDescriptorTable() {
 
 int main(int argc, char* argv[], char* envp[]) {
 #if defined(XP_UNIX)
-  ReserveDefaultFileDescriptors();
+  EnsureStandardFileDescriptors();
 #endif
 
 #if defined(MOZ_BACKGROUNDTASKS) && defined(XP_WIN) && !MOZ_WINCONSOLE
