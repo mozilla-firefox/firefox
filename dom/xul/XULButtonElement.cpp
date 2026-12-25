@@ -71,6 +71,10 @@ void XULButtonElement::PopupOpened() {
           IsKnownNewAttr::No);
 }
 
+void XULButtonElement::ContextMenuOpened() {
+  gMenuJustOpenedOrClosedTime = TimeStamp::Now();
+}
+
 void XULButtonElement::PopupClosed(bool aDeselectMenu) {
   if (!IsMenu()) {
     return;
@@ -469,6 +473,7 @@ void XULButtonElement::PostHandleEventForMenus(
     // "wiggly" click that is accompanied by near-simultaneous mousemove events.
     const TimeDuration kTolerance = TimeDuration::FromMilliseconds(200);
     if (!gMenuJustOpenedOrClosedTime.IsNull() &&
+        event->AsMouseEvent()->IsReal() &&
         gMenuJustOpenedOrClosedTime + kTolerance < TimeStamp::Now()) {
       gMenuJustOpenedOrClosedTime = TimeStamp();
       return;

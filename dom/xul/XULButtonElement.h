@@ -33,6 +33,7 @@ class XULButtonElement : public nsXULElement {
   MOZ_CAN_RUN_SCRIPT void HandleEnterKeyPress(WidgetEvent&);
 
   void PopupOpened();
+  static void ContextMenuOpened();
   MOZ_CAN_RUN_SCRIPT void PopupClosed(bool aDeselectMenu);
 
   XULPopupElement* GetContainingPopupElement() const;

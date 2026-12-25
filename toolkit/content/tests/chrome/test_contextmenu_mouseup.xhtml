@@ -1,0 +1,163 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="chrome://global/skin" type="text/css"?>
+<?xml-stylesheet href="chrome://mochikit/content/tests/SimpleTest/test.css" type="text/css"?>
+
+<window title="Releasing the click that opened a context menu"
+        xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul">
+
+  <script src="chrome://mochikit/content/tests/SimpleTest/SimpleTest.js"></script>
+  <script src="chrome://mochikit/content/tests/SimpleTest/EventUtils.js"></script>
+
+  <label id="target" value="Right-click here" context="themenu"
+         style="margin: 80px; padding: 10px;"/>
+
+  <!-- The negative margin opens the menu over the point that was clicked, as
+       happens when a menu fits neither side of the pointer. -->
+  <menupopup id="themenu" style="margin: -40px;">
+    <menuitem id="one" label="One"/>
+    <menuitem id="two" label="Two"/>
+    <menuitem id="three" label="Three"/>
+    <menuitem id="four" label="Four"/>
+    <menuitem id="five" label="Five"/>
+    <menuitem id="six" label="Six"/>
+    <menuitem id="seven" label="Seven"/>
+    <menuitem id="eight" label="Eight"/>
+  </menupopup>
+
+  <script><![CDATA[
+    const kOffset = 5;
+    const target = document.getElementById("target");
+    const menu = document.getElementById("themenu");
+    let commands = [];
+    menu.addEventListener("command", e => commands.push(e.target.id));
+
+    function popupEvent(aType) {
+      return new Promise(r => menu.addEventListener(aType, r, { once: true }));
+    }
+
+    function frames() {
+      return new Promise(r =>
+        requestAnimationFrame(() => requestAnimationFrame(r))
+      );
+    }
+
+    // What the widget sends where context menus open on mousedown.
+    async function pressToOpen() {
+      const shown = popupEvent("popupshown");
+      synthesizeMouse(target, kOffset, kOffset, { type: "mousedown", button: 2 });
+      synthesizeMouse(target, kOffset, kOffset, { type: "contextmenu", button: 2 });
+      await shown;
+    }
+
+    function itemUnderPress() {
+      const x = target.screenX + kOffset;
+      const y = target.screenY + kOffset;
+      return Array.from(menu.children).find(item => {
+        const rect = item.getBoundingClientRect();
+        return (
+          item.screenX <= x &&
+          x < item.screenX + rect.width &&
+          item.screenY <= y &&
+          y < item.screenY + rect.height
+        );
+      });
+    }
+
+    SimpleTest.requestFlakyTimeout("XULButtonElement's tolerance is a time");
+
+    add_task(async function click_after_opening_without_a_press() {
+      // As for a menu opened by the keyboard, or on mouseup. This runs first
+      // because its mousedown on an item also resets the "a menu just opened
+      // or closed" state of XULButtonElement, which is global, outlives the
+      // test that set it, and swallows the mouseup events below while set.
+      await SpecialPowers.pushPrefEnv({
+        set: [["widget.macos.native-context-menus", false]],
+      });
+      await SimpleTest.promiseFocus();
+      const shown = popupEvent("popupshown");
+      menu.openPopupAtScreen(
+        target.screenX + kOffset,
+        target.screenY + kOffset,
+        true
+      );
+      await shown;
+      const item = itemUnderPress();
+      ok(item, "The menu should have opened under the pointer");
+
+      const hidden = popupEvent("popuphidden");
+      synthesizeMouse(target, kOffset, kOffset, { button: 2 });
+      await hidden;
+      isDeeply(commands, [item.id], "A right click chooses the item");
+      commands = [];
+    });
+
+    add_task(async function release_where_pressed() {
+      await pressToOpen();
+      const item = itemUnderPress();
+      ok(item, "The menu should have opened under the pointer");
+
+      let released = [];
+      menu.addEventListener("mouseup", e => released.push(e.target.id), {
+        once: true,
+      });
+      synthesizeMouse(target, kOffset, kOffset, { type: "mouseup", button: 2 });
+      await frames();
+      isDeeply(released, [item.id], "The release reaches the item");
+      is(menu.state, "open", "Releasing the opening click keeps the menu open");
+      is(commands.length, 0, "Releasing the opening click runs no command");
+
+      const hidden = popupEvent("popuphidden");
+      synthesizeMouse(target, kOffset, kOffset, { button: 2 });
+      await hidden;
+      isDeeply(commands, [item.id], "A click after that runs the command");
+      commands = [];
+    });
+
+    // Moving the pointer over the menu makes the release a choice, once the
+    // time allowed for the movement of a click itself has passed.
+    function afterClickTolerance() {
+      // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
+      return new Promise(r => setTimeout(r, 300));
+    }
+
+    add_task(async function press_drag_release() {
+      await pressToOpen();
+      const item = menu.lastElementChild;
+      isnot(item, itemUnderPress(), "Should drag to another item");
+      await afterClickTolerance();
+
+      const hidden = popupEvent("popuphidden");
+      synthesizeMouseAtCenter(item, { type: "mousemove", buttons: 2 });
+      synthesizeMouseAtCenter(item, { type: "mouseup", button: 2 });
+      await hidden;
+      isDeeply(commands, [item.id], "Dragging to an item chooses it");
+      commands = [];
+    });
+
+    add_task(async function press_drag_away_and_back() {
+      await pressToOpen();
+      const item = itemUnderPress();
+      await afterClickTolerance();
+
+      const hidden = popupEvent("popuphidden");
+      synthesizeMouseAtCenter(menu.lastElementChild, {
+        type: "mousemove",
+        buttons: 2,
+      });
+      synthesizeMouse(target, kOffset, kOffset, {
+        type: "mousemove",
+        buttons: 2,
+      });
+      synthesizeMouse(target, kOffset, kOffset, { type: "mouseup", button: 2 });
+      await hidden;
+      isDeeply(commands, [item.id], "Dragging away and back chooses the item");
+      commands = [];
+    });
+  ]]></script>
+
+  <body xmlns="http://www.w3.org/1999/xhtml">
+    <p id="display"/>
+    <div id="content" style="display: none"/>
+    <pre id="test"/>
+  </body>
+</window>

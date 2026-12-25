@@ -989,6 +989,10 @@ void nsMenuPopupFrame::ShowPopup(bool aIsContextMenu) {
 
     if (RefPtr menu = PopupElement().GetContainingMenu()) {
       menu->PopupOpened();
+    } else if (aIsContextMenu) {
+      // Where context menus open on mousedown, the release of that click must
+      // not activate the item that ended up under the pointer.
+      XULButtonElement::ContextMenuOpened();
     }
 
     // We skip laying out children if we're closed, so make sure that we do a

@@ -135,6 +135,8 @@ skip-if = [
 
 ["test_contextmenu_list.xhtml"]
 
+["test_contextmenu_mouseup.xhtml"]
+
 ["test_contextmenu_rtl.xhtml"]
 
 ["test_cursorsnap.xhtml"]
