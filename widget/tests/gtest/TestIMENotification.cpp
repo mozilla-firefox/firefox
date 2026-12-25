@@ -13,6 +13,44 @@ using TextChangeData = IMENotification::TextChangeData;
  * Basic text changes
  ****************************************************************************/
 
+TEST(IMENotificationTextChangeDataTest, OnOverflowingSuffix)
+{
+  TextChangeData deletion(0, UINT32_MAX - 6, 0, false, false);
+  deletion.MergeWith(TextChangeData(0, 5, 0, false, false));
+  EXPECT_EQ(deletion.mRemovedEndOffset, UINT32_MAX - 1);
+  deletion.MergeWith(TextChangeData(0, 5, 0, false, false));
+  EXPECT_EQ(deletion.mRemovedEndOffset, UINT32_MAX);
+  EXPECT_EQ(deletion.mAddedEndOffset, 0u);
+
+  TextChangeData insertion(0, 0, UINT32_MAX - 6, false, false);
+  insertion.MergeWith(TextChangeData(0, 0, 5, false, false));
+  EXPECT_EQ(insertion.mAddedEndOffset, UINT32_MAX - 1);
+  insertion.MergeWith(TextChangeData(0, 0, 5, false, false));
+  EXPECT_EQ(insertion.mAddedEndOffset, UINT32_MAX);
+  EXPECT_EQ(insertion.mRemovedEndOffset, 0u);
+}
+
+TEST(IMENotificationTextChangeDataTest, ComputeNewOffset)
+{
+  const TextChangeData replacement(2, 4, 9, false, false);
+  EXPECT_EQ(replacement.ComputeNewOffset(1), 1u);
+  EXPECT_EQ(replacement.ComputeNewOffset(2), 2u);
+  EXPECT_EQ(replacement.ComputeNewOffset(3), 9u);
+  EXPECT_EQ(replacement.ComputeNewOffset(4), 9u);
+  EXPECT_EQ(replacement.ComputeNewOffset(5), 10u);
+  EXPECT_EQ(replacement.ComputeNewOffset(UINT32_MAX - 6), UINT32_MAX - 1);
+  EXPECT_EQ(replacement.ComputeNewOffset(UINT32_MAX - 1), UINT32_MAX);
+
+  const TextChangeData insertion(2, 2, 5, false, false);
+  EXPECT_EQ(insertion.ComputeNewOffset(2), 2u);
+  EXPECT_EQ(insertion.ComputeNewOffset(3), 6u);
+
+  const TextChangeData deletion(2, 7, 2, false, false);
+  EXPECT_EQ(deletion.ComputeNewOffset(3), 2u);
+  EXPECT_EQ(deletion.ComputeNewOffset(7), 2u);
+  EXPECT_EQ(deletion.ComputeNewOffset(UINT32_MAX), UINT32_MAX - 5);
+}
+
 TEST(IMENotificationTextChangeDataTest, OnSequentiallyInsertingText)
 {
   TextChangeData data;

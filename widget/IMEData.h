@@ -935,21 +935,29 @@ struct IMENotification final {
       return *this;
     }
 
+    /**
+     * Map aOldOffset in the original text to its offset after this change.
+     * Offsets at or before the start remain unchanged, including the insertion
+     * point. Offsets inside the removed text or at its end map to the end of
+     * the replacement. Later offsets shift by the length change, capped at
+     * UINT32_MAX.
+     */
     [[nodiscard]] uint32_t ComputeNewOffset(uint32_t aOldOffset) const {
-      // If mStartOffset equals or greater than aOldOffset, the text after
-      // aOldOffset is changed, i.e., the preceding text is not changed.  So,
-      // aOldOffset is not changed.
-      if (mStartOffset >= aOldOffset) {
+      if (aOldOffset <= mStartOffset) {
         return aOldOffset;
       }
-      // If mRemovedEndOffset equals or less than aOldOffset, only the preceding
-      // text is changed.  So, add the difference to aOldOffset.
-      if (mRemovedEndOffset <= aOldOffset) {
-        return aOldOffset + Difference();
+      if (aOldOffset <= mRemovedEndOffset) {
+        return mAddedEndOffset;
       }
-      // If the character at aOldOffset is changed, the new offset should be the
-      // end of the changed text.
-      return mAddedEndOffset;
+      return SaturatingAddOffset(mAddedEndOffset,
+                                 aOldOffset - mRemovedEndOffset);
+    }
+
+   private:
+    static uint32_t SaturatingAddOffset(uint32_t aOffset,
+                                        uint32_t aOffsetDelta) {
+      return aOffsetDelta > UINT32_MAX - aOffset ? UINT32_MAX
+                                                 : aOffset + aOffsetDelta;
     }
   };
 

@@ -4,6 +4,8 @@
 
 #include "IMEData.h"
 
+#include <algorithm>
+
 #include "ContentData.h"
 #include "TextEvents.h"
 #include "gfxFontUtils.h"
@@ -585,38 +587,22 @@ void IMENotification::TextChangeData::MergeWith(
   // Additionally, IME can retrieve only the text between |mStartOffset| and
   // |mAddedEndOffset| for updating stored text.
 
-  // For comparing new and old |mStartOffset|/|mRemovedEndOffset| values, they
-  // should be adjusted to be in same text. The |newData.mStartOffset| and
-  // |newData.mRemovedEndOffset| should be computed as in old text because
-  // |mStartOffset| and |mRemovedEndOffset| represent the modified text range
-  // in the old text but even if some text before the values of the newData
-  // has already been modified, the values don't include the changes.
-
-  // For comparing new and old |mAddedEndOffset| values, they should be
-  // adjusted to be in same text.  The |oldData.mAddedEndOffset| should be
-  // computed as in the new text because |mAddedEndOffset| indicates the end
-  // offset of inserted text in the new text but |oldData.mAddedEndOffset|
-  // doesn't include any changes of the text before |newData.mAddedEndOffset|.
-
-  const TextChangeData& newData = aOther;
-  const TextChangeData oldData = *this;
-
   // mCausedOnlyByComposition should be true only when all changes are caused
   // by composition.
   mCausedOnlyByComposition =
-      newData.mCausedOnlyByComposition && oldData.mCausedOnlyByComposition;
+      aOther.mCausedOnlyByComposition && mCausedOnlyByComposition;
 
   // mIncludingChangesWithoutComposition should be true if at least one of
   // merged changes occurred without composition.
   mIncludingChangesWithoutComposition =
-      newData.mIncludingChangesWithoutComposition ||
-      oldData.mIncludingChangesWithoutComposition;
+      aOther.mIncludingChangesWithoutComposition ||
+      mIncludingChangesWithoutComposition;
 
   // mIncludingChangesDuringComposition should be true when at least one of
   // the merged non-composition changes occurred during the latest composition.
-  if (!newData.mCausedOnlyByComposition &&
-      !newData.mIncludingChangesDuringComposition) {
-    MOZ_ASSERT(newData.mIncludingChangesWithoutComposition);
+  if (!aOther.mCausedOnlyByComposition &&
+      !aOther.mIncludingChangesDuringComposition) {
+    MOZ_ASSERT(aOther.mIncludingChangesWithoutComposition);
     MOZ_ASSERT(mIncludingChangesWithoutComposition);
     // If new change is neither caused by composition nor occurred during
     // composition, set mIncludingChangesDuringComposition to false because
@@ -624,146 +610,26 @@ void IMENotification::TextChangeData::MergeWith(
     // composition.
     mIncludingChangesDuringComposition = false;
   } else {
-    // Otherwise, set mIncludingChangesDuringComposition to true if either
-    // oldData or newData includes changes during composition.
+    // Otherwise, keep changes during composition from either edit.
     mIncludingChangesDuringComposition =
-        newData.mIncludingChangesDuringComposition ||
-        oldData.mIncludingChangesDuringComposition;
+        aOther.mIncludingChangesDuringComposition ||
+        mIncludingChangesDuringComposition;
   }
 
-  if (newData.mStartOffset >= oldData.mAddedEndOffset) {
-    // Case 1:
-    // If new start is after old end offset of added text, it means that text
-    // after the modified range is modified.  Like:
-    // added range of old change:             +----------+
-    // removed range of new change:                           +----------+
-    // So, the old start offset is always the smaller offset.
-    mStartOffset = oldData.mStartOffset;
-    // The new end offset of removed text is moved by the old change and we
-    // need to cancel the move of the old change for comparing the offsets in
-    // same text because it doesn't make sensce to compare offsets in different
-    // text.
-    uint32_t newRemovedEndOffsetInOldText =
-        newData.mRemovedEndOffset - oldData.Difference();
-    mRemovedEndOffset =
-        std::max(newRemovedEndOffsetInOldText, oldData.mRemovedEndOffset);
-    // The new end offset of added text is always the larger offset.
-    mAddedEndOffset = newData.mAddedEndOffset;
-    return;
+  mStartOffset = std::min(mStartOffset, aOther.mStartOffset);
+  // Both offsets are in the text between the two changes. Extend the
+  // earlier end by the unchanged suffix up to the later end.
+  uint32_t removedEnd = mRemovedEndOffset;
+  uint32_t addedEnd = aOther.mAddedEndOffset;
+  if (aOther.mRemovedEndOffset >= mAddedEndOffset) {
+    removedEnd = SaturatingAddOffset(
+        removedEnd, aOther.mRemovedEndOffset - mAddedEndOffset);
+  } else {
+    addedEnd = SaturatingAddOffset(addedEnd,
+                                   mAddedEndOffset - aOther.mRemovedEndOffset);
   }
-
-  if (newData.mStartOffset >= oldData.mStartOffset) {
-    // If new start is in the modified range, it means that new data changes
-    // a part or all of the range.
-    mStartOffset = oldData.mStartOffset;
-    if (newData.mRemovedEndOffset >= oldData.mAddedEndOffset) {
-      // Case 2:
-      // If new end of removed text is greater than old end of added text, it
-      // means that all or a part of modified range modified again and text
-      // after the modified range is also modified.  Like:
-      // added range of old change:             +----------+
-      // removed range of new change:                   +----------+
-      // So, the new removed end offset is moved by the old change and we need
-      // to cancel the move of the old change for comparing the offsets in the
-      // same text because it doesn't make sense to compare the offsets in
-      // different text.
-      uint32_t newRemovedEndOffsetInOldText =
-          newData.mRemovedEndOffset - oldData.Difference();
-      mRemovedEndOffset =
-          std::max(newRemovedEndOffsetInOldText, oldData.mRemovedEndOffset);
-      // The old end of added text is replaced by new change. So, it should be
-      // same as the new start.  On the other hand, the new added end offset is
-      // always same or larger.  Therefore, the merged end offset of added
-      // text should be the new end offset of added text.
-      mAddedEndOffset = newData.mAddedEndOffset;
-      return;
-    }
-
-    // Case 3:
-    // If new end of removed text is less than old end of added text, it means
-    // that only a part of the modified range is modified again.  Like:
-    // added range of old change:             +------------+
-    // removed range of new change:               +-----+
-    // So, the new end offset of removed text should be same as the old end
-    // offset of removed text.  Therefore, the merged end offset of removed
-    // text should be the old text change's |mRemovedEndOffset|.
-    mRemovedEndOffset = oldData.mRemovedEndOffset;
-    // The old end of added text is moved by new change.  So, we need to cancel
-    // the move of the new change for comparing the offsets in same text.
-    uint32_t oldAddedEndOffsetInNewText =
-        oldData.mAddedEndOffset + newData.Difference();
-    mAddedEndOffset =
-        std::max(newData.mAddedEndOffset, oldAddedEndOffsetInNewText);
-    return;
-  }
-
-  if (newData.mRemovedEndOffset >= oldData.mStartOffset) {
-    // If new end of removed text is greater than old start (and new start is
-    // less than old start), it means that a part of modified range is modified
-    // again and some new text before the modified range is also modified.
-    MOZ_ASSERT(newData.mStartOffset < oldData.mStartOffset,
-               "new start offset should be less than old one here");
-    mStartOffset = newData.mStartOffset;
-    if (newData.mRemovedEndOffset >= oldData.mAddedEndOffset) {
-      // Case 4:
-      // If new end of removed text is greater than old end of added text, it
-      // means that all modified text and text after the modified range is
-      // modified.  Like:
-      // added range of old change:             +----------+
-      // removed range of new change:        +------------------+
-      // So, the new end of removed text is moved by the old change.  Therefore,
-      // we need to cancel the move of the old change for comparing the offsets
-      // in same text because it doesn't make sense to compare the offsets in
-      // different text.
-      uint32_t newRemovedEndOffsetInOldText =
-          newData.mRemovedEndOffset - oldData.Difference();
-      mRemovedEndOffset =
-          std::max(newRemovedEndOffsetInOldText, oldData.mRemovedEndOffset);
-      // The old end of added text is replaced by new change.  So, the old end
-      // offset of added text is same as new text change's start offset.  Then,
-      // new change's end offset of added text is always same or larger than
-      // it.  Therefore, merged end offset of added text is always the new end
-      // offset of added text.
-      mAddedEndOffset = newData.mAddedEndOffset;
-      return;
-    }
-
-    // Case 5:
-    // If new end of removed text is less than old end of added text, it
-    // means that only a part of the modified range is modified again.  Like:
-    // added range of old change:             +----------+
-    // removed range of new change:      +----------+
-    // So, the new end of removed text should be same as old end of removed
-    // text for preventing end of removed text to be modified.  Therefore,
-    // merged end offset of removed text is always the old end offset of removed
-    // text.
-    mRemovedEndOffset = oldData.mRemovedEndOffset;
-    // The old end of added text is moved by this change.  So, we need to
-    // cancel the move of the new change for comparing the offsets in same text
-    // because it doesn't make sense to compare the offsets in different text.
-    uint32_t oldAddedEndOffsetInNewText =
-        oldData.mAddedEndOffset + newData.Difference();
-    mAddedEndOffset =
-        std::max(newData.mAddedEndOffset, oldAddedEndOffsetInNewText);
-    return;
-  }
-
-  // Case 6:
-  // Otherwise, i.e., both new end of added text and new start are less than
-  // old start, text before the modified range is modified.  Like:
-  // added range of old change:                  +----------+
-  // removed range of new change: +----------+
-  MOZ_ASSERT(newData.mStartOffset < oldData.mStartOffset,
-             "new start offset should be less than old one here");
-  mStartOffset = newData.mStartOffset;
-  MOZ_ASSERT(newData.mRemovedEndOffset < oldData.mRemovedEndOffset,
-             "new removed end offset should be less than old one here");
-  mRemovedEndOffset = oldData.mRemovedEndOffset;
-  // The end of added text should be adjusted with the new difference.
-  uint32_t oldAddedEndOffsetInNewText =
-      oldData.mAddedEndOffset + newData.Difference();
-  mAddedEndOffset =
-      std::max(newData.mAddedEndOffset, oldAddedEndOffsetInNewText);
+  mRemovedEndOffset = removedEnd;
+  mAddedEndOffset = addedEnd;
 }
 
 }  // namespace widget
