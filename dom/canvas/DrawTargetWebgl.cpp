@@ -3815,14 +3815,18 @@ bool DrawTargetWebgl::FilterSurface(const Matrix5x4& aColorMatrix,
                       Rect(aDest, Size(sourceRect.Size())))) {
     if (mTransform.IsTranslation() &&
         !mSharedContext->RequiresMultiStageBlend(aOptions, this)) {
-      // If the transform doesn't require resampling and the blend op is simple,
-      // then draw the filter directly to the canvas.
-      return mSharedContext->FilterRect(
-          Rect(aDest + mTransform.GetTranslation(), Size(sourceRect.Size())),
-          aColorMatrix, aSurface, sourceRect, aOptions, nullptr, nullptr);
+      Point destF = aDest + mTransform.GetTranslation();
+      IntPoint dest = RoundedToInt(destF);
+      if (destF.WithinEpsilonOf(Point(dest), 1.0e-6f)) {
+        // If the transform doesn't require resampling and the blend op is
+        // simple, then draw the filter directly to the canvas.
+        return mSharedContext->FilterRect(
+            Rect(IntRect(dest, sourceRect.Size())), aColorMatrix, aSurface,
+            sourceRect, aOptions, nullptr, nullptr);
+      }
     }
-    // There is a complex transform or blend op, so the filter must be drawn to
-    // an intermediate texture first before resampling.
+    // Resampling or a complex blend op is required, so the filter must be drawn
+    // to an intermediate texture first.
     RefPtr<TextureHandle> resultHandle;
     if (mSharedContext->FilterRect(Rect(Point(0, 0), Size(sourceRect.Size())),
                                    aColorMatrix, aSurface, sourceRect,
