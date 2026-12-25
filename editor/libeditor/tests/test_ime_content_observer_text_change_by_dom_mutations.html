@@ -828,6 +828,39 @@ SimpleTest.waitForFocus(async () => {
       `Round ${round}, multiple mutations in a task`
     );
   }
+
+  const textControl = document.createElement("input");
+  textControl.value = "Start";
+  document.body.appendChild(textControl);
+  try {
+    const imeFocus = Promise.withResolvers();
+    // IMEContentObserver starts observing mutations after the focus callback.
+    onFocus = () => SimpleTest.executeSoon(imeFocus.resolve);
+    textControl.focus();
+    await imeFocus.promise;
+
+    textChanges = [];
+    const textChange = Promise.withResolvers();
+    onTextChange = () => textChange.resolve();
+    textControl.style.display = "none";
+    is(textControl.getClientRects().length, 0, "The input has no frame");
+    is(document.activeElement, textControl, "The input still has focus");
+    textControl.value = "intermediate";
+    textControl.value = "xy";
+    textControl.style.display = "";
+    is(textControl.getClientRects().length, 1, "The input has a frame again");
+    await textChange.promise;
+    await waitForFlush();
+    isDeeply(
+      textChanges,
+      [{textChangeOffset: 0, removedLength: 5, addedLength: 2}],
+      "Report the change from the original to the final value while frameless"
+    );
+  } finally {
+    onFocus = null;
+    onTextChange = null;
+    textControl.remove();
+  }
   SimpleTest.finish();
 });
 </script>
