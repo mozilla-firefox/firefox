@@ -909,7 +909,9 @@ struct IMENotification final {
     }
 
     // Positive if text is added. Negative if text is removed.
-    int64_t Difference() const { return mAddedEndOffset - mRemovedEndOffset; }
+    int64_t Difference() const {
+      return static_cast<int64_t>(mAddedEndOffset) - mRemovedEndOffset;
+    }
 
     bool IsInInt32Range() const {
       MOZ_ASSERT(IsValid());

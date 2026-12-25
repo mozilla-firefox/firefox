@@ -34,8 +34,12 @@ TEST(IMENotificationTextChangeDataTest,
   TextChangeData data;
   // Removing 10 characters
   data.MergeWith(TextChangeData(10, 20, 10, false, false));
+  EXPECT_EQ(data.Difference(), -10)
+      << "Removing 10 characters should shrink the text by 10";
   // Removing 20 characters
   data.MergeWith(TextChangeData(10, 30, 10, false, false));
+  EXPECT_EQ(data.Difference(), -30)
+      << "Merging both deletions should shrink the text by 30";
   EXPECT_EQ(data.mStartOffset, 10u)
       << "mStartOffset should be the first offset";
   EXPECT_EQ(data.mRemovedEndOffset, 40u /* 30 - (10 - 20) */)

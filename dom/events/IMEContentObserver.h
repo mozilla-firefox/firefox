@@ -363,11 +363,6 @@ class IMEContentObserver final : public nsStubMutationObserver,
    */
   void FlushPendingTextChange();
 
-  /**
-   * Merge aTextChangeData into mTextChangeData without posting a notification.
-   */
-  void MergeTextChangeData(const TextChangeData& aTextChangeData);
-
   void ObserveEditableNode();
   /**
    *  NotifyIMEOfBlur() notifies IME of blur.
@@ -652,10 +647,6 @@ class IMEContentObserver final : public nsStubMutationObserver,
 
   const IMENotificationRequests* mIMENotificationRequests = nullptr;
   uint32_t mSuppressNotifications = 0;
-
-  // If the observing editor is a text control's one, this is set to the value
-  // length.
-  uint32_t mTextControlValueLength = 0;
 
   // The message being sent, or NOTIFY_IME_OF_NOTHING while idle.
   // SendNotification restores it when the synchronous call returns.

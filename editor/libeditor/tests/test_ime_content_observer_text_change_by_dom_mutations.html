@@ -22,6 +22,7 @@ const TIP = Cc["@mozilla.org/text-input-processor;1"].createInstance(
 const TIPListener = Cc[
   "@mozilla.org/text-input-processor-listener;1"
 ].createInstance(Ci.nsITextInputProcessorListener);
+let onFocus;
 let textChanges = [];
 let onTextChange;
 TIPListener.setCallback(() => {
@@ -35,6 +36,9 @@ TIPListener.setCallback(() => {
       });
       onTextChange?.(notification);
     }
+  }
+  if (notification.type == "notify-focus") {
+    onFocus?.();
   }
   return true;
 });
@@ -261,6 +265,28 @@ function randomMutation(aEditingHost) {
 SimpleTest.waitForExplicitFinish();
 SimpleTest.waitForFocus(async () => {
   TIP.beginInputTransactionForTests(window, TIPListener);
+  const input = document.createElement("input");
+  document.body.appendChild(input);
+  onFocus = () => {
+    input.value = "abc";
+  };
+  try {
+    input.focus();
+    await waitForFlush();
+    is(input.value, "abc", "Set the value while notifying IME of focus");
+    textChanges = [];
+    input.value = "";
+    await waitForFlush();
+    isDeeply(
+      textChanges,
+      [{textChangeOffset: 0, removedLength: 3, addedLength: 0}],
+      "Report deletion of the value set before mutation observation began"
+    );
+  } finally {
+    onFocus = null;
+    input.remove();
+  }
+
   const editingHost = document.querySelector("div[contenteditable]");
   const initialHTML = (() => {
     let html = "";

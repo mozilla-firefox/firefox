@@ -258,15 +258,6 @@ bool IMEContentObserver::InitWithEditor(nsPresContext& aPresContext,
     }
   }
 
-  if (mIsTextControl) {
-    MOZ_ASSERT(mRootElement);
-    MOZ_ASSERT(mRootElement->GetFirstChild());
-    if (auto* text = Text::FromNodeOrNull(
-            mRootElement ? mRootElement->GetFirstChild() : nullptr)) {
-      mTextControlValueLength = text->TextDataLength();
-    }
-  }
-
   mDocShell = aPresContext.GetDocShell();
   if (NS_WARN_IF(!mDocShell)) {
     return false;
@@ -1223,6 +1214,8 @@ void IMEContentObserver::FlushPendingTextChange() {
                "The end offset should be same as the offset computed from the "
                "start of the root");
     MOZ_ASSERT(removedEndOffset >= startOffset);
+    MOZ_ASSERT(removedEndOffset <=
+               *pendingTextChange.mFlatTextLengthBeforeChange);
   }
 #endif  // #ifdef DEBUG
 
@@ -1244,7 +1237,7 @@ void IMEContentObserver::FlushPendingTextChange() {
       pendingTextChange.mIncludingChangesWithoutComposition;
   MOZ_LOG_FMT(sCacheLog, LogLevel::Info, "{} FlushPendingTextChange(), data={}",
               static_cast<void*>(this), ToString(data));
-  MergeTextChangeData(data);
+  mTextChangeData += data;
 }
 
 MOZ_CAN_RUN_SCRIPT_BOUNDARY void IMEContentObserver::ParentChainChanged(
@@ -1323,17 +1316,6 @@ void IMEContentObserver::MaybeNotifyIMEOfFocusSet() {
 
   mNeedsToNotifyIMEOfFocusSet = true;
   FlushMergeableNotifications();
-}
-
-void IMEContentObserver::MergeTextChangeData(
-    const TextChangeData& aTextChangeData) {
-  if (mEditorBase && mEditorBase->IsTextEditor()) {
-    MOZ_DIAGNOSTIC_ASSERT(static_cast<int64_t>(mTextControlValueLength) +
-                              aTextChangeData.Difference() >=
-                          0);
-    mTextControlValueLength += aTextChangeData.Difference();
-  }
-  mTextChangeData += aTextChangeData;
 }
 
 void IMEContentObserver::CancelNotifyingIMEOfTextChange() {
