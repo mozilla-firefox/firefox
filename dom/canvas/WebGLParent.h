@@ -32,7 +32,8 @@ class WebGLParent : public PWebGLParent, public SupportsWeakPtr {
                                          webgl::InitContextResult* out);
 
   WebGLParent(layers::SharedSurfacesHolder* aSharedSurfacesHolder,
-              const dom::ContentParentId& aContentId);  // For IPDL
+              const dom::ContentParentId& aContentId,
+              GeckoChildID aChildID);  // For IPDL
 
   using IPCResult = mozilla::ipc::IPCResult;
 
@@ -108,6 +109,7 @@ class WebGLParent : public PWebGLParent, public SupportsWeakPtr {
 
   const RefPtr<layers::SharedSurfacesHolder> mSharedSurfacesHolder;
   const dom::ContentParentId mContentId;
+  const GeckoChildID mChildID;
 
   HostWebGLContext* GetHostWebGLContext() const { return mHost.get(); }
 

@@ -21,7 +21,7 @@ namespace gfx {
  * compositor process. This protocol should be used to create accelerated
  * canvas instances.
  */
-[NeedsOtherPid, ParentProc=compositor, ChildProc=anydom]
+[ParentProc=compositor, ChildProc=anydom]
 sync protocol PCanvasManager
 {
   manages PCanvas;

@@ -43,7 +43,7 @@ class WebGPUParent final : public PWebGPUParent, public SupportsWeakPtr {
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(WebGPUParent, override)
 
  public:
-  explicit WebGPUParent(const dom::ContentParentId& aContentId);
+  WebGPUParent(const dom::ContentParentId& aContentId, GeckoChildID aChildID);
 
   void PostAdapterRequestDevice(RawId aDeviceId);
   void BufferUnmap(RawId aDeviceId, RawId aBufferId, bool aFlush);
@@ -164,6 +164,7 @@ class WebGPUParent final : public PWebGPUParent, public SupportsWeakPtr {
   std::unordered_map<RawId, BufferMapData> mSharedMemoryMap;
 
   const dom::ContentParentId mContentId;
+  const GeckoChildID mChildID;
 
  private:
   virtual ~WebGPUParent();

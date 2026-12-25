@@ -396,7 +396,7 @@ mozilla::ipc::IPCResult CompositorManagerParent::RecvReportMemory(
 mozilla::ipc::IPCResult CompositorManagerParent::RecvInitCanvasManager(
     Endpoint<PCanvasManagerParent>&& aEndpoint) {
   gfx::CanvasManagerParent::Init(std::move(aEndpoint), mSharedSurfacesHolder,
-                                 mContentId);
+                                 mContentId, OtherChildID());
   mRemoteTextureTxnScheduler = RemoteTextureTxnScheduler::Create(this);
   return IPC_OK();
 }

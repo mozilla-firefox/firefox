@@ -70,10 +70,12 @@ UniquePtr<TextureData> CanvasTranslator::CreateTextureData(
 
 CanvasTranslator::CanvasTranslator(
     layers::SharedSurfacesHolder* aSharedSurfacesHolder,
-    const dom::ContentParentId& aContentId, uint32_t aManagerId)
+    const dom::ContentParentId& aContentId, GeckoChildID aChildID,
+    uint32_t aManagerId)
     : mSharedSurfacesHolder(aSharedSurfacesHolder),
       mMaxSpinCount(StaticPrefs::gfx_canvas_remote_max_spin_count()),
       mContentId(aContentId),
+      mChildID(aChildID),
       mManagerId(aManagerId),
       mCanvasTranslatorEventsLock(
           "CanvasTranslator::mCanvasTranslatorEventsLock") {
@@ -140,7 +142,6 @@ mozilla::ipc::IPCResult CanvasTranslator::RecvInitTranslator(
   mTextureType = aTextureType;
   mWebglTextureType = aWebglTextureType;
   mBackendType = aBackendType;
-  mOtherChildID = OtherChildID();
 
   mHeaderShmem = aReadHandle.Map();
   if (!mHeaderShmem) {
@@ -1497,7 +1498,7 @@ bool CanvasTranslator::PresentTexture(
 
 void CanvasTranslator::EnsureRemoteTextureOwner(RemoteTextureOwnerId aOwnerId) {
   if (!mRemoteTextureOwner) {
-    mRemoteTextureOwner = new RemoteTextureOwnerClient(mOtherChildID);
+    mRemoteTextureOwner = new RemoteTextureOwnerClient(mChildID);
   }
   if (aOwnerId.IsValid() && !mRemoteTextureOwner->IsRegistered(aOwnerId)) {
     mRemoteTextureOwner->RegisterTextureOwner(aOwnerId,

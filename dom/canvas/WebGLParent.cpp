@@ -25,8 +25,11 @@ mozilla::ipc::IPCResult WebGLParent::RecvInitialize(
 }
 
 WebGLParent::WebGLParent(layers::SharedSurfacesHolder* aSharedSurfacesHolder,
-                         const dom::ContentParentId& aContentId)
-    : mSharedSurfacesHolder(aSharedSurfacesHolder), mContentId(aContentId) {}
+                         const dom::ContentParentId& aContentId,
+                         GeckoChildID aChildID)
+    : mSharedSurfacesHolder(aSharedSurfacesHolder),
+      mContentId(aContentId),
+      mChildID(aChildID) {}
 
 WebGLParent::~WebGLParent() = default;
 

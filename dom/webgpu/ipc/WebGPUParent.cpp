@@ -448,8 +448,11 @@ class PresentationData {
   ~PresentationData() { MOZ_COUNT_DTOR(PresentationData); }
 };
 
-WebGPUParent::WebGPUParent(const dom::ContentParentId& aContentId)
-    : mContentId(aContentId), mContext(ffi::wgpu_server_new(this)) {}
+WebGPUParent::WebGPUParent(const dom::ContentParentId& aContentId,
+                           GeckoChildID aChildID)
+    : mContentId(aContentId),
+      mChildID(aChildID),
+      mContext(ffi::wgpu_server_new(this)) {}
 
 WebGPUParent::~WebGPUParent() = default;
 
@@ -779,7 +782,7 @@ void WebGPUParent::DeviceCreateSwapChain(
 
   if (!mRemoteTextureOwner) {
     mRemoteTextureOwner =
-        MakeRefPtr<layers::RemoteTextureOwnerClient>(OtherChildID());
+        MakeRefPtr<layers::RemoteTextureOwnerClient>(mChildID);
   }
   mRemoteTextureOwner->RegisterTextureOwner(aOwnerId);
 

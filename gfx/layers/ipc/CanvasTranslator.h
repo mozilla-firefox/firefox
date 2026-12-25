@@ -56,7 +56,8 @@ class CanvasTranslator final : public gfx::InlineTranslator,
   friend class PProtocolParent;
 
   CanvasTranslator(layers::SharedSurfacesHolder* aSharedSurfacesHolder,
-                   const dom::ContentParentId& aContentId, uint32_t aManagerId);
+                   const dom::ContentParentId& aContentId,
+                   GeckoChildID aChildID, uint32_t aManagerId);
 
   const dom::ContentParentId& GetContentId() const { return mContentId; }
 
@@ -568,11 +569,11 @@ class CanvasTranslator final : public gfx::InlineTranslator,
   TextureType mWebglTextureType = TextureType::Unknown;
   UniquePtr<TextureData> mReferenceTextureData;
   dom::ContentParentId mContentId;
+  const GeckoChildID mChildID;
   uint32_t mManagerId;
   // Sometimes during device reset our reference DrawTarget can be null, so we
   // hold the BackendType separately.
   gfx::BackendType mBackendType = gfx::BackendType::NONE;
-  GeckoChildID mOtherChildID = kInvalidGeckoChildID;
   struct TextureInfo {
     gfx::ReferencePtr mRefPtr;
     UniquePtr<TextureData> mTextureData;

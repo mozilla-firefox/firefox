@@ -46,9 +46,8 @@ class CompositorManagerChild : public PCompositorManagerChild {
     return sInstance;
   }
 
-  // Threadsafe way to snapshot the current compositor process info from another
-  // thread.
-  static mozilla::ipc::EndpointProcInfo GetCompositorProcInfo();
+  // Threadsafe way to check if we are connected to a compositor.
+  static bool IsAvailable();
 
   bool CanSend() const {
     MOZ_RELEASE_ASSERT(NS_IsMainThread());

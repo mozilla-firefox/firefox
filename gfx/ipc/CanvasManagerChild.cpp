@@ -110,15 +110,12 @@ void CanvasManagerChild::Destroy() {
   ipc::Endpoint<PCanvasManagerParent> parentEndpoint;
   ipc::Endpoint<PCanvasManagerChild> childEndpoint;
 
-  ipc::EndpointProcInfo compositorInfo =
-      CompositorManagerChild::GetCompositorProcInfo();
-  if (NS_WARN_IF(compositorInfo == ipc::EndpointProcInfo::Invalid())) {
+  if (NS_WARN_IF(!CompositorManagerChild::IsAvailable())) {
     return nullptr;
   }
 
-  nsresult rv = PCanvasManager::CreateEndpoints(
-      compositorInfo, ipc::EndpointProcInfo::Current(), &parentEndpoint,
-      &childEndpoint);
+  nsresult rv =
+      PCanvasManager::CreateEndpoints(&parentEndpoint, &childEndpoint);
   if (NS_WARN_IF(NS_FAILED(rv))) {
     return nullptr;
   }

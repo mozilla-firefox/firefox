@@ -5,6 +5,7 @@
 #include "mozilla/layers/CompositorManagerChild.h"
 
 #include "VsyncSource.h"
+#include "mozilla/Atomics.h"
 #include "mozilla/StaticPrefs_layers.h"
 #include "mozilla/dom/BrowserChild.h"  // for BrowserChild
 #include "mozilla/dom/ContentChild.h"  // for ContentChild
@@ -23,20 +24,10 @@ using gfx::GPUProcessManager;
 
 StaticRefPtr<CompositorManagerChild> CompositorManagerChild::sInstance;
 
-static StaticMutex sCompositorProcInfoMutex;
-static ipc::EndpointProcInfo sCompositorProcInfo
-    MOZ_GUARDED_BY(sCompositorProcInfoMutex);
-
-static void SetCompositorProcInfo(ipc::EndpointProcInfo aInfo) {
-  StaticMutexAutoLock lock(sCompositorProcInfoMutex);
-  sCompositorProcInfo = aInfo;
-}
+static Atomic<bool> sIsAvailable(false);
 
 /* static */
-ipc::EndpointProcInfo CompositorManagerChild::GetCompositorProcInfo() {
-  StaticMutexAutoLock lock(sCompositorProcInfoMutex);
-  return sCompositorProcInfo;
-}
+bool CompositorManagerChild::IsAvailable() { return sIsAvailable; }
 
 /* static */
 bool CompositorManagerChild::IsInitialized(uint64_t aProcessToken) {
@@ -68,7 +59,7 @@ void CompositorManagerChild::InitSameProcess(uint32_t aNamespace,
 
   parent->BindComplete(/* aIsRoot */ true);
   sInstance = std::move(child);
-  SetCompositorProcInfo(sInstance->OtherEndpointProcInfo());
+  sIsAvailable = true;
 }
 
 /* static */
@@ -90,7 +81,7 @@ bool CompositorManagerChild::Init(Endpoint<PCompositorManagerChild>&& aEndpoint,
   child->SetReplyTimeout();
 
   sInstance = std::move(child);
-  SetCompositorProcInfo(sInstance->OtherEndpointProcInfo());
+  sIsAvailable = true;
 
   // If there are any canvases waiting on the recreation of the GPUProcess or
   // CompositorManagerChild, then we need to notify them so that they can
@@ -110,7 +101,7 @@ void CompositorManagerChild::Shutdown() {
 
   sInstance->Close();
   sInstance = nullptr;
-  SetCompositorProcInfo(ipc::EndpointProcInfo::Invalid());
+  sIsAvailable = false;
 }
 
 /* static */
@@ -122,7 +113,7 @@ void CompositorManagerChild::OnGPUProcessLost(uint64_t aProcessToken) {
   // yet to be. As such, we want to pre-emptively set mCanSend to false.
   if (sInstance && sInstance->mProcessToken == aProcessToken) {
     sInstance->mCanSend = false;
-    SetCompositorProcInfo(ipc::EndpointProcInfo::Invalid());
+    sIsAvailable = false;
   }
 }
 
@@ -211,6 +202,7 @@ void CompositorManagerChild::ActorDestroy(ActorDestroyReason aReason) {
   mCanSend = false;
   if (sInstance == this) {
     sInstance = nullptr;
+    sIsAvailable = false;
   }
 }
 

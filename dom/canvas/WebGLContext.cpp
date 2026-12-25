@@ -1387,7 +1387,7 @@ bool WebGLContext::PushRemoteTexture(
       if (!mHost) {
         return onFailure();
       }
-      auto childID = mHost->mOwner->OtherChildID();
+      auto childID = mHost->mOwner->mChildID;
       mRemoteTextureOwner =
           MakeRefPtr<layers::RemoteTextureOwnerClient>(childID);
     }
@@ -1514,7 +1514,7 @@ void WebGLContext::EnsureContextLostRemoteTextureOwner(
     if (!mHost) {
       return;
     }
-    auto childID = mHost->mOwner->OtherChildID();
+    auto childID = mHost->mOwner->mChildID;
     mRemoteTextureOwner = MakeRefPtr<layers::RemoteTextureOwnerClient>(childID);
   }
 

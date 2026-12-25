@@ -26,14 +26,16 @@ class CanvasManagerParent final : public PCanvasManagerParent {
 
   static void Init(Endpoint<PCanvasManagerParent>&& aEndpoint,
                    layers::SharedSurfacesHolder* aSharedSurfacesHolder,
-                   const dom::ContentParentId& aContentId);
+                   const dom::ContentParentId& aContentId,
+                   GeckoChildID aChildID);
 
   static void Shutdown();
 
   static void DisableRemoteCanvas();
 
   CanvasManagerParent(layers::SharedSurfacesHolder* aSharedSurfacesHolder,
-                      const dom::ContentParentId& aContentId);
+                      const dom::ContentParentId& aContentId,
+                      GeckoChildID aChildID);
 
   void Bind(Endpoint<PCanvasManagerParent>&& aEndpoint);
   void ActorDestroy(ActorDestroyReason aWhy) override;
@@ -66,6 +68,7 @@ class CanvasManagerParent final : public PCanvasManagerParent {
 
   RefPtr<layers::SharedSurfacesHolder> mSharedSurfacesHolder;
   const dom::ContentParentId mContentId;
+  const GeckoChildID mChildID;
   uint32_t mId = 0;
 
   using ManagerSet = nsTHashSet<RefPtr<CanvasManagerParent>>;
