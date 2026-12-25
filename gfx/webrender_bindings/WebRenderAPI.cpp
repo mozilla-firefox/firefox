@@ -470,6 +470,9 @@ void WebRenderAPI::UpdateDebugFlags(uint64_t aFlags) {
 
 void WebRenderAPI::SendTransaction(TransactionBuilder& aTxn) {
   if (mRootApi && mRootApi->mRendererDestroyed) {
+    // These belong to the transaction we are dropping.
+    mPendingRemoteTextureInfoList = nullptr;
+    mPendingAsyncImagePipelineOps = nullptr;
     return;
   }
 
