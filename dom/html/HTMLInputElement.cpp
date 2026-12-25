@@ -1340,7 +1340,7 @@ nsresult HTMLInputElement::Clone(dom::NodeInfo* aNodeInfo,
     it->mShouldInitChecked = false;
   }
 
-  it->mIndeterminate = mIndeterminate;
+  it->SetIndeterminateInternal(mIndeterminate, false);
 
   it->DoneCreatingElement();
 
