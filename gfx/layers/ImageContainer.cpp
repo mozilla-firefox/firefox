@@ -156,8 +156,8 @@ void ImageContainerListener::DropImageClient() {
 }
 
 already_AddRefed<ImageClient> ImageContainer::GetImageClient() {
-  RecursiveMutexAutoLock mon(mRecursiveMutex);
   EnsureImageClient();
+  RecursiveMutexAutoLock mon(mRecursiveMutex);
   RefPtr<ImageClient> imageClient = mImageClient;
   return imageClient.forget();
 }
@@ -177,9 +177,11 @@ void ImageContainer::EnsureImageClient() {
   if (!mIsAsync) {
     return;
   }
-  if (mImageClient &&
-      mImageClient->GetForwarder()->GetLayersIPCActor()->IPCOpen()) {
-    return;
+  {
+    RecursiveMutexAutoLock lock(mRecursiveMutex);
+    if (HasOpenImageClient()) {
+      return;
+    }
   }
 
   RefPtr<ImageBridgeChild> imageBridge = ImageBridgeChild::GetSingleton();
@@ -187,7 +189,18 @@ void ImageContainer::EnsureImageClient() {
     return;
   }
 
-  mImageClient = imageBridge->CreateImageClient(CompositableType::IMAGE, this);
+  // This waits for the ImageBridgeChild thread, which may itself be waiting for
+  // mRecursiveMutex, so we must not hold it here.
+  RefPtr<ImageClient> imageClient =
+      imageBridge->CreateImageClient(CompositableType::IMAGE, this);
+
+  RecursiveMutexAutoLock lock(mRecursiveMutex);
+  if (HasOpenImageClient()) {
+    // Another thread beat us to it, and its handle may already be in use.
+    return;
+  }
+
+  mImageClient = std::move(imageClient);
   if (mImageClient) {
     mAsyncContainerHandle = mImageClient->GetAsyncHandle();
   } else {
@@ -195,6 +208,11 @@ void ImageContainer::EnsureImageClient() {
     // is going to die anyway.
     mAsyncContainerHandle = CompositableHandle();
   }
+}
+
+bool ImageContainer::HasOpenImageClient() const {
+  return mImageClient &&
+         mImageClient->GetForwarder()->GetLayersIPCActor()->IPCOpen();
 }
 
 ImageContainer::ImageContainer(ImageUsageType aUsageType, Mode aFlag)
@@ -352,8 +370,8 @@ ImageContainer::GetImageContainerListener() const {
 }
 
 RefPtr<PlanarYCbCrImage> ImageContainer::CreatePlanarYCbCrImage() {
-  RecursiveMutexAutoLock lock(mRecursiveMutex);
   EnsureImageClient();
+  RecursiveMutexAutoLock lock(mRecursiveMutex);
   if (mImageClient && mImageClient->AsImageClientSingle()) {
     return MakeRefPtr<SharedPlanarYCbCrImage>(mImageClient);
   }
@@ -364,8 +382,8 @@ RefPtr<PlanarYCbCrImage> ImageContainer::CreatePlanarYCbCrImage() {
 }
 
 RefPtr<SharedRGBImage> ImageContainer::CreateSharedRGBImage() {
-  RecursiveMutexAutoLock lock(mRecursiveMutex);
   EnsureImageClient();
+  RecursiveMutexAutoLock lock(mRecursiveMutex);
   if (mImageClient && mImageClient->AsImageClientSingle()) {
     return MakeRefPtr<SharedRGBImage>(mImageClient);
   }
@@ -513,9 +531,9 @@ bool ImageContainer::IsAsync() const { return mIsAsync; }
 CompositableHandle ImageContainer::GetAsyncContainerHandle() {
   NS_ASSERTION(IsAsync(),
                "Shared image ID is only relevant to async ImageContainers");
+  EnsureImageClient();
   RecursiveMutexAutoLock mon(mRecursiveMutex);
   NS_ASSERTION(mAsyncContainerHandle, "Should have a shared image ID");
-  EnsureImageClient();
   return mAsyncContainerHandle;
 }
 

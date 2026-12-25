@@ -592,7 +592,9 @@ class ImageContainer final : public SupportsThreadSafeWeakPtr<ImageContainer> {
 
   void SetCurrentImageInternal(const nsTArray<NonOwningImage>& aImages);
 
-  void EnsureImageClient() MOZ_REQUIRES(mRecursiveMutex);
+  void EnsureImageClient() MOZ_EXCLUDES(mRecursiveMutex);
+
+  bool HasOpenImageClient() const MOZ_REQUIRES(mRecursiveMutex);
 
   bool HasImageClient() const {
     RecursiveMutexAutoLock lock(mRecursiveMutex);
