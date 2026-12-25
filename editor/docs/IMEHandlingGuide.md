@@ -639,21 +639,16 @@ the merged text changes after the last `NOTIFY_IME_OF_CONTENT_CHANGE` or
 `NOTIFY_IME_OF_FOCUS`. For example, if first change is from `1` to `5` and
 second change is from `5` to `10`, the notified range is from `1` to `10`.
 
-If all merged text changes were caused by composition,
-`IMENotification::mTextChangeData->mCausedOnlyByComposition` is set to true.
-This is useful if native IME handler wants to ignore all text changes which are
-expected by native IME.
+The `mComposition` field of `IMENotification::TextChangeData` records
+how the merged changes relate to IME composition.
 
-If at least one text change of the merged text changes was caused by current
-composition,
-`IMENotification::mTextChangeData->mIncludingChangesDuringComposition` is set
-to true. This is useful if native IME handler wants to ignore delayed text
-change notifications.
-
-If at least one text change of the merged text changes was caused when there
-was no composition,
-`IMENotification::mTextChangeData->mIncludingChangesWithoutComposition` is
-set to true.
+- `mCausedOnlyByComposition` is true when composition caused every change.
+  Native IME handlers can ignore changes they already expect.
+- `mIncludingChangesDuringComposition` tracks edits made during composition
+  by another source, such as a script. A later edit outside composition
+  clears this flag so a new composition does not inherit stale changes.
+- `mIncludingChangesWithoutComposition` stays true if any edit occurred
+  outside composition.
 
 If a selection change occurs, `IMENotification::mSelectionChangeData` is set
 and it stores the latest selection range.

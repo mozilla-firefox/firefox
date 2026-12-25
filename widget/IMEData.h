@@ -7,6 +7,8 @@
 
 #include <fmt/format.h>
 
+#include <tuple>
+
 #include "Units.h"
 #include "mozilla/CheckedInt.h"
 #include "mozilla/EnumSet.h"
@@ -855,18 +857,75 @@ struct IMENotification final {
   };
 
   struct TextChangeData {
+    struct CompositionState {
+      enum class Change : uint8_t {
+        CausedByComposition,
+        DuringComposition,
+        WithoutComposition,
+      };
+
+      CompositionState() = default;
+      MOZ_IMPLICIT constexpr CompositionState(Change aChange)
+          : mCausedOnlyByComposition(aChange == Change::CausedByComposition),
+            mIncludingChangesDuringComposition(aChange ==
+                                               Change::DuringComposition),
+            mIncludingChangesWithoutComposition(aChange ==
+                                                Change::WithoutComposition) {}
+
+      void MergeWith(const CompositionState& aOther) {
+        // mCausedOnlyByComposition should be true only when all changes are
+        // caused by composition.
+        mCausedOnlyByComposition =
+            mCausedOnlyByComposition && aOther.mCausedOnlyByComposition;
+
+        // mIncludingChangesWithoutComposition should be true if at least one
+        // of the merged changes occurred without composition.
+        mIncludingChangesWithoutComposition =
+            mIncludingChangesWithoutComposition ||
+            aOther.mIncludingChangesWithoutComposition;
+
+        // mIncludingChangesDuringComposition should be true when at least one
+        // of the merged non-composition changes occurred during the latest
+        // composition. A batch can also contain changes outside composition,
+        // so update mIncludingChangesWithoutComposition before returning.
+        if (aOther.mIncludingChangesDuringComposition) {
+          mIncludingChangesDuringComposition = true;
+          return;
+        }
+        if (aOther.mCausedOnlyByComposition) {
+          // Composition itself does not erase a script edit during it.
+          return;
+        }
+        MOZ_ASSERT(aOther.mIncludingChangesWithoutComposition);
+        // A change outside composition clears the flag because IME does not
+        // want changes from an earlier composition reported as current ones.
+        mIncludingChangesDuringComposition = false;
+      }
+
+      constexpr auto MutTiedFields() {
+        return std::tie(mCausedOnlyByComposition,
+                        mIncludingChangesDuringComposition,
+                        mIncludingChangesWithoutComposition);
+      }
+
+      // mCausedOnlyByComposition is true only when *all* merged changes are
+      // caused by composition. Start true so the first change decides.
+      bool mCausedOnlyByComposition = true;
+      // A change from another source, e.g. script, occurred during the latest
+      // composition. A subsequent edit outside composition clears this flag.
+      bool mIncludingChangesDuringComposition = false;
+      // mIncludingChangesWithoutComposition is true if there is at least one
+      // change which did occur when there wasn't a composition ongoing.
+      bool mIncludingChangesWithoutComposition = false;
+    };
+
     TextChangeData() = default;
     TextChangeData(uint32_t aStartOffset, uint32_t aRemovedEndOffset,
-                   uint32_t aAddedEndOffset, bool aCausedByComposition,
-                   bool aOccurredDuringComposition)
+                   uint32_t aAddedEndOffset, CompositionState aComposition)
         : mStartOffset(aStartOffset),
           mRemovedEndOffset(aRemovedEndOffset),
           mAddedEndOffset(aAddedEndOffset),
-          mCausedOnlyByComposition(aCausedByComposition),
-          mIncludingChangesDuringComposition(!aCausedByComposition &&
-                                             aOccurredDuringComposition),
-          mIncludingChangesWithoutComposition(!aCausedByComposition &&
-                                              !aOccurredDuringComposition) {
+          mComposition(aComposition) {
       MOZ_ASSERT(aRemovedEndOffset >= aStartOffset,
                  "removed end offset must not be smaller than start offset");
       MOZ_ASSERT(aAddedEndOffset >= aStartOffset,
@@ -876,28 +935,15 @@ struct IMENotification final {
     // mStartOffset is the start offset of modified or removed text in
     // original content and inserted text in new content.
     uint32_t mStartOffset = UINT32_MAX;
-    // mRemovalEndOffset is the end offset of modified or removed text in
-    // original content.  If the value is same as mStartOffset, no text hasn't
-    // been removed yet.
+    // mRemovedEndOffset is the exclusive end in the original text.
+    // It equals mStartOffset for an insertion.
     uint32_t mRemovedEndOffset = 0;
     // mAddedEndOffset is the end offset of inserted text or same as
     // mStartOffset if just removed.  The value is offset in the new content.
     uint32_t mAddedEndOffset = 0;
 
-    // Note that TextChangeData may be the result of merging two or more
-    // changes especially in e10s mode.
-
-    // mCausedOnlyByComposition is true only when *all* merged changes are
-    // caused by composition.
-    bool mCausedOnlyByComposition = false;
-    // mIncludingChangesDuringComposition is true if at least one change which
-    // is not caused by composition occurred during the last composition.
-    // Note that if after the last composition is finished and there are some
-    // changes not caused by composition, this is set to false.
-    bool mIncludingChangesDuringComposition = false;
-    // mIncludingChangesWithoutComposition is true if there is at least one
-    // change which did occur when there wasn't a composition ongoing.
-    bool mIncludingChangesWithoutComposition = false;
+    // A notification can already contain several changes, especially in e10s.
+    CompositionState mComposition;
 
     uint32_t OldLength() const {
       MOZ_ASSERT(IsValid());
@@ -999,6 +1045,11 @@ std::ostream& operator<<(std::ostream& aStream,
 std::string format_as(const IMENotification::SelectionChangeData& aData);
 std::ostream& operator<<(std::ostream& aStream,
                          const IMENotification::SelectionChangeData& aData);
+std::string format_as(
+    const IMENotification::TextChangeData::CompositionState& aComposition);
+std::ostream& operator<<(
+    std::ostream& aStream,
+    const IMENotification::TextChangeData::CompositionState& aComposition);
 std::string format_as(const IMENotification::TextChangeData& aData);
 std::ostream& operator<<(std::ostream& aStream,
                          const IMENotification::TextChangeData& aData);

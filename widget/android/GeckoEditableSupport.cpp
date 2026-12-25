@@ -46,6 +46,9 @@ static mozilla::LazyLogModule sGeckoEditableSupportLog("IMEHandler");
 namespace mozilla {
 namespace widget {
 
+using TextChangeReason =
+    IMENotification::TextChangeData::CompositionState::Change;
+
 static uint32_t ConvertAndroidKeyCodeToDOMKeyCode(int32_t androidKeyCode) {
   // Special-case alphanumeric keycodes because they are most common.
   if (androidKeyCode >= AKEYCODE_A && androidKeyCode <= AKEYCODE_Z) {
@@ -646,8 +649,9 @@ void GeckoEditableSupport::FlushIMEChanges(FlushChangesFlag aFlags) {
   };
   TextRecord textTransaction;
 
-  bool causedOnlyByComposition = mIMEPendingTextChange.IsValid() &&
-                                 mIMEPendingTextChange.mCausedOnlyByComposition;
+  bool causedOnlyByComposition =
+      mIMEPendingTextChange.IsValid() &&
+      mIMEPendingTextChange.mComposition.mCausedOnlyByComposition;
   mIMETextChangedDuringFlush = false;
 
   auto shouldAbort = [=, this](bool aForce) -> bool {
@@ -796,10 +800,9 @@ void GeckoEditableSupport::FlushIMEText(FlushChangesFlag aFlags) {
   // INT32_MAX.
   constexpr uint32_t kEnoughLargeEndOffset = INT32_MAX / 2;
   IMENotification notification(NOTIFY_IME_OF_CONTENT_CHANGE);
-  notification.mTextChangeData.emplace(
-      0, kEnoughLargeEndOffset, kEnoughLargeEndOffset,
-      /* aCausedByComposition = */ false,
-      /* aOccurredDuringComposition = */ false);
+  notification.mTextChangeData.emplace(0, kEnoughLargeEndOffset,
+                                       kEnoughLargeEndOffset,
+                                       TextChangeReason::WithoutComposition);
   NotifyIME(mDispatcher, notification);
 
   FlushIMEChanges(aFlags);
@@ -992,8 +995,8 @@ bool GeckoEditableSupport::DoReplaceText(int32_t aStart, int32_t aEnd,
     // one, so we manually generate a notification.
     //
     // Also, since this is IME change, we have to set mCausedOnlyByComposition.
-    IMENotification::TextChangeData dummyChange(aStart, aEnd, aEnd, true,
-                                                false);
+    IMENotification::TextChangeData dummyChange(
+        aStart, aEnd, aEnd, TextChangeReason::CausedByComposition);
     PostFlushIMEChanges();
     mIMESelectionChanged = true;
     AddIMETextChange(dummyChange);

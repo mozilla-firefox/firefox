@@ -243,7 +243,8 @@ class TextInputProcessorNotification final
       return NS_ERROR_INVALID_ARG;
     }
     if (HasTextChange()) {
-      *aCausedOnlyByComposition = mTextChangeData->mCausedOnlyByComposition;
+      *aCausedOnlyByComposition =
+          mTextChangeData->mComposition.mCausedOnlyByComposition;
       return NS_OK;
     }
     return NS_ERROR_NOT_AVAILABLE;
@@ -256,7 +257,7 @@ class TextInputProcessorNotification final
     }
     if (HasTextChange()) {
       *aIncludingChangesDuringComposition =
-          mTextChangeData->mIncludingChangesDuringComposition;
+          mTextChangeData->mComposition.mIncludingChangesDuringComposition;
       return NS_OK;
     }
     return NS_ERROR_NOT_AVAILABLE;
@@ -269,7 +270,7 @@ class TextInputProcessorNotification final
     }
     if (HasTextChange()) {
       *aIncludingChangesWithoutComposition =
-          mTextChangeData->mIncludingChangesWithoutComposition;
+          mTextChangeData->mComposition.mIncludingChangesWithoutComposition;
       return NS_OK;
     }
     return NS_ERROR_NOT_AVAILABLE;

@@ -288,6 +288,8 @@ class IMEContentObserver final : public nsStubMutationObserver,
   [[nodiscard]] TextComposition* GetTextComposition() const;
   [[nodiscard]] bool IsEditorHandlingEventForComposition() const;
   [[nodiscard]] bool IsEditorComposing() const;
+  [[nodiscard]] TextChangeData::CompositionState::Change ClassifyTextChange(
+      bool aCausedByComposition) const;
 
   [[nodiscard]] bool EditorIsHandlingEditSubAction() const;
 
@@ -611,22 +613,11 @@ class IMEContentObserver final : public nsStubMutationObserver,
     [[nodiscard]] Result<std::pair<uint32_t, uint32_t>, nsresult>
     ComputeStartOffsetAndLength(const dom::Element& aRootElement) const;
 
-    /**
-     * Merge the composition state of a mutation into the members below with
-     * the same rules as TextChangeData::MergeWith().
-     */
-    void MergeCompositionState(bool aCausedByComposition,
-                               bool aOccurredDuringComposition);
-
     Point mStart;
     Point mEnd;
     // New flattened text length minus old flattened text length.
     int64_t mDifference = 0;
-    // The composition state of the merged changes.  See the members of
-    // TextChangeData which have the same names.
-    bool mCausedOnlyByComposition = true;
-    bool mIncludingChangesDuringComposition = false;
-    bool mIncludingChangesWithoutComposition = false;
+    TextChangeData::CompositionState mComposition;
 #ifdef DEBUG
     // The flattened text length of the root element before the merged changes.
     // This is set only when test.ime_content_observer.assert_valid_cache is

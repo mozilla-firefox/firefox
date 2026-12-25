@@ -731,10 +731,16 @@ struct ParamTraits<mozilla::widget::IMENotification::SelectionChangeData> {
   }
 };
 
+template <>
+struct ParamTraits<
+    mozilla::widget::IMENotification::TextChangeData::CompositionState>
+    : ParamTraits_TiedFields<
+          mozilla::widget::IMENotification::TextChangeData::CompositionState> {
+};
+
 DEFINE_IPC_SERIALIZER_WITH_FIELDS(
     mozilla::widget::IMENotification::TextChangeData, mStartOffset,
-    mRemovedEndOffset, mAddedEndOffset, mCausedOnlyByComposition,
-    mIncludingChangesDuringComposition, mIncludingChangesWithoutComposition);
+    mRemovedEndOffset, mAddedEndOffset, mComposition);
 
 DEFINE_IPC_SERIALIZER_WITH_FIELDS(
     mozilla::widget::IMENotification::MouseButtonEventData, mEventMessage,

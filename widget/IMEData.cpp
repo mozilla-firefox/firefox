@@ -415,17 +415,31 @@ std::ostream& operator<<(std::ostream& aStream,
   return aStream << format_as(aData);
 }
 
+std::string format_as(
+    const IMENotification::TextChangeData::CompositionState& aComposition) {
+  return fmt::format(
+      "{{ mCausedOnlyByComposition={}, mIncludingChangesDuringComposition={}, "
+      "mIncludingChangesWithoutComposition={} }}",
+      aComposition.mCausedOnlyByComposition,
+      aComposition.mIncludingChangesDuringComposition,
+      aComposition.mIncludingChangesWithoutComposition);
+}
+
+std::ostream& operator<<(
+    std::ostream& aStream,
+    const IMENotification::TextChangeData::CompositionState& aComposition) {
+  return aStream << format_as(aComposition);
+}
+
 std::string format_as(const IMENotification::TextChangeData& aData) {
   if (!aData.IsValid()) {
     return "{ IsValid()=false }";
   }
   return fmt::format(
-      "{{ mStartOffset={}, mRemoveEndOffset={}, mAddedEndOffset={}, "
-      "mCausedOnlyByComposition={}, mIncludingChangesDuringComposition={}, "
-      "mIncludingChangesWithoutComposition={} }}",
+      "{{ mStartOffset={}, mRemovedEndOffset={}, mAddedEndOffset={}, "
+      "mComposition={} }}",
       aData.mStartOffset, aData.mRemovedEndOffset, aData.mAddedEndOffset,
-      aData.mCausedOnlyByComposition, aData.mIncludingChangesDuringComposition,
-      aData.mIncludingChangesWithoutComposition);
+      aData.mComposition);
 }
 
 std::ostream& operator<<(std::ostream& aStream,
@@ -587,35 +601,7 @@ void IMENotification::TextChangeData::MergeWith(
   // Additionally, IME can retrieve only the text between |mStartOffset| and
   // |mAddedEndOffset| for updating stored text.
 
-  // mCausedOnlyByComposition should be true only when all changes are caused
-  // by composition.
-  mCausedOnlyByComposition =
-      aOther.mCausedOnlyByComposition && mCausedOnlyByComposition;
-
-  // mIncludingChangesWithoutComposition should be true if at least one of
-  // merged changes occurred without composition.
-  mIncludingChangesWithoutComposition =
-      aOther.mIncludingChangesWithoutComposition ||
-      mIncludingChangesWithoutComposition;
-
-  // mIncludingChangesDuringComposition should be true when at least one of
-  // the merged non-composition changes occurred during the latest composition.
-  if (!aOther.mCausedOnlyByComposition &&
-      !aOther.mIncludingChangesDuringComposition) {
-    MOZ_ASSERT(aOther.mIncludingChangesWithoutComposition);
-    MOZ_ASSERT(mIncludingChangesWithoutComposition);
-    // If new change is neither caused by composition nor occurred during
-    // composition, set mIncludingChangesDuringComposition to false because
-    // IME doesn't want outdated text changes as text change during current
-    // composition.
-    mIncludingChangesDuringComposition = false;
-  } else {
-    // Otherwise, keep changes during composition from either edit.
-    mIncludingChangesDuringComposition =
-        aOther.mIncludingChangesDuringComposition ||
-        mIncludingChangesDuringComposition;
-  }
-
+  mComposition.MergeWith(aOther.mComposition);
   mStartOffset = std::min(mStartOffset, aOther.mStartOffset);
   // Both offsets are in the text between the two changes. Extend the
   // earlier end by the unchanged suffix up to the later end.

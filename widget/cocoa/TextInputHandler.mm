@@ -5154,7 +5154,7 @@ void IMEInputHandler::HandleTextSubstitution(
            "aIMENotification.mTextChangeData=%s",
            this, ToString(aIMENotification.mTextChangeData).c_str()));
 
-  if (aIMENotification.mTextChangeData->mCausedOnlyByComposition) {
+  if (aIMENotification.mTextChangeData->mComposition.mCausedOnlyByComposition) {
     return;
   }
 

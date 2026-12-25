@@ -919,7 +919,7 @@ bool TSFTextStore::CanAccessActualContentDirectly() const {
   // If the cached content has been changed by something except composition,
   // the content cache may be different from actual content.
   if (mPendingTextChangeData.IsValid() &&
-      !mPendingTextChangeData.mCausedOnlyByComposition) {
+      !mPendingTextChangeData.mComposition.mCausedOnlyByComposition) {
     return false;
   }
 
@@ -1623,7 +1623,7 @@ HRESULT TSFTextStore::SetSelectionInternal(
   // actual contents, we need some complicated hack here...
   // Note that this hack assumes that this is used for reconversion.
   if (mContentForTSF.isSome() && mPendingTextChangeData.IsValid() &&
-      !mPendingTextChangeData.mCausedOnlyByComposition) {
+      !mPendingTextChangeData.mComposition.mCausedOnlyByComposition) {
     uint32_t startOffset = static_cast<uint32_t>(selectionInContent.acpStart);
     uint32_t endOffset = static_cast<uint32_t>(selectionInContent.acpEnd);
     if (mPendingTextChangeData.mStartOffset >= endOffset) {
@@ -3367,7 +3367,7 @@ void TSFTextStore::NotifyTSFOfTextChange() {
 
   // If the text changes are caused only by composition, we don't need to
   // notify TSF of the text changes.
-  if (mPendingTextChangeData.mCausedOnlyByComposition) {
+  if (mPendingTextChangeData.mComposition.mCausedOnlyByComposition) {
     mPendingTextChangeData.Clear();
     return;
   }
