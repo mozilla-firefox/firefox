@@ -162,7 +162,9 @@ TextureClientRecycleAllocator::CreateOrRecycle(
       mPooledClients.pop();
       // If the texture's allocator is not open or a pooled TextureClient is
       // not compatible, release it.
-      if (!textureHolder->GetTextureClient()->GetAllocator()->IPCOpen() ||
+      LayersIPCChannel* allocator =
+          textureHolder->GetTextureClient()->GetAllocator();
+      if (!allocator || !allocator->IPCOpen() ||
           !aHelper.IsCompatible(textureHolder->GetTextureClient())) {
         // Release TextureClient.
         RefPtr task = MakeRefPtr<TextureClientReleaseTask>(
