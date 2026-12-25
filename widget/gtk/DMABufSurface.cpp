@@ -2086,15 +2086,18 @@ bool DMABufSurfaceYUV::CreateTexture(GLContext* aGLContext, int aPlane) {
     return true;
   }
 
-  if (mBufferModifiers[aPlane] == DRM_FORMAT_MOD_LINEAR &&
-      GetFOURCCFormat() == DRM_FORMAT_NV12 &&
+  const bool canUseCopyImageFallback =
+      mBufferModifiers[aPlane] == DRM_FORMAT_MOD_LINEAR &&
+      aGLContext->IsSupported(GLFeature::copy_image) &&
+      aGLContext->IsSupported(GLFeature::texture_storage);
+  if (canUseCopyImageFallback && GetFOURCCFormat() == DRM_FORMAT_NV12 &&
       CreateTextureViaCopyYUV(aGLContext, aPlane)) {
     LOGDMABUF("  Plane %d: successfully created texture via copy", aPlane);
     releaseTextures.release();
     return true;
   }
 
-  if (mBufferModifiers[aPlane] == DRM_FORMAT_MOD_LINEAR &&
+  if (canUseCopyImageFallback &&
       (GetFOURCCFormat() == DRM_FORMAT_P010 ||
        GetFOURCCFormat() == DRM_FORMAT_P016) &&
       CreateTextureViaCopyP010(aGLContext, aPlane)) {
