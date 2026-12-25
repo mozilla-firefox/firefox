@@ -67,3 +67,44 @@ add_task(async function test_bug1176959() {
     }
   );
 });
+
+// Shouldn't reset the IME during composition if the selection is changed in a
+// compositionstart listener.
+add_task(async function test_bug1184890() {
+  await BrowserTestUtils.withNewTab(
+    "data:text/html,<!doctype html><input value=xyz>",
+    async browser => {
+      await SpecialPowers.spawn(browser, [], async () => {
+        const input = content.document.querySelector("input");
+        input.focus();
+        input.selectionStart = input.selectionEnd = 3;
+        input.addEventListener("compositionstart", () => {
+          input.selectionStart = input.selectionEnd = 1;
+        });
+        content.inputEventPromise = new Promise(resolve => {
+          input.addEventListener("input", e => {
+            if (e.data === "a") {
+              resolve();
+            }
+          });
+        });
+        // wait for selection change notification to be delivered
+        await new Promise(r => content.requestAnimationFrame(r));
+        await new Promise(r => content.requestAnimationFrame(r));
+      });
+      didResetIME = false;
+      emulator.sendPreeditStartSignal();
+      emulator.sendPreeditChangedSignal("a", 0);
+      const value = await SpecialPowers.spawn(browser, [], async () => {
+        await content.inputEventPromise;
+        // wait for selection change notification to be delivered
+        await new Promise(r => content.requestAnimationFrame(r));
+        await new Promise(r => content.requestAnimationFrame(r));
+        return content.document.querySelector("input").value;
+      });
+      is(value, "xayz", "Final value should be correct.");
+      is(didResetIME, false, "Shouldn't reset IME.");
+      emulator.sendPreeditEndSignal();
+    }
+  );
+});
