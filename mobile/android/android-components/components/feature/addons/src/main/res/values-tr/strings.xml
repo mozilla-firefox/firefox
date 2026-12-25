@@ -71,7 +71,7 @@
   <!-- Description for the "history" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_history_description">Gezinti geçmişine erişme</string>
   <!-- Description for the "management" WebExtensions API permission. -->
-  <string name="mozac_feature_addons_permissions_management_description">Eklenti kullanımını izleme ve temaları yönetme</string>
+  <string name="mozac_feature_addons_permissions_management_description">Uzantı kullanımını izleme ve temaları yönetme</string>
   <!-- Description for the "nativeMessaging" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_native_messaging_description">Bu uygulama dışındaki uygulamalarla mesaj alışverişi yapma</string>
   <!-- Description for the "notifications" WebExtensions API permission. -->

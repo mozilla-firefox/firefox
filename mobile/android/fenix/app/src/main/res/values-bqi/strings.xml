@@ -2773,6 +2773,8 @@
   </plurals>
   <!-- Text shown on the trackers blocked card when no trackers have been blocked yet -->
   <string name="trackers_blocked_empty">ایسا زفت وابیڌینه</string>
+  <!-- Blocked trackers badge: Option displayed if the user long-presses the badge. Tapping it removes the badge (hides it from view). Screen readers also use it to describe the long press, as in “Double tap and hold to Remove”. -->
+  <string name="trackers_blocked_menu_item_remove">پاک کردن</string>
   <!-- Text shown below the trackers blocked card with typing animation -->
   <string name="help_catch_trackers">من گرؽڌن رڌجۊرا هیاری بڌین</string>
   <!-- Preference for enhanced tracking protection for the standard protection settings -->
@@ -4150,6 +4152,8 @@
   <string name="connection_security_panel_verified_by">تاییڌ وابیڌه و دست %s</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the protections dashboard to the bottom of the screen and close it. -->
   <string name="tracker_protections_dashboard_close_handlebar_content_description">بستن داشبورد</string>
+  <!-- Button in the protections dashboard. Tapping it opens a screen where the user can confirm they want to delete all past cookies and site data. -->
+  <string name="tracker_protections_dashboard_clear_cookies_and_site_data">روفتن کۊکیا وو داده یل وبگه</string>
   <!--
     Text for the connection security panel when the site uses a QWAC.
     %s is a placeholder for the organization for which the certificate was issued.

@@ -2484,6 +2484,18 @@
   <string name="unable_to_save_to_pdf_error">Nevar ģenerēt PDF datni</string>
   <!-- Text for standard error snackbar dismiss button. -->
   <string name="standard_snackbar_error_dismiss">Noraidīt</string>
+  <!-- Text for error message when printing a page and it fails. -->
+  <string name="unable_to_print_page_error">Nevar izdrukāt šo lapu</string>
+  <!-- Text for the print feature in the share and browser menu -->
+  <string name="menu_print">Drukāt</string>
+  <!-- Sub-header in the dialog to share a link to another sync device -->
+  <string name="share_device_subheader">Sūtīt uz ierīci</string>
+  <!-- Content description for the drag handle that dismisses the Send to Device bottom sheet -->
+  <string name="send_to_devices_bottom_sheet_close_content_description">Aizvērt Sūtīt uz ierīci</string>
+  <!-- Text for the QR code action in the native share sheet -->
+  <string name="share_qr_code">Kvadrātkods</string>
+  <!-- Title shown in the QR code display screen -->
+  <string name="qr_code_display_title">Kvadrātkods</string>
   <!-- Content description for the close button in the QR code display screen -->
   <string name="qr_code_display_close">Aizvērt</string>
   <!-- Heading on the QR code display screen -->
@@ -2666,8 +2678,16 @@
   <string name="preferences_delete_browsing_data_cookies_and_site_data">Sīkdatnes un vietņu dati</string>
   <!-- Subtitle for the cookies item in Delete browsing data -->
   <string name="preferences_delete_browsing_data_cookies_subtitle">Jūs tiksiet izrakstīts no vairuma vietņu</string>
+  <!-- Title for the cached images and files item in Delete browsing data -->
+  <string name="preferences_delete_browsing_data_cached_files">Kešatmiņā saglabātie attēli un datnes</string>
+  <!-- Subtitle for the cached images and files item in Delete browsing data -->
+  <string name="preferences_delete_browsing_data_cached_files_subtitle">Atbrīvo vietu krātuvē</string>
+  <!-- Title for the site permissions item in Delete browsing data -->
+  <string name="preferences_delete_browsing_data_site_permissions">Vietnes atļaujas</string>
   <!-- Title for the downloads item in Delete browsing data -->
   <string name="preferences_delete_browsing_data_downloads">Lejupielādes</string>
+  <!-- Text for the button to delete browsing data -->
+  <string name="preferences_delete_browsing_data_button">Dzēst pārlūkošanas datus</string>
   <!-- Title for the Delete browsing data on quit preference -->
   <string name="preferences_delete_browsing_data_on_quit">Dzēst pārlūkošanas datus, izejot no saraksta</string>
   <!-- Summary for the Delete browsing data on quit preference. "Quit" translation should match delete_browsing_data_on_quit_action translation. -->
@@ -2733,7 +2753,7 @@
   <!-- Text shown for settings option for sign with pairing -->
   <string name="sign_in_with_camera">Pieteikties ar kameru</string>
   <!-- Text shown for settings option for sign with email -->
-  <string name="sign_in_with_email">Izmantojiet epastu</string>
+  <string name="sign_in_with_email">Tā vietā izmantot e-pastu</string>
   <!-- Text shown for settings option for create new account text.'Firefox' intentionally hardcoded here. -->
   <string name="sign_in_create_account_text" tools:ignore="BrandUsage"><![CDATA[Nav konta? <u>Izveidojiet to</u>, lai sinhronizētu Firefox starp ierīcēm.]]></string>
   <!-- Text shown in confirmation dialog to sign out of account. %s is the name of the app (for example "Firefox"). -->
@@ -2776,6 +2796,8 @@
   </plurals>
   <!-- Text shown on the trackers blocked card when no trackers have been blocked yet -->
   <string name="trackers_blocked_empty">Jūs esat aizsargāts</string>
+  <!-- Blocked trackers badge: Option displayed if the user long-presses the badge. Tapping it removes the badge (hides it from view). Screen readers also use it to describe the long press, as in “Double tap and hold to Remove”. -->
+  <string name="trackers_blocked_menu_item_remove">Noņemt</string>
   <!-- Text shown below the trackers blocked card with typing animation -->
   <string name="help_catch_trackers">Palīdziet noķert izsekotājus</string>
   <!-- Preference for enhanced tracking protection for the standard protection settings -->
@@ -2792,6 +2814,10 @@
   <string name="preference_enhanced_tracking_protection_allow_list_baseline_2">Novērst būtiskas vietnes problēmas (ieteicams)</string>
   <!-- Preference label for the enhanced tracking protection option to fix minor site issues caused by tracker blocking -->
   <string name="preference_enhanced_tracking_protection_allow_list_convenience_label">Novērst nelielas vietnes problēmas</string>
+  <!-- Preference description for the enhanced tracking protection option to fix minor site issues caused by tracker blocking -->
+  <string name="preference_enhanced_tracking_protection_allow_list_convenience_description">Jāizmanto kopā ar nopietnu problēmu labojumiem.</string>
+  <!-- Preference sub header for the enhanced tracking protection options to fix issues caused by tracker blocking -->
+  <string name="preference_enhanced_tracking_protection_allow_list_subheader">Novērst vietnes problēmas</string>
   <!-- Learn more text for the enhanced tracking protection options to fix issues caused by tracker blocking -->
   <string name="preference_enhanced_tracking_protection_allow_list_learn_more">Uzzināt vairāk</string>
   <!--
@@ -2800,8 +2826,16 @@
     Title for the dialog that appears after disabling the baseline exceptions preference under Strict or Custom tracking protection
   -->
   <string name="preference_enhanced_tracking_protection_allow_list_dialog_title">Vai tiešām izslēgt labojumus?</string>
+  <!-- Message for the dialog that appears after disabling the baseline exceptions preference under Strict or Custom tracking protection. %1$s is the name of the application (e.g. Fenix). -->
+  <string name="preference_enhanced_tracking_protection_allow_list_dialog_message">Šis iestatījums palīdz novērst visbiežāk sastopamās vietņu problēmas. Ja to izslēgsiet, dažas vietnes var nedarboties, un %1$s nevarēs palīdzēt novērst šīs problēmas.</string>
+  <!-- Confirmation button text for the dialog that appears after disabling the baseline exceptions preference under Strict or Custom tracking protection -->
+  <string name="preference_enhanced_tracking_protection_allow_list_dialog_confirm">Izslēgt labojumus</string>
+  <!-- Cancel button text for the dialog that appears after disabling the baseline exceptions preference under Strict or Custom tracking protection. This dismisses the dialog and re-enables the preference. -->
+  <string name="preference_enhanced_tracking_protection_allow_list_dialog_cancel">Saglabāt labojumus ieslēgtus</string>
   <!-- Accessibility text for the Strict protection information icon -->
   <string name="preference_enhanced_tracking_protection_strict_info_button">Ko aiztur stingrā aizsardzība pret izsekošanu</string>
+  <!-- Preference for enhanced tracking protection for the custom protection settings -->
+  <string name="preference_enhanced_tracking_protection_custom">Pielāgots</string>
   <!-- Preference description for enhanced tracking protection for the strict protection settings -->
   <string name="preference_enhanced_tracking_protection_custom_description_2">Izvēlieties, kurus izsekotājus un skriptus bloķēt.</string>
   <!-- Accessibility text for the Strict protection information icon -->
@@ -2927,14 +2961,88 @@
   <string name="preference_doh_increased_protection_info_2">Izmantot savu noklusējuma DNS atrisinātāju tikai tad, ja ir problēma ar drošo DNS</string>
   <!-- Title displayed for "Max Protection" option under "DNS over HTTPS" -->
   <string name="preference_doh_max_protection">Maksimāla aizsardzība</string>
+  <!-- Summary displayed for "Max Protection" option under "DNS over HTTPS". %1$s is the name of the application (e.g. Fenix). -->
+  <string name="preference_doh_max_protection_summary">%1$s vienmēr izmantos drošu DNS. Pirms jūsu sistēmas DNS izmantošanas jūs redzēsiet drošības riska brīdinājumu.</string>
+  <!-- Bullet point 1 for "Max Protection" information page under "DNS over HTTPS" -->
+  <string name="preference_doh_max_protection_info_1">Izmantojiet tikai izvēlēto pakalpojumu sniedzēju</string>
+  <!-- Bullet point 2 for "Max Protection" information page under "DNS over HTTPS" -->
+  <string name="preference_doh_max_protection_info_2">Vienmēr brīdināt, ja drošs DNS nav pieejams</string>
+  <!-- Bullet point 3 for "Max Protection" information page under "DNS over HTTPS" -->
+  <string name="preference_doh_max_protection_info_3">Ja droša DNS nav pieejama, vietnes netiks ielādētas vai nedarbosies pareizi</string>
+  <!-- Title displayed for "Off" option under "DNS over HTTPS" -->
+  <string name="preference_doh_off">Izslēgts</string>
+  <!-- Summary displayed for "Off" option under "DNS over HTTPS" -->
+  <string name="preference_doh_off_summary">Izmantojiet noklusējuma DNS risinātāju</string>
+  <!-- Text displayed above provider dropdown under "DNS over HTTPS" -->
+  <string name="preference_doh_choose_provider">Izvēlieties pakalpojumu sniedzēju</string>
+  <!-- Text displayed for "Default provider" under "DNS over HTTPS" providers -->
+  <string name="preference_doh_provider_default">(noklusējuma)</string>
+  <!-- Text displayed for "Custom" under "DNS over HTTPS" providers -->
+  <string name="preference_doh_provider_custom">Pielāgots</string>
+  <!-- Text displayed for "Custom provider" dialog under "DNS over HTTPS" -->
+  <string name="preference_doh_provider_custom_dialog_title">Pielāgots pakalpojumu sniedzējs</string>
+  <!-- Text displayed above provider textfield under "DNS over HTTPS" -->
+  <string name="preference_doh_provider_custom_dialog_textfield">Pakalpojumu sniedzējs</string>
+  <!-- Error text displayed for provider textfield under "DNS over HTTPS" if the URL does not start with "https://" or its scheme is not "https" -->
+  <string name="preference_doh_provider_custom_dialog_error_https">URL\u00a0adresei jāsākas ar “https://”</string>
+  <!-- Error text displayed for provider textfield under "DNS over HTTPS" if the URL is invalid -->
+  <string name="preference_doh_provider_custom_dialog_error_invalid">Nederīgs URL</string>
+  <!-- Cancel button text for provider textfield under "DNS over HTTPS" -->
+  <string name="preference_doh_provider_custom_dialog_cancel">Atcelt</string>
   <!-- Add button text for provider textfield under "DNS over HTTPS" -->
   <string name="preference_doh_provider_custom_dialog_add">Pievienot</string>
+  <!-- Preference to access list of login exceptions that we don't use DNS over HTTPS -->
+  <string name="preference_doh_exceptions">Izņēmumi</string>
+  <!-- Description of "exceptions" for "DNS over HTTPS". %1$s is the name of the app (for example "Firefox"). -->
+  <string name="preference_doh_exceptions_summary">%1$s neizmantos drošu DNS šajās vietnēs un to apakšdomēnos.</string>
   <!-- Text displayed that links to adding website domain for "DNS over HTTPS" exceptions. -->
   <string name="preference_doh_exceptions_add">Pievienot vietni</string>
+  <!-- Text displayed above the input field when adding exceptions for "DNS over HTTPS". -->
+  <string name="preference_doh_exceptions_add_site">Vietne</string>
+  <!-- Placeholder URL displayed in the input field when adding exceptions for "DNS over HTTPS". -->
+  <string name="preference_doh_exceptions_add_placeholder">example.com</string>
+  <!-- Error displayed in the input field when adding invalid URLs for "DNS over HTTPS". -->
+  <string name="preference_doh_exceptions_add_error">Jābūt derīgam domēnam</string>
+  <!-- Text displayed on the button within the input field for adding exceptions to "DNS over HTTPS" -->
+  <string name="preference_doh_exceptions_add_save">Saglabāt</string>
+  <!-- Text displayed for removing all exceptions in "DNS over HTTPS" -->
+  <string name="preference_doh_exceptions_remove_all_exceptions">Noņemt visus izņēmumus</string>
   <!-- About page link text to open support link -->
   <string name="about_support">Atbalsts</string>
+  <!-- About page link text to list of past crashes (like about:crashes on desktop) -->
+  <string name="about_crashes">Avārijas</string>
+  <!-- About page link text to open privacy notice link -->
+  <string name="about_privacy_notice">Privātuma paziņojums</string>
+  <!-- About page link text to open know your rights link -->
+  <string name="about_know_your_rights">Ziniet savas tiesības</string>
+  <!-- About page link text to open terms of use link -->
+  <string name="about_terms_of_use" tools:ignore="UnusedResources">Lietošanas noteikumi</string>
+  <!-- About page link text to open licensing information link -->
+  <string name="about_licensing_information">Licencēšanas informācija</string>
+  <!-- About page link text to open a screen with libraries that are used -->
+  <string name="about_other_open_source_libraries">Bibliotēkas, kuras mēs izmantojam</string>
+  <!--
+    Toast shown to the user when they are activating the secret dev menu
+    %1$d is number of long clicks left to enable the menu
+  -->
+  <string name="about_debug_menu_toast_progress">Atkļūdošanas izvēlne: atlikuši %1$d klikšķi, lai iespējotu</string>
+  <string name="about_debug_menu_toast_done">Atkļūdošanas izvēlne ir iespējota</string>
+  <!--
+    Browser long press popup menu
+
+    Copy the current url
+  -->
+  <string name="browser_toolbar_long_press_popup_copy">Kopēt</string>
+  <!-- Paste & go the text in the clipboard. '&amp;' is replaced with the ampersand symbol: & -->
+  <string name="browser_toolbar_long_press_popup_paste_and_go">Ielīmēt un doties</string>
+  <!-- Paste the text in the clipboard -->
+  <string name="browser_toolbar_long_press_popup_paste">Ielīmēt</string>
+  <!-- Snackbar message shown after an URL has been copied to clipboard. -->
+  <string name="browser_toolbar_url_copied_to_clipboard_snackbar">URL kopēts starpliktuvē</string>
   <!-- Title text for the Add To Homescreen dialog -->
   <string name="add_to_homescreen_title">Pievienot sākuma ekrānam</string>
+  <!-- Cancel button text for the Add to Homescreen dialog -->
+  <string name="add_to_homescreen_cancel">Atcelt</string>
   <!-- Add button text for the Add to Homescreen dialog -->
   <string name="add_to_homescreen_add">Pievienot</string>
   <!-- Preference for managing the settings for logins and passwords in Fenix -->
@@ -2951,18 +3059,76 @@
   <string name="saved_logins_add_new_login_button_content_description">Pievienot jaunu pieteikšanās vienumu</string>
   <!-- Message displayed in the authentication prompt shown, asking the user to unlock the device in order to use autofill with saved passwords. -->
   <string name="logins_biometric_prompt_autofill_message">Atslēgt, lai izmantotu saglabātās paroles</string>
+  <!-- Button for leaving logins on the biometric lock screen -->
+  <string name="logins_biometric_leave_button">Atstāt</string>
+  <!-- Title of warning dialog if users have no device authentication set up -->
+  <string name="logins_warning_dialog_title_2">Aizsargājiet savas saglabātās paroles</string>
+  <!-- Message of warning dialog if users have no device authentication set up -->
+  <string name="logins_warning_dialog_message_2">Iestatiet ierīces bloķēšanas shēmu, PIN kodu vai paroli, lai aizsargātu saglabātās paroles no piekļuves, ja kādam citam ir jūsu ierīce.</string>
+  <!-- Negative button to ignore warning dialog if users have no device authentication set up -->
+  <string name="logins_warning_dialog_later">Vēlāk</string>
+  <!-- Positive button to send users to set up a pin of warning dialog if users have no device authentication set up -->
+  <string name="logins_warning_dialog_set_up_now">Iestatīt tūlīt</string>
+  <!-- Title of PIN verification dialog to direct users to re-enter their device credentials to access their logins -->
+  <string name="logins_biometric_prompt_message_pin">Atbloķējiet ierīci</string>
+  <!-- Title for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom">Tālummaiņa visās tīmekļa vietnēs</string>
+  <!-- Summary for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom_summary">Iespējojiet, lai atļautu saspiešanu un tālummaiņu pat tīmekļa vietnēs, kas neļauj veikt šo žestu.</string>
+  <!-- Saved logins sorting strategy menu item -by name- (if selected, it will sort saved logins alphabetically) -->
+  <string name="saved_logins_sort_strategy_alphabetically">Nosaukuma (A-Z)</string>
+  <!-- Saved logins sorting strategy menu item -by last used- (if selected, it will sort saved logins by last used) -->
+  <string name="saved_logins_sort_strategy_last_used">Pēdējo reizi izmantots</string>
+  <!-- Content description (not visible, for screen readers etc.) -->
+  <string name="saved_logins_menu_dropdown_chevron_icon_content_description_2">Paroļu kārtošanas izvēlne</string>
+  <!-- Label for button to import passwords from file. -->
+  <string name="passwords_import_menu_button">Importēt no datnes</string>
   <!-- Snackbar message shown when password import finished successfully -->
   <string name="passwords_import_snackbar_success">Ievietošana sekmīga</string>
   <!-- Snackbar message shown when password import fails (general error, no specific reason provided) -->
   <string name="passwords_import_snackbar_failure_general">Nevarēja ievietot paroles. Jāmēģina vēlreiz.</string>
   <!-- Snackbar message shown when password import fails when the format of the import file is not supported -->
   <string name="passwords_import_snackbar_failure_unsupported_type">Nevarēja ievietot paroles. Datnes veidols nav atbalstīts.</string>
+  <!--
+    Email Masks
+
+    Title for the Email Masks in the settings menu
+  -->
+  <string name="preferences_email_masks">E-pasta aizsegi</string>
+  <!-- Title for the Suggest Email Masks toggle -->
+  <string name="preferences_email_masks_suggest_title">Ieteikt e-pasta aizsegus</string>
+  <!-- Summary for the Suggest Email Masks toggle. -->
+  <string name="preferences_email_masks_suggest_summary">Paslēp savu īsto e-pasta adresi, lai aizsargātu iesūtni no mēstulēm! Dažas vietnes neatbalsta e-pasta aizsegus.</string>
   <!-- Text that links to additional information about the Email Masks -->
   <string name="preferences_email_masks_suggest_learn_more">Uzzināt vairāk</string>
+  <!-- Title for the Manage Email Masks links to Firefox Relay dashboard -->
+  <string name="preferences_email_masks_manage_title">Pārvaldīt e-pasta aizsegus</string>
+  <!-- The message displayed when a user has used all of their free-tier email masks, so now the application will choose an existing one at random. -->
+  <string name="email_masks_max_free_tier_reached">Tu izmanto savas 5 bezmaksas e-pasta aizsegus, tāpēc mēs izvēlējāmies vienu, ko varēsi atkārtoti izmantot.</string>
+  <!-- The message displayed when there was an error with the email mask or Firefox Account services. -->
+  <string name="email_masks_error_retrieving_masks">E-pasta aizsegi pašlaik nav pieejami. Jāmēģina vēlreiz pēc dažām minūtēm.</string>
+  <!--
+    Firefox browser VPN (a browser-only proxy, distinct from the Mozilla VPN service)
+
+    Title for the browser VPN entry in the settings list
+  -->
+  <string name="preferences_ip_protection_title_2">Iebūvēts VPN</string>
+  <!-- Label for the BETA badge for the browser VPN entry in the settings list -->
+  <string name="preferences_ip_protection_beta_badge_label">BETA</string>
   <!-- Title for the browser VPN settings screen (displayed in the app bar) -->
   <string name="ip_protection_settings_title">Iebūvēts VPN</string>
+  <!-- Label for the browser VPN toggle on the settings screen -->
+  <string name="ip_protection_toggle_label">VPN</string>
+  <!-- Content description for the browser VPN settings screen top bar back button -->
+  <string name="ip_protection_navigate_back_button_content_description">Doties atpakaļ</string>
+  <!-- Headline for the browser VPN promo card. %s is the name of the app (for example "Firefox"). -->
+  <string name="ip_protection_promo_headline">%s iebūvētais VPN</string>
+  <!-- Body text for the browser VPN settings header, shown when no promo is running. %s is a learn more link using ip_protection_learn_more as text. -->
+  <string name="ip_protection_promo_body_2">Pārlūkojiet internetu ar papildu aizsardzību, slēpjot savu atrašanās vietu pat publiskajā Wi-Fi tīklā. %s</string>
   <!-- Link text that opens additional information about the browser VPN -->
   <string name="ip_protection_learn_more">Uzzināt vairāk</string>
+  <!-- Label for the monthly data allowance section on the browser VPN settings screen -->
+  <string name="ip_protection_data_limit_label">Mēneša datu ierobežojums</string>
   <!--
     Title for the VPN data reset upsell card that is shown when a user is using VPN without a Firefox account and their data gets refreshed.
     %1$s is the data limit in gigabytes that they are allowed to use without an account (e.g 50)
@@ -2985,16 +3151,75 @@
     %2$.1f is the total monthly allowance in GB (for example "50.0").
   -->
   <string name="ip_protection_data_limit_value_styled"><![CDATA[Atlikuši <b>%1$.1f GB</b> no %2$.1f GB]]></string>
+  <!--
+    Data usage shown on the browser VPN settings screen.
+    %1$.1f is the data remaining in GB (for example "8.3").
+    %2$.1f is the total monthly allowance in GB (for example "50.0").
+  -->
+  <string name="ip_protection_data_limit_value" tools:ignore="UnusedResources">Atlikuši %1$.1f GB no %2$.1f GB</string>
+  <!--
+    Text shown below the data usage bar describing when the monthly allowance resets.
+    %1$.0f is the total monthly data allowance in GB (for example "50").
+  -->
+  <string name="ip_protection_data_reset_info">Katra mēneša pirmajā dienā atiestata uz %1$.0f GB.</string>
+  <!-- Header for the browser VPN `location` section -->
+  <string name="ip_protection_location_section">Atrašanās vieta</string>
+  <!-- Label for the recommended automatic location option on the browser VPN settings screen -->
+  <string name="ip_protection_location_recommended_label">Ieteicams</string>
+  <!-- Badge label shown in the menu item when the browser VPN is active -->
+  <string name="preferences_ip_protection_on">Ieslēgts</string>
+  <!-- Badge label shown in the menu item when the browser VPN is off -->
+  <string name="preferences_ip_protection_off">Izslēgts</string>
+  <!-- Badge label shown in the menu item while the browser VPN is connecting -->
+  <string name="ip_protection_menu_connecting">Savienojas…</string>
+  <!-- Badge label shown in the menu item when the browser VPN is paused -->
+  <string name="ip_protection_menu_paused">Apturēta</string>
   <!-- Badge label shown in the menu item when the browser VPN has an error -->
   <string name="ip_protection_menu_error">Kļūda</string>
   <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it. Tapping the badge opens the VPN settings screen. -->
   <string name="ip_protection_menu_try_vpn_cta_2">Izmēģināt</string>
   <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it -->
   <string name="ip_protection_menu_try_vpn_cta">Izmēģini bez maksas</string>
+  <!-- Content description for the chevron button that opens the browser VPN settings screen -->
+  <string name="ip_protection_navigate_settings">Atvērt VPN iestatījumus</string>
+  <!--
+    Subtitle shown below the VPN label in menus when the monthly data allowance is exhausted.
+    %1$d is the total monthly allowance in GB (for example "50").
+  -->
+  <string name="ip_protection_menu_limit_reached">Sasniegts %1$d GB ierobežojums</string>
+  <!--
+    Error message shown on the browser VPN settings screen when the monthly data allowance is exhausted.
+    %1$d is the total monthly allowance in GB (for example "50").
+  -->
+  <string name="ip_protection_data_limit_reached_description">Jūs esat izmantojis visus %1$d GB no saviem VPN datiem. Piekļuve tiks atiestatīta nākamajā mēnesī.</string>
+  <!-- Label shown next to the browser protection icon in the address bar when the browser VPN is active -->
+  <string name="ip_protection_toolbar_pill_label">VPN ieslēgts</string>
+  <!-- Accessibility description for the browser VPN pill in the address bar when the VPN has been activated -->
+  <string name="ip_protection_toolbar_pill_description">VPN ir aktīvs.</string>
   <!-- Label shown next to the browser protection icon in the address bar when the browser VPN turns off -->
   <string name="ip_protection_toolbar_pill_label_off">VPN izslēgts</string>
   <!-- Accessibility description for the browser VPN pill in the address bar when the VPN has turned off -->
   <string name="ip_protection_toolbar_pill_description_off">VPN ir izslēgts.</string>
+  <!-- Label for the button that starts the browser VPN authentication or authorization flow on the settings screen -->
+  <string name="ip_protection_get_started">Sākt darbu</string>
+  <!-- Label for the "connecting" state of the button that starts the browser VPN authentication or authorization flow on the settings screen -->
+  <string name="ip_protection_connecting">Notiek savienojuma izveide…</string>
+  <!-- Headline for the browser VPN onboarding card. %s is the name of the app (for example "Firefox"). -->
+  <string name="ip_protection_onboarding_card_headline">Izmēģiniet %s iebūvēto VPN</string>
+  <!--
+    The body of the VPN onboarding card.
+    %1$s is a link using ip_protection_onboarding_body_link (“Browse with extra protection”) as text. It links to a support article about VPN on Firefox.
+    %2$d is the total monthly allowance in GB (for example "50").
+  -->
+  <string name="ip_protection_onboarding_body">%1$s, slēpjot savu atrašanās vietu pat publiskajā Wi-Fi tīklā. Saņemiet %2$d GB bez maksas katru mēnesi.</string>
+  <!-- Used as text for a link in ip_protection_onboarding_body. Make sure to adapt capitalization if the link is in the middle of the sentence. -->
+  <string name="ip_protection_onboarding_body_link">Pārlūkojiet ar papildu aizsardzību</string>
+  <!--
+    The body of the VPN onboarding card for a promotion that provides unlimited data bandwidth for a certain time.
+    %1$s is a localized date (for example "Jun 9") indicating the end of the promotional period.
+    %2$s is a link using ip_protection_onboarding_body_link_promo (“Learn more”) as text. It links to a support article about VPN on Firefox.
+  -->
+  <string name="ip_protection_onboarding_body_promo">Ieslēdziet to, lai padarītu pārlūkošanu privātāku un grūtāk izsekotu. Izmēģiniet to tūlīt, lai iegūtu neierobežotu joslas platumu, izmantojot %1$s. %2$s</string>
   <!--
     The body of the VPN onboarding card when the user qualifies for using VPN without signing in to a Mozilla account
     %1$d is the amount of free data in GB available without signing in (for example "5").
@@ -3004,10 +3229,25 @@
   <string name="ip_protection_onboarding_body_no_fxa">Ieslēdz, lai padarītu pārlūkošanu privātāku un grūtāk izsekojamu! Izmēģini to ar %1$d GB bezmaksas datiem vai piesakies, lai iegūtu %2$d GB! %3$s</string>
   <!-- Used as text for a link in ip_protection_onboarding_body. Make sure to adapt capitalization if the link is in the middle of the sentence. -->
   <string name="ip_protection_onboarding_body_link_promo">Uzzināt vairāk</string>
+  <!-- Label for the dismiss button on the onboarding bottom sheet. -->
+  <string name="ip_protection_onboarding_not_now_button">Ne tagad</string>
+  <!-- Snackbar (in-app pop-up notification) text to signal the browser VPN connection error -->
+  <string name="ip_protection_connection_error_snackbar">Nevarēja izveidot savienojumu ar VPN. Mēģiniet vēlreiz pēc dažām minūtēm.</string>
   <!-- Snackbar (in-app pop-up notification) text to signal the VPN location has been reset due to the previously selected VPN location being no longer available. -->
   <string name="ip_protection_location_selection_reset_snackbar">Atlasītā VPN atrašanās vieta nav pieejama. Pārslēgts uz ieteicamo atrašanās vietu.</string>
+  <!--
+    Snackbar (in-app pop-up notification) text to signal the browser VPN has reached the monthly data limit.
+    %1$d is the total monthly allowance in GB (for example "50").
+  -->
+  <string name="ip_protection_data_limit_reached_snackbar">Izmantoti %1$d GB VPN datu. Piekļuve tiks atiestatīta nākamajā mēnesī.</string>
   <!-- Snackbar (in-app pop-up notification) action button text that takes the user to the VPN settings screen. -->
   <string name="ip_protection_open_settings_snackbar_action">Iestatījumi</string>
+  <!-- Description shown on the browser VPN settings screen prompting the user to turn the VPN on. -->
+  <string name="ip_protection_settings_description" tools:ignore="UnusedResources">Ieslēdziet VPN, lai padarītu pārlūkošanu privātāku un grūtāk izsekojamu.</string>
+  <!-- Title shown on the browser VPN settings screen for location selection section. -->
+  <string name="ip_protection_location_title" tools:ignore="UnusedResources">Atrašanās vieta</string>
+  <!-- Label for the Recommended server location option which is automatically selected by the browser. -->
+  <string name="ip_protection_recommended_location" tools:ignore="UnusedResources">Ieteicams</string>
   <!-- Description for an unavailable VPN location in the location list. -->
   <string name="ip_protection_location_unavailable_description">Nepieejams</string>
   <!-- Preference and title for managing the settings for payment methods -->
@@ -3050,8 +3290,70 @@
   <string name="addresses_add_address">Pievienot adresi</string>
   <!-- Title of the "Edit address" screen -->
   <string name="addresses_edit_address">Labot adresi</string>
+  <!-- The header for the subregion of an address when "province" should be used -->
+  <string name="addresses_province">Rajons</string>
+  <!-- The header for the zip code of an address -->
+  <string name="addresses_zip">Pasta indekss</string>
+  <!-- The header for the country or region of an address -->
+  <string name="addresses_country">Valsts vai reģions</string>
+  <!-- The header for the phone number of an address -->
+  <string name="addresses_phone">Tālrunis</string>
+  <!-- The header for the email of an address -->
+  <string name="addresses_email">E-pasta adrese</string>
+  <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. This specific field is used for addresses in Iran, Mexico. -->
+  <string name="addresses_neighborhood" tools:ignore="UnusedResources">Apkaime</string>
+  <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. The Village or Township field, specific to Malaysia is crucial for addresses in rural areas. -->
+  <string name="addresses_village_township" tools:ignore="UnusedResources">Ciemats vai pilsēta</string>
+  <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. The Island field, used in places like the Cayman Islands and the Bahamas if an address is located on a specific island. -->
+  <string name="addresses_island" tools:ignore="UnusedResources">Sala</string>
+  <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. The Townland field, specific to Ireland is a specific type of land division used in rural areas. -->
+  <string name="addresses_townland" tools:ignore="UnusedResources">Pilsētas apkaime</string>
+  <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. This specific field is used as secondary address information (below the country level, e.g. county) in Honk Kong, Sudan, Syria, Türkiye, and as sublocality (civil entity below a locality, e.g. district) in Korea. -->
+  <string name="addresses_district" tools:ignore="UnusedResources">Rajons</string>
+  <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. Used in the United Kingdom, Norway and Sweden -->
+  <string name="addresses_post_town" tools:ignore="UnusedResources">Pasta pilsēta</string>
+  <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. This specific field is used as a tertiary address information (below the state level, e.g. Tasmania in Australia -->
+  <string name="addresses_suburb" tools:ignore="UnusedResources">Priekšpilsēta</string>
+  <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. This specific field is crucial for addressing in regions where county lines play a key role in postal services. -->
+  <string name="addresses_county" tools:ignore="UnusedResources">Apgabals</string>
+  <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. Significant in places where parishes are used for local administration and addressing. Ensures users can specify parish details for better autofill accuracy. Used in Barbados and Jamaica. -->
+  <string name="addresses_parish" tools:ignore="UnusedResources">Ciems</string>
+  <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. Essential for addresses in countries like Japan where prefectures are a major administrative division. -->
+  <string name="addresses_prefecture" tools:ignore="UnusedResources">Prefektūra</string>
+  <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. Allowing users to specify a particular area within a city or region. Used in Hong Kong -->
+  <string name="addresses_area" tools:ignore="UnusedResources">Apgabals</string>
+  <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. The header for the Do/Si of the address. Do/Si refers to provincial level divisions, pertinent to addresses in South Korea. -->
+  <string name="addresses_do_si" tools:ignore="UnusedResources">Do/Si</string>
+  <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. Used in countries like Nicaragua and Colombia where departments are a key administrative division. -->
+  <string name="addresses_department" tools:ignore="UnusedResources">Nodaļa</string>
+  <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. Essential for addresses in the United Arab Emirates. -->
+  <string name="addresses_emirate" tools:ignore="UnusedResources">Emirāts</string>
+  <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. Relevant for addresses in countries like Russia and Ukraine. -->
+  <string name="addresses_oblast" tools:ignore="UnusedResources">Apgabals</string>
+  <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. The PIN (Postal Index Number) field, used in India is a code representing a specific area. -->
+  <string name="addresses_pin" tools:ignore="UnusedResources">Piespraust</string>
+  <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. The postal code field is universally used in address forms to specify the area code for mail sorting. -->
+  <string name="addresses_postal_code" tools:ignore="UnusedResources">Pasta indekss</string>
+  <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. the Eircode field, specific to Ireland is a unique postal code system that helps in precise location identification. -->
+  <string name="addresses_eircode" tools:ignore="UnusedResources">Eirkode</string>
+  <!-- Label for an address field (e.g. mailing address) used as part of the form autofill feature. Used in cases we want to only display the word "Country" over "Country or Region". -->
+  <string name="addresses_country_only" tools:ignore="UnusedResources">Valsts</string>
+  <!-- The text for the "Save" button for saving an address -->
+  <string name="addresses_save_button">Saglabāt</string>
+  <!-- The text for the "Cancel" button for cancelling adding, updating or deleting an address -->
+  <string name="addresses_cancel_button">Atcelt</string>
+  <!-- The title for the "Delete address" confirmation dialog -->
+  <string name="addressess_confirm_dialog_message_2">Vai dzēst šo adresi?</string>
   <!-- Message of the confirmation dialog shown when the user deletes a saved address. The address is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
   <string name="addresses_confirm_dialog_message_3">Izdzēst šo adresi no %s visās Tavās vienādotajās ierīcēs?</string>
+  <!-- The text for the positive button on "Delete address" dialog -->
+  <string name="addressess_confirm_dialog_ok_button">Dzēst</string>
+  <!-- The text for the negative button on "Delete address" dialog -->
+  <string name="addressess_confirm_dialog_cancel_button">Atcelt</string>
+  <!-- The text for the "Save address" menu item for saving an address -->
+  <string name="address_menu_save_address">Saglabāt adresi</string>
+  <!-- The text for the "Delete address" menu item for deleting an address -->
+  <string name="address_menu_delete_address">Dzēst adresi</string>
   <!-- Title of the Add search engine screen -->
   <string name="search_engine_add_custom_search_engine_title">Pievienot meklētāju</string>
   <!-- Content description (not visible, for screen readers etc.): Title for the button that navigates to add new engine screen -->
@@ -3060,16 +3362,42 @@
   <string name="search_engine_edit_custom_search_engine_title">Labot meklētāju</string>
   <!-- Text for the menu button to edit a search engine -->
   <string name="search_engine_edit">Labot</string>
+  <!-- Text for the menu button to delete a search engine -->
+  <string name="search_engine_delete">Dzēst</string>
+  <!-- Label for the TextField in which user enters custom search engine name -->
+  <string name="search_add_custom_engine_name_label">Nosaukums</string>
   <!-- Placeholder text shown in the Search Engine Name text field before a user enters text -->
   <string name="search_add_custom_engine_name_hint_2">Meklētāja nosaukums</string>
   <!-- Label for the TextField in which user enters custom search engine URL -->
   <string name="search_add_custom_engine_url_label">Meklēšanas virknes URL</string>
+  <!-- Placeholder text shown in the Search String TextField before a user enters text -->
+  <string name="search_add_custom_engine_search_string_hint_2">Meklēšanai izmantojamais URL</string>
+  <!-- Description text for the Search String TextField. The %s is part of the string -->
+  <string name="search_add_custom_engine_search_string_example" formatted="false">Aizstājiet vaicājumu ar “%s”. Piemērs: https://www.google.com/search?q=%s</string>
+  <!-- Accessibility description for the form in which details about the custom search engine are entered -->
+  <string name="search_add_custom_engine_form_description">Pielāgotas meklētājprogrammas informācija</string>
   <!-- Label for the TextField in which user enters custom search engine suggestion URL -->
   <string name="search_add_custom_engine_suggest_url_label">Meklēšanas ieteikumu API (izvēles)</string>
   <!-- Placeholder text shown in the Search Suggestion String TextField before a user enters text -->
   <string name="search_add_custom_engine_suggest_string_hint">Meklēšanas ieteikumu API URL</string>
+  <!-- Description text for the Search Suggestion String TextField. The %s is part of the string -->
+  <string name="search_add_custom_engine_suggest_string_example_2" formatted="false">Aizstājiet vaicājumu ar “%s”. Piemērs:\nhttps://suggestqueries.google.com/complete/search?client=firefox&amp;q=%s</string>
+  <!-- The text for the "Save" button for saving a custom search engine -->
+  <string name="search_custom_engine_save_button">Saglabāt</string>
+  <!-- Text shown when a user leaves the name field empty -->
+  <string name="search_add_custom_engine_error_empty_name">Ievadiet meklētāja nosaukumu</string>
+  <!-- Text shown when a user leaves the search string field empty -->
+  <string name="search_add_custom_engine_error_empty_search_string">Ievadiet meklēšanas virkni</string>
+  <!-- Text shown when a user leaves out the required template string -->
+  <string name="search_add_custom_engine_error_missing_template">Pārbaudiet, vai meklēšanas virkne atbilst parauga formātam</string>
+  <!-- Heading for the instructions to allow a permission -->
+  <string name="phone_feature_blocked_intro">Lai to atļautu:</string>
+  <!-- First step for the allowing a permission -->
+  <string name="phone_feature_blocked_step_settings">1. Dodieties uz Android iestatījumiem</string>
   <!-- Second step for the allowing a permission -->
   <string name="phone_feature_blocked_step_permissions"><![CDATA[2. Jāpiesit <b>Atļaujas</b>]]></string>
+  <!-- Third step for the allowing a permission (%1$s is the permission name, for example "Camera"). -->
+  <string name="phone_feature_blocked_step_feature"><![CDATA[3. Pārslēdziet <b>%1$s</b> uz Ieslēgts]]></string>
   <!-- Label to clear site data -->
   <string name="clear_site_data">Notīrīt sīkdatnes un vietņu datus</string>
   <!-- Confirmation message for a dialog confirming if the user wants to delete all the permissions for all sites -->
@@ -3078,8 +3406,12 @@
   <string name="confirm_clear_permissions_site">Vai tiešām notīrīt šīs vietnes atļaujas?</string>
   <!-- Confirmation message for a dialog confirming if the user wants to set default value a permission for a site -->
   <string name="confirm_clear_permission_site">Vai tiešām noņemt šai vietnei šo atļauju?</string>
+  <!-- label shown when there are not site exceptions to show in the site exception settings -->
+  <string name="no_site_exceptions">Nav vietņu izņēmumu</string>
   <!-- Browser menu button that adds a shortcut to the home fragment -->
   <string name="browser_menu_add_to_shortcuts">Pievienot īsceļiem</string>
+  <!-- Browser menu button that removes a shortcut from the home fragment -->
+  <string name="browser_menu_remove_from_shortcuts">Noņemt no saīsnēm</string>
   <!-- Message in delete confirmation dialog for password -->
   <string name="login_deletion_confirmation_2">Vai tiešām izdzēst šo paroli?</string>
   <!-- Message of the confirmation dialog shown when the user deletes a saved password. The password is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
@@ -3088,6 +3420,14 @@
   <string name="edit_2">Labot paroli</string>
   <!-- The page title for adding new password. -->
   <string name="add_login_2">Pievienot paroli</string>
+  <!-- Error text displayed underneath the password field when it is in an error case. -->
+  <string name="saved_login_password_required_2">Ievadiet paroli</string>
+  <!-- The error message in add login view when username field is blank. -->
+  <string name="saved_login_username_required_2">Ievadiet lietotājvārdu</string>
+  <!-- The error message in add login view when hostname field is blank. -->
+  <string name="saved_login_hostname_required" tools:ignore="UnusedResources">Nepieciešams resursdatora nosaukums</string>
+  <!-- The error message in add login view when hostname field is blank. -->
+  <string name="saved_login_hostname_required_2" tools:ignore="UnusedResources">Ievadiet tīmekļa adresi</string>
   <!-- Text displayed when user has disabled tab syncing in Firefox Sync Account -->
   <string name="synced_tabs_enable_tab_syncing">Lūgums iespējot ciļņu vienādošanu.</string>
   <!-- Message on the synced tabs page of the tabs tray, shown when the user has turned off tab syncing on this device. -->
@@ -3126,22 +3466,155 @@
   <string name="default_browser_experiment_card_title">Nomainīt noklusējuma pārlūku</string>
   <!-- Snackbar message for enrolling in a Nimbus experiment from the secret settings when Studies preference is Off. -->
   <string name="experiments_snackbar">Iespējot telemetriju, lai nosūtītu datus.</string>
+  <!-- Snackbar button text to navigate to telemetry settings. -->
+  <string name="experiments_snackbar_button">Dodieties uz iestatījumiem</string>
+  <!--
+    Accessibility services actions labels. These will be appended to accessibility actions like "Double tap to.." but not by or applications but by services like Talkback.
+
+    Action label for elements that can be collapsed if interacting with them. Talkback will append this to say "Double tap to collapse".
+  -->
+  <string name="a11y_action_label_collapse">sakļaut</string>
+  <!-- Action label for elements that can be expanded if interacting with them. Talkback will append this to say "Double tap to expand". -->
+  <string name="a11y_action_label_expand">izvērst</string>
+  <!-- Action label for links to a website containing documentation about a wallpaper collection. Talkback will append this to say "Double tap to open link to learn more about this collection". -->
+  <string name="a11y_action_label_wallpaper_collection_learn_more">atvērt saiti, lai uzzinātu vairāk par šo kolekciju</string>
+  <!--
+    Translation request dialog
+
+    Title for the translation dialog that allows a user to translate the webpage.
+  -->
+  <string name="translations_bottom_sheet_title">Tulkot lapu?</string>
+  <!--
+    Title for the translation dialog after a translation was completed successfully.
+    %1$s is the name of the language that the page was translated from, for example, "French".
+    %2$s is the name of the language that the page was translated to, for example, "English".
+  -->
+  <string name="translations_bottom_sheet_title_translation_completed">Lapa tulkota no %1$s uz %2$s</string>
+  <!-- Title for the translation dialog that allows a user to translate the webpage when a user uses the translation feature the first time. %1$s is the name of the app (for example "Firefox"). -->
+  <string name="translations_bottom_sheet_title_first_time">Izmēģiniet privātus tulkojumus sadaļā %1$s</string>
+  <!-- Additional information on the translation dialog that appears when a user uses the translation feature the first time. %1$s is a link using translations_bottom_sheet_info_message_learn_more as text. -->
+  <string name="translations_bottom_sheet_info_message">Jūsu privātuma labad tulkojumi nekad nepamet jūsu ierīci. Drīzumā būs pieejamas jaunas valodas un uzlabojumi! %1$s</string>
+  <!-- Text that links to additional information about the Firefox translations feature. -->
+  <string name="translations_bottom_sheet_info_message_learn_more">Uzziniet vairāk</string>
+  <!-- Label for the dropdown to select which language to translate from on the translations dialog. Usually the translate from language selected will be the same as the page language. -->
+  <string name="translations_bottom_sheet_translate_from">Tulkot no</string>
+  <!-- Label for the dropdown to select which language to translate to on the translations dialog. Usually the translate to language selected will be the user's preferred language. -->
+  <string name="translations_bottom_sheet_translate_to">Tulkot uz</string>
+  <!-- Label for the dropdown to select which language to translate from on the translations dialog when the page language is not supported. This selection is to allow the user to select another language, in case we automatically detected the page language incorrectly. -->
+  <string name="translations_bottom_sheet_translate_from_unsupported_language">Mēģināt citu avota valodu</string>
+  <!-- Button text on the translations dialog to dismiss the dialog and return to the browser. -->
+  <string name="translations_bottom_sheet_negative_button">Ne tagad</string>
+  <!-- Button text on the translations dialog to restore the translated website back to the original untranslated version. -->
+  <string name="translations_bottom_sheet_negative_button_restore">Rādīt oriģinālu</string>
+  <!-- Accessibility announcement (not visible, for screen readers etc.) for the translations dialog after restore button was pressed that indicates the original untranslated page was loaded. -->
+  <string name="translations_bottom_sheet_restore_accessibility_announcement">Ielādēta sākotnējā netulkotā lapa</string>
+  <!-- Button text on the translations dialog when a translation error appears, used to dismiss the dialog and return to the browser. -->
+  <string name="translations_bottom_sheet_negative_button_error">Pabeigts</string>
+  <!-- Button text on the translations dialog to begin a translation of the website. -->
+  <string name="translations_bottom_sheet_positive_button">Tulkot</string>
   <!-- Button text on the translations dialog when a translation error appears. -->
   <string name="translations_bottom_sheet_positive_button_error">Mēģināt vēlreiz</string>
+  <!-- Inactive button text on the translations dialog that indicates a translation is currently in progress. This button will be accompanied by a loading icon. -->
+  <string name="translations_bottom_sheet_translating_in_progress">Notiek tulkošana</string>
+  <!-- Button content description (not visible, for screen readers etc.) for the translations dialog translate button that indicates a translation is currently in progress. -->
+  <string name="translations_bottom_sheet_translating_in_progress_content_description">Tulkošana notiek</string>
+  <!-- Default dropdown option when initially selecting a language from the translations dialog language selection dropdown. -->
+  <string name="translations_bottom_sheet_default_dropdown_selection">Izvēlieties valodu</string>
   <!-- The title of the warning card informs the user that a translation could not be completed. -->
   <string name="translation_error_could_not_translate_warning_text">Tulkošanas laikā radās sarežģījums. Lūgums mēģināt vēlreiz.</string>
   <!-- The title of the warning card informs the user that the list of languages cannot be loaded. -->
   <string name="translation_error_could_not_load_languages_warning_text">Nevarēja ielādēt valodas. Jāpārbauda savienojums ar internetu un jāmēģina vēlreiz.</string>
+  <!-- The title of the warning card informs the user that translations from a language are not supported yet. %1$s is the name of the source language. -->
+  <string name="translation_error_language_not_supported_warning_text_2">Atvainojiet, mēs vēl neatbalstām tulkojumus no %1$s.</string>
+  <!-- Snackbar title shown if the user closes the Translation Request dialogue and a translation is in progress. -->
+  <string name="translation_in_progress_snackbar">Tulko…</string>
+  <!--
+    Title for the data saving mode warning dialog used in the translation request dialog.
+    This dialog will be presented when the user attempts to perform
+    a translation without the necessary language files downloaded first when Android's data saver mode is enabled and the user is not using WiFi.
+    %1$s is the size in kilobytes or megabytes of the language file.
+  -->
+  <string name="translations_download_language_file_dialog_title">Vai lejupielādēt valodu datu taupīšanas režīmā (%1$s)?</string>
   <!--
     Translations options dialog
 
     Title of the translation options dialog that allows a user to set their translation preferences for the site the user is currently on.
   -->
   <string name="translation_option_bottom_sheet_title_heading2">Tulkošanas izvēles</string>
+  <!--
+    Translations options dialog
+
+    Title of the translation options dialog that allows a user to set their translation options for the site the user is currently on.
+  -->
+  <string name="translation_option_bottom_sheet_title_heading">Tulkošanas iespējas</string>
+  <!-- Toggle switch label that allows a user to set the setting if they would like the browser to always offer or suggest translations when available. -->
+  <string name="translation_option_bottom_sheet_always_translate">Vienmēr piedāvājiet tulkošanu</string>
+  <!-- Toggle switch label that allows a user to set if they would like a given language to automatically translate or not. %1$s is the language name, for example, "Spanish". -->
+  <string name="translation_option_bottom_sheet_always_translate_in_language">Vienmēr tulkot %1$s</string>
+  <!-- Toggle switch label that allows a user to set if they would like to never be offered a translation of the given language. %1$s is the language name, for example, "Spanish". -->
+  <string name="translation_option_bottom_sheet_never_translate_in_language">Nekad netulkot %1$s</string>
+  <!-- Toggle switch label that allows a user to set the setting if they would like the browser to never translate the site the user is currently visiting. -->
+  <string name="translation_option_bottom_sheet_never_translate_site">Nekad netulkot šo lapu</string>
+  <!-- Toggle switch description that will appear under the "Never translate these sites" settings toggle switch to provide more information on how this setting interacts with other settings. -->
+  <string name="translation_option_bottom_sheet_switch_never_translate_site_description">Pārraksta visus pārējos iestatījumus</string>
+  <!-- Toggle switch description that will appear under the "Never translate" and "Always translate" toggle switch settings to provide more information on how these  settings interacts with other settings. -->
+  <string name="translation_option_bottom_sheet_switch_description">Ignorē tulkošanas piedāvājumus</string>
+  <!-- Button text for the button that will take the user to the translation settings dialog. -->
+  <string name="translation_option_bottom_sheet_translation_settings">Tulkošanas iestatījumi</string>
+  <!-- Button text for the button that will take the user to a website to learn more about how translations works in the given app. %1$s is the name of the app (for example "Firefox"). -->
+  <string name="translation_option_bottom_sheet_about_translations">Par tulkojumiem valodā %1$s</string>
+  <!-- Content description (not visible, for screen readers etc.) for closing the translations bottom sheet. -->
+  <string name="translation_option_bottom_sheet_close_content_description">Aizvērt tulkojumu lapu</string>
+  <!-- The title of the warning card informs the user that an error has occurred at page settings. -->
+  <string name="translation_option_bottom_sheet_error_warning_text">Daži iestatījumi īslaicīgi nav pieejami.</string>
+  <!--
+    Translation settings dialog
+
+    Title of the translation settings dialog that allows a user to set their preferred translation settings.
+  -->
+  <string name="translation_settings_toolbar_title">Tulkojumi</string>
+  <!-- Toggle switch label that indicates that the browser should signal or indicate when a translation is possible for any page. -->
+  <string name="translation_settings_offer_to_translate">Piedāvājiet tulkot, kad tas būs iespējams</string>
+  <!-- Toggle switch label that indicates that downloading files required for translating is permitted when using data saver mode in Android. -->
+  <string name="translation_settings_always_download">Vienmēr lejupielādēt valodas datu taupīšanas režīmā</string>
+  <!-- Section header text that begins the section of a list of different options the user may select to adjust their translation preferences. -->
+  <string name="translation_settings_translation_preference">Tulkošanas iestatījumi</string>
+  <!-- Button text for the button that will take the user to the automatic translations settings dialog. On the automatic translations settings dialog, the user can set if translations should occur automatically for a given language. -->
+  <string name="translation_settings_automatic_translation">Automātiskā tulkošana</string>
+  <!-- Button text for the button that will take the user to the never translate these sites dialog. On the never translate these sites dialog, the user can set if translations should never occur on certain websites. -->
+  <string name="translation_settings_automatic_never_translate_sites">Nekad netulkot šīs vietnes</string>
   <!-- Button text for the button that will take the user to the download languages dialog. On the download languages dialog, the user can manage which languages they would like to download for translations. -->
   <string name="translation_settings_download_language">Lejupielādēt valodas</string>
+  <!-- Toggle switch title and description for the translation settings control. -->
+  <string name="translation_settings_control_title">Tulkojumi</string>
+  <!-- Description for the translation settings toggle switch. -->
+  <string name="translation_settings_control_description">Visi tulkojumi jūsu ierīcē paliek privāti.</string>
+  <!-- Clickable text for the translations settings item that links to a website. -->
+  <string name="translation_settings_control_learn_more">Uzziniet vairāk</string>
+  <!--
+    Automatic translation preference screen
+
+    Title of the automatic translation preference screen that will appear on the toolbar.
+  -->
+  <string name="automatic_translation_toolbar_title_preference">Automātiskā tulkošana</string>
+  <!-- Screen header presenting the automatic translation preference feature. It will appear under the toolbar. -->
+  <string name="automatic_translation_header_preference">Atlasiet valodu, lai pārvaldītu preferences “vienmēr tulkot” un “nekad netulkot”.</string>
   <!-- The title of the warning card informs the user that the system could not load languages for translation settings. -->
   <string name="automatic_translation_error_warning_text">Nevarēja ielādēt valodas. Lūgums atgriezties vēlāk.</string>
+  <!--
+    Automatic translation options preference screen
+
+    Preference option for offering to translate. Radio button title text.
+  -->
+  <string name="automatic_translation_option_offer_to_translate_title_preference">Piedāvāt tulkošanu (pēc noklusējuma)</string>
+  <!-- Preference option for offering to translate. Radio button summary text. %1$s is the name of the app (for example "Firefox"). -->
+  <string name="automatic_translation_option_offer_to_translate_summary_preference">%1$s piedāvās tulkot vietnes šajā valodā.</string>
+  <!-- Preference option for always translate. Radio button title text. -->
+  <string name="automatic_translation_option_always_translate_title_preference">Vienmēr tulkot</string>
+  <!-- Preference option for always translate. Radio button summary text. %1$s is the name of the app (for example "Firefox"). -->
+  <string name="automatic_translation_option_always_translate_summary_preference">%1$s automātiski tulkos šo valodu, kad lapa tiks ielādēta.</string>
+  <!-- Preference option for never translate. Radio button title text. -->
+  <string name="automatic_translation_option_never_translate_title_preference">Nekad netulkot</string>
   <!--
     Download languages preference screen
 
@@ -3186,8 +3659,122 @@
   <string name="certificate_details_panel_verified_by_label">Apliecināja:</string>
   <!-- Certificate panel - Content description (not visible, for screen readers etc.) for the EU trust mark logo, shown when the website's certificate is a Qualified Website Authentication Certificate (QWAC) as specified in EU Regulation 2024/1183 -->
   <string name="certificate_details_panel_eu_trust_mark_content_description">ES uzticības zīme</string>
+  <plurals name="trackers_blocked_panel_num_trackers_blocked_last_30_days">
+    <!--
+      Text for displaying the number of trackers blocked in the last 30 days in the trackers blocked panel. Tapping it opens the protections dashboard.
+      %1$d is the number of trackers blocked in the last 30 days.
+    -->
+    <item quantity="zero">Iepriekšējās 30 dienās aizturēti %1$d izsekotāju</item>
+    <item quantity="one">Iepriekšējās 30 dienās aizturēts %1$d izsekotājs</item>
+    <item quantity="other">Iepriekšējās 30 dienās aizturēti %1$d izsekotāji</item>
+  </plurals>
+  <!-- Protections dashboard - Header displayed next to the back arrow button. Only shown in the detailed view for a tracker category. Indicates the user can tap the arrow to go back to the dashboard. -->
+  <string name="protections_dashboard_title">Aizsardzības informācijas panelis</string>
+  <!--
+    Protections dashboard - Category details (empty state). Message displayed no tracker domains have been recorded yet for the category the user selected.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_tracker_category_no_details">%1$s tagad pieraksta domēnus, kuros izsekotāji ir aizturēti. Tu tos pārlūkošanas laikā redzēsi šeit.</string>
+  <!--
+    Protections dashboard - Category details (empty state) for fingerprinters. Message displayed when no domains of known fingerprinters have been recorded. Domains of suspected fingerprinters are never recorded, but they are included in the number of blocked fingerprinters.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_fingerprinters_no_details">%1$s šeit parāda zināmus lietotājus nosakošu datu vācējus. Iespējamie lietotājus nosakošu datu vācēji tiek skaitīti, bet to domēni netiek pierakstīti.</string>
+  <plurals name="protections_dashboard_blocked_cross_site_cookies">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cross-site tracking cookies.
+      %1$d is the number of blocked cross-site tracking cookies.
+    -->
+    <item quantity="zero">Aizturētas %1$d starpvietņu izsekošanas sīkdatņu</item>
+    <item quantity="one">Aizturēta %1$d starpvietņu izsekošanas sīkdatni</item>
+    <item quantity="other">Aizturētas %1$d starpvietņu izsekošanas sīkdatnes</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_social_media_trackers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked social media trackers.
+      %1$d is the number of blocked social media trackers.
+    -->
+    <item quantity="zero">Aizturēti %1$d sabiedrisko mediju izsekotāju</item>
+    <item quantity="one">Aizturēts %1$d sabiedrisko mediju izsekotājs</item>
+    <item quantity="other">Aizturēti %1$d sabiedrisko mediju izsekotāji</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_fingerprinters">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked fingerprinters.
+      %1$d is the number of blocked fingerprinters.
+    -->
+    <item quantity="zero">Aizturēti %1$d lietotājus nosakošu datu vācēju</item>
+    <item quantity="one">Aizturēts %1$d lietotājus nosakošu datu vācējs</item>
+    <item quantity="other">Aizturēti %1$d lietotājus nosakošu datu vācēji</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_tracking_content">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked tracking content.
+      %1$d is the number of blocked tracking content items.
+    -->
+    <item quantity="zero">Izsekošanas saturs aizturēts %1$d reižu</item>
+    <item quantity="one">Izsekošanas saturs aizturēts %1$d reizi</item>
+    <item quantity="other">Izsekošanas saturs aizturēts %1$d reizes</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_cryptominers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cryptominers.
+      %1$d is the number of blocked cryptominers.
+    -->
+    <item quantity="zero">Aizturēti %1$d kriptovalūtu ieguvēju</item>
+    <item quantity="one">Aizturēts %1$d kriptovalūtu ieguvējs</item>
+    <item quantity="other">Aizturēti %1$d kriptovalūtu ieguvēji</item>
+  </plurals>
   <!-- Action description (not visible, for screen readers etc.) for the “Secure connection” link in the protection panel header, which opens a page showing the website's certificate details. Screen readers announce it after “Double tap to” -->
   <string name="connection_security_panel_view_certificate_details">apskatīt informāciju par sertifikātu</string>
+  <!-- Text for the connection security panel when accessed from local PDF. -->
+  <string name="connection_security_panel_local_pdf">Šī lapa ir saglabāta jūsu ierīcē</string>
+  <!--
+    Text for the connection security panel to indicate who the certificate was verified by.
+    %s is a placeholder for the name of the certificate authority that issued the certificate.
+  -->
+  <string name="connection_security_panel_verified_by">Pārbaudījis %s</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the protections dashboard to the bottom of the screen and close it. -->
+  <string name="tracker_protections_dashboard_close_handlebar_content_description">Aizvērt informācijas paneli</string>
+  <!-- Button in the protections dashboard. Tapping it opens a screen where the user can confirm they want to delete all past cookies and site data. -->
+  <string name="tracker_protections_dashboard_clear_cookies_and_site_data">Notīrīt sīkdatnes un vietņu datus</string>
+  <!--
+    Text for the connection security panel when the site uses a QWAC.
+    %s is a placeholder for the organization for which the certificate was issued.
+  -->
+  <string name="connection_security_panel_issued_to">Izsniegts %s</string>
+  <!-- Text for the connection security panel when the site uses a QWAC. -->
+  <string name="connection_security_panel_qualified_certificate">Kvalificēts, kā noteikts ES regulā 2024/1183.</string>
+  <!--
+    Debug drawer
+
+    The user-facing title of the Debug Drawer feature.
+  -->
+  <string name="debug_drawer_title">Atkļūdošanas rīki</string>
+  <!-- Content description (not visible, for screen readers etc.): Navigate back within the debug drawer. -->
+  <string name="debug_drawer_back_button_content_description">Doties atpakaļ</string>
+  <!-- Content description (not visible, for screen readers etc.): Open debug drawer. -->
+  <string name="debug_drawer_fab_content_description">Atvērt atkļūdošanas atvilktni</string>
+  <!--
+    Debug drawer tabs tools
+
+    The title of the Tab Tools feature in the Debug Drawer.
+  -->
+  <string name="debug_drawer_tab_tools_title">Cilnes rīki</string>
+  <!-- The title of the tab count section in Tab Tools. -->
+  <string name="debug_drawer_tab_tools_tab_count_title">Cilņu skaits</string>
+  <!-- The active tab count category in the tab count section in Tab Tools. -->
+  <string name="debug_drawer_tab_tools_tab_count_active">Aktīvs</string>
+  <!-- The inactive tab count category in the tab count section in Tab Tools. -->
+  <string name="debug_drawer_tab_tools_tab_count_inactive">Neaktīva</string>
+  <!-- The private tab count category in the tab count section in Tab Tools. -->
+  <string name="debug_drawer_tab_tools_tab_count_private">Privāts</string>
+  <!-- The total tab count category in the tab count section in Tab Tools. -->
+  <string name="debug_drawer_tab_tools_tab_count_total">Kopā</string>
+  <!-- The title of the tab creation tool section in Tab Tools. -->
+  <string name="debug_drawer_tab_tools_tab_creation_tool_title">Cilņu izveides rīks</string>
+  <!-- The label of the text field in the tab creation tool. -->
+  <string name="debug_drawer_tab_tools_tab_creation_tool_text_field_label">Cilnes daudzums, lai izveidotu</string>
   <!-- The button text to add tabs to the active tab group in the tab creation tool. -->
   <string name="debug_drawer_tab_tools_tab_creation_tool_button_text_active">Pievienot izmantotajām cilnēm</string>
   <!-- The button text to add tabs to the inactive tab group in the tab creation tool. -->

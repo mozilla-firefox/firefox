@@ -25,4 +25,16 @@
     <item quantity="one">%1$d spårare blockerad sedan %2$s</item>
     <item quantity="other">%1$d spårare blockerade sedan %2$s</item>
   </plurals>
+  <!-- Title shown in the protection dashboard header under the 30-day blocked tracker count -->
+  <string name="mozac_protections_dashboard_trackers_blocked_last_30_days_title">Spårare som blockerats de senaste 30 dagarna</string>
+  <!-- Headline shown in the protection dashboard header when no trackers were blocked in the last 30 days -->
+  <string name="mozac_protections_dashboard_empty_30_day_title">Surfa för att se hur många spårare som blockeras på 30 dagar</string>
+  <plurals name="mozac_protections_dashboard_trackers_blocked_in_total">
+    <!--
+      Subtitle line shown in the dashboard header summarizing the all-time total trackers blocked.
+      %1$s is the locale-formatted count number (e.g. "5,305").
+    -->
+    <item quantity="one">%1$s spårare blockerad totalt</item>
+    <item quantity="other">%1$s spårare blockerade totalt</item>
+  </plurals>
 </resources>

@@ -48,7 +48,7 @@
   <!-- Announcement (not visible, for screen readers etc.) once the user moved a menu section up or down in the customize menu screen. %1$s is the name of the section, or the names of its items separated by commas if it has none, for example "Page controls", "VPN" or "Back, Forward", %2$d its new position, from 1, and %3$d the number of sections shown in the menu. -->
   <string name="mozac_menu_customize_section_moved">Phần “%1$s” được chuyển đến vị trí %2$d của %3$d</string>
   <!-- Announcement (not visible, for screen readers etc.) once the user hid a menu section in the customize menu screen. %1$s is the name of the section, or the names of its items separated by commas if it has none, for example "Page controls", "VPN" or "Back, Forward". -->
-  <string name="mozac_menu_customize_section_hidden">Phần %1$s” đã bị xoá</string>
+  <string name="mozac_menu_customize_section_hidden">Phần “%1$s” đã bị xoá</string>
   <!-- Announcement (not visible, for screen readers etc.) once the user showed a hidden menu section in the menu again in the customize menu screen. %1$s is the name of the section, or the names of its items separated by commas if it has none, for example "Page controls", "VPN" or "Back, Forward". -->
   <string name="mozac_menu_customize_section_shown">Phần “%1$s” đã được thêm vào menu</string>
   <!-- Instruction text telling the user they can reorder menu items by dragging them -->

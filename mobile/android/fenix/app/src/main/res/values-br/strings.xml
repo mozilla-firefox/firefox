@@ -2153,6 +2153,8 @@
   </plurals>
   <!-- Text shown on the trackers blocked card when no trackers have been blocked yet -->
   <string name="trackers_blocked_empty">Gwarezet oc’h</string>
+  <!-- Blocked trackers badge: Option displayed if the user long-presses the badge. Tapping it removes the badge (hides it from view). Screen readers also use it to describe the long press, as in “Double tap and hold to Remove”. -->
+  <string name="trackers_blocked_menu_item_remove">Dilemel</string>
   <!-- Preference for enhanced tracking protection for the standard protection settings -->
   <string name="preference_enhanced_tracking_protection_standard_default_1">Skoueriek (dre ziouer)</string>
   <!-- Preference description for enhanced tracking protection for the standard protection settings -->
@@ -3210,6 +3212,28 @@
     <item quantity="few">%1$d heulier stanket er sizhun-mañ</item>
     <item quantity="many">%1$d heulier stanket er sizhun-mañ</item>
     <item quantity="other">%1$d heulier stanket er sizhun-mañ</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_social_media_trackers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked social media trackers.
+      %1$d is the number of blocked social media trackers.
+    -->
+    <item quantity="one">%1$d heulier ar mediaoù sokial stanket</item>
+    <item quantity="two">%1$d heulier ar mediaoù sokial stanket</item>
+    <item quantity="few">%1$d heulier ar mediaoù sokial stanket</item>
+    <item quantity="many">%1$d heulier ar mediaoù sokial stanket</item>
+    <item quantity="other">%1$d heulier ar mediaoù sokial stanket</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_cryptominers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cryptominers.
+      %1$d is the number of blocked cryptominers.
+    -->
+    <item quantity="one">%1$d c’hriptogleuzer stanket</item>
+    <item quantity="two">%1$d griptogleuzer stanket</item>
+    <item quantity="few">%1$d c’hriptogleuzer stanket</item>
+    <item quantity="many">%1$d c’hriptogleuzer stanket</item>
+    <item quantity="other">%1$d a griptogleuzerien stanket</item>
   </plurals>
   <!-- Button text on the clear site data dialog to allow users to confirm they wish to clear the site data. -->
   <string name="clear_site_data_dialog_positive_button_text">Skarzhañ</string>

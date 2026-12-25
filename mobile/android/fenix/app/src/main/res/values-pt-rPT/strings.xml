@@ -833,7 +833,7 @@
   <!-- Message shown in the error page for when trying to access a http website while https only mode is enabled. The message has two paragraphs. This is the first. -->
   <string name="errorpage_httpsonly_message_title">Provavelmente, o site simplesmente não suporta HTTPS.</string>
   <!-- Message shown in the error page for when trying to access a http website while https only mode is enabled. The message has two paragraphs. This is the second. -->
-  <string name="errorpage_httpsonly_message_summary">Contudo, também é possível que um invasor esteja envolvido. Se continuar e entrar no site, não deverá inserir nenhuma informação sensível. Se continuar, o modo Somente HTTPS será desativado temporariamente para o site.</string>
+  <string name="errorpage_httpsonly_message_summary">Contudo, também é possível que um atacante esteja envolvido. Se continuar e entrar no site, não deverá inserir nenhuma informação sensível. Se continuar, o modo Apenas HTTPS será desativado temporariamente para o site.</string>
   <!-- Preference for accessibility -->
   <string name="preferences_accessibility">Acessibilidade</string>
   <!-- Preference to override the Mozilla account server -->
@@ -1418,7 +1418,7 @@
   -->
   <string name="preference_oled_theme">Mais escuro</string>
   <!-- Preference for using using dark or light theme automatically set by battery -->
-  <string name="preference_auto_battery_theme">Definido pela gestão da bateria</string>
+  <string name="preference_auto_battery_theme">Definido pela poupança de bateria</string>
   <!-- Preference for using following device theme -->
   <string name="preference_follow_device_theme">Seguir tema do dispositivo</string>
   <!--
@@ -1560,7 +1560,7 @@
   <!-- Summary for tabs preference when auto closing tabs setting is set to auto close tabs after one month -->
   <string name="close_tabs_after_one_month_summary">Fechar depois um mês</string>
   <!-- Summary for homepage preference indicating always opening the homepage when re-opening the app -->
-  <string name="opening_screen_homepage_summary">Abrir na página principal</string>
+  <string name="opening_screen_homepage_summary">Abrir na página inicial</string>
   <!-- Summary for homepage preference indicating always opening the last-open tab when re-opening the app -->
   <string name="opening_screen_last_tab_summary">Abrir no último separador</string>
   <!-- Summary for homepage preference indicating opening the homepage when re-opening the app after four hours of inactivity -->
@@ -2789,6 +2789,8 @@
   </plurals>
   <!-- Text shown on the trackers blocked card when no trackers have been blocked yet -->
   <string name="trackers_blocked_empty">Está protegido(a)</string>
+  <!-- Blocked trackers badge: Option displayed if the user long-presses the badge. Tapping it removes the badge (hides it from view). Screen readers also use it to describe the long press, as in “Double tap and hold to Remove”. -->
+  <string name="trackers_blocked_menu_item_remove">Remover</string>
   <!-- Text shown below the trackers blocked card with typing animation -->
   <string name="help_catch_trackers">Ajude a apanhar os rastreadores</string>
   <!-- Preference for enhanced tracking protection for the standard protection settings -->
@@ -2933,7 +2935,7 @@
   <!-- Summary displayed for "Default Protection" option under "DNS over HTTPS". %1$s is the name of the application (e.g. Fenix). -->
   <string name="preference_doh_default_protection_summary">O %1$s decide quando utilizar o DNS seguro para proteger a sua privacidade.</string>
   <!-- Bullet point 1 for "Default Protection" information page under "DNS over HTTPS" -->
-  <string name="preference_doh_default_protection_info_1">Utiliza o fornecedor que você selecionar</string>
+  <string name="preference_doh_default_protection_info_1">Usar o fornecedor que selecionar</string>
   <!-- Bullet point 2 for "Default Protection" information page under "DNS over HTTPS" -->
   <string name="preference_doh_default_protection_info_2">Utiliza o seu tradutor de DNS predefinido se existir um problema com o fornecedor de DNS seguro</string>
   <!-- Bullet point 3 for "Default Protection" information page under "DNS over HTTPS". %1$s is replaced by a link using `preference_doh_learn_more` at text ("Learn More"). -->
@@ -3324,7 +3326,7 @@
   <!-- Body for the card that promotes the standalone Mozilla VPN product. -->
   <string name="ip_protection_mozilla_vpn_upsell_body" tools:ignore="UnusedResources">Escolha de entre mais de 300 localizações e proteja todas as suas aplicações até 5 dispositivos.</string>
   <!-- Label for the button that takes the user to get the standalone Mozilla VPN product. -->
-  <string name="ip_protection_mozilla_vpn_upsell_button" tools:ignore="UnusedResources,BrandUsage">Obtenha a VPN da Mozilla</string>
+  <string name="ip_protection_mozilla_vpn_upsell_button" tools:ignore="UnusedResources,BrandUsage">Obtenha a Mozilla VPN</string>
   <!-- Title for the browser VPN location picker screen. -->
   <string name="ip_protection_location_picker_title" tools:ignore="UnusedResources">Escolher a localização da VPN</string>
   <!-- Description for what it means to use the Recommended setting and let the app automatically pick the best server location. -->
@@ -4156,6 +4158,66 @@
     <item quantity="one">%1$d rastreador bloqueado esta semana</item>
     <item quantity="other">%1$d rastreadores bloqueados esta semana</item>
   </plurals>
+  <plurals name="trackers_blocked_panel_num_trackers_blocked_last_30_days">
+    <!--
+      Text for displaying the number of trackers blocked in the last 30 days in the trackers blocked panel. Tapping it opens the protections dashboard.
+      %1$d is the number of trackers blocked in the last 30 days.
+    -->
+    <item quantity="one">%1$d rastreador bloqueado nos últimos 30 dias</item>
+    <item quantity="other">%1$d rastreadores bloqueados nos últimos 30 dias</item>
+  </plurals>
+  <!-- Protections dashboard - Header displayed next to the back arrow button. Only shown in the detailed view for a tracker category. Indicates the user can tap the arrow to go back to the dashboard. -->
+  <string name="protections_dashboard_title">Painel das proteções</string>
+  <!--
+    Protections dashboard - Category details (empty state). Message displayed no tracker domains have been recorded yet for the category the user selected.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_tracker_category_no_details">%1$s agora grava os domínios onde os rastreadores estão bloqueados. Irá vê-los aqui enquanto navega.</string>
+  <!--
+    Protections dashboard - Category details (empty state) for fingerprinters. Message displayed when no domains of known fingerprinters have been recorded. Domains of suspected fingerprinters are never recorded, but they are included in the number of blocked fingerprinters.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_fingerprinters_no_details">%1$s mostra os domínios de identificadores digitais conhecidos que bloqueia aqui. Identificadores suspeitos são contados, mas os seus domínios não são registados.</string>
+  <plurals name="protections_dashboard_blocked_cross_site_cookies">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cross-site tracking cookies.
+      %1$d is the number of blocked cross-site tracking cookies.
+    -->
+    <item quantity="one">Bloqueado %1$d cookie de monitorização entre sites</item>
+    <item quantity="other">Bloqueado %1$d cookies de monitorização entre sites</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_social_media_trackers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked social media trackers.
+      %1$d is the number of blocked social media trackers.
+    -->
+    <item quantity="one">Bloqueado %1$d rastreador de rede social</item>
+    <item quantity="other">Bloqueado %1$d rastreadores de redes sociais</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_fingerprinters">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked fingerprinters.
+      %1$d is the number of blocked fingerprinters.
+    -->
+    <item quantity="one">Identificador %1$d bloqueado</item>
+    <item quantity="other">%1$d identificadores bloqueados</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_tracking_content">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked tracking content.
+      %1$d is the number of blocked tracking content items.
+    -->
+    <item quantity="one">Bloqueado %1$d conteúdo de monitorização</item>
+    <item quantity="other">Bloqueado %1$d conteúdo de monitorização</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_cryptominers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cryptominers.
+      %1$d is the number of blocked cryptominers.
+    -->
+    <item quantity="one">%1$d cripto-minerador bloqueado</item>
+    <item quantity="other">%1$d cripto-mineradores bloqueados</item>
+  </plurals>
   <!--
     Description text for a dialog confirming whether the user wants to delete all data for current site.
     %s is a placeholder for the base domain of website.
@@ -4180,6 +4242,8 @@
   <string name="connection_security_panel_verified_by">Verificado por %s</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the protections dashboard to the bottom of the screen and close it. -->
   <string name="tracker_protections_dashboard_close_handlebar_content_description">Fechar painel</string>
+  <!-- Button in the protections dashboard. Tapping it opens a screen where the user can confirm they want to delete all past cookies and site data. -->
+  <string name="tracker_protections_dashboard_clear_cookies_and_site_data">Limpar cookies e dados de sites</string>
   <!--
     Text for the connection security panel when the site uses a QWAC.
     %s is a placeholder for the organization for which the certificate was issued.
@@ -4332,7 +4396,7 @@
   <!-- Content description for the survey feature icon. -->
   <string name="microsurvey_feature_icon_content_description">Ícone da funcionalidade de questionário</string>
   <!-- Content description (not visible, for screen readers etc.) for closing microsurvey bottom sheet. -->
-  <string name="microsurvey_close_handle_content_description">Fechar inquérito</string>
+  <string name="microsurvey_close_handle_content_description">Fechar sondagem</string>
   <!-- Content description for "X" button that is closing microsurvey. -->
   <string name="microsurvey_close_button_content_description">Fechar</string>
   <!-- The title of the autofill tab in the Debug Drawer. -->
@@ -4450,7 +4514,7 @@
   <!-- Homepage card message about old Firefox version -->
   <string name="certificate_warning_homepage_card_hca1_message" tools:ignore="UnusedResources">Um certificado raiz irá expirar, o que fará com que algumas funcionalidades deixem de funcionar a 14 de março.</string>
   <!-- Homepage card title about old Firefox version. "Update" is a verb. -->
-  <string name="certificate_warning_homepage_card_hcr1_title" tools:ignore="UnusedResources">Atualiza antes de 14 de março</string>
+  <string name="certificate_warning_homepage_card_hcr1_title" tools:ignore="UnusedResources">Atualize antes de 14 de março</string>
   <!-- Homepage card message about old Firefox version. Note: The word "Firefox" should NOT be translated. -->
   <string name="certificate_warning_homepage_card_hcr1_message" tools:ignore="BrandUsage,UnusedResources">Um certificado raiz irá expirar, o que fará com que a sua versão do Firefox deixe de funcionar corretamente.</string>
   <!-- Homepage card title about old Firefox version -->

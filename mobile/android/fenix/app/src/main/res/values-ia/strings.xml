@@ -57,6 +57,8 @@
   <string name="tab_manager_empty_synced_tabs_page_header">Colliger schedas ab qualcunque apparato</string>
   <!-- The supplementary text displayed on the synced tabs page when the user is not logged into an account. -->
   <string name="tab_manager_empty_synced_tabs_page_description">Accede pro gerer schedas synchronisate de tote tu apparatos.</string>
+  <!-- Message displayed on the synced tabs section, displayed when the view is empty because the user is not signed in. Signing in populates the section with the list of tabs open on the user's other devices. -->
+  <string name="tab_manager_empty_synced_tabs_page_description_2">Accede pro vider le schedas aperte ab tu apparatos.</string>
   <!-- The action text displayed on the synced tabs page when the user is not logged into an account, prompting the user to sign into their account. When clicked, it takes the user to the account sign-in flow. -->
   <string name="tab_manager_empty_synced_tabs_page_sign_in_cta">Aperir session</string>
   <!-- Text for the button used to show all stories -->
@@ -157,6 +159,8 @@
   <string name="recent_tabs_show_all">Monstrar toto</string>
   <!-- Text for button in synced tab card that opens synced tabs tray -->
   <string name="recent_tabs_see_all_synced_tabs_button_text">Vider tote le schedas synchronisate</string>
+  <!-- Text for the button in Synced tabs banner, displayed on the homepage. Tapping it opens the list of tabs open on the user's other devices. -->
+  <string name="recent_tabs_view_open_tabs_from_other_devices">Vider schedas aperte ab altere apparatos</string>
   <!-- Accessibility description for device icon used for recent synced tab -->
   <string name="recent_tabs_synced_device_icon_content_description">Apparato synchronisate</string>
   <!-- Text for the dropdown menu to remove a recent synced tab from the homescreen -->
@@ -1209,6 +1213,10 @@
   <string name="preferences_sync_category">Elige lo que synchronisar</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">Datos synchronisate</string>
+  <!-- Title of the section in account settings that lists the types of data (bookmarks, history, passwords...) the user can choose to sync. These choices only apply to the current device. -->
+  <string name="preferences_category_sync_2">Gere que se synchronisa sur iste apparato</string>
+  <!-- Body of the sync update banner in account settings. Explains that the user's sync preferences affect only the current device. -->
+  <string name="per_device_sync_notice_message">Tu electiones de synchronisation ora se applica solo a iste apparato.</string>
   <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
   <string name="per_device_sync_notice_learn_more">Pro saper plus</string>
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
@@ -2684,6 +2692,8 @@
   <string name="delete_history_prompt_title_2">Deler le chronologia?</string>
   <!-- Body text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_body_2">Remove le chronologia (includite illo synchronisate ab altere apparatos)</string>
+  <!-- Message of the confirmation dialog shown when the user deletes history. History is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="delete_history_prompt_body_3">Isto dele le chronologia de %s, includente le chronologia synchronisate con altere apparatos.</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->
   <string name="delete_history_prompt_button_last_hour">Ultime hora</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for today and yesterday. -->
@@ -2692,6 +2702,8 @@
   <string name="delete_history_prompt_button_everything">Toto</string>
   <!-- Dialog message to the user asking to delete browsing data. %s is the name of the app (for example "Firefox"). -->
   <string name="delete_browsing_data_prompt_message_3">%s delera le datos de navigation eligite.</string>
+  <!-- Message of the confirmation dialog shown when the user deletes the browsing data selected in the "Delete browsing data" settings. -->
+  <string name="delete_browsing_data_prompt_message_4">Deler le datos de navigation eligite?</string>
   <!-- Text for the cancel button for the data deletion dialog -->
   <string name="delete_browsing_data_prompt_cancel">Cancellar</string>
   <!-- Text for the allow button for the data deletion dialog -->
@@ -2744,6 +2756,8 @@
   <string name="sign_out_dialog_title">Disconnecter te de tu conto?</string>
   <!-- Body of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_message">Le datos synchronisate remane salvate in tu conto.</string>
+  <!-- Message of the confirmation dialog shown when the user signs out of their account. %s is the name of the app (for example "Firefox"). -->
+  <string name="sign_out_dialog_message_2">%s cessara synchronisar iste apparato con tu conto. Tu datos de navigation remane sur iste apparato.</string>
   <!-- Text for the primary action button of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_confirm_button">Clauder session</string>
   <!-- Option to continue signing out of account shown in confirmation dialog to sign out of account -->
@@ -2775,6 +2789,8 @@
   </plurals>
   <!-- Text shown on the trackers blocked card when no trackers have been blocked yet -->
   <string name="trackers_blocked_empty">Tu es protecte</string>
+  <!-- Blocked trackers badge: Option displayed if the user long-presses the badge. Tapping it removes the badge (hides it from view). Screen readers also use it to describe the long press, as in “Double tap and hold to Remove”. -->
+  <string name="trackers_blocked_menu_item_remove">Remover</string>
   <!-- Text shown below the trackers blocked card with typing animation -->
   <string name="help_catch_trackers">Adjuta capturar traciatores</string>
   <!-- Preference for enhanced tracking protection for the standard protection settings -->
@@ -3140,6 +3156,12 @@
   <string name="saved_logins_menu_dropdown_chevron_icon_content_description_2">Ordinar le menu del contrasignos</string>
   <!-- Label for button to import passwords from file. -->
   <string name="passwords_import_menu_button">Importar ab file</string>
+  <!-- Snackbar message shown when password import finished successfully -->
+  <string name="passwords_import_snackbar_success">Importation succedite</string>
+  <!-- Snackbar message shown when password import fails (general error, no specific reason provided) -->
+  <string name="passwords_import_snackbar_failure_general">Impossibile importar contrasignos. Retenta.</string>
+  <!-- Snackbar message shown when password import fails when the format of the import file is not supported -->
+  <string name="passwords_import_snackbar_failure_unsupported_type">Impossibile importar contrasignos. Le formato de file non es supportate.</string>
   <!--
     Email Masks
 
@@ -3385,6 +3407,8 @@
   <string name="credit_cards_delete_card_button">Deler carta</string>
   <!-- The text for the confirmation message of "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_confirmation_2">Deler carta?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved payment card. This card is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="credit_cards_delete_dialog_confirmation_3">Deler iste carta de %s sur tote tu apparatos synchronisate?</string>
   <!-- The text for the positive button on "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_button">Deler</string>
   <!-- The title for the "Save" menu item for saving a credit card -->
@@ -3499,6 +3523,8 @@
   <string name="addresses_cancel_button">Cancellar</string>
   <!-- The title for the "Delete address" confirmation dialog -->
   <string name="addressess_confirm_dialog_message_2">Deler iste adresses?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved address. The address is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="addresses_confirm_dialog_message_3">Deler iste adresse ab %s sur tote tu apparatos synchronisate?</string>
   <!-- The text for the positive button on "Delete address" dialog -->
   <string name="addressess_confirm_dialog_ok_button">Deler</string>
   <!-- The text for the negative button on "Delete address" dialog -->
@@ -3567,6 +3593,8 @@
   <string name="browser_menu_remove_from_shortcuts">Remover del accessos directe</string>
   <!-- Message in delete confirmation dialog for password -->
   <string name="login_deletion_confirmation_2">Desira tu vermente deler iste contrasigno?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved password. The password is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="login_deletion_confirmation_3">Deler iste contrasigno ab %s sur tote tu apparatos synchronisate?</string>
   <!-- The page title for editing a saved password. -->
   <string name="edit_2">Modificar le contrasigno</string>
   <!-- The page title for adding new password. -->
@@ -3601,6 +3629,8 @@
   <string name="synced_tabs_reauth">Per favor re-authentica te.</string>
   <!-- Text displayed when user has disabled tab syncing in Firefox Sync Account -->
   <string name="synced_tabs_enable_tab_syncing">Activa le synchronisation del scheda.</string>
+  <!-- Message on the synced tabs page of the tabs tray, shown when the user has turned off tab syncing on this device. -->
+  <string name="synced_tabs_tab_syncing_off">Le synchronisation del schedas es disactivate.</string>
   <!-- Text displayed when user has no tabs that have been synced -->
   <string name="synced_tabs_no_tabs" tools:ignore="BrandUsage">Tu non ha schedas aperte in Firefox sur tu altere apparatos.</string>
   <!-- Text displayed in the synced tabs screen when a user is not signed in to Firefox Sync describing Synced Tabs -->
@@ -4128,6 +4158,66 @@
     <item quantity="one">%1$d traciator blocate iste septimana</item>
     <item quantity="other">%1$d traciatores blocate iste septimana</item>
   </plurals>
+  <plurals name="trackers_blocked_panel_num_trackers_blocked_last_30_days">
+    <!--
+      Text for displaying the number of trackers blocked in the last 30 days in the trackers blocked panel. Tapping it opens the protections dashboard.
+      %1$d is the number of trackers blocked in the last 30 days.
+    -->
+    <item quantity="one">%1$d traciator blocate in le ultime 30 dies</item>
+    <item quantity="other">%1$d traciatores blocate in le ultime 30 dies</item>
+  </plurals>
+  <!-- Protections dashboard - Header displayed next to the back arrow button. Only shown in the detailed view for a tracker category. Indicates the user can tap the arrow to go back to the dashboard. -->
+  <string name="protections_dashboard_title">Pannello protectiones</string>
+  <!--
+    Protections dashboard - Category details (empty state). Message displayed no tracker domains have been recorded yet for the category the user selected.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_tracker_category_no_details">%1$s ora registra le dominios ubi traciatores es blocate. Tu los videra ci quando tu navigara.</string>
+  <!--
+    Protections dashboard - Category details (empty state) for fingerprinters. Message displayed when no domains of known fingerprinters have been recorded. Domains of suspected fingerprinters are never recorded, but they are included in the number of blocked fingerprinters.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_fingerprinters_no_details">%1$s monstra le dominios de dactylogrammatores note que illo bloca ci. Le dactylogrammatores suspecte es contate, ma lor dominios non es registrate.</string>
+  <plurals name="protections_dashboard_blocked_cross_site_cookies">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cross-site tracking cookies.
+      %1$d is the number of blocked cross-site tracking cookies.
+    -->
+    <item quantity="one">Blocate %1$d cookie traciante inter-sitos</item>
+    <item quantity="other">Blocate %1$d cookies traciante inter-sitos</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_social_media_trackers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked social media trackers.
+      %1$d is the number of blocked social media trackers.
+    -->
+    <item quantity="one">Blocate %1$d traciator de medios social</item>
+    <item quantity="other">Blocate %1$d traciatores de medios social</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_fingerprinters">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked fingerprinters.
+      %1$d is the number of blocked fingerprinters.
+    -->
+    <item quantity="one">Blocate %1$d dactylogrammator</item>
+    <item quantity="other">Blocate %1$d dactylogrammatores</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_tracking_content">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked tracking content.
+      %1$d is the number of blocked tracking content items.
+    -->
+    <item quantity="one">Blocate %1$d contento traciante</item>
+    <item quantity="other">Blocate %1$d contento traciante</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_cryptominers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cryptominers.
+      %1$d is the number of blocked cryptominers.
+    -->
+    <item quantity="one">Blocate %1$d minator de cryptomonetas</item>
+    <item quantity="other">Blocate %1$d minatores de cryptomonetas</item>
+  </plurals>
   <!--
     Description text for a dialog confirming whether the user wants to delete all data for current site.
     %s is a placeholder for the base domain of website.
@@ -4152,6 +4242,8 @@
   <string name="connection_security_panel_verified_by">Verificate per %s</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the protections dashboard to the bottom of the screen and close it. -->
   <string name="tracker_protections_dashboard_close_handlebar_content_description">Clauder pannello de controlo</string>
+  <!-- Button in the protections dashboard. Tapping it opens a screen where the user can confirm they want to delete all past cookies and site data. -->
+  <string name="tracker_protections_dashboard_clear_cookies_and_site_data">Remover cookies e datos del sito</string>
   <!--
     Text for the connection security panel when the site uses a QWAC.
     %s is a placeholder for the organization for which the certificate was issued.

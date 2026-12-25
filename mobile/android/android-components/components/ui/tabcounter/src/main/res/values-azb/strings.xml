@@ -7,6 +7,21 @@
 -->
 
 <resources>
+  <!--
+    Message announced to the user when tab tray is selected
+    The %1$s will be replaced by the number of opened tabs
+  -->
+  <string name="mozac_tab_counter_open_tab_tray">آچیق تاغ‌لار: %1$s. تاغ‌لاریْ دییشمک اوچون اوستونه وئرن.</string>
+  <!--
+    Message announced to the user when tab tray is selected used by a11y services
+    The %1$s will be replaced by the number of opened tabs
+  -->
+  <string name="mozac_open_tab_counter_tab_tray">گیزلی اوْلمیان تاغ‌لار: %1$s. تاغ‌لاریْ دییشمک اوچون اوستونه وئرن.</string>
+  <!--
+    Message announced to the user when the tab counter is selected in private browsing mode.
+    Used by a11y services. The %1$s will be replaced by the number of opened tabs
+  -->
+  <string name="mozac_tab_counter_private">آچیق گیزلی تاغ‌لار: %1$s. تاغ‌لاری دَییشمک اوچون توخونون.</string>
   <!-- Browser menu button that creates a new tab -->
   <string name="mozac_browser_menu_new_tab">یئنی تاغ</string>
   <!-- Browser menu button that creates a private tab -->

@@ -2697,7 +2697,7 @@
   <!-- Text for the snackbar confirmation that the data was deleted -->
   <string name="preferences_delete_browsing_data_snackbar">Gezinti verileri silindi</string>
   <!-- Text for the snackbar to show the user that the deletion of browsing data is in progress -->
-  <string name="deleting_browsing_data_in_progress">Göz atma verileri siliniyor…</string>
+  <string name="deleting_browsing_data_in_progress">Gezinti verileri siliniyor…</string>
   <!-- Dialog message to the user asking to delete all history items inside the opened group. %s is a history group name. -->
   <string name="delete_all_history_group_prompt_message">“%s” grubundaki tüm siteleri sil</string>
   <!-- Text for the cancel button for the history group deletion dialog -->
@@ -4908,5 +4908,5 @@
   <!-- Content description for media player displayed in Reader view when the Listen to Page (Read Aloud) feature is selected -->
   <string name="reader_mode_panel_media_player_content_description">Medya oynatıcı</string>
   <!-- Content description for the reader view button Reader view facilitates readability and has a Listen to Page feature. Button icon is a document with headphones, and is displayed next to the page URL when the feature is available. -->
-  <string name="browser_menu_read_or_listen">Okuyucu görüntüleme, sayfayı okuma ve dinleme</string>
+  <string name="browser_menu_read_or_listen">Okuyucu görünümü, sayfayı okuma ve dinleme</string>
 </resources>

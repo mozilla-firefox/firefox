@@ -25,4 +25,16 @@
     <item quantity="one">%1$d nyomkövető blokkolva %2$s óta</item>
     <item quantity="other">%1$d nyomkövető blokkolva %2$s óta</item>
   </plurals>
+  <!-- Title shown in the protection dashboard header under the 30-day blocked tracker count -->
+  <string name="mozac_protections_dashboard_trackers_blocked_last_30_days_title">Az elmúlt 30 napban blokkolt nyomkövetők</string>
+  <!-- Headline shown in the protection dashboard header when no trackers were blocked in the last 30 days -->
+  <string name="mozac_protections_dashboard_empty_30_day_title">Böngésszen az elmúlt 30 napban észlelt nyomkövetők számának megtekintéséhez</string>
+  <plurals name="mozac_protections_dashboard_trackers_blocked_in_total">
+    <!--
+      Subtitle line shown in the dashboard header summarizing the all-time total trackers blocked.
+      %1$s is the locale-formatted count number (e.g. "5,305").
+    -->
+    <item quantity="one">Összesen %1$s nyomkövető blokkolva</item>
+    <item quantity="other">Összesen %1$s nyomkövető blokkolva</item>
+  </plurals>
 </resources>
