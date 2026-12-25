@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<div id="box" style="width: 100px; height: 100px"></div>
+<script>
+  addEventListener("load", () => {
+    (opener || parent).postMessage(
+      {
+        type: "render-blocking-unload-end",
+        width: document.getElementById("box").offsetWidth,
+      },
+      "*"
+    );
+  });
+</script>

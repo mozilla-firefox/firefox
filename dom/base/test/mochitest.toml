@@ -643,6 +643,13 @@ scheme = "https"
 
 ["test_reentrant_flush.html"]
 
+["test_render_blocking_unload_sync_xhr.html"]
+support-files = [
+  "file_render_blocking_unload_end.html",
+  "file_render_blocking_unload_slow.sjs",
+  "file_render_blocking_unload_start.html",
+]
+
 ["test_reportPatternFailure.html"]
 
 ["test_root_iframe.html"]

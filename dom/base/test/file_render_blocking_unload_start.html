@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<script>
+  // The sync XHR takes longer than the render-blocking timeout of the next
+  // page, so the timeout fires before the next page has a presshell.
+  addEventListener("unload", () => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("GET", "file_render_blocking_unload_slow.sjs?ms=1000", false);
+    xhr.send();
+  });
+  addEventListener("load", () => {
+    setTimeout(() => {
+      location.href = "file_render_blocking_unload_end.html";
+    });
+  });
+</script>

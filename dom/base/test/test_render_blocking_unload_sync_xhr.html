@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Render-blocking timeout during a sync XHR in an unload listener</title>
+<script src="/tests/SimpleTest/SimpleTest.js"></script>
+<link rel="stylesheet" href="/tests/SimpleTest/test.css">
+<body>
+<script>
+  function waitForEndPage() {
+    return new Promise(resolve => {
+      addEventListener("message", function listener(e) {
+        if (e.data?.type == "render-blocking-unload-end") {
+          removeEventListener("message", listener);
+          resolve(e.data);
+        }
+      });
+    });
+  }
+
+  add_setup(async function () {
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        ["dom.element.blocking.enabled", true],
+        ["dom.element.blocking.timeout-ms", 100],
+      ],
+    });
+  });
+
+  add_task(async function test_top_level() {
+    const endPage = waitForEndPage();
+    const win = window.open("file_render_blocking_unload_start.html");
+    const { width } = await endPage;
+    is(width, 100, "The next top-level page has layout");
+    win.close();
+  });
+
+  add_task(async function test_iframe() {
+    const endPage = waitForEndPage();
+    const iframe = document.createElement("iframe");
+    iframe.src = "file_render_blocking_unload_start.html";
+    document.body.append(iframe);
+    const { width } = await endPage;
+    is(width, 100, "The next page in the iframe has layout");
+    iframe.remove();
+  });
+</script>
+</body>
