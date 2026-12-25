@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.495
- * pdfjsBuild = fee7cd0a7
+ * pdfjsVersion = 7.0.514
+ * pdfjsBuild = 1086b4080
  */
 
 ;// ./src/shared/util.js
@@ -823,12 +823,17 @@ if (typeof Iterator.prototype.join !== "function") {
     return [...this].join(separator);
   };
 }
-;
-;// ./src/shared/math_clamp.js
+
+;// ./src/shared/proposals.js
+function getAndDelete(map, key) {
+  const val = map.get(key);
+  map.delete(key);
+  return val;
+}
 function MathClamp(v, min, max) {
   return Math.min(Math.max(v, min), max);
 }
-;
+
 ;// ./src/display/display_utils.js
 
 
@@ -1057,7 +1062,7 @@ function yieldToEventLoop() {
   yieldChannel.port2.postMessage(null);
   return promise;
 }
-;
+
 ;// ./src/display/page_viewport.js
 
 class PageViewport {
@@ -1170,7 +1175,7 @@ class PageViewport {
     return p;
   }
 }
-;
+
 ;// ./src/display/xfa_text.js
 class XfaText {
   static textContent(xfa) {
@@ -1213,7 +1218,7 @@ class XfaText {
     return !(name === "textarea" || name === "input" || name === "option" || name === "select");
   }
 }
-;
+
 ;// ./src/display/xfa_layer.js
 
 
@@ -1482,7 +1487,7 @@ class XfaLayer {
     });
   }
 }
-;
+
 ;// ./src/display/dom_utils.js
 
 
@@ -1731,7 +1736,7 @@ function renderRichText({
   fragment.firstElementChild.classList.add("richText", className);
   container.append(fragment);
 }
-;
+
 ;// ./src/display/editor/toolbar.js
 
 class EditorToolbar {
@@ -2035,9 +2040,9 @@ class FloatingToolbar {
     this.#buttons.append(button);
   }
 }
-;
+
 ;// ./src/shared/internal_evt.js
-const INTERNAL_EVT = "3370dd26-984e-47d3-8137-91ac0584c27b";
+const INTERNAL_EVT = "f582512a-f619-4d33-885e-779c7f766f4a";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -4200,7 +4205,7 @@ class AnnotationEditorUIManager {
     (this.#missingCanvases ||= new Map()).set(annotationId, editor);
   }
 }
-;
+
 ;// ./src/display/editor/alt_text.js
 
 class AltText {
@@ -4459,7 +4464,7 @@ class AltText {
     element?.setAttribute("aria-describedby", tooltip.id);
   }
 }
-;
+
 ;// ./src/display/editor/comment.js
 
 class Comment {
@@ -4731,7 +4736,7 @@ class Comment {
     this.#deleted = false;
   }
 }
-;
+
 ;// ./src/display/output_scale.js
 class OutputScale {
   constructor() {
@@ -4778,7 +4783,7 @@ class OutputScale {
     return maxPixels;
   }
 }
-;
+
 ;// ./src/display/touch_manager.js
 
 
@@ -5068,7 +5073,7 @@ class TouchManager {
     this.#pointerDownAC = null;
   }
 }
-;
+
 ;// ./src/display/editor/editor.js
 
 
@@ -6889,7 +6894,7 @@ class FakeEditor extends AnnotationEditor {
     return this.serializeDeleted();
   }
 }
-;
+
 ;// ./src/shared/murmurhash3.js
 const SEED = 0xc3d2e1f0;
 const MASK_HIGH = 0xffff0000;
@@ -6982,7 +6987,7 @@ class MurmurHash3_64 {
     return (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0");
   }
 }
-;
+
 ;// ./src/display/annotation_storage.js
 
 
@@ -7234,7 +7239,7 @@ class PrintAnnotationStorage extends AnnotationStorage {
     });
   }
 }
-;
+
 ;// ./src/display/api_utils.js
 
 function deprecated(details) {
@@ -7341,8 +7346,9 @@ class StatTimer {
     return this.times.map(t => `${t.name.padEnd(longest)} ${t.end - t.start}ms\n`).join("");
   }
 }
-;
+
 ;// ./src/shared/message_handler.js
+
 
 const CallbackKind = {
   DATA: 1,
@@ -7413,11 +7419,10 @@ class MessageHandler {
         callbackId,
         callback
       } = data;
-      const capability = this.#callbackCapabilities.get(callbackId);
+      const capability = getAndDelete(this.#callbackCapabilities, callbackId);
       if (!capability) {
         throw new Error(`Cannot resolve callback ${callbackId}`);
       }
-      this.#callbackCapabilities.delete(callbackId);
       if (callback === CallbackKind.DATA) {
         capability.resolve(data.data);
       } else if (callback === CallbackKind.ERROR) {
@@ -7748,7 +7753,7 @@ class MessageHandler {
     this.#messageAC = null;
   }
 }
-;
+
 ;// ./src/display/canvas_dependency_tracker.js
 
 
@@ -8522,7 +8527,7 @@ function createCanvasTrackers(canvas, operationsCount, {
     imagesTracker: recordImages ? new CanvasImagesTracker(canvas) : null
   };
 }
-;
+
 ;// ./src/shared/image_utils.js
 /* unused harmony import specifier */ var image_utils_ImageKind;
 /* unused harmony import specifier */ var image_utils_FeatureTest;
@@ -8636,7 +8641,7 @@ function grayToRGBA(src, dest) {
     }
   }
 }
-;
+
 ;// ./src/display/webgpu.js
 
 const MESH_WGSL = `
@@ -8838,7 +8843,7 @@ function drawMeshWithGPU(vertexCount, context, backgroundColor, paddedWidth, pad
   uniformBuffer.destroy();
   return offscreen.transferToImageBitmap();
 }
-;
+
 ;// ./src/display/pattern_helper.js
 
 
@@ -9480,7 +9485,7 @@ class TilingPattern {
     return pattern;
   }
 }
-;
+
 ;// ./src/display/canvas.js
 
 
@@ -12278,7 +12283,7 @@ for (const op in OPS) {
     CanvasGraphics.prototype[OPS[op]] = CanvasGraphics.prototype[op];
   }
 }
-;
+
 ;// ./src/display/canvas_factory.js
 
 class BaseCanvasFactory {
@@ -12333,7 +12338,7 @@ class BaseCanvasFactory {
     unreachable("Abstract method `_createCanvas` called.");
   }
 }
-;
+
 ;// ./src/display/dom_canvas_factory.js
 
 class DOMCanvasFactory extends BaseCanvasFactory {
@@ -12353,7 +12358,7 @@ class DOMCanvasFactory extends BaseCanvasFactory {
     return canvas;
   }
 }
-;
+
 ;// ./src/display/filter_factory.js
 
 class BaseFilterFactory {
@@ -12386,7 +12391,7 @@ class BaseFilterFactory {
   }
   destroy(keepHCM = false) {}
 }
-;
+
 ;// ./src/display/dom_filter_factory.js
 
 
@@ -12749,7 +12754,7 @@ class DOMFilterFactory extends BaseFilterFactory {
 function blend(fg, bg, alpha) {
   return Math.round(alpha * fg + (1 - alpha) * bg);
 }
-;
+
 ;// ./src/shared/css_utils.js
 const CONTROL_CHAR_REGEXP = /\p{Cc}/u;
 function isCSSString(str) {
@@ -12778,7 +12783,7 @@ function serializeFontFamily(fontFamily) {
   const escaped = fontFamily.replaceAll(/["\\\p{Cc}]/gu, char => char === `"` || char === "\\" ? `\\${char}` : `\\${char.codePointAt(0).toString(16)} `);
   return `"${escaped}"`;
 }
-;
+
 ;// ./src/display/font_loader.js
 
 
@@ -13134,7 +13139,7 @@ class FontFaceObject {
     return this.#fontData.systemFontInfo;
   }
 }
-;
+
 ;// ./src/display/worker_options.js
 class GlobalWorkerOptions {
   static #port = null;
@@ -13178,7 +13183,7 @@ class GlobalWorkerOptions {
     this.#src = val;
   }
 }
-;
+
 ;// ./src/display/metadata.js
 class Metadata {
   #map;
@@ -13200,7 +13205,7 @@ class Metadata {
     return this.#map.entries();
   }
 }
-;
+
 ;// ./src/shared/obj_bin_transform_utils.js
 
 class CSS_FONT_INFO {
@@ -13234,7 +13239,7 @@ class InfoUtils {
     return shadow(this, "encoder", new TextEncoder());
   }
 }
-;
+
 ;// ./src/display/obj_bin_transform_display.js
 
 
@@ -13503,7 +13508,7 @@ class FontPathInfo {
     return new Float16Array(this.#buffer);
   }
 }
-;
+
 ;// ./src/display/pdf_objects.js
 
 const INITIAL_DATA = Symbol("INITIAL_DATA");
@@ -13570,7 +13575,7 @@ class PDFObjects {
     }
   }
 }
-;
+
 ;// ./src/display/object_handler.js
 
 
@@ -13657,7 +13662,7 @@ class ObjectHandler {
     }
   }
 }
-;
+
 ;// ./src/display/optional_content_config.js
 
 
@@ -13958,7 +13963,7 @@ class OptionalContentConfig {
     return new OptionalContentConfig(data, renderingIntent, groupState);
   }
 }
-;
+
 ;// ./src/display/pages_mapper.js
 
 
@@ -14218,7 +14223,7 @@ class PagesMapper {
     return this.#pageNumberToId?.subarray(0, this.pagesNumber);
   }
 }
-;
+
 ;// ./src/shared/base_pdf_stream.js
 
 class BasePDFStream {
@@ -14306,7 +14311,7 @@ class BasePDFStreamRangeReader {
     unreachable("Abstract method `cancel` called");
   }
 }
-;
+
 ;// ./src/display/transport_stream.js
 
 
@@ -14519,7 +14524,7 @@ class PDFDataTransportStreamRangeReader extends BasePDFStreamRangeReader {
     this.onDone?.();
   }
 }
-;
+
 ;// ./src/display/renderer_worker_proxy.js
 
 
@@ -14856,7 +14861,7 @@ class RendererWorker {
         terminateEarly("TypedArray transfer test failed.");
         return;
       }
-      const apiVersion = "7.0.495";
+      const apiVersion = "7.0.514";
       if (apiVersion !== data.workerVersion) {
         terminateEarly(`The API version "${apiVersion}" does not match the Worker version "${data.workerVersion}".`);
         return;
@@ -15032,7 +15037,7 @@ class RendererWorker {
     });
   }
 }
-;
+
 ;// ./src/display/text_layer.js
 
 
@@ -15480,7 +15485,7 @@ class TextLayer {
     return ratio;
   }
 }
-;
+
 ;// ./src/display/api.js
 
 
@@ -15589,7 +15594,7 @@ function getDocument(src = {}) {
   }
   const docParams = {
     docId,
-    apiVersion: "7.0.495",
+    apiVersion: "7.0.514",
     data,
     password,
     disableAutoFetch,
@@ -17301,8 +17306,8 @@ class InternalRenderTask {
     }
   }
 }
-const version = "7.0.495";
-const build = "fee7cd0a7";
+const version = "7.0.514";
+const build = "1086b4080";
 
 ;// ./src/display/editor/color_picker.js
 
@@ -17627,7 +17632,7 @@ class BasicColorPicker {
   }
   hideDropdown() {}
 }
-;
+
 ;// ./src/shared/scripting_utils.js
 
 function makeColorComp(n) {
@@ -17701,7 +17706,7 @@ function getOptionIndices(exportValues, values, preferred = []) {
   }
   return [...indices].sort((a, b) => a - b);
 }
-;
+
 ;// ./src/display/svg_factory.js
 
 class BaseSVGFactory {
@@ -17734,7 +17739,7 @@ class DOMSVGFactory extends BaseSVGFactory {
     return document.createElementNS(SVG_NS, type);
   }
 }
-;
+
 ;// ./src/display/annotation_layer.js
 
 
@@ -21390,7 +21395,7 @@ class AnnotationLayer {
     }));
   }
 }
-;
+
 ;// ./src/display/editor/freetext.js
 
 
@@ -22036,7 +22041,7 @@ class FreeTextEditor extends AnnotationEditor {
     annotation.resetEdited();
   }
 }
-;
+
 ;// ./src/display/editor/draw.js
 
 
@@ -22927,7 +22932,7 @@ class DrawingEditor extends AnnotationEditor {
     return false;
   }
 }
-;
+
 ;// ./src/display/editor/drawers/outline.js
 
 class Outline {
@@ -23037,7 +23042,7 @@ class Outline {
     return dest;
   }
 }
-;
+
 ;// ./src/display/editor/drawers/freedraw.js
 
 
@@ -23411,7 +23416,7 @@ class FreeDrawOutline extends Outline {
     return outliner.getOutlines();
   }
 }
-;
+
 ;// ./src/display/editor/drawers/highlight.js
 
 
@@ -23845,7 +23850,7 @@ class FreeHighlightOutline extends FreeDrawOutline {
     };
   }
 }
-;
+
 ;// ./src/display/editor/highlight.js
 
 
@@ -24320,7 +24325,7 @@ class HighlightEditor extends DrawingEditor {
     return null;
   }
 }
-;
+
 ;// ./src/display/editor/drawers/input_smoother.js
 class InputSmoother {
   static #HALF_WINDOW = 10;
@@ -24423,7 +24428,7 @@ class InputSmoother {
     }
   }
 }
-;
+
 ;// ./src/display/editor/drawers/inkdraw.js
 
 
@@ -25097,7 +25102,7 @@ class InkDrawOutline extends Outline {
     };
   }
 }
-;
+
 ;// ./src/display/editor/ink.js
 
 
@@ -25358,7 +25363,7 @@ class InkEditor extends DrawingEditor {
     return null;
   }
 }
-;
+
 ;// ./src/display/editor/drawers/contour.js
 
 class ContourDrawOutline extends InkDrawOutline {
@@ -25370,7 +25375,7 @@ class ContourDrawOutline extends InkDrawOutline {
     return path;
   }
 }
-;
+
 ;// ./src/display/editor/drawers/signaturedraw.js
 
 
@@ -25984,7 +25989,7 @@ class SignatureExtractor {
     }
   }
 }
-;
+
 ;// ./src/display/editor/signature.js
 
 
@@ -26371,7 +26376,7 @@ class SignatureEditor extends DrawingEditor {
     return editor;
   }
 }
-;
+
 ;// ./src/display/editor/stamp.js
 
 
@@ -27070,7 +27075,7 @@ class StampEditor extends AnnotationEditor {
     return null;
   }
 }
-;
+
 ;// ./src/display/editor/annotation_editor_layer.js
 
 
@@ -27814,8 +27819,9 @@ class AnnotationEditorLayer {
     return this.#uiManager.viewParameters.realScale;
   }
 }
-;
+
 ;// ./src/display/draw_layer.js
+
 
 
 const SELECTION_TILE_SIZE = 256;
@@ -28483,8 +28489,7 @@ class DrawLayer {
     if (this.#parent === null) {
       return;
     }
-    this.#mapping.get(id).remove();
-    this.#mapping.delete(id);
+    getAndDelete(this.#mapping, id).remove();
   }
   destroy() {
     this.#parent = null;
@@ -28511,7 +28516,7 @@ class DrawLayer {
     }
   }
 }
-;
+
 ;// ./src/display/text_layer_images.js
 
 function percentage(value) {
@@ -28612,7 +28617,7 @@ class TextLayerImages {
     return imgElement;
   }
 }
-;
+
 ;// ./src/pdf.js
 
 

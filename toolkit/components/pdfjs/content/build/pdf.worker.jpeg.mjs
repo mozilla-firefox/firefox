@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.495
- * pdfjsBuild = fee7cd0a7
+ * pdfjsVersion = 7.0.514
+ * pdfjsBuild = 1086b4080
  */
 export const __webpack_esm_ids__ = ["jpeg"],
 __webpack_esm_modules__ = {
@@ -357,13 +357,13 @@ function decodeScan(data, view, offset, frame, components, resetInterval, spectr
       }
     }
     bitsCount = 0;
-    fileMarker = (0,_jpeg_utils_js__WEBPACK_IMPORTED_MODULE_1__.findNextFileMarker)(data, view, offset);
+    fileMarker = _jpeg_utils_js__WEBPACK_IMPORTED_MODULE_1__.findNextFileMarker(data, view, offset);
     if (!fileMarker) {
       break;
     }
     if (fileMarker.invalid) {
       const partialMsg = mcuToRead > 0 ? "unexpected" : "excessive";
-      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`decodeScan - ${partialMsg} MCU data, current marker is: ${fileMarker.invalid}`);
+      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`decodeScan - ${partialMsg} MCU data, current marker is: ${fileMarker.invalid}`);
       offset = fileMarker.offset;
     }
     if (fileMarker.marker >= 0xffd0 && fileMarker.marker <= 0xffd7) {
@@ -652,7 +652,7 @@ class JpegImage {
           const {
             appData,
             newOffset
-          } = (0,_jpeg_utils_js__WEBPACK_IMPORTED_MODULE_1__.readDataBlock)(data, view, offset);
+          } = _jpeg_utils_js__WEBPACK_IMPORTED_MODULE_1__.readDataBlock(data, view, offset);
           offset = newOffset;
           if (fileMarker === 0xffe0) {
             if (appData[0] === 0x4a && appData[1] === 0x46 && appData[2] === 0x49 && appData[3] === 0x46 && appData[4] === 0) {
@@ -797,12 +797,12 @@ class JpegImage {
             offset += processed;
           } catch (ex) {
             if (ex instanceof DNLMarkerError) {
-              (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`${ex.message} -- attempting to re-parse the JPEG image.`);
+              _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`${ex.message} -- attempting to re-parse the JPEG image.`);
               return this.parse(data, {
                 dnlScanLines: ex.scanLines
               });
             } else if (ex instanceof EOIMarkerError) {
-              (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`${ex.message} -- ignoring the rest of the image data.`);
+              _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`${ex.message} -- ignoring the rest of the image data.`);
               break markerLoop;
             }
             throw ex;
@@ -817,14 +817,14 @@ class JpegImage {
           }
           break;
         default:
-          const nextFileMarker = (0,_jpeg_utils_js__WEBPACK_IMPORTED_MODULE_1__.findNextFileMarker)(data, view, offset - 2, offset - 3);
+          const nextFileMarker = _jpeg_utils_js__WEBPACK_IMPORTED_MODULE_1__.findNextFileMarker(data, view, offset - 2, offset - 3);
           if (nextFileMarker?.invalid) {
-            (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("JpegImage.parse - unexpected data, current marker is: " + nextFileMarker.invalid);
+            _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("JpegImage.parse - unexpected data, current marker is: " + nextFileMarker.invalid);
             offset = nextFileMarker.offset;
             break;
           }
           if (!nextFileMarker || offset >= maxOffset) {
-            (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("JpegImage.parse - reached the end of the image data " + "without finding an EOI marker (0xFFD9).");
+            _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("JpegImage.parse - reached the end of the image data " + "without finding an EOI marker (0xFFD9).");
             break markerLoop;
           }
           throw new _jpeg_utils_js__WEBPACK_IMPORTED_MODULE_1__.JpegError("JpegImage.parse - unknown marker: " + fileMarker.toString(16));
@@ -979,7 +979,7 @@ class JpegImage {
       const len = data.length * (forceRGBA ? 4 : 3);
       const rgbaData = new Uint8ClampedArray(len);
       if (forceRGBA) {
-        (0,_shared_image_utils_js__WEBPACK_IMPORTED_MODULE_4__.grayToRGBA)(data, new Uint32Array(rgbaData.buffer));
+        _shared_image_utils_js__WEBPACK_IMPORTED_MODULE_4__.grayToRGBA(data, new Uint32Array(rgbaData.buffer));
       } else {
         let offset = 0;
         for (const grayColor of data) {
@@ -1006,7 +1006,7 @@ class JpegImage {
     return data;
   }
 }
-;
+
 
 /***/ }
 

@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.495
- * pdfjsBuild = fee7cd0a7
+ * pdfjsVersion = 7.0.514
+ * pdfjsBuild = 1086b4080
  */
 export const __webpack_esm_ids__ = ["postscript"],
 __webpack_esm_modules__ = {
@@ -191,7 +191,7 @@ class Lexer {
     return Lexer.#singletons.eof;
   }
 }
-;
+
 ;// ./src/core/postscript/ast.js
 
 
@@ -327,7 +327,7 @@ class Parser {
     const block = this._parseBlock();
     this._expect(TOKEN.rbrace);
     if (this._token.id !== TOKEN.eof) {
-      (0,util.warn)("PostScript function: unexpected content after closing brace.");
+      util.warn("PostScript function: unexpected content after closing brace.");
     }
     return new PsProgram(block);
   }
@@ -1096,9 +1096,9 @@ class PSStackToTree {
     return this._checkDepth(new PsTernaryNode(cond, then, otherwise, then.valueType === otherwise.valueType ? then.valueType : PS_VALUE_TYPE.unknown));
   }
 }
-;
-// EXTERNAL MODULE: ./src/shared/math_clamp.js
-var math_clamp = /*#__PURE__*/__webpack_require__(4566);
+
+// EXTERNAL MODULE: ./src/shared/proposals.js
+var proposals = /*#__PURE__*/__webpack_require__(2261);
 ;// ./src/core/postscript/js_evaluator.js
 
 
@@ -1391,7 +1391,7 @@ class PsJsCompiler {
             const slot = ir[ip++] | 0;
             const min = ir[ip++];
             const max = ir[ip++];
-            dest[destOffset + slot] = (0,math_clamp.MathClamp)(stack[--sp], min, max);
+            dest[destOffset + slot] = proposals.MathClamp(stack[--sp], min, max);
             break;
           }
         case OP.IF:
@@ -1871,7 +1871,7 @@ class PSStackBasedInterpreter {
       const base = this.#sp - nOut;
       for (let i = 0; i < nOut; i++) {
         const v = base + i >= 0 ? this.#stack[base + i] : 0;
-        dest[destOffset + i] = (0,math_clamp.MathClamp)(v, range[i * 2], range[i * 2 + 1]);
+        dest[destOffset + i] = proposals.MathClamp(v, range[i * 2], range[i * 2 + 1]);
       }
     };
   }
@@ -1886,7 +1886,7 @@ function buildPostScriptJsFunction(source, domain, range, forceInterpreter = fal
   }
   return PSStackBasedInterpreter.build(program, domain, range);
 }
-;
+
 ;// ./src/core/postscript/wasm_compiler.js
 
 
@@ -1960,7 +1960,7 @@ function unsignedLEB128(n) {
   return out;
 }
 function encodeASCIIString(s) {
-  return [...unsignedLEB128(s.length), ...(0,util.stringToBytes)(s)];
+  return [...unsignedLEB128(s.length), ...util.stringToBytes(s)];
 }
 function section(id, data) {
   return [id, ...unsignedLEB128(data.length), ...data];
@@ -2661,7 +2661,7 @@ function buildPostScriptWasmFunction(source, domain, range) {
     return null;
   }
 }
-;
+
 ;// ./src/core/postscript/calculator.js
 
 
@@ -2675,10 +2675,10 @@ function buildPostScriptFunction(code, domain, range, useWasm) {
       }
     } catch {}
   }
-  ;(0,util.warn)("Failed to compile PostScript function to wasm, falling back to JS");
+  util.warn("Failed to compile PostScript function to wasm, falling back to JS");
   return buildPostScriptJsFunction(code, domain, range);
 }
-;
+
 
 /***/ }
 

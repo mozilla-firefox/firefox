@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.495
- * pdfjsBuild = fee7cd0a7
+ * pdfjsVersion = 7.0.514
+ * pdfjsBuild = 1086b4080
  */
 export const __webpack_esm_ids__ = ["rich-text"],
 __webpack_esm_modules__ = {
@@ -132,14 +132,14 @@ class FontFinder {
     }
     if (maybe.length >= 1) {
       if (maybe.length !== 1 && mustWarn) {
-        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`XFA - Too many choices to guess the correct font: ${fontName}`);
+        _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`XFA - Too many choices to guess the correct font: ${fontName}`);
       }
       this.cache.set(fontName, maybe[0]);
       return maybe[0];
     }
     if (mustWarn && !this.warned.has(fontName)) {
       this.warned.add(fontName);
-      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`XFA - Cannot find the font: ${fontName}`);
+      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`XFA - Cannot find the font: ${fontName}`);
     }
     return null;
   }
@@ -155,7 +155,7 @@ function selectFont(xfaFont, typeface) {
 function getMetrics(xfaFont, real = false) {
   let pdfFont = null;
   if (xfaFont) {
-    const name = (0,_utils_js__WEBPACK_IMPORTED_MODULE_2__.stripQuotes)(xfaFont.typeface);
+    const name = _utils_js__WEBPACK_IMPORTED_MODULE_2__.stripQuotes(xfaFont.typeface);
     const typeface = xfaFont[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_1__.$globalData].fontFinder.find(name);
     pdfFont = selectFont(xfaFont, typeface);
   }
@@ -175,7 +175,7 @@ function getMetrics(xfaFont, real = false) {
     lineNoGap: Math.max(1, lineHeight - lineGap) * size
   };
 }
-;
+
 
 /***/ },
 
@@ -239,7 +239,7 @@ class FontInfo {
       [this.pdfFont, this.xfaFont] = this.defaultFont(fontFinder);
       return;
     }
-    this.pdfFont = (0,fonts.selectFont)(xfaFont, typeface);
+    this.pdfFont = fonts.selectFont(xfaFont, typeface);
     if (!this.pdfFont) {
       [this.pdfFont, this.xfaFont] = this.defaultFont(fontFinder);
     }
@@ -416,7 +416,7 @@ class TextMeasure {
     };
   }
 }
-;
+
 // EXTERNAL MODULE: ./src/core/xfa/xfa_object.js
 var xfa_object = __webpack_require__(7485);
 ;// ./src/core/xfa/html_utils.js
@@ -732,7 +732,7 @@ function toStyle(node, ...names) {
       if (newStyle) {
         Object.assign(style, newStyle);
       } else {
-        (0,util.warn)(`(DEBUG) - XFA - style for ${name} not implemented yet`);
+        util.warn(`(DEBUG) - XFA - style for ${name} not implemented yet`);
       }
     }
   }
@@ -824,13 +824,13 @@ function createWrapper(node, html) {
   return wrapper;
 }
 function fixTextIndent(styles) {
-  const indent = (0,utils.getMeasurement)(styles.textIndent, "0px");
+  const indent = utils.getMeasurement(styles.textIndent, "0px");
   if (indent >= 0) {
     return;
   }
   const align = styles.textAlign === "right" ? "right" : "left";
   const name = "padding" + (align === "left" ? "Left" : "Right");
-  const padding = (0,utils.getMeasurement)(styles[name], "0px");
+  const padding = utils.getMeasurement(styles[name], "0px");
   styles[name] = `${padding - indent}px`;
 }
 function setAccess(node, classNames) {
@@ -893,15 +893,15 @@ function setFontFamily(xfaFont, node, fontFinder, style) {
     delete style.fontFamily;
     return;
   }
-  const name = (0,utils.stripQuotes)(xfaFont.typeface);
-  style.fontFamily = (0,css_utils.serializeFontFamily)(name);
+  const name = utils.stripQuotes(xfaFont.typeface);
+  style.fontFamily = css_utils.serializeFontFamily(name);
   const typeface = fontFinder.find(name);
   if (typeface) {
     const {
       fontFamily
     } = typeface.regular.cssFontInfo;
     if (fontFamily !== name) {
-      style.fontFamily = (0,css_utils.serializeFontFamily)(fontFamily);
+      style.fontFamily = css_utils.serializeFontFamily(fontFamily);
     }
     const para = getCurrentPara(node);
     if (para && para.lineHeight !== "") {
@@ -910,20 +910,20 @@ function setFontFamily(xfaFont, node, fontFinder, style) {
     if (style.lineHeight) {
       return;
     }
-    const pdfFont = (0,fonts.selectFont)(xfaFont, typeface);
+    const pdfFont = fonts.selectFont(xfaFont, typeface);
     if (pdfFont) {
       style.lineHeight = Math.max(1.2, pdfFont.lineHeight);
     }
   }
 }
 function fixURL(str) {
-  const absoluteUrl = (0,util.createValidAbsoluteUrl)(str, null, {
+  const absoluteUrl = util.createValidAbsoluteUrl(str, null, {
     addDefaultProtocol: true,
     tryConvertEncoding: true
   });
   return absoluteUrl ? absoluteUrl.href : null;
 }
-;
+
 
 /***/ },
 
@@ -1032,7 +1032,7 @@ class UnknownNamespace {
     return new xfa_object.XmlObject(this.namespaceId, name, attributes);
   }
 }
-;
+
 ;// ./src/core/xfa/builder.js
 
 
@@ -1148,7 +1148,7 @@ class Builder {
     if (prefixStack?.length > 0) {
       return prefixStack.at(-1);
     }
-    ;(0,util.warn)(`Unknown namespace prefix: ${prefix}.`);
+    util.warn(`Unknown namespace prefix: ${prefix}.`);
     return null;
   }
   clean(data) {
@@ -1170,7 +1170,7 @@ class Builder {
     }
   }
 }
-;
+
 ;// ./src/core/xfa/parser_base.js
 
 
@@ -1253,7 +1253,7 @@ class XFAParserBase extends xml_parser.XMLParserBase {
         if (!namespace) {
           namespace = value;
         } else {
-          (0,util.warn)(`XFA - multiple namespace definition in <${tagName}>`);
+          util.warn(`XFA - multiple namespace definition in <${tagName}>`);
         }
       } else if (name.startsWith("xmlns:")) {
         const prefix = name.substring("xmlns:".length);
@@ -1324,7 +1324,7 @@ class XFAParserBase extends xml_parser.XMLParserBase {
     this._errorCode = code;
   }
 }
-;
+
 
 /***/ },
 
@@ -1375,11 +1375,11 @@ function getRichTextAsHtml(rc) {
       str: root[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$text]()
     };
   } catch (e) {
-    ;(0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn)(`XFA - an error occurred during parsing of rich text: ${e}`);
+    _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn(`XFA - an error occurred during parsing of rich text: ${e}`);
   }
   return null;
 }
-;
+
 
 /***/ },
 
@@ -1430,7 +1430,7 @@ function parseExpression(expr, dotDotAllowed, noExpr = true) {
     if (char === "[") {
       match = expr.slice(pos).match(indexPattern);
       if (!match) {
-        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn)("XFA - Invalid index in SOM expression");
+        _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn("XFA - Invalid index in SOM expression");
         return null;
       }
       parsed.at(-1).index = parseIndex(match[0]);
@@ -1452,14 +1452,14 @@ function parseExpression(expr, dotDotAllowed, noExpr = true) {
         break;
       case "[":
         if (noExpr) {
-          (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn)("XFA - SOM expression contains a FormCalc subexpression which is not supported for now.");
+          _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn("XFA - SOM expression contains a FormCalc subexpression which is not supported for now.");
           return null;
         }
         operator = operators.dotBracket;
         break;
       case "(":
         if (noExpr) {
-          (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn)("XFA - SOM expression contains a JavaScript subexpression which is not supported for now.");
+          _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn("XFA - SOM expression contains a JavaScript subexpression which is not supported for now.");
           return null;
         }
         operator = operators.dotParen;
@@ -1599,7 +1599,7 @@ function createDataNode(root, container, expr) {
     if (index < children.length) {
       const child = children[index];
       if (!child.isXFAObject) {
-        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn)(`XFA - Cannot create a node.`);
+        _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn(`XFA - Cannot create a node.`);
         return null;
       }
       root = child;
@@ -1610,7 +1610,7 @@ function createDataNode(root, container, expr) {
   }
   return null;
 }
-;
+
 
 /***/ },
 
@@ -1776,7 +1776,7 @@ const $uid = Symbol("uid");
 /* harmony export */   getStringOption: () => (/* binding */ getStringOption),
 /* harmony export */   stripQuotes: () => (/* binding */ stripQuotes)
 /* harmony export */ });
-/* harmony import */ var _shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_0__ = /*#__PURE__*/__webpack_require__(4566);
+/* harmony import */ var _shared_proposals_js__WEBPACK_IMPORTED_MODULE_0__ = /*#__PURE__*/__webpack_require__(2261);
 /* harmony import */ var _shared_util_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(4292);
 
 
@@ -1896,7 +1896,7 @@ function getColor(data, def = [0, 0, 0]) {
   }
   const color = data.split(",", 3).map(c => {
     c = parseInt(c.trim(), 10);
-    return isNaN(c) ? 0 : (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_0__.MathClamp)(c, 0, 255);
+    return isNaN(c) ? 0 : _shared_proposals_js__WEBPACK_IMPORTED_MODULE_0__.MathClamp(c, 0, 255);
   });
   if (color.length < 3) {
     return {
@@ -1941,10 +1941,10 @@ function getBBox(data) {
 }
 class HTMLResult {
   static get FAILURE() {
-    return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.shadow)(this, "FAILURE", new HTMLResult(false, null, null, null));
+    return _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.shadow(this, "FAILURE", new HTMLResult(false, null, null, null));
   }
   static get EMPTY() {
-    return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.shadow)(this, "EMPTY", new HTMLResult(true, null, null, null));
+    return _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.shadow(this, "EMPTY", new HTMLResult(true, null, null, null));
   }
   constructor(success, html, bbox, breakNode) {
     this.success = success;
@@ -1962,7 +1962,7 @@ class HTMLResult {
     return new HTMLResult(true, html, bbox, null);
   }
 }
-;
+
 
 /***/ },
 
@@ -2069,7 +2069,7 @@ class XFAObject {
     } else if (this.name) {
       id = ` (name: ${this.name} ${this.h.value})`;
     }
-    ;(0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn)(`XFA - node "${this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]}"${id} has already enough "${name}"!`);
+    _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn(`XFA - node "${this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]}"${id} has already enough "${name}"!`);
     return false;
   }
   [_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$onChildCheck](child) {
@@ -2163,7 +2163,7 @@ class XFAObject {
         attributes.add(name);
       }
     }
-    return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.shadow)(this, _attributeNames, proto._attributes);
+    return _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.shadow(this, _attributeNames, proto._attributes);
   }
   [_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$isDescendent](parent) {
     let node = this;
@@ -2319,19 +2319,19 @@ class XFAObject {
     if (id) {
       proto = ids.get(id);
     } else {
-      proto = (0,_som_js__WEBPACK_IMPORTED_MODULE_5__.searchNode)(ids.get(_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$root), this, somExpression, true, false);
+      proto = _som_js__WEBPACK_IMPORTED_MODULE_5__.searchNode(ids.get(_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$root), this, somExpression, true, false);
       proto &&= proto[0];
     }
     if (!proto) {
-      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn)(`XFA - Invalid prototype reference: ${ref}.`);
+      _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn(`XFA - Invalid prototype reference: ${ref}.`);
       return null;
     }
     if (proto[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName] !== this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]) {
-      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn)(`XFA - Incompatible prototype: ${proto[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]} !== ${this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]}.`);
+      _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn(`XFA - Incompatible prototype: ${proto[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]} !== ${this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]}.`);
       return null;
     }
     if (ancestors.has(proto)) {
-      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn)(`XFA - Cycle detected in prototypes use.`);
+      _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn(`XFA - Cycle detected in prototypes use.`);
       return null;
     }
     ancestors.add(proto);
@@ -2345,7 +2345,7 @@ class XFAObject {
   }
   [_applyPrototype](proto, ids, ancestors) {
     if (ancestors.has(proto)) {
-      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn)(`XFA - Cycle detected in prototypes use.`);
+      _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn(`XFA - Cycle detected in prototypes use.`);
       return;
     }
     if (!this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content] && proto[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content]) {
@@ -2409,7 +2409,7 @@ class XFAObject {
       try {
         clone[$symbol] = this[$symbol];
       } catch {
-        ;(0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.shadow)(clone, $symbol, this[$symbol]);
+        _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.shadow(clone, $symbol, this[$symbol]);
       }
     }
     clone[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$uid] = `${clone[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]}${uid++}`;
@@ -2482,7 +2482,7 @@ class XFAObjectArray {
       this[_children].push(child);
       return true;
     }
-    ;(0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn)(`XFA - node "${child[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]}" accepts no more than ${this[_max]} children`);
+    _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn(`XFA - node "${child[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]}" accepts no more than ${this[_max]} children`);
     return false;
   }
   isEmpty() {
@@ -2558,15 +2558,15 @@ class XmlObject extends XFAObject {
   [_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$toString](buf) {
     const tagName = this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName];
     if (tagName === "#text") {
-      buf.push((0,_core_utils_js__WEBPACK_IMPORTED_MODULE_3__.encodeToXmlString)(this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content]));
+      buf.push(_core_utils_js__WEBPACK_IMPORTED_MODULE_3__.encodeToXmlString(this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content]));
       return;
     }
-    const utf8TagName = (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.utf8StringToString)(tagName);
+    const utf8TagName = _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.utf8StringToString(tagName);
     const prefix = this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$namespaceId] === NS_DATASETS ? "xfa:" : "";
     buf.push(`<${prefix}${utf8TagName}`);
     for (const [name, value] of this[_attributes]) {
-      const utf8Name = (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.utf8StringToString)(name);
-      buf.push(` ${utf8Name}="${(0,_core_utils_js__WEBPACK_IMPORTED_MODULE_3__.encodeToXmlString)(value[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content])}"`);
+      const utf8Name = _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.utf8StringToString(name);
+      buf.push(` ${utf8Name}="${_core_utils_js__WEBPACK_IMPORTED_MODULE_3__.encodeToXmlString(value[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content])}"`);
     }
     if (this[_dataValue] !== null) {
       if (this[_dataValue]) {
@@ -2582,7 +2582,7 @@ class XmlObject extends XFAObject {
     buf.push(">");
     if (this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content]) {
       if (typeof this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content] === "string") {
-        buf.push((0,_core_utils_js__WEBPACK_IMPORTED_MODULE_3__.encodeToXmlString)(this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content]));
+        buf.push(_core_utils_js__WEBPACK_IMPORTED_MODULE_3__.encodeToXmlString(this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content]));
       } else {
         this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content][_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$toString](buf);
       }
@@ -2718,7 +2718,7 @@ class OptionObject extends ContentObject {
     this[_options] = options;
   }
   [_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$finalize]() {
-    this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content] = (0,_utils_js__WEBPACK_IMPORTED_MODULE_1__.getKeyword)({
+    this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content] = _utils_js__WEBPACK_IMPORTED_MODULE_1__.getKeyword({
       data: this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content],
       defaultValue: this[_options][0],
       validate: k => this[_options].includes(k)
@@ -2741,7 +2741,7 @@ class IntegerObject extends ContentObject {
     this[_validator] = validator;
   }
   [_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$finalize]() {
-    this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content] = (0,_utils_js__WEBPACK_IMPORTED_MODULE_1__.getInteger)({
+    this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content] = _utils_js__WEBPACK_IMPORTED_MODULE_1__.getInteger({
       data: this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content],
       defaultValue: this[_defaultValue],
       validate: this[_validator]
@@ -2763,7 +2763,7 @@ class Option10 extends IntegerObject {
     super(nsId, name, 1, n => n === 0);
   }
 }
-;
+
 
 /***/ },
 
@@ -2787,9 +2787,9 @@ const XHTML_NS_ID = _namespaces_js__WEBPACK_IMPORTED_MODULE_1__.NamespaceIds.xht
 const $richText = Symbol();
 const VALID_STYLES = new Set(["color", "font", "font-family", "font-size", "font-stretch", "font-style", "font-weight", "margin", "margin-bottom", "margin-left", "margin-right", "margin-top", "letter-spacing", "line-height", "orphans", "page-break-after", "page-break-before", "page-break-inside", "tab-interval", "tab-stop", "text-align", "text-decoration", "text-indent", "vertical-align", "widows", "kerning-mode", "xfa-font-horizontal-scale", "xfa-font-vertical-scale", "xfa-spacerun", "xfa-tab-stops"]);
 const StyleMapping = new Map([["page-break-after", "breakAfter"], ["page-break-before", "breakBefore"], ["page-break-inside", "breakInside"], ["kerning-mode", value => value === "none" ? "none" : "normal"], ["xfa-font-horizontal-scale", value => `scaleX(${Math.max(0, parseInt(value, 10) / 100).toFixed(2)})`], ["xfa-font-vertical-scale", value => `scaleY(${Math.max(0, parseInt(value, 10) / 100).toFixed(2)})`], ["xfa-spacerun", ""], ["xfa-tab-stops", ""], ["font-size", (value, original) => {
-  value = original.fontSize = Math.abs((0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value));
+  value = original.fontSize = Math.abs(_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value));
   return (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(0.99 * value);
-}], ["letter-spacing", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)((0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value))], ["line-height", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)((0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value))], ["margin", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)((0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value))], ["margin-bottom", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)((0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value))], ["margin-left", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)((0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value))], ["margin-right", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)((0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value))], ["margin-top", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)((0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value))], ["text-indent", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)((0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value))], ["font-family", value => value], ["vertical-align", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)((0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value))]]);
+}], ["letter-spacing", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value))], ["line-height", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value))], ["margin", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value))], ["margin-bottom", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value))], ["margin-left", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value))], ["margin-right", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value))], ["margin-top", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value))], ["text-indent", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value))], ["font-family", value => value], ["vertical-align", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value))]]);
 const spacesRegExp = /\s+/g;
 const crlfRegExp = /[\r\n]+/g;
 const crlfForRichTextRegExp = /\r\n?/g;
@@ -2825,14 +2825,14 @@ function mapStyle(styleStr, node, richText) {
   if (richText && style.verticalAlign && style.verticalAlign !== "0px" && style.fontSize) {
     const SUB_SUPER_SCRIPT_FACTOR = 0.583;
     const VERTICAL_FACTOR = 0.333;
-    const fontSize = (0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(style.fontSize);
+    const fontSize = _utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(style.fontSize);
     style.fontSize = (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(fontSize * SUB_SUPER_SCRIPT_FACTOR);
-    style.verticalAlign = (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(Math.sign((0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(style.verticalAlign)) * fontSize * VERTICAL_FACTOR);
+    style.verticalAlign = (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(Math.sign(_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(style.verticalAlign)) * fontSize * VERTICAL_FACTOR);
   }
   if (richText && style.fontSize) {
     style.fontSize = `calc(${style.fontSize} * var(--total-scale-factor))`;
   }
-  ;(0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.fixTextIndent)(style);
+  (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.fixTextIndent)(style);
   return style;
 }
 function checkStyle(node) {
@@ -2884,10 +2884,10 @@ class XhtmlObject extends _xfa_object_js__WEBPACK_IMPORTED_MODULE_4__.XmlObject 
     for (const [key, value] of this.style.split(";").map(s => s.split(":", 2))) {
       switch (key) {
         case "font-family":
-          xfaFont.typeface = (0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.stripQuotes)(value);
+          xfaFont.typeface = _utils_js__WEBPACK_IMPORTED_MODULE_3__.stripQuotes(value);
           break;
         case "font-size":
-          xfaFont.size = (0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value);
+          xfaFont.size = _utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value);
           break;
         case "font-weight":
           xfaFont.weight = value;
@@ -2896,7 +2896,7 @@ class XhtmlObject extends _xfa_object_js__WEBPACK_IMPORTED_MODULE_4__.XmlObject 
           xfaFont.posture = value;
           break;
         case "letter-spacing":
-          xfaFont.letterSpacing = (0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value);
+          xfaFont.letterSpacing = _utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value);
           break;
         case "margin":
           const values = value.split(/ \t/).map(_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement);
@@ -2922,19 +2922,19 @@ class XhtmlObject extends _xfa_object_js__WEBPACK_IMPORTED_MODULE_4__.XmlObject 
           }
           break;
         case "margin-top":
-          margin.top = (0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value);
+          margin.top = _utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value);
           break;
         case "margin-bottom":
-          margin.bottom = (0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value);
+          margin.bottom = _utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value);
           break;
         case "margin-left":
-          margin.left = (0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value);
+          margin.left = _utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value);
           break;
         case "margin-right":
-          margin.right = (0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value);
+          margin.right = _utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value);
           break;
         case "line-height":
-          lineHeight = (0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value);
+          lineHeight = _utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value);
           break;
       }
     }
@@ -3164,7 +3164,7 @@ class XhtmlNamespace {
     return new Ul(attributes);
   }
 }
-;
+
 
 /***/ }
 

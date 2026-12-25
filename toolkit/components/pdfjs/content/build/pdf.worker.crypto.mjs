@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.495
- * pdfjsBuild = fee7cd0a7
+ * pdfjsVersion = 7.0.514
+ * pdfjsBuild = 1086b4080
  */
 export const __webpack_esm_ids__ = ["crypto"],
 __webpack_esm_modules__ = {
@@ -95,7 +95,7 @@ class Word64 {
 }
 const PARAMS = {
   get k() {
-    return (0,util.shadow)(this, "k", [new Word64(0x428a2f98, 0xd728ae22), new Word64(0x71374491, 0x23ef65cd), new Word64(0xb5c0fbcf, 0xec4d3b2f), new Word64(0xe9b5dba5, 0x8189dbbc), new Word64(0x3956c25b, 0xf348b538), new Word64(0x59f111f1, 0xb605d019), new Word64(0x923f82a4, 0xaf194f9b), new Word64(0xab1c5ed5, 0xda6d8118), new Word64(0xd807aa98, 0xa3030242), new Word64(0x12835b01, 0x45706fbe), new Word64(0x243185be, 0x4ee4b28c), new Word64(0x550c7dc3, 0xd5ffb4e2), new Word64(0x72be5d74, 0xf27b896f), new Word64(0x80deb1fe, 0x3b1696b1), new Word64(0x9bdc06a7, 0x25c71235), new Word64(0xc19bf174, 0xcf692694), new Word64(0xe49b69c1, 0x9ef14ad2), new Word64(0xefbe4786, 0x384f25e3), new Word64(0x0fc19dc6, 0x8b8cd5b5), new Word64(0x240ca1cc, 0x77ac9c65), new Word64(0x2de92c6f, 0x592b0275), new Word64(0x4a7484aa, 0x6ea6e483), new Word64(0x5cb0a9dc, 0xbd41fbd4), new Word64(0x76f988da, 0x831153b5), new Word64(0x983e5152, 0xee66dfab), new Word64(0xa831c66d, 0x2db43210), new Word64(0xb00327c8, 0x98fb213f), new Word64(0xbf597fc7, 0xbeef0ee4), new Word64(0xc6e00bf3, 0x3da88fc2), new Word64(0xd5a79147, 0x930aa725), new Word64(0x06ca6351, 0xe003826f), new Word64(0x14292967, 0x0a0e6e70), new Word64(0x27b70a85, 0x46d22ffc), new Word64(0x2e1b2138, 0x5c26c926), new Word64(0x4d2c6dfc, 0x5ac42aed), new Word64(0x53380d13, 0x9d95b3df), new Word64(0x650a7354, 0x8baf63de), new Word64(0x766a0abb, 0x3c77b2a8), new Word64(0x81c2c92e, 0x47edaee6), new Word64(0x92722c85, 0x1482353b), new Word64(0xa2bfe8a1, 0x4cf10364), new Word64(0xa81a664b, 0xbc423001), new Word64(0xc24b8b70, 0xd0f89791), new Word64(0xc76c51a3, 0x0654be30), new Word64(0xd192e819, 0xd6ef5218), new Word64(0xd6990624, 0x5565a910), new Word64(0xf40e3585, 0x5771202a), new Word64(0x106aa070, 0x32bbd1b8), new Word64(0x19a4c116, 0xb8d2d0c8), new Word64(0x1e376c08, 0x5141ab53), new Word64(0x2748774c, 0xdf8eeb99), new Word64(0x34b0bcb5, 0xe19b48a8), new Word64(0x391c0cb3, 0xc5c95a63), new Word64(0x4ed8aa4a, 0xe3418acb), new Word64(0x5b9cca4f, 0x7763e373), new Word64(0x682e6ff3, 0xd6b2b8a3), new Word64(0x748f82ee, 0x5defb2fc), new Word64(0x78a5636f, 0x43172f60), new Word64(0x84c87814, 0xa1f0ab72), new Word64(0x8cc70208, 0x1a6439ec), new Word64(0x90befffa, 0x23631e28), new Word64(0xa4506ceb, 0xde82bde9), new Word64(0xbef9a3f7, 0xb2c67915), new Word64(0xc67178f2, 0xe372532b), new Word64(0xca273ece, 0xea26619c), new Word64(0xd186b8c7, 0x21c0c207), new Word64(0xeada7dd6, 0xcde0eb1e), new Word64(0xf57d4f7f, 0xee6ed178), new Word64(0x06f067aa, 0x72176fba), new Word64(0x0a637dc5, 0xa2c898a6), new Word64(0x113f9804, 0xbef90dae), new Word64(0x1b710b35, 0x131c471b), new Word64(0x28db77f5, 0x23047d84), new Word64(0x32caab7b, 0x40c72493), new Word64(0x3c9ebe0a, 0x15c9bebc), new Word64(0x431d67c4, 0x9c100d4c), new Word64(0x4cc5d4be, 0xcb3e42b6), new Word64(0x597f299c, 0xfc657e2a), new Word64(0x5fcb6fab, 0x3ad6faec), new Word64(0x6c44198c, 0x4a475817)]);
+    return util.shadow(this, "k", [new Word64(0x428a2f98, 0xd728ae22), new Word64(0x71374491, 0x23ef65cd), new Word64(0xb5c0fbcf, 0xec4d3b2f), new Word64(0xe9b5dba5, 0x8189dbbc), new Word64(0x3956c25b, 0xf348b538), new Word64(0x59f111f1, 0xb605d019), new Word64(0x923f82a4, 0xaf194f9b), new Word64(0xab1c5ed5, 0xda6d8118), new Word64(0xd807aa98, 0xa3030242), new Word64(0x12835b01, 0x45706fbe), new Word64(0x243185be, 0x4ee4b28c), new Word64(0x550c7dc3, 0xd5ffb4e2), new Word64(0x72be5d74, 0xf27b896f), new Word64(0x80deb1fe, 0x3b1696b1), new Word64(0x9bdc06a7, 0x25c71235), new Word64(0xc19bf174, 0xcf692694), new Word64(0xe49b69c1, 0x9ef14ad2), new Word64(0xefbe4786, 0x384f25e3), new Word64(0x0fc19dc6, 0x8b8cd5b5), new Word64(0x240ca1cc, 0x77ac9c65), new Word64(0x2de92c6f, 0x592b0275), new Word64(0x4a7484aa, 0x6ea6e483), new Word64(0x5cb0a9dc, 0xbd41fbd4), new Word64(0x76f988da, 0x831153b5), new Word64(0x983e5152, 0xee66dfab), new Word64(0xa831c66d, 0x2db43210), new Word64(0xb00327c8, 0x98fb213f), new Word64(0xbf597fc7, 0xbeef0ee4), new Word64(0xc6e00bf3, 0x3da88fc2), new Word64(0xd5a79147, 0x930aa725), new Word64(0x06ca6351, 0xe003826f), new Word64(0x14292967, 0x0a0e6e70), new Word64(0x27b70a85, 0x46d22ffc), new Word64(0x2e1b2138, 0x5c26c926), new Word64(0x4d2c6dfc, 0x5ac42aed), new Word64(0x53380d13, 0x9d95b3df), new Word64(0x650a7354, 0x8baf63de), new Word64(0x766a0abb, 0x3c77b2a8), new Word64(0x81c2c92e, 0x47edaee6), new Word64(0x92722c85, 0x1482353b), new Word64(0xa2bfe8a1, 0x4cf10364), new Word64(0xa81a664b, 0xbc423001), new Word64(0xc24b8b70, 0xd0f89791), new Word64(0xc76c51a3, 0x0654be30), new Word64(0xd192e819, 0xd6ef5218), new Word64(0xd6990624, 0x5565a910), new Word64(0xf40e3585, 0x5771202a), new Word64(0x106aa070, 0x32bbd1b8), new Word64(0x19a4c116, 0xb8d2d0c8), new Word64(0x1e376c08, 0x5141ab53), new Word64(0x2748774c, 0xdf8eeb99), new Word64(0x34b0bcb5, 0xe19b48a8), new Word64(0x391c0cb3, 0xc5c95a63), new Word64(0x4ed8aa4a, 0xe3418acb), new Word64(0x5b9cca4f, 0x7763e373), new Word64(0x682e6ff3, 0xd6b2b8a3), new Word64(0x748f82ee, 0x5defb2fc), new Word64(0x78a5636f, 0x43172f60), new Word64(0x84c87814, 0xa1f0ab72), new Word64(0x8cc70208, 0x1a6439ec), new Word64(0x90befffa, 0x23631e28), new Word64(0xa4506ceb, 0xde82bde9), new Word64(0xbef9a3f7, 0xb2c67915), new Word64(0xc67178f2, 0xe372532b), new Word64(0xca273ece, 0xea26619c), new Word64(0xd186b8c7, 0x21c0c207), new Word64(0xeada7dd6, 0xcde0eb1e), new Word64(0xf57d4f7f, 0xee6ed178), new Word64(0x06f067aa, 0x72176fba), new Word64(0x0a637dc5, 0xa2c898a6), new Word64(0x113f9804, 0xbef90dae), new Word64(0x1b710b35, 0x131c471b), new Word64(0x28db77f5, 0x23047d84), new Word64(0x32caab7b, 0x40c72493), new Word64(0x3c9ebe0a, 0x15c9bebc), new Word64(0x431d67c4, 0x9c100d4c), new Word64(0x4cc5d4be, 0xcb3e42b6), new Word64(0x597f299c, 0xfc657e2a), new Word64(0x5fcb6fab, 0x3ad6faec), new Word64(0x6c44198c, 0x4a475817)]);
   }
 };
 function ch(result, x, y, z, tmp) {
@@ -298,7 +298,7 @@ function calculateSHA512(data, offset, length, mode384 = false) {
 function calculateSHA384(data, offset, length) {
   return calculateSHA512(data, offset, length, true);
 }
-;
+
 // EXTERNAL MODULE: ./src/core/primitives.js
 var primitives = __webpack_require__(5632);
 // EXTERNAL MODULE: ./src/core/calculate_md5.js
@@ -307,7 +307,7 @@ var calculate_md5 = __webpack_require__(3343);
 
 const calculate_sha256_PARAMS = {
   get k() {
-    return (0,util.shadow)(this, "k", [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]);
+    return util.shadow(this, "k", [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]);
   }
 };
 function rotr(x, n) {
@@ -404,7 +404,7 @@ function calculateSHA256(data, offset, length) {
   }
   return new Uint8Array([h0 >> 24, h0 >> 16, h0 >> 8, h0, h1 >> 24, h1 >> 16, h1 >> 8, h1, h2 >> 24, h2 >> 16, h2 >> 8, h2, h3 >> 24, h3 >> 16, h3 >> 8, h3, h4 >> 24, h4 >> 16, h4 >> 8, h4, h5 >> 24, h5 >> 16, h5 >> 8, h5, h6 >> 24, h6 >> 16, h6 >> 8, h6, h7 >> 24, h7 >> 16, h7 >> 8, h7]);
 }
-;
+
 // EXTERNAL MODULE: ./src/core/decode_stream.js
 var decode_stream = __webpack_require__(4563);
 ;// ./src/core/decrypt_stream.js
@@ -438,7 +438,7 @@ class DecryptStream extends decode_stream.DecodeStream {
     return this;
   }
 }
-;
+
 ;// ./src/core/sasl_prep.js
 const NON_ASCII_SPACES = new Set([0x00a0, 0x1680, 0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200a, 0x200b, 0x202f, 0x205f, 0x3000]);
 const COMMONLY_MAPPED_TO_NOTHING = new Set([0x00ad, 0x034f, 0x1806, 0x180b, 0x180c, 0x180d, 0x200b, 0x200c, 0x200d, 0x2060, 0xfe00, 0xfe01, 0xfe02, 0xfe03, 0xfe04, 0xfe05, 0xfe06, 0xfe07, 0xfe08, 0xfe09, 0xfe0a, 0xfe0b, 0xfe0c, 0xfe0d, 0xfe0e, 0xfe0f, 0xfeff]);
@@ -454,7 +454,7 @@ function saslPrep(str) {
   }
   return mapped.normalize("NFKC");
 }
-;
+
 ;// ./src/core/crypto.js
 
 
@@ -523,7 +523,7 @@ class AESBaseCipher {
     this.bufferPosition = 0;
   }
   _expandKey(cipherKey) {
-    ;(0,util.unreachable)("Cannot call `_expandKey` on the base class");
+    util.unreachable("Cannot call `_expandKey` on the base class");
   }
   _decrypt(input, key) {
     let t, u, v;
@@ -857,7 +857,7 @@ class AES256Cipher extends AESBaseCipher {
 }
 class PDFBase {
   _hash(password, input, userBytes) {
-    ;(0,util.unreachable)("Abstract method `_hash` called");
+    util.unreachable("Abstract method `_hash` called");
   }
   checkOwnerPassword(password, ownerValidationSalt, userBytes, ownerPassword) {
     const hashData = new Uint8Array(password.length + 56);
@@ -865,14 +865,14 @@ class PDFBase {
     hashData.set(ownerValidationSalt, password.length);
     hashData.set(userBytes, password.length + ownerValidationSalt.length);
     const result = this._hash(password, hashData, userBytes);
-    return (0,util.isArrayEqual)(result, ownerPassword);
+    return util.isArrayEqual(result, ownerPassword);
   }
   checkUserPassword(password, userValidationSalt, userPassword) {
     const hashData = new Uint8Array(password.length + 8);
     hashData.set(password, 0);
     hashData.set(userValidationSalt, password.length);
     const result = this._hash(password, hashData, []);
-    return (0,util.isArrayEqual)(result, userPassword);
+    return util.isArrayEqual(result, userPassword);
   }
   getOwnerKey(password, ownerKeySalt, userBytes, ownerEncryption) {
     const hashData = new Uint8Array(password.length + 56);
@@ -952,9 +952,9 @@ class CipherTransform {
   decryptString(s) {
     const Cipher = this.#getCipher(this.stringFilterName);
     const cipher = new Cipher();
-    let data = (0,util.stringToBytes)(s);
+    let data = util.stringToBytes(s);
     data = cipher.decryptBlock(data, true);
-    return (0,util.bytesToString)(data);
+    return util.bytesToString(data);
   }
   encryptString(s) {
     return this.#encrypt(s, this.stringFilterName);
@@ -963,7 +963,7 @@ class CipherTransform {
     return this.#encrypt(s, cryptFilterName || this.#getStreamFilterName(dict));
   }
   #getStreamFilterName(dict) {
-    return this.embeddedFilterName && (0,primitives.isDict)(dict, "EmbeddedFile") ? this.embeddedFilterName : this.streamFilterName;
+    return this.embeddedFilterName && primitives.isDict(dict, "EmbeddedFile") ? this.embeddedFilterName : this.streamFilterName;
   }
   #encrypt(s, filterName) {
     const Cipher = this.#getCipher(filterName);
@@ -974,30 +974,30 @@ class CipherTransform {
       s += String.fromCharCode(pad).repeat(pad);
       const iv = new Uint8Array(16);
       crypto.getRandomValues(iv);
-      let data = (0,util.stringToBytes)(s);
+      let data = util.stringToBytes(s);
       data = cipher.encrypt(data, iv);
       const buf = new Uint8Array(16 + data.length);
       buf.set(iv);
       buf.set(data, 16);
-      return (0,util.bytesToString)(buf);
+      return util.bytesToString(buf);
     }
-    let data = (0,util.stringToBytes)(s);
+    let data = util.stringToBytes(s);
     data = cipher.encrypt(data);
-    return (0,util.bytesToString)(data);
+    return util.bytesToString(data);
   }
 }
 function utf8PasswordToBytes(password) {
   try {
-    password = (0,util.utf8StringToString)(password);
+    password = util.utf8StringToString(password);
   } catch {
-    ;(0,util.warn)("CipherTransformFactory: Unable to convert UTF8 encoded password.");
+    util.warn("CipherTransformFactory: Unable to convert UTF8 encoded password.");
   }
-  return (0,util.stringToBytes)(password);
+  return util.stringToBytes(password);
 }
 class CipherTransformFactory {
   #fileId;
   static get _defaultPasswordBytes() {
-    return (0,util.shadow)(this, "_defaultPasswordBytes", new Uint8Array([0x28, 0xbf, 0x4e, 0x5e, 0x4e, 0x75, 0x8a, 0x41, 0x64, 0x00, 0x4e, 0x56, 0xff, 0xfa, 0x01, 0x08, 0x2e, 0x2e, 0x00, 0xb6, 0xd0, 0x68, 0x3e, 0x80, 0x2f, 0x0c, 0xa9, 0xfe, 0x64, 0x53, 0x69, 0x7a]));
+    return util.shadow(this, "_defaultPasswordBytes", new Uint8Array([0x28, 0xbf, 0x4e, 0x5e, 0x4e, 0x75, 0x8a, 0x41, 0x64, 0x00, 0x4e, 0x56, 0xff, 0xfa, 0x01, 0x08, 0x2e, 0x2e, 0x00, 0xb6, 0xd0, 0x68, 0x3e, 0x80, 0x2f, 0x0c, 0xa9, 0xfe, 0x64, 0x53, 0x69, 0x7a]));
   }
   #createEncryptionKey20(revision, password, ownerPassword, ownerValidationSalt, ownerKeySalt, uBytes, userPassword, userValidationSalt, userKeySalt, ownerEncryption, userEncryption, perms) {
     if (password) {
@@ -1042,11 +1042,11 @@ class CipherTransformFactory {
       hashData.fill(0xff, i, i + 4);
       i += 4;
     }
-    let hash = (0,calculate_md5.calculateMD5)(hashData, 0, i);
+    let hash = calculate_md5.calculateMD5(hashData, 0, i);
     const keyLengthInBytes = keyLength >> 3;
     if (revision >= 3) {
       for (j = 0; j < 50; ++j) {
-        hash = (0,calculate_md5.calculateMD5)(hash, 0, keyLengthInBytes);
+        hash = calculate_md5.calculateMD5(hash, 0, keyLengthInBytes);
       }
     }
     const encryptionKey = hash.subarray(0, keyLengthInBytes);
@@ -1058,7 +1058,7 @@ class CipherTransformFactory {
       hashData.set(fileId, i);
       i += fileId.length;
       cipher = new ARCFourCipher(encryptionKey);
-      checkData = cipher.encryptBlock((0,calculate_md5.calculateMD5)(hashData, 0, i));
+      checkData = cipher.encryptBlock(calculate_md5.calculateMD5(hashData, 0, i));
       n = encryptionKey.length;
       const derivedKey = new Uint8Array(n);
       for (j = 1; j <= 19; ++j) {
@@ -1085,11 +1085,11 @@ class CipherTransformFactory {
     while (i < 32) {
       hashData[i++] = CipherTransformFactory._defaultPasswordBytes[j++];
     }
-    let hash = (0,calculate_md5.calculateMD5)(hashData, 0, i);
+    let hash = calculate_md5.calculateMD5(hashData, 0, i);
     const keyLengthInBytes = keyLength >> 3;
     if (revision >= 3) {
       for (j = 0; j < 50; ++j) {
-        hash = (0,calculate_md5.calculateMD5)(hash, 0, hash.length);
+        hash = calculate_md5.calculateMD5(hash, 0, hash.length);
       }
     }
     let cipher, userPassword;
@@ -1125,12 +1125,12 @@ class CipherTransformFactory {
       key[i++] = 0x6c;
       key[i++] = 0x54;
     }
-    const hash = (0,calculate_md5.calculateMD5)(key, 0, i);
+    const hash = calculate_md5.calculateMD5(key, 0, i);
     return hash.subarray(0, Math.min(n + 5, 16));
   }
   constructor(dict, fileId, password) {
     const filter = dict.get("Filter");
-    if (!(0,primitives.isName)(filter, "Standard")) {
+    if (!primitives.isName(filter, "Standard")) {
       throw new util.FormatError("unknown encryption method");
     }
     this.filterName = filter.name;
@@ -1179,15 +1179,15 @@ class CipherTransformFactory {
     this.stmf = stmf;
     this.strf = strf;
     this.eff = eff;
-    const ownerBytes = (0,util.stringToBytes)(dict.get("O")),
-      userBytes = (0,util.stringToBytes)(dict.get("U"));
+    const ownerBytes = util.stringToBytes(dict.get("O")),
+      userBytes = util.stringToBytes(dict.get("U"));
     const ownerPassword = ownerBytes.subarray(0, 32);
     const userPassword = userBytes.subarray(0, 32);
     const flags = dict.get("P");
     const revision = dict.get("R");
     const encryptMetadata = (algorithm === 4 || algorithm === 5) && dict.get("EncryptMetadata") !== false;
     this.encryptMetadata = encryptMetadata || algorithm !== 4 && algorithm !== 5;
-    const fileIdBytes = (0,util.stringToBytes)(fileId);
+    const fileIdBytes = util.stringToBytes(fileId);
     let passwordBytes, rawPasswordBytes;
     if (password) {
       if (revision === 6) {
@@ -1199,7 +1199,7 @@ class CipherTransformFactory {
       } else if (algorithm === 5) {
         passwordBytes = utf8PasswordToBytes(password);
       } else {
-        passwordBytes = (0,util.stringToBytes)(password);
+        passwordBytes = util.stringToBytes(password);
       }
     }
     let encryptionKey;
@@ -1211,9 +1211,9 @@ class CipherTransformFactory {
       const uBytes = userBytes.subarray(0, 48);
       const userValidationSalt = userBytes.subarray(32, 40);
       const userKeySalt = userBytes.subarray(40, 48);
-      const ownerEncryption = (0,util.stringToBytes)(dict.get("OE"));
-      const userEncryption = (0,util.stringToBytes)(dict.get("UE"));
-      const perms = (0,util.stringToBytes)(dict.get("Perms"));
+      const ownerEncryption = util.stringToBytes(dict.get("OE"));
+      const userEncryption = util.stringToBytes(dict.get("UE"));
+      const perms = util.stringToBytes(dict.get("Perms"));
       for (const candidate of rawPasswordBytes ? [passwordBytes, rawPasswordBytes] : [passwordBytes]) {
         encryptionKey = this.#createEncryptionKey20(revision, candidate, ownerPassword, ownerValidationSalt, ownerKeySalt, uBytes, userPassword, userValidationSalt, userKeySalt, ownerEncryption, userEncryption, perms);
         if (encryptionKey) {
@@ -1223,10 +1223,10 @@ class CipherTransformFactory {
     }
     if (!encryptionKey) {
       if (!password) {
-        if (this.algorithm >= 4 && (0,primitives.isName)(this.stmf, "Identity") && (0,primitives.isName)(this.strf, "Identity")) {
+        if (this.algorithm >= 4 && primitives.isName(this.stmf, "Identity") && primitives.isName(this.strf, "Identity")) {
           const effCF = this.cf?.get(this.eff.name);
           const authEvent = effCF?.get("AuthEvent");
-          if ((0,primitives.isName)(authEvent, "EFOpen")) {
+          if (primitives.isName(authEvent, "EFOpen")) {
             this.encryptionKey = null;
             return;
           }
@@ -1283,7 +1283,7 @@ class CipherTransformFactory {
     return new CipherTransform(resolveCipher);
   }
 }
-;
+
 
 /***/ }
 

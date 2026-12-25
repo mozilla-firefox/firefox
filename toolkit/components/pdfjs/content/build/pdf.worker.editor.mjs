@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.495
- * pdfjsBuild = fee7cd0a7
+ * pdfjsVersion = 7.0.514
+ * pdfjsBuild = 1086b4080
  */
 export const __webpack_esm_ids__ = ["editor"],
 __webpack_esm_modules__ = {
@@ -281,7 +281,7 @@ class PDFEditor {
   }
   #isResourceStream(dict) {
     const subtype = dict.get("Subtype");
-    return (0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)(subtype, "Image") || dict.has("Length1") || (0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)(subtype, "Type1C") || (0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)(subtype, "CIDFontType0C") || (0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)(subtype, "OpenType");
+    return _primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(subtype, "Image") || dict.has("Length1") || _primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(subtype, "Type1C") || _primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(subtype, "CIDFontType0C") || _primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(subtype, "OpenType");
   }
   #rawStreamBytes(stream) {
     const original = stream.getOriginalStream();
@@ -290,7 +290,7 @@ class PDFEditor {
   }
   async #serializeDict(dict) {
     const buffer = [];
-    await (0,_writer_js__WEBPACK_IMPORTED_MODULE_2__.writeValue)(dict, buffer, null);
+    await _writer_js__WEBPACK_IMPORTED_MODULE_2__.writeValue(dict, buffer, null);
     return buffer.join("");
   }
   #resourceStreamKey(dictStr, bytes) {
@@ -356,7 +356,7 @@ class PDFEditor {
     const key = this.#resourceStreamKey(dictStr, bytes);
     const bucket = this.#resourceStreamCache.getOrInsertComputed(key, _shared_util_js__WEBPACK_IMPORTED_MODULE_3__.makeArr);
     for (const entry of bucket) {
-      if (entry.dictStr === dictStr && (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_3__.isArrayEqual)(this.#rawStreamBytes(entry.stream), bytes)) {
+      if (entry.dictStr === dictStr && _shared_util_js__WEBPACK_IMPORTED_MODULE_3__.isArrayEqual(this.#rawStreamBytes(entry.stream), bytes)) {
         return entry.ref;
       }
     }
@@ -415,10 +415,10 @@ class PDFEditor {
         continue;
       }
       const type = kid.get("Type");
-      if (!type || (0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)(type, "StructElem")) {
+      if (!type || _primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(type, "StructElem")) {
         let setAsSpan = false;
         if (kidRef && removedStructElements.has(kidRef)) {
-          if (!(0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)(kid.get("S"), "Link")) {
+          if (!_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(kid.get("S"), "Link")) {
             continue;
           }
           setAsSpan = true;
@@ -436,7 +436,7 @@ class PDFEditor {
         }
         continue;
       }
-      if ((0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)(type, "OBJR")) {
+      if (_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(type, "OBJR")) {
         if (!kidRef) {
           continue;
         }
@@ -458,7 +458,7 @@ class PDFEditor {
         newKids.push(newKidRef);
         continue;
       }
-      if ((0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)(type, "MCR")) {
+      if (_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(type, "MCR")) {
         const newKid = await this.#collectDependencies(kidRef || kid, true, xref);
         newKids.push(newKid);
         continue;
@@ -500,9 +500,9 @@ class PDFEditor {
     }
     const id = node.get("ID");
     if (typeof id === "string") {
-      const stringId = (0,_string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToPDFString)(id, false);
+      const stringId = _string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToPDFString(id, false);
       const newId = dedupIDs.get(stringId);
-      newNode.set("ID", newId ? (0,_string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToAsciiOrUTF16BE)(newId) : id);
+      newNode.set("ID", newId ? _string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToAsciiOrUTF16BE(newId) : id);
     }
     let attributes = newNode.get("A");
     if (attributes) {
@@ -514,7 +514,7 @@ class PDFEditor {
         if (!(attr instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Dict)) {
           continue;
         }
-        if ((0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)(attr.get("O"), "Table") && attr.has("Headers")) {
+        if (_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(attr.get("O"), "Table") && attr.has("Headers")) {
           const headers = this.xrefWrapper.fetchIfRef(attr.getRaw("Headers"));
           if (Array.isArray(headers)) {
             for (let i = 0, ii = headers.length; i < ii; i++) {
@@ -522,7 +522,7 @@ class PDFEditor {
               if (typeof header !== "string") {
                 continue;
               }
-              const newId = dedupIDs.get((0,_string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToPDFString)(header, false));
+              const newId = dedupIDs.get(_string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToPDFString(header, false));
               if (newId) {
                 headers[i] = newId;
               }
@@ -713,7 +713,7 @@ class PDFEditor {
       this.oldPages[newPageIndex] = null;
     };
     const allDocumentData = [];
-    const newAnnotationsByPage = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.getNewAnnotationsMap)(annotationStorage);
+    const newAnnotationsByPage = _core_utils_js__WEBPACK_IMPORTED_MODULE_0__.getNewAnnotationsMap(annotationStorage);
     if (newAnnotationsByPage) {
       this.#newAnnotationsParams = {
         handler,
@@ -919,9 +919,9 @@ class PDFEditor {
     for (const annotationRef of annotations) {
       const newAnnotationIndex = newIndex++;
       promises.push(xref.fetchIfRefAsync(annotationRef).then(async annotationDict => {
-        if (!(0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)(annotationDict.get("Subtype"), "Link")) {
-          if ((0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)(annotationDict.get("Subtype"), "Widget")) {
-            hasSignatureAnnotations ||= (0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)((0,_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.getInheritableProperty)({
+        if (!_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(annotationDict.get("Subtype"), "Link")) {
+          if (_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(annotationDict.get("Subtype"), "Widget")) {
+            hasSignatureAnnotations ||= _primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.getInheritableProperty({
               dict: annotationDict,
               key: "FT"
             }), "Sig");
@@ -932,7 +932,7 @@ class PDFEditor {
           return;
         }
         const action = annotationDict.get("A");
-        if (action instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Dict && !(0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)(action.get("S"), "GoTo")) {
+        if (action instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Dict && !_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(action.get("S"), "GoTo")) {
           newAnnotations[newAnnotationIndex] = annotationRef;
           return;
         }
@@ -940,7 +940,7 @@ class PDFEditor {
         if (!dest || Array.isArray(dest) && (!(dest[0] instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Ref) || pagesMap.has(dest[0]))) {
           newAnnotations[newAnnotationIndex] = annotationRef;
         } else if (dest instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Name || typeof dest === "string") {
-          const destString = (0,_string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToPDFString)(dest instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Name ? dest.name : dest, true);
+          const destString = _string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToPDFString(dest instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Name ? dest.name : dest, true);
           if (destinations.has(destString)) {
             newAnnotations[newAnnotationIndex] = annotationRef;
             usedNamedDestinations.add(destString);
@@ -1166,7 +1166,7 @@ class PDFEditor {
           if (!ns || newNamespaces.has(ns)) {
             continue;
           }
-          ns = (0,_string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToPDFString)(ns, false);
+          ns = _string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToPDFString(ns, false);
           const newNamespace = await this.#collectDependencies(namespace, true, xref);
           newNamespaces.set(ns, newNamespace);
         }
@@ -1194,7 +1194,7 @@ class PDFEditor {
         }
         let setAsSpan = false;
         if (kidRef && removedStructElements.has(kidRef)) {
-          if (!(0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)(kid.get("S"), "Link")) {
+          if (!_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(kid.get("S"), "Link")) {
             continue;
           }
           setAsSpan = true;
@@ -1319,12 +1319,12 @@ class PDFEditor {
     }
     const fixDestination = (dict, key, dest) => {
       if (typeof dest === "string") {
-        dict.set(key, dedupNamedDestinations.get((0,_string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToPDFString)(dest, true)) || dest);
+        dict.set(key, dedupNamedDestinations.get(_string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToPDFString(dest, true)) || dest);
       }
     };
     for (const annotRef of annotations) {
       const annotDict = this.xref[annotRef.num];
-      if (!(0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)(annotDict.get("Subtype"), "Link")) {
+      if (!_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(annotDict.get("Subtype"), "Link")) {
         continue;
       }
       const action = annotDict.get("A");
@@ -1419,7 +1419,7 @@ class PDFEditor {
     if (dest) {
       if (typeof dest === "string") {
         const name = documentData.dedupNamedDestinations.get(dest) || dest;
-        itemDict.set("Dest", (0,_string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToAsciiOrUTF16BE)(name));
+        itemDict.set("Dest", _string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToAsciiOrUTF16BE(name));
       } else if (Array.isArray(dest)) {
         const newDest = dest.slice();
         if (newDest[0] instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Ref) {
@@ -1460,7 +1460,7 @@ class PDFEditor {
       for (let i = 0; i < items.length; i++) {
         const item = items[i];
         const dict = this.xref[item._ref.num];
-        dict.set("Title", (0,_string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToAsciiOrUTF16BE)(item.title));
+        dict.set("Title", _string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToAsciiOrUTF16BE(item.title));
         dict.set("Parent", parentRef);
         if (i > 0) {
           dict.set("Prev", items[i - 1]._ref);
@@ -1627,7 +1627,7 @@ class PDFEditor {
         firstDocData = documentData;
         continue;
       }
-      if ((0,_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.deepCompare)(firstDR, dr)) {
+      if (_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.deepCompare(firstDR, dr)) {
         continue;
       }
       firstDocData.acroFormDefaultResources ||= firstDR;
@@ -1778,14 +1778,14 @@ class PDFEditor {
       }
     }
     for (const field of daToFix) {
-      const fieldType = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.getInheritableProperty)({
+      const fieldType = _core_utils_js__WEBPACK_IMPORTED_MODULE_0__.getInheritableProperty({
         dict: field,
         key: "FT"
       });
-      if (!(0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)(fieldType, "Tx")) {
+      if (!_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(fieldType, "Tx")) {
         continue;
       }
-      const da = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.getInheritableProperty)({
+      const da = _core_utils_js__WEBPACK_IMPORTED_MODULE_0__.getInheritableProperty({
         dict: field,
         key: "DA"
       });
@@ -2089,7 +2089,7 @@ class PDFEditor {
       smaskStream,
       width: imgW,
       height: imgH
-    } = await (0,_pdf_images_js__WEBPACK_IMPORTED_MODULE_8__.createImage)(bitmap, this.xrefWrapper, {
+    } = await _pdf_images_js__WEBPACK_IMPORTED_MODULE_8__.createImage(bitmap, this.xrefWrapper, {
       closeBitmap: true
     });
     const scale = Math.min(availW / imgW, availH / imgH);
@@ -2109,7 +2109,7 @@ class PDFEditor {
     const resourcesDict = new _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Dict(this.xrefWrapper);
     resourcesDict.set("XObject", xobjectDict);
     resourcesDict.set("ProcSet", [_primitives_js__WEBPACK_IMPORTED_MODULE_1__.Name.get("PDF"), _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Name.get("ImageC")]);
-    const content = `q ${(0,_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.numberToString)(drawW)} 0 0 ${(0,_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.numberToString)(drawH)} ` + `${(0,_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.numberToString)(tx)} ${(0,_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.numberToString)(ty)} cm /Im0 Do Q`;
+    const content = `q ${_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.numberToString(drawW)} 0 0 ${_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.numberToString(drawH)} ` + `${_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.numberToString(tx)} ${_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.numberToString(ty)} cm /Im0 Do Q`;
     const contentsStream = new _stream_js__WEBPACK_IMPORTED_MODULE_11__.StringStream(content, new _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Dict(this.xrefWrapper));
     const contentsRef = this.newRef;
     this.xref[contentsRef.num] = contentsStream;
@@ -2265,9 +2265,9 @@ class PDFEditor {
       for (const [key, valueRef] of docEmbeddedFiles) {
         let name = key;
         if (embeddedFiles.has(name)) {
-          const displayName = (0,_string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToPDFString)(key, true);
+          const displayName = _string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToPDFString(key, true);
           for (let i = 1;; i++) {
-            const deduped = (0,_string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToAsciiOrUTF16BE)(`${displayName}_${i}`);
+            const deduped = _string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToAsciiOrUTF16BE(`${displayName}_${i}`);
             if (!embeddedFiles.has(deduped)) {
               name = deduped;
               break;
@@ -2303,7 +2303,7 @@ class PDFEditor {
       [this.namesRef, this.namesDict] = this.newDict;
       this.rootDict.set("Names", this.namesRef);
     }
-    this.namesDict.set("Dests", this.#makeNameNumTree(Array.from(namedDestinations, ([name, dest]) => [(0,_string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToAsciiOrUTF16BE)(name), dest]), true));
+    this.namesDict.set("Dests", this.#makeNameNumTree(Array.from(namedDestinations, ([name, dest]) => [_string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToAsciiOrUTF16BE(name), dest]), true));
   }
   #makeStructTree() {
     const {
@@ -2322,7 +2322,7 @@ class PDFEditor {
     for (const kidRef of structTreeKids) {
       const kid = this.xref[kidRef.num];
       const type = kid.get("Type");
-      if (!type || (0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)(type, "StructElem")) {
+      if (!type || _primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(type, "StructElem")) {
         kid.set("P", structTreeRef);
       }
     }
@@ -2422,7 +2422,7 @@ class PDFEditor {
       const oldInfoDict = trailer.get("Info");
       for (const [key, value] of oldInfoDict || []) {
         if (typeof value === "string") {
-          infoMap.set(key, (0,_string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToPDFString)(value));
+          infoMap.set(key, _string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToPDFString(value));
         }
       }
       for (const key of INFO_CONFORMANCE_KEYS) {
@@ -2430,7 +2430,7 @@ class PDFEditor {
       }
     }
     infoMap.delete("ModDate");
-    infoMap.set("CreationDate", (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.getModificationDate)());
+    infoMap.set("CreationDate", _core_utils_js__WEBPACK_IMPORTED_MODULE_0__.getModificationDate());
     infoMap.set("Creator", "PDF.js");
     infoMap.set("Producer", "Firefox");
     if (this.author) {
@@ -2440,7 +2440,7 @@ class PDFEditor {
       infoMap.set("Title", this.title);
     }
     for (const [key, value] of infoMap) {
-      this.infoDict.set(key, (0,_string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToAsciiOrUTF16BE)(value));
+      this.infoDict.set(key, _string_utils_js__WEBPACK_IMPORTED_MODULE_5__.stringToAsciiOrUTF16BE(value));
     }
     return infoMap;
   }
@@ -2503,7 +2503,7 @@ class PDFEditor {
         await this.#createObjectStream(ref, obj, changes);
       } else if (typeof obj === "string") {
         const buffer = [];
-        await (0,_writer_js__WEBPACK_IMPORTED_MODULE_2__.writeObject)(ref, obj, buffer, {
+        await _writer_js__WEBPACK_IMPORTED_MODULE_2__.writeObject(ref, obj, buffer, {
           encrypt,
           encryptRef
         });
@@ -2532,7 +2532,7 @@ class PDFEditor {
       });
       objOffsets.push(`${objRef.num} ${offset}`);
       const data = this.xref[objRef.num];
-      await (0,_writer_js__WEBPACK_IMPORTED_MODULE_2__.writeValue)(data, buffer, null);
+      await _writer_js__WEBPACK_IMPORTED_MODULE_2__.writeValue(data, buffer, null);
       const obj = buffer.join("");
       buffer.length = 0;
       streamBuffer.push(obj);
@@ -2553,8 +2553,8 @@ class PDFEditor {
     const infoMap = this.#makeInfo();
     const [encryptRef, encrypt, fileIds] = await this.#makeEncrypt();
     const [changes, xrefTableRef] = await this.#createChanges(encrypt, encryptRef);
-    const header = (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_3__.stringToBytes)(`%PDF-${this.version}\n%\xfa\xde\xfa\xce`);
-    return (0,_writer_js__WEBPACK_IMPORTED_MODULE_2__.incrementalUpdate)({
+    const header = _shared_util_js__WEBPACK_IMPORTED_MODULE_3__.stringToBytes(`%PDF-${this.version}\n%\xfa\xde\xfa\xce`);
+    return _writer_js__WEBPACK_IMPORTED_MODULE_2__.incrementalUpdate({
       originalData: header,
       changes,
       xrefInfo: {
@@ -2574,7 +2574,7 @@ class PDFEditor {
     });
   }
 }
-;
+
 
 /***/ }
 

@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.495
- * pdfjsBuild = fee7cd0a7
+ * pdfjsVersion = 7.0.514
+ * pdfjsBuild = 1086b4080
  */
 export const __webpack_esm_ids__ = ["print-appearances"],
 __webpack_esm_modules__ = {
@@ -90,7 +90,7 @@ async function copyObject(obj, sourceXref, target) {
 }
 function filterContentStream(bytes, isWidget) {
   const lexer = new _parser_js__WEBPACK_IMPORTED_MODULE_5__.Lexer(new _stream_js__WEBPACK_IMPORTED_MODULE_7__.Stream(bytes), _evaluator_js__WEBPACK_IMPORTED_MODULE_4__.EvaluatorPreprocessor.opMap);
-  const parts = isWidget ? [(0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.stringToBytes)("/Tx BMC\n")] : [];
+  const parts = isWidget ? [_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.stringToBytes("/Tx BMC\n")] : [];
   let start = 0;
   let end = 0;
   try {
@@ -103,7 +103,7 @@ function filterContentStream(bytes, isWidget) {
         continue;
       }
       if (obj.cmd === "BI") {
-        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn)("filterContentStream: inline images aren't supported.");
+        _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn("filterContentStream: inline images aren't supported.");
         return null;
       }
       const cmdEnd = lexer.currentChar < 0 ? bytes.length : lexer.stream.pos - 1;
@@ -114,12 +114,12 @@ function filterContentStream(bytes, isWidget) {
       end = cmdEnd;
     }
   } catch (reason) {
-    ;(0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn)(`filterContentStream: "${reason}".`);
+    _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn(`filterContentStream: "${reason}".`);
     return null;
   }
   parts.push(bytes.subarray(start));
   if (isWidget) {
-    parts.push((0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.stringToBytes)("\nEMC"));
+    parts.push(_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.stringToBytes("\nEMC"));
   }
   const data = new Uint8Array(parts.reduce((length, part) => length + part.length, 0));
   let offset = 0;
@@ -187,7 +187,7 @@ async function importPrintedAppearances({
   }
   return appearances;
 }
-;
+
 
 /***/ }
 

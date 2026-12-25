@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.495
- * pdfjsBuild = fee7cd0a7
+ * pdfjsVersion = 7.0.514
+ * pdfjsBuild = 1086b4080
  */
 export const __webpack_esm_ids__ = ["writer"],
 __webpack_esm_modules__ = {
@@ -62,7 +62,7 @@ async function writeObject(ref, obj, buffer, {
 async function writeDict(dict, buffer, transform) {
   buffer.push("<<");
   for (const [key, rawObj] of dict.getRawEntries()) {
-    buffer.push(` /${(0,_core_utils_js__WEBPACK_IMPORTED_MODULE_2__.escapePDFName)(key)} `);
+    buffer.push(` /${_core_utils_js__WEBPACK_IMPORTED_MODULE_2__.escapePDFName(key)} `);
     await writeValue(rawObj, buffer, transform);
   }
   buffer.push(">>");
@@ -77,7 +77,7 @@ async function writeStream(stream, buffer, transform) {
   let [filter, params] = await Promise.all([dict.getAsync("Filter"), dict.getAsync("DecodeParms")]);
   const filters = Array.isArray(filter) ? await Promise.all(filter.map(f => dict.xref.fetchIfRefAsync(f))) : [filter];
   let cryptFilterName = null;
-  const cryptFilterIndex = filters.findIndex(f => (0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)(f, "Crypt"));
+  const cryptFilterIndex = filters.findIndex(f => _primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(f, "Crypt"));
   if (cryptFilterIndex !== -1) {
     if (transform) {
       const cryptParams = Array.isArray(params) ? await dict.xref.fetchIfRefAsync(params[cryptFilterIndex]) : params;
@@ -100,11 +100,11 @@ async function writeStream(stream, buffer, transform) {
     }
   }
   const filterZero = filters[0];
-  const isFilterZeroFlateDecode = (0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)(filterZero, "FlateDecode");
-  const isFilterZeroImageDecode = (0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)(filterZero, "DCTDecode") || (0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)(filterZero, "JPXDecode") || (0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)(filterZero, "JBIG2Decode") || (0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)(filterZero, "CCITTFaxDecode") || (0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)(filterZero, "LZWDecode");
-  const isFilterZeroCompressedObject = isFilterZeroFlateDecode || isFilterZeroImageDecode || (0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName)(filterZero, "BrotliDecode");
+  const isFilterZeroFlateDecode = _primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(filterZero, "FlateDecode");
+  const isFilterZeroImageDecode = _primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(filterZero, "DCTDecode") || _primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(filterZero, "JPXDecode") || _primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(filterZero, "JBIG2Decode") || _primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(filterZero, "CCITTFaxDecode") || _primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(filterZero, "LZWDecode");
+  const isFilterZeroCompressedObject = isFilterZeroFlateDecode || isFilterZeroImageDecode || _primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(filterZero, "BrotliDecode");
   const MIN_LENGTH_FOR_COMPRESSING = 256;
-  if (!isFilterZeroCompressedObject && !cryptFilterName && !(0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isDict)(dict, "Metadata") && bytes.length >= MIN_LENGTH_FOR_COMPRESSING) {
+  if (!isFilterZeroCompressedObject && !cryptFilterName && !_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isDict(dict, "Metadata") && bytes.length >= MIN_LENGTH_FOR_COMPRESSING) {
     try {
       const cs = new CompressionStream("deflate");
       const writer = cs.writable.getWriter();
@@ -130,10 +130,10 @@ async function writeStream(stream, buffer, transform) {
         dict.set("DecodeParms", newParams);
       }
     } catch (ex) {
-      ;(0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.info)(`writeStream - cannot compress data: "${ex}".`);
+      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.info(`writeStream - cannot compress data: "${ex}".`);
     }
   }
-  let string = (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.bytesToString)(bytes);
+  let string = _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.bytesToString(bytes);
   if (transform) {
     string = transform.encryptStream(string, dict, cryptFilterName);
   }
@@ -167,7 +167,7 @@ function numberToPDFString(value) {
 }
 async function writeValue(value, buffer, transform) {
   if (value instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Name) {
-    buffer.push(`/${(0,_core_utils_js__WEBPACK_IMPORTED_MODULE_2__.escapePDFName)(value.name)}`);
+    buffer.push(`/${_core_utils_js__WEBPACK_IMPORTED_MODULE_2__.escapePDFName(value.name)}`);
   } else if (value instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Ref) {
     buffer.push(`${value.num} ${value.gen} R`);
   } else if (Array.isArray(value) || ArrayBuffer.isView(value)) {
@@ -176,7 +176,7 @@ async function writeValue(value, buffer, transform) {
     if (transform) {
       value = transform.encryptString(value);
     }
-    buffer.push(`(${(0,_core_utils_js__WEBPACK_IMPORTED_MODULE_2__.escapeString)(value)})`);
+    buffer.push(`(${_core_utils_js__WEBPACK_IMPORTED_MODULE_2__.escapeString(value)})`);
   } else if (typeof value === "number") {
     buffer.push(numberToPDFString(value));
   } else if (typeof value === "boolean") {
@@ -188,7 +188,7 @@ async function writeValue(value, buffer, transform) {
   } else if (value === null) {
     buffer.push("null");
   } else {
-    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`Unhandled value in writer: ${typeof value}, please file a bug.`);
+    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`Unhandled value in writer: ${typeof value}, please file a bug.`);
   }
 }
 function writeInt(number, size, offset, buffer) {
@@ -215,7 +215,7 @@ function computeMD5(filesize, xrefInfo) {
   for (const str of md5Buffer) {
     offset = writeString(str, offset, array);
   }
-  return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.bytesToString)((0,_calculate_md5_js__WEBPACK_IMPORTED_MODULE_6__.calculateMD5)(array, 0, array.length));
+  return _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.bytesToString(_calculate_md5_js__WEBPACK_IMPORTED_MODULE_6__.calculateMD5(array, 0, array.length));
 }
 function writeXFADataForAcroform(str, changes) {
   const xml = new _xml_parser_js__WEBPACK_IMPORTED_MODULE_3__.SimpleXMLParser({
@@ -234,7 +234,7 @@ function writeXFADataForAcroform(str, changes) {
     if (!path || value === null) {
       continue;
     }
-    const nodePath = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_2__.parseXFAPath)(path);
+    const nodePath = _core_utils_js__WEBPACK_IMPORTED_MODULE_2__.parseXFAPath(path);
     let node = xml.documentElement.searchNode(nodePath, 0);
     if (!node && nodePath.length > 1) {
       node = xml.documentElement.searchNode([nodePath.at(-1)], 0);
@@ -242,7 +242,7 @@ function writeXFADataForAcroform(str, changes) {
     if (node) {
       node.childNodes = Array.isArray(value) ? value.map(val => new _xml_parser_js__WEBPACK_IMPORTED_MODULE_3__.SimpleDOMNode("value", val)) : [new _xml_parser_js__WEBPACK_IMPORTED_MODULE_3__.SimpleDOMNode("#text", value)];
     } else {
-      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`Node not found for path: ${path}`);
+      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`Node not found for path: ${path}`);
     }
   }
   const buffer = [];
@@ -260,7 +260,7 @@ async function updateAcroform({
   changes
 }) {
   if (hasXfa && !hasXfaDatasetsEntry && !xfaDatasetsRef) {
-    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("XFA - Cannot save it");
+    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("XFA - Cannot save it");
   }
   if (!needAppearances && (!hasXfa || !xfaDatasetsRef || hasXfaDatasetsEntry)) {
     return;
@@ -358,8 +358,8 @@ async function getXRefStreamTable(xrefInfo, baseOffset, newRefs, newXref, buffer
     maxGen = Math.max(maxGen, gen);
   }
   newXref.set("Index", getIndexes(newRefs));
-  const offsetSize = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_2__.getSizeInBytes)(maxOffset);
-  const maxGenSize = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_2__.getSizeInBytes)(maxGen);
+  const offsetSize = _core_utils_js__WEBPACK_IMPORTED_MODULE_2__.getSizeInBytes(maxOffset);
+  const maxGenSize = _core_utils_js__WEBPACK_IMPORTED_MODULE_2__.getSizeInBytes(maxGen);
   const sizes = [1, offsetSize, maxGenSize];
   newXref.set("W", sizes);
   computeIDs(baseOffset, xrefInfo, newXref);
@@ -490,7 +490,7 @@ async function incrementalUpdate({
   }
   return array;
 }
-;
+
 
 /***/ }
 

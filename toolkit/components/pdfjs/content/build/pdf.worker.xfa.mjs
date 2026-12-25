@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.495
- * pdfjsBuild = fee7cd0a7
+ * pdfjsVersion = 7.0.514
+ * pdfjsBuild = 1086b4080
  */
 export const __webpack_esm_ids__ = ["xfa"],
 __webpack_esm_modules__ = {
@@ -41,8 +41,8 @@ __webpack_require__.d(__webpack_exports__, {
 var symbol_utils = __webpack_require__(1318);
 // EXTERNAL MODULE: ./src/core/xfa/namespaces.js
 var namespaces = __webpack_require__(7088);
-// EXTERNAL MODULE: ./src/shared/math_clamp.js
-var math_clamp = /*#__PURE__*/__webpack_require__(4566);
+// EXTERNAL MODULE: ./src/shared/proposals.js
+var proposals = /*#__PURE__*/__webpack_require__(2261);
 // EXTERNAL MODULE: ./src/core/xfa/html_utils.js + 1 modules
 var html_utils = __webpack_require__(1037);
 ;// ./src/core/xfa/layout.js
@@ -126,14 +126,14 @@ function addHTML(node, html, bbox) {
       }
     case "table":
       {
-        extra.width = (0,math_clamp.MathClamp)(w, extra.width, availableSpace.width);
+        extra.width = proposals.MathClamp(w, extra.width, availableSpace.width);
         extra.height += h;
         extra.children.push(html);
         break;
       }
     case "tb":
       {
-        extra.width = (0,math_clamp.MathClamp)(w, extra.width, availableSpace.width);
+        extra.width = proposals.MathClamp(w, extra.width, availableSpace.width);
         extra.height += h;
         extra.children.push(html);
         break;
@@ -304,7 +304,7 @@ function checkDimensions(node, space) {
       return true;
   }
 }
-;
+
 // EXTERNAL MODULE: ./src/core/xfa/xfa_object.js
 var xfa_object = __webpack_require__(7485);
 // EXTERNAL MODULE: ./src/core/xfa/utils.js
@@ -553,7 +553,7 @@ class AppearanceFilter extends xfa_object.StringObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "appearanceFilter");
     this.id = attributes.id || "";
-    this.type = (0,utils.getStringOption)(attributes.type, ["optional", "required"]);
+    this.type = utils.getStringOption(attributes.type, ["optional", "required"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
   }
@@ -561,19 +561,19 @@ class AppearanceFilter extends xfa_object.StringObject {
 class Arc extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "arc", true);
-    this.circular = (0,utils.getInteger)({
+    this.circular = utils.getInteger({
       data: attributes.circular,
       defaultValue: 0,
       validate: x => x === 1
     });
-    this.hand = (0,utils.getStringOption)(attributes.hand, ["even", "left", "right"]);
+    this.hand = utils.getStringOption(attributes.hand, ["even", "left", "right"]);
     this.id = attributes.id || "";
-    this.startAngle = (0,utils.getFloat)({
+    this.startAngle = utils.getFloat({
       data: attributes.startAngle,
       defaultValue: 0,
       validate: x => true
     });
-    this.sweepAngle = (0,utils.getFloat)({
+    this.sweepAngle = utils.getFloat({
       data: attributes.sweepAngle,
       defaultValue: 360,
       validate: x => true
@@ -660,18 +660,18 @@ class Arc extends xfa_object.XFAObject {
 class Area extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "area", true);
-    this.colSpan = (0,utils.getInteger)({
+    this.colSpan = utils.getInteger({
       data: attributes.colSpan,
       defaultValue: 1,
       validate: n => n >= 1 || n === -1
     });
     this.id = attributes.id || "";
     this.name = attributes.name || "";
-    this.relevant = (0,utils.getRelevant)(attributes.relevant);
+    this.relevant = utils.getRelevant(attributes.relevant);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
-    this.x = (0,utils.getMeasurement)(attributes.x, "0pt");
-    this.y = (0,utils.getMeasurement)(attributes.y, "0pt");
+    this.x = utils.getMeasurement(attributes.x, "0pt");
+    this.y = utils.getMeasurement(attributes.y, "0pt");
     this.desc = null;
     this.extras = null;
     this.area = new xfa_object.XFAObjectArray();
@@ -760,55 +760,55 @@ class Assist extends xfa_object.XFAObject {
 class Barcode extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "barcode", true);
-    this.charEncoding = (0,utils.getKeyword)({
+    this.charEncoding = utils.getKeyword({
       data: attributes.charEncoding ? attributes.charEncoding.toLowerCase() : "",
       defaultValue: "",
       validate: k => ["utf-8", "big-five", "fontspecific", "gbk", "gb-18030", "gb-2312", "ksc-5601", "none", "shift-jis", "ucs-2", "utf-16"].includes(k) || k.match(/iso-8859-\d{2}/)
     });
-    this.checksum = (0,utils.getStringOption)(attributes.checksum, ["none", "1mod10", "1mod10_1mod11", "2mod10", "auto"]);
-    this.dataColumnCount = (0,utils.getInteger)({
+    this.checksum = utils.getStringOption(attributes.checksum, ["none", "1mod10", "1mod10_1mod11", "2mod10", "auto"]);
+    this.dataColumnCount = utils.getInteger({
       data: attributes.dataColumnCount,
       defaultValue: -1,
       validate: x => x >= 0
     });
-    this.dataLength = (0,utils.getInteger)({
+    this.dataLength = utils.getInteger({
       data: attributes.dataLength,
       defaultValue: -1,
       validate: x => x >= 0
     });
-    this.dataPrep = (0,utils.getStringOption)(attributes.dataPrep, ["none", "flateCompress"]);
-    this.dataRowCount = (0,utils.getInteger)({
+    this.dataPrep = utils.getStringOption(attributes.dataPrep, ["none", "flateCompress"]);
+    this.dataRowCount = utils.getInteger({
       data: attributes.dataRowCount,
       defaultValue: -1,
       validate: x => x >= 0
     });
     this.endChar = attributes.endChar || "";
-    this.errorCorrectionLevel = (0,utils.getInteger)({
+    this.errorCorrectionLevel = utils.getInteger({
       data: attributes.errorCorrectionLevel,
       defaultValue: -1,
       validate: x => x >= 0 && x <= 8
     });
     this.id = attributes.id || "";
-    this.moduleHeight = (0,utils.getMeasurement)(attributes.moduleHeight, "5mm");
-    this.moduleWidth = (0,utils.getMeasurement)(attributes.moduleWidth, "0.25mm");
-    this.printCheckDigit = (0,utils.getInteger)({
+    this.moduleHeight = utils.getMeasurement(attributes.moduleHeight, "5mm");
+    this.moduleWidth = utils.getMeasurement(attributes.moduleWidth, "0.25mm");
+    this.printCheckDigit = utils.getInteger({
       data: attributes.printCheckDigit,
       defaultValue: 0,
       validate: x => x === 1
     });
-    this.rowColumnRatio = (0,utils.getRatio)(attributes.rowColumnRatio);
+    this.rowColumnRatio = utils.getRatio(attributes.rowColumnRatio);
     this.startChar = attributes.startChar || "";
-    this.textLocation = (0,utils.getStringOption)(attributes.textLocation, ["below", "above", "aboveEmbedded", "belowEmbedded", "none"]);
-    this.truncate = (0,utils.getInteger)({
+    this.textLocation = utils.getStringOption(attributes.textLocation, ["below", "above", "aboveEmbedded", "belowEmbedded", "none"]);
+    this.truncate = utils.getInteger({
       data: attributes.truncate,
       defaultValue: 0,
       validate: x => x === 1
     });
-    this.type = (0,utils.getStringOption)(attributes.type ? attributes.type.toLowerCase() : "", ["aztec", "codabar", "code2of5industrial", "code2of5interleaved", "code2of5matrix", "code2of5standard", "code3of9", "code3of9extended", "code11", "code49", "code93", "code128", "code128a", "code128b", "code128c", "code128sscc", "datamatrix", "ean8", "ean8add2", "ean8add5", "ean13", "ean13add2", "ean13add5", "ean13pwcd", "fim", "logmars", "maxicode", "msi", "pdf417", "pdf417macro", "plessey", "postauscust2", "postauscust3", "postausreplypaid", "postausstandard", "postukrm4scc", "postusdpbc", "postusimb", "postusstandard", "postus5zip", "qrcode", "rfid", "rss14", "rss14expanded", "rss14limited", "rss14stacked", "rss14stackedomni", "rss14truncated", "telepen", "ucc128", "ucc128random", "ucc128sscc", "upca", "upcaadd2", "upcaadd5", "upcapwcd", "upce", "upceadd2", "upceadd5", "upcean2", "upcean5", "upsmaxicode"]);
-    this.upsMode = (0,utils.getStringOption)(attributes.upsMode, ["usCarrier", "internationalCarrier", "secureSymbol", "standardSymbol"]);
+    this.type = utils.getStringOption(attributes.type ? attributes.type.toLowerCase() : "", ["aztec", "codabar", "code2of5industrial", "code2of5interleaved", "code2of5matrix", "code2of5standard", "code3of9", "code3of9extended", "code11", "code49", "code93", "code128", "code128a", "code128b", "code128c", "code128sscc", "datamatrix", "ean8", "ean8add2", "ean8add5", "ean13", "ean13add2", "ean13add5", "ean13pwcd", "fim", "logmars", "maxicode", "msi", "pdf417", "pdf417macro", "plessey", "postauscust2", "postauscust3", "postausreplypaid", "postausstandard", "postukrm4scc", "postusdpbc", "postusimb", "postusstandard", "postus5zip", "qrcode", "rfid", "rss14", "rss14expanded", "rss14limited", "rss14stacked", "rss14stackedomni", "rss14truncated", "telepen", "ucc128", "ucc128random", "ucc128sscc", "upca", "upcaadd2", "upcaadd5", "upcapwcd", "upce", "upceadd2", "upceadd5", "upcean2", "upcean5", "upsmaxicode"]);
+    this.upsMode = utils.getStringOption(attributes.upsMode, ["usCarrier", "internationalCarrier", "secureSymbol", "standardSymbol"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
-    this.wideNarrowRatio = (0,utils.getRatio)(attributes.wideNarrowRatio);
+    this.wideNarrowRatio = utils.getRatio(attributes.wideNarrowRatio);
     this.encrypt = null;
     this.extras = null;
   }
@@ -816,7 +816,7 @@ class Barcode extends xfa_object.XFAObject {
 class Bind extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "bind", true);
-    this.match = (0,utils.getStringOption)(attributes.match, ["once", "dataRef", "global", "none"]);
+    this.match = utils.getStringOption(attributes.match, ["once", "dataRef", "global", "none"]);
     this.ref = attributes.ref || "";
     this.picture = null;
   }
@@ -855,11 +855,11 @@ class BooleanElement extends xfa_object.Option01 {
 class Border extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "border", true);
-    this.break = (0,utils.getStringOption)(attributes.break, ["close", "open"]);
-    this.hand = (0,utils.getStringOption)(attributes.hand, ["even", "left", "right"]);
+    this.break = utils.getStringOption(attributes.break, ["close", "open"]);
+    this.hand = utils.getStringOption(attributes.hand, ["even", "left", "right"]);
     this.id = attributes.id || "";
-    this.presence = (0,utils.getStringOption)(attributes.presence, ["visible", "hidden", "inactive", "invisible"]);
-    this.relevant = (0,utils.getRelevant)(attributes.relevant);
+    this.presence = utils.getStringOption(attributes.presence, ["visible", "hidden", "inactive", "invisible"]);
+    this.relevant = utils.getRelevant(attributes.relevant);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.corner = new xfa_object.XFAObjectArray(4);
@@ -939,9 +939,9 @@ class Border extends xfa_object.XFAObject {
 class Break extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "break", true);
-    this.after = (0,utils.getStringOption)(attributes.after, ["auto", "contentArea", "pageArea", "pageEven", "pageOdd"]);
+    this.after = utils.getStringOption(attributes.after, ["auto", "contentArea", "pageArea", "pageEven", "pageOdd"]);
     this.afterTarget = attributes.afterTarget || "";
-    this.before = (0,utils.getStringOption)(attributes.before, ["auto", "contentArea", "pageArea", "pageEven", "pageOdd"]);
+    this.before = utils.getStringOption(attributes.before, ["auto", "contentArea", "pageArea", "pageEven", "pageOdd"]);
     this.beforeTarget = attributes.beforeTarget || "";
     this.bookendLeader = attributes.bookendLeader || "";
     this.bookendTrailer = attributes.bookendTrailer || "";
@@ -949,7 +949,7 @@ class Break extends xfa_object.XFAObject {
     this.overflowLeader = attributes.overflowLeader || "";
     this.overflowTarget = attributes.overflowTarget || "";
     this.overflowTrailer = attributes.overflowTrailer || "";
-    this.startNew = (0,utils.getInteger)({
+    this.startNew = utils.getInteger({
       data: attributes.startNew,
       defaultValue: 0,
       validate: x => x === 1
@@ -964,13 +964,13 @@ class BreakAfter extends xfa_object.XFAObject {
     super(TEMPLATE_NS_ID, "breakAfter", true);
     this.id = attributes.id || "";
     this.leader = attributes.leader || "";
-    this.startNew = (0,utils.getInteger)({
+    this.startNew = utils.getInteger({
       data: attributes.startNew,
       defaultValue: 0,
       validate: x => x === 1
     });
     this.target = attributes.target || "";
-    this.targetType = (0,utils.getStringOption)(attributes.targetType, ["auto", "contentArea", "pageArea"]);
+    this.targetType = utils.getStringOption(attributes.targetType, ["auto", "contentArea", "pageArea"]);
     this.trailer = attributes.trailer || "";
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
@@ -982,13 +982,13 @@ class BreakBefore extends xfa_object.XFAObject {
     super(TEMPLATE_NS_ID, "breakBefore", true);
     this.id = attributes.id || "";
     this.leader = attributes.leader || "";
-    this.startNew = (0,utils.getInteger)({
+    this.startNew = utils.getInteger({
       data: attributes.startNew,
       defaultValue: 0,
       validate: x => x === 1
     });
     this.target = attributes.target || "";
-    this.targetType = (0,utils.getStringOption)(attributes.targetType, ["auto", "contentArea", "pageArea"]);
+    this.targetType = utils.getStringOption(attributes.targetType, ["auto", "contentArea", "pageArea"]);
     this.trailer = attributes.trailer || "";
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
@@ -1002,7 +1002,7 @@ class BreakBefore extends xfa_object.XFAObject {
 class Button extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "button", true);
-    this.highlight = (0,utils.getStringOption)(attributes.highlight, ["inverted", "none", "outline", "push"]);
+    this.highlight = utils.getStringOption(attributes.highlight, ["inverted", "none", "outline", "push"]);
     this.id = attributes.id || "";
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
@@ -1024,7 +1024,7 @@ class Button extends xfa_object.XFAObject {
       if (event.activity !== "click" || !event.script) {
         continue;
       }
-      const jsURL = (0,core_utils.recoverJsURL)(event.script[symbol_utils.$content]);
+      const jsURL = core_utils.recoverJsURL(event.script[symbol_utils.$content]);
       if (!jsURL) {
         continue;
       }
@@ -1051,7 +1051,7 @@ class Calculate extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "calculate", true);
     this.id = attributes.id || "";
-    this.override = (0,utils.getStringOption)(attributes.override, ["disabled", "error", "ignore", "warning"]);
+    this.override = utils.getStringOption(attributes.override, ["disabled", "error", "ignore", "warning"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.extras = null;
@@ -1063,9 +1063,9 @@ class Caption extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "caption", true);
     this.id = attributes.id || "";
-    this.placement = (0,utils.getStringOption)(attributes.placement, ["left", "bottom", "inline", "right", "top"]);
-    this.presence = (0,utils.getStringOption)(attributes.presence, ["visible", "hidden", "inactive", "invisible"]);
-    this.reserve = Math.ceil((0,utils.getMeasurement)(attributes.reserve));
+    this.placement = utils.getStringOption(attributes.placement, ["left", "bottom", "inline", "right", "top"]);
+    this.presence = utils.getStringOption(attributes.presence, ["visible", "hidden", "inactive", "invisible"]);
+    this.reserve = Math.ceil(utils.getMeasurement(attributes.reserve));
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.extras = null;
@@ -1153,7 +1153,7 @@ class Caption extends xfa_object.XFAObject {
         }
         break;
     }
-    ;(0,html_utils.setPara)(this, null, value);
+    (0,html_utils.setPara)(this, null, value);
     this[symbol_utils.$popPara]();
     this.reserve = savedReserve;
     return utils.HTMLResult.success({
@@ -1178,7 +1178,7 @@ class Certificate extends xfa_object.StringObject {
 class Certificates extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "certificates", true);
-    this.credentialServerPolicy = (0,utils.getStringOption)(attributes.credentialServerPolicy, ["optional", "required"]);
+    this.credentialServerPolicy = utils.getStringOption(attributes.credentialServerPolicy, ["optional", "required"]);
     this.id = attributes.id || "";
     this.url = attributes.url || "";
     this.urlPolicy = attributes.urlPolicy || "";
@@ -1196,9 +1196,9 @@ class CheckButton extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "checkButton", true);
     this.id = attributes.id || "";
-    this.mark = (0,utils.getStringOption)(attributes.mark, ["default", "check", "circle", "cross", "diamond", "square", "star"]);
-    this.shape = (0,utils.getStringOption)(attributes.shape, ["square", "round"]);
-    this.size = (0,utils.getMeasurement)(attributes.size, "10pt");
+    this.mark = utils.getStringOption(attributes.mark, ["default", "check", "circle", "cross", "diamond", "square", "star"]);
+    this.shape = utils.getStringOption(attributes.shape, ["square", "round"]);
+    this.size = utils.getMeasurement(attributes.size, "10pt");
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.border = null;
@@ -1267,10 +1267,10 @@ class CheckButton extends xfa_object.XFAObject {
 class ChoiceList extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "choiceList", true);
-    this.commitOn = (0,utils.getStringOption)(attributes.commitOn, ["select", "exit"]);
+    this.commitOn = utils.getStringOption(attributes.commitOn, ["select", "exit"]);
     this.id = attributes.id || "";
-    this.open = (0,utils.getStringOption)(attributes.open, ["userControl", "always", "multiSelect", "onEntry"]);
-    this.textEntry = (0,utils.getInteger)({
+    this.open = utils.getStringOption(attributes.open, ["userControl", "always", "multiSelect", "onEntry"]);
+    this.textEntry = utils.getInteger({
       data: attributes.textEntry,
       defaultValue: 0,
       validate: x => x === 1
@@ -1358,11 +1358,11 @@ class ChoiceList extends xfa_object.XFAObject {
 class Color extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "color", true);
-    this.cSpace = (0,utils.getStringOption)(attributes.cSpace, ["SRGB"]);
+    this.cSpace = utils.getStringOption(attributes.cSpace, ["SRGB"]);
     this.id = attributes.id || "";
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
-    this.value = attributes.value ? (0,utils.getColor)(attributes.value) : "";
+    this.value = attributes.value ? utils.getColor(attributes.value) : "";
     this.extras = null;
   }
   [symbol_utils.$hasSettableValue]() {
@@ -1376,7 +1376,7 @@ class Comb extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "comb");
     this.id = attributes.id || "";
-    this.numberOfCells = (0,utils.getInteger)({
+    this.numberOfCells = utils.getInteger({
       data: attributes.numberOfCells,
       defaultValue: 0,
       validate: x => x >= 0
@@ -1391,7 +1391,7 @@ class Connect extends xfa_object.XFAObject {
     this.connection = attributes.connection || "";
     this.id = attributes.id || "";
     this.ref = attributes.ref || "";
-    this.usage = (0,utils.getStringOption)(attributes.usage, ["exportAndImport", "exportOnly", "importOnly"]);
+    this.usage = utils.getStringOption(attributes.usage, ["exportAndImport", "exportOnly", "importOnly"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.picture = null;
@@ -1400,15 +1400,15 @@ class Connect extends xfa_object.XFAObject {
 class ContentArea extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "contentArea", true);
-    this.h = (0,utils.getMeasurement)(attributes.h);
+    this.h = utils.getMeasurement(attributes.h);
     this.id = attributes.id || "";
     this.name = attributes.name || "";
-    this.relevant = (0,utils.getRelevant)(attributes.relevant);
+    this.relevant = utils.getRelevant(attributes.relevant);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
-    this.w = (0,utils.getMeasurement)(attributes.w);
-    this.x = (0,utils.getMeasurement)(attributes.x, "0pt");
-    this.y = (0,utils.getMeasurement)(attributes.y, "0pt");
+    this.w = utils.getMeasurement(attributes.w);
+    this.x = utils.getMeasurement(attributes.x, "0pt");
+    this.y = utils.getMeasurement(attributes.y, "0pt");
     this.desc = null;
     this.extras = null;
   }
@@ -1440,16 +1440,16 @@ class Corner extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "corner", true);
     this.id = attributes.id || "";
-    this.inverted = (0,utils.getInteger)({
+    this.inverted = utils.getInteger({
       data: attributes.inverted,
       defaultValue: 0,
       validate: x => x === 1
     });
-    this.join = (0,utils.getStringOption)(attributes.join, ["square", "round"]);
-    this.presence = (0,utils.getStringOption)(attributes.presence, ["visible", "hidden", "inactive", "invisible"]);
-    this.radius = (0,utils.getMeasurement)(attributes.radius);
-    this.stroke = (0,utils.getStringOption)(attributes.stroke, ["solid", "dashDot", "dashDotDot", "dashed", "dotted", "embossed", "etched", "lowered", "raised"]);
-    this.thickness = (0,utils.getMeasurement)(attributes.thickness, "0.5pt");
+    this.join = utils.getStringOption(attributes.join, ["square", "round"]);
+    this.presence = utils.getStringOption(attributes.presence, ["visible", "hidden", "inactive", "invisible"]);
+    this.radius = utils.getMeasurement(attributes.radius);
+    this.stroke = utils.getStringOption(attributes.stroke, ["solid", "dashDot", "dashDotDot", "dashed", "dotted", "embossed", "etched", "lowered", "raised"]);
+    this.thickness = utils.getMeasurement(attributes.thickness, "0.5pt");
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.color = null;
@@ -1496,9 +1496,9 @@ class DateTime extends xfa_object.ContentObject {
 class DateTimeEdit extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "dateTimeEdit", true);
-    this.hScrollPolicy = (0,utils.getStringOption)(attributes.hScrollPolicy, ["auto", "off", "on"]);
+    this.hScrollPolicy = utils.getStringOption(attributes.hScrollPolicy, ["auto", "off", "on"]);
     this.id = attributes.id || "";
-    this.picker = (0,utils.getStringOption)(attributes.picker, ["host", "none"]);
+    this.picker = utils.getStringOption(attributes.picker, ["host", "none"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.border = null;
@@ -1537,13 +1537,13 @@ class DateTimeEdit extends xfa_object.XFAObject {
 class Decimal extends xfa_object.ContentObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "decimal");
-    this.fracDigits = (0,utils.getInteger)({
+    this.fracDigits = utils.getInteger({
       data: attributes.fracDigits,
       defaultValue: 2,
       validate: x => true
     });
     this.id = attributes.id || "";
-    this.leadDigits = (0,utils.getInteger)({
+    this.leadDigits = utils.getInteger({
       data: attributes.leadDigits,
       defaultValue: -1,
       validate: x => true
@@ -1599,7 +1599,7 @@ class DigestMethods extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "digestMethods", true);
     this.id = attributes.id || "";
-    this.type = (0,utils.getStringOption)(attributes.type, ["optional", "required"]);
+    this.type = utils.getStringOption(attributes.type, ["optional", "required"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.digestMethod = new xfa_object.XFAObjectArray();
@@ -1608,33 +1608,33 @@ class DigestMethods extends xfa_object.XFAObject {
 class Draw extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "draw", true);
-    this.anchorType = (0,utils.getStringOption)(attributes.anchorType, ["topLeft", "bottomCenter", "bottomLeft", "bottomRight", "middleCenter", "middleLeft", "middleRight", "topCenter", "topRight"]);
-    this.colSpan = (0,utils.getInteger)({
+    this.anchorType = utils.getStringOption(attributes.anchorType, ["topLeft", "bottomCenter", "bottomLeft", "bottomRight", "middleCenter", "middleLeft", "middleRight", "topCenter", "topRight"]);
+    this.colSpan = utils.getInteger({
       data: attributes.colSpan,
       defaultValue: 1,
       validate: n => n >= 1 || n === -1
     });
-    this.h = attributes.h ? (0,utils.getMeasurement)(attributes.h) : "";
-    this.hAlign = (0,utils.getStringOption)(attributes.hAlign, ["left", "center", "justify", "justifyAll", "radix", "right"]);
+    this.h = attributes.h ? utils.getMeasurement(attributes.h) : "";
+    this.hAlign = utils.getStringOption(attributes.hAlign, ["left", "center", "justify", "justifyAll", "radix", "right"]);
     this.id = attributes.id || "";
     this.locale = attributes.locale || "";
-    this.maxH = (0,utils.getMeasurement)(attributes.maxH, "0pt");
-    this.maxW = (0,utils.getMeasurement)(attributes.maxW, "0pt");
-    this.minH = (0,utils.getMeasurement)(attributes.minH, "0pt");
-    this.minW = (0,utils.getMeasurement)(attributes.minW, "0pt");
+    this.maxH = utils.getMeasurement(attributes.maxH, "0pt");
+    this.maxW = utils.getMeasurement(attributes.maxW, "0pt");
+    this.minH = utils.getMeasurement(attributes.minH, "0pt");
+    this.minW = utils.getMeasurement(attributes.minW, "0pt");
     this.name = attributes.name || "";
-    this.presence = (0,utils.getStringOption)(attributes.presence, ["visible", "hidden", "inactive", "invisible"]);
-    this.relevant = (0,utils.getRelevant)(attributes.relevant);
-    this.rotate = (0,utils.getInteger)({
+    this.presence = utils.getStringOption(attributes.presence, ["visible", "hidden", "inactive", "invisible"]);
+    this.relevant = utils.getRelevant(attributes.relevant);
+    this.rotate = utils.getInteger({
       data: attributes.rotate,
       defaultValue: 0,
       validate: x => x % 90 === 0
     });
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
-    this.w = attributes.w ? (0,utils.getMeasurement)(attributes.w) : "";
-    this.x = (0,utils.getMeasurement)(attributes.x, "0pt");
-    this.y = (0,utils.getMeasurement)(attributes.y, "0pt");
+    this.w = attributes.w ? utils.getMeasurement(attributes.w) : "";
+    this.x = utils.getMeasurement(attributes.x, "0pt");
+    this.y = utils.getMeasurement(attributes.y, "0pt");
     this.assist = null;
     this.border = null;
     this.caption = null;
@@ -1657,7 +1657,7 @@ class Draw extends xfa_object.XFAObject {
     if (this.presence === "hidden" || this.presence === "inactive") {
       return utils.HTMLResult.EMPTY;
     }
-    ;(0,html_utils.fixDimensions)(this);
+    (0,html_utils.fixDimensions)(this);
     this[symbol_utils.$pushPara]();
     const savedW = this.w;
     const savedH = this.h;
@@ -1730,11 +1730,11 @@ class Draw extends xfa_object.XFAObject {
 class Edge extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "edge", true);
-    this.cap = (0,utils.getStringOption)(attributes.cap, ["square", "butt", "round"]);
+    this.cap = utils.getStringOption(attributes.cap, ["square", "butt", "round"]);
     this.id = attributes.id || "";
-    this.presence = (0,utils.getStringOption)(attributes.presence, ["visible", "hidden", "inactive", "invisible"]);
-    this.stroke = (0,utils.getStringOption)(attributes.stroke, ["solid", "dashDot", "dashDotDot", "dashed", "dotted", "embossed", "etched", "lowered", "raised"]);
-    this.thickness = (0,utils.getMeasurement)(attributes.thickness, "0.5pt");
+    this.presence = utils.getStringOption(attributes.presence, ["visible", "hidden", "inactive", "invisible"]);
+    this.stroke = utils.getStringOption(attributes.stroke, ["solid", "dashDot", "dashDotDot", "dashed", "dotted", "embossed", "etched", "lowered", "raised"]);
+    this.thickness = utils.getMeasurement(attributes.thickness, "0.5pt");
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.color = null;
@@ -1796,7 +1796,7 @@ class Encodings extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "encodings", true);
     this.id = attributes.id || "";
-    this.type = (0,utils.getStringOption)(attributes.type, ["optional", "required"]);
+    this.type = utils.getStringOption(attributes.type, ["optional", "required"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.encoding = new xfa_object.XFAObjectArray();
@@ -1815,7 +1815,7 @@ class EncryptData extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "encryptData", true);
     this.id = attributes.id || "";
-    this.operation = (0,utils.getStringOption)(attributes.operation, ["encrypt", "decrypt"]);
+    this.operation = utils.getStringOption(attributes.operation, ["encrypt", "decrypt"]);
     this.target = attributes.target || "";
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
@@ -1827,7 +1827,7 @@ class Encryption extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "encryption", true);
     this.id = attributes.id || "";
-    this.type = (0,utils.getStringOption)(attributes.type, ["optional", "required"]);
+    this.type = utils.getStringOption(attributes.type, ["optional", "required"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.certificate = new xfa_object.XFAObjectArray();
@@ -1845,7 +1845,7 @@ class EncryptionMethods extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "encryptionMethods", true);
     this.id = attributes.id || "";
-    this.type = (0,utils.getStringOption)(attributes.type, ["optional", "required"]);
+    this.type = utils.getStringOption(attributes.type, ["optional", "required"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.encryptionMethod = new xfa_object.XFAObjectArray();
@@ -1854,9 +1854,9 @@ class EncryptionMethods extends xfa_object.XFAObject {
 class Event extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "event", true);
-    this.activity = (0,utils.getStringOption)(attributes.activity, ["click", "change", "docClose", "docReady", "enter", "exit", "full", "indexChange", "initialize", "mouseDown", "mouseEnter", "mouseExit", "mouseUp", "postExecute", "postOpen", "postPrint", "postSave", "postSign", "postSubmit", "preExecute", "preOpen", "prePrint", "preSave", "preSign", "preSubmit", "ready", "validationState"]);
+    this.activity = utils.getStringOption(attributes.activity, ["click", "change", "docClose", "docReady", "enter", "exit", "full", "indexChange", "initialize", "mouseDown", "mouseEnter", "mouseExit", "mouseUp", "postExecute", "postOpen", "postPrint", "postSave", "postSign", "postSubmit", "preExecute", "preOpen", "prePrint", "preSave", "preSign", "preSubmit", "ready", "validationState"]);
     this.id = attributes.id || "";
-    this.listen = (0,utils.getStringOption)(attributes.listen, ["refOnly", "refAndDescendents"]);
+    this.listen = utils.getStringOption(attributes.listen, ["refOnly", "refAndDescendents"]);
     this.name = attributes.name || "";
     this.ref = attributes.ref || "";
     this.use = attributes.use || "";
@@ -1875,14 +1875,14 @@ class ExData extends xfa_object.ContentObject {
     this.contentType = attributes.contentType || "";
     this.href = attributes.href || "";
     this.id = attributes.id || "";
-    this.maxLength = (0,utils.getInteger)({
+    this.maxLength = utils.getInteger({
       data: attributes.maxLength,
       defaultValue: -1,
       validate: x => x >= -1
     });
     this.name = attributes.name || "";
     this.rid = attributes.rid || "";
-    this.transferEncoding = (0,utils.getStringOption)(attributes.transferEncoding, ["none", "base64", "package"]);
+    this.transferEncoding = utils.getStringOption(attributes.transferEncoding, ["none", "base64", "package"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
   }
@@ -1935,30 +1935,30 @@ class ExObject extends xfa_object.XFAObject {
 class ExclGroup extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "exclGroup", true);
-    this.access = (0,utils.getStringOption)(attributes.access, ["open", "nonInteractive", "protected", "readOnly"]);
+    this.access = utils.getStringOption(attributes.access, ["open", "nonInteractive", "protected", "readOnly"]);
     this.accessKey = attributes.accessKey || "";
-    this.anchorType = (0,utils.getStringOption)(attributes.anchorType, ["topLeft", "bottomCenter", "bottomLeft", "bottomRight", "middleCenter", "middleLeft", "middleRight", "topCenter", "topRight"]);
-    this.colSpan = (0,utils.getInteger)({
+    this.anchorType = utils.getStringOption(attributes.anchorType, ["topLeft", "bottomCenter", "bottomLeft", "bottomRight", "middleCenter", "middleLeft", "middleRight", "topCenter", "topRight"]);
+    this.colSpan = utils.getInteger({
       data: attributes.colSpan,
       defaultValue: 1,
       validate: n => n >= 1 || n === -1
     });
-    this.h = attributes.h ? (0,utils.getMeasurement)(attributes.h) : "";
-    this.hAlign = (0,utils.getStringOption)(attributes.hAlign, ["left", "center", "justify", "justifyAll", "radix", "right"]);
+    this.h = attributes.h ? utils.getMeasurement(attributes.h) : "";
+    this.hAlign = utils.getStringOption(attributes.hAlign, ["left", "center", "justify", "justifyAll", "radix", "right"]);
     this.id = attributes.id || "";
-    this.layout = (0,utils.getStringOption)(attributes.layout, ["position", "lr-tb", "rl-row", "rl-tb", "row", "table", "tb"]);
-    this.maxH = (0,utils.getMeasurement)(attributes.maxH, "0pt");
-    this.maxW = (0,utils.getMeasurement)(attributes.maxW, "0pt");
-    this.minH = (0,utils.getMeasurement)(attributes.minH, "0pt");
-    this.minW = (0,utils.getMeasurement)(attributes.minW, "0pt");
+    this.layout = utils.getStringOption(attributes.layout, ["position", "lr-tb", "rl-row", "rl-tb", "row", "table", "tb"]);
+    this.maxH = utils.getMeasurement(attributes.maxH, "0pt");
+    this.maxW = utils.getMeasurement(attributes.maxW, "0pt");
+    this.minH = utils.getMeasurement(attributes.minH, "0pt");
+    this.minW = utils.getMeasurement(attributes.minW, "0pt");
     this.name = attributes.name || "";
-    this.presence = (0,utils.getStringOption)(attributes.presence, ["visible", "hidden", "inactive", "invisible"]);
-    this.relevant = (0,utils.getRelevant)(attributes.relevant);
+    this.presence = utils.getStringOption(attributes.presence, ["visible", "hidden", "inactive", "invisible"]);
+    this.relevant = utils.getRelevant(attributes.relevant);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
-    this.w = attributes.w ? (0,utils.getMeasurement)(attributes.w) : "";
-    this.x = (0,utils.getMeasurement)(attributes.x, "0pt");
-    this.y = (0,utils.getMeasurement)(attributes.y, "0pt");
+    this.w = attributes.w ? utils.getMeasurement(attributes.w) : "";
+    this.x = utils.getMeasurement(attributes.x, "0pt");
+    this.y = utils.getMeasurement(attributes.y, "0pt");
     this.assist = null;
     this.bind = null;
     this.border = null;
@@ -2026,7 +2026,7 @@ class ExclGroup extends xfa_object.XFAObject {
     if (this.presence === "hidden" || this.presence === "inactive" || this.h === 0 || this.w === 0) {
       return utils.HTMLResult.EMPTY;
     }
-    ;(0,html_utils.fixDimensions)(this);
+    (0,html_utils.fixDimensions)(this);
     const children = [];
     const attributes = {
       id: this[symbol_utils.$uid],
@@ -2140,9 +2140,9 @@ class Execute extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "execute");
     this.connection = attributes.connection || "";
-    this.executeType = (0,utils.getStringOption)(attributes.executeType, ["import", "remerge"]);
+    this.executeType = utils.getStringOption(attributes.executeType, ["import", "remerge"]);
     this.id = attributes.id || "";
-    this.runAt = (0,utils.getStringOption)(attributes.runAt, ["client", "both", "server"]);
+    this.runAt = utils.getStringOption(attributes.runAt, ["client", "both", "server"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
   }
@@ -2170,35 +2170,35 @@ class Extras extends xfa_object.XFAObject {
 class Field extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "field", true);
-    this.access = (0,utils.getStringOption)(attributes.access, ["open", "nonInteractive", "protected", "readOnly"]);
+    this.access = utils.getStringOption(attributes.access, ["open", "nonInteractive", "protected", "readOnly"]);
     this.accessKey = attributes.accessKey || "";
-    this.anchorType = (0,utils.getStringOption)(attributes.anchorType, ["topLeft", "bottomCenter", "bottomLeft", "bottomRight", "middleCenter", "middleLeft", "middleRight", "topCenter", "topRight"]);
-    this.colSpan = (0,utils.getInteger)({
+    this.anchorType = utils.getStringOption(attributes.anchorType, ["topLeft", "bottomCenter", "bottomLeft", "bottomRight", "middleCenter", "middleLeft", "middleRight", "topCenter", "topRight"]);
+    this.colSpan = utils.getInteger({
       data: attributes.colSpan,
       defaultValue: 1,
       validate: n => n >= 1 || n === -1
     });
-    this.h = attributes.h ? (0,utils.getMeasurement)(attributes.h) : "";
-    this.hAlign = (0,utils.getStringOption)(attributes.hAlign, ["left", "center", "justify", "justifyAll", "radix", "right"]);
+    this.h = attributes.h ? utils.getMeasurement(attributes.h) : "";
+    this.hAlign = utils.getStringOption(attributes.hAlign, ["left", "center", "justify", "justifyAll", "radix", "right"]);
     this.id = attributes.id || "";
     this.locale = attributes.locale || "";
-    this.maxH = (0,utils.getMeasurement)(attributes.maxH, "0pt");
-    this.maxW = (0,utils.getMeasurement)(attributes.maxW, "0pt");
-    this.minH = (0,utils.getMeasurement)(attributes.minH, "0pt");
-    this.minW = (0,utils.getMeasurement)(attributes.minW, "0pt");
+    this.maxH = utils.getMeasurement(attributes.maxH, "0pt");
+    this.maxW = utils.getMeasurement(attributes.maxW, "0pt");
+    this.minH = utils.getMeasurement(attributes.minH, "0pt");
+    this.minW = utils.getMeasurement(attributes.minW, "0pt");
     this.name = attributes.name || "";
-    this.presence = (0,utils.getStringOption)(attributes.presence, ["visible", "hidden", "inactive", "invisible"]);
-    this.relevant = (0,utils.getRelevant)(attributes.relevant);
-    this.rotate = (0,utils.getInteger)({
+    this.presence = utils.getStringOption(attributes.presence, ["visible", "hidden", "inactive", "invisible"]);
+    this.relevant = utils.getRelevant(attributes.relevant);
+    this.rotate = utils.getInteger({
       data: attributes.rotate,
       defaultValue: 0,
       validate: x => x % 90 === 0
     });
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
-    this.w = attributes.w ? (0,utils.getMeasurement)(attributes.w) : "";
-    this.x = (0,utils.getMeasurement)(attributes.x, "0pt");
-    this.y = (0,utils.getMeasurement)(attributes.y, "0pt");
+    this.w = attributes.w ? utils.getMeasurement(attributes.w) : "";
+    this.x = utils.getMeasurement(attributes.x, "0pt");
+    this.y = utils.getMeasurement(attributes.y, "0pt");
     this.assist = null;
     this.bind = null;
     this.border = null;
@@ -2283,7 +2283,7 @@ class Field extends xfa_object.XFAObject {
           uiW = w;
           uiH = h;
         } else {
-          uiH = (0,xfa_fonts.getMetrics)(this.font, true).lineNoGap;
+          uiH = xfa_fonts.getMetrics(this.font, true).lineNoGap;
         }
       }
       borderDims = getBorderDims(this.ui[symbol_utils.$getExtra]());
@@ -2353,7 +2353,7 @@ class Field extends xfa_object.XFAObject {
       style.padding = style.margin;
       delete style.margin;
     }
-    ;(0,html_utils.setAccess)(this, classNames);
+    (0,html_utils.setAccess)(this, classNames);
     if (this.name) {
       attributes.xfaName = this.name;
     }
@@ -2484,7 +2484,7 @@ class Fill extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "fill", true);
     this.id = attributes.id || "";
-    this.presence = (0,utils.getStringOption)(attributes.presence, ["visible", "hidden", "inactive", "invisible"]);
+    this.presence = utils.getStringOption(attributes.presence, ["visible", "hidden", "inactive", "invisible"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.color = null;
@@ -2537,12 +2537,12 @@ class Fill extends xfa_object.XFAObject {
 class Filter extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "filter", true);
-    this.addRevocationInfo = (0,utils.getStringOption)(attributes.addRevocationInfo, ["", "required", "optional", "none"]);
+    this.addRevocationInfo = utils.getStringOption(attributes.addRevocationInfo, ["", "required", "optional", "none"]);
     this.id = attributes.id || "";
     this.name = attributes.name || "";
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
-    this.version = (0,utils.getInteger)({
+    this.version = utils.getInteger({
       data: this.version,
       defaultValue: 5,
       validate: x => x >= 1 && x <= 5
@@ -2578,44 +2578,44 @@ class Float extends xfa_object.ContentObject {
 class Font extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "font", true);
-    this.baselineShift = (0,utils.getMeasurement)(attributes.baselineShift);
-    this.fontHorizontalScale = (0,utils.getFloat)({
+    this.baselineShift = utils.getMeasurement(attributes.baselineShift);
+    this.fontHorizontalScale = utils.getFloat({
       data: attributes.fontHorizontalScale,
       defaultValue: 100,
       validate: x => x >= 0
     });
-    this.fontVerticalScale = (0,utils.getFloat)({
+    this.fontVerticalScale = utils.getFloat({
       data: attributes.fontVerticalScale,
       defaultValue: 100,
       validate: x => x >= 0
     });
     this.id = attributes.id || "";
-    this.kerningMode = (0,utils.getStringOption)(attributes.kerningMode, ["none", "pair"]);
-    this.letterSpacing = (0,utils.getMeasurement)(attributes.letterSpacing, "0");
-    this.lineThrough = (0,utils.getInteger)({
+    this.kerningMode = utils.getStringOption(attributes.kerningMode, ["none", "pair"]);
+    this.letterSpacing = utils.getMeasurement(attributes.letterSpacing, "0");
+    this.lineThrough = utils.getInteger({
       data: attributes.lineThrough,
       defaultValue: 0,
       validate: x => x === 1 || x === 2
     });
-    this.lineThroughPeriod = (0,utils.getStringOption)(attributes.lineThroughPeriod, ["all", "word"]);
-    this.overline = (0,utils.getInteger)({
+    this.lineThroughPeriod = utils.getStringOption(attributes.lineThroughPeriod, ["all", "word"]);
+    this.overline = utils.getInteger({
       data: attributes.overline,
       defaultValue: 0,
       validate: x => x === 1 || x === 2
     });
-    this.overlinePeriod = (0,utils.getStringOption)(attributes.overlinePeriod, ["all", "word"]);
-    this.posture = (0,utils.getStringOption)(attributes.posture, ["normal", "italic"]);
-    this.size = (0,utils.getMeasurement)(attributes.size, "10pt");
+    this.overlinePeriod = utils.getStringOption(attributes.overlinePeriod, ["all", "word"]);
+    this.posture = utils.getStringOption(attributes.posture, ["normal", "italic"]);
+    this.size = utils.getMeasurement(attributes.size, "10pt");
     this.typeface = attributes.typeface || "Courier";
-    this.underline = (0,utils.getInteger)({
+    this.underline = utils.getInteger({
       data: attributes.underline,
       defaultValue: 0,
       validate: x => x === 1 || x === 2
     });
-    this.underlinePeriod = (0,utils.getStringOption)(attributes.underlinePeriod, ["all", "word"]);
+    this.underlinePeriod = utils.getStringOption(attributes.underlinePeriod, ["all", "word"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
-    this.weight = (0,utils.getStringOption)(attributes.weight, ["normal", "bold"]);
+    this.weight = utils.getStringOption(attributes.weight, ["normal", "bold"]);
     this.extras = null;
     this.fill = null;
   }
@@ -2679,7 +2679,7 @@ class Handler extends xfa_object.StringObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "handler");
     this.id = attributes.id || "";
-    this.type = (0,utils.getStringOption)(attributes.type, ["optional", "required"]);
+    this.type = utils.getStringOption(attributes.type, ["optional", "required"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
   }
@@ -2687,35 +2687,35 @@ class Handler extends xfa_object.StringObject {
 class Hyphenation extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "hyphenation");
-    this.excludeAllCaps = (0,utils.getInteger)({
+    this.excludeAllCaps = utils.getInteger({
       data: attributes.excludeAllCaps,
       defaultValue: 0,
       validate: x => x === 1
     });
-    this.excludeInitialCap = (0,utils.getInteger)({
+    this.excludeInitialCap = utils.getInteger({
       data: attributes.excludeInitialCap,
       defaultValue: 0,
       validate: x => x === 1
     });
-    this.hyphenate = (0,utils.getInteger)({
+    this.hyphenate = utils.getInteger({
       data: attributes.hyphenate,
       defaultValue: 0,
       validate: x => x === 1
     });
     this.id = attributes.id || "";
-    this.pushCharacterCount = (0,utils.getInteger)({
+    this.pushCharacterCount = utils.getInteger({
       data: attributes.pushCharacterCount,
       defaultValue: 3,
       validate: x => x >= 0
     });
-    this.remainCharacterCount = (0,utils.getInteger)({
+    this.remainCharacterCount = utils.getInteger({
       data: attributes.remainCharacterCount,
       defaultValue: 3,
       validate: x => x >= 0
     });
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
-    this.wordCharacterCount = (0,utils.getInteger)({
+    this.wordCharacterCount = utils.getInteger({
       data: attributes.wordCharacterCount,
       defaultValue: 7,
       validate: x => x >= 0
@@ -2725,12 +2725,12 @@ class Hyphenation extends xfa_object.XFAObject {
 class Image extends xfa_object.StringObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "image");
-    this.aspect = (0,utils.getStringOption)(attributes.aspect, ["fit", "actual", "height", "none", "width"]);
+    this.aspect = utils.getStringOption(attributes.aspect, ["fit", "actual", "height", "none", "width"]);
     this.contentType = attributes.contentType || "";
     this.href = attributes.href || "";
     this.id = attributes.id || "";
     this.name = attributes.name || "";
-    this.transferEncoding = (0,utils.getStringOption)(attributes.transferEncoding, ["base64", "none", "package"]);
+    this.transferEncoding = utils.getStringOption(attributes.transferEncoding, ["base64", "none", "package"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
   }
@@ -2802,7 +2802,7 @@ class Image extends xfa_object.StringObject {
 class ImageEdit extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "imageEdit", true);
-    this.data = (0,utils.getStringOption)(attributes.data, ["link", "embed"]);
+    this.data = utils.getStringOption(attributes.data, ["link", "embed"]);
     this.id = attributes.id || "";
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
@@ -2841,7 +2841,7 @@ class Issuers extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "issuers", true);
     this.id = attributes.id || "";
-    this.type = (0,utils.getStringOption)(attributes.type, ["optional", "required"]);
+    this.type = utils.getStringOption(attributes.type, ["optional", "required"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.certificate = new xfa_object.XFAObjectArray();
@@ -2852,9 +2852,9 @@ class Items extends xfa_object.XFAObject {
     super(TEMPLATE_NS_ID, "items", true);
     this.id = attributes.id || "";
     this.name = attributes.name || "";
-    this.presence = (0,utils.getStringOption)(attributes.presence, ["visible", "hidden", "inactive", "invisible"]);
+    this.presence = utils.getStringOption(attributes.presence, ["visible", "hidden", "inactive", "invisible"]);
     this.ref = attributes.ref || "";
-    this.save = (0,utils.getInteger)({
+    this.save = utils.getInteger({
       data: attributes.save,
       defaultValue: 0,
       validate: x => x === 1
@@ -2885,9 +2885,9 @@ class Keep extends xfa_object.XFAObject {
     super(TEMPLATE_NS_ID, "keep", true);
     this.id = attributes.id || "";
     const options = ["none", "contentArea", "pageArea"];
-    this.intact = (0,utils.getStringOption)(attributes.intact, options);
-    this.next = (0,utils.getStringOption)(attributes.next, options);
-    this.previous = (0,utils.getStringOption)(attributes.previous, options);
+    this.intact = utils.getStringOption(attributes.intact, options);
+    this.next = utils.getStringOption(attributes.next, options);
+    this.previous = utils.getStringOption(attributes.previous, options);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.extras = null;
@@ -2897,17 +2897,17 @@ class KeyUsage extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "keyUsage");
     const options = ["", "yes", "no"];
-    this.crlSign = (0,utils.getStringOption)(attributes.crlSign, options);
-    this.dataEncipherment = (0,utils.getStringOption)(attributes.dataEncipherment, options);
-    this.decipherOnly = (0,utils.getStringOption)(attributes.decipherOnly, options);
-    this.digitalSignature = (0,utils.getStringOption)(attributes.digitalSignature, options);
-    this.encipherOnly = (0,utils.getStringOption)(attributes.encipherOnly, options);
+    this.crlSign = utils.getStringOption(attributes.crlSign, options);
+    this.dataEncipherment = utils.getStringOption(attributes.dataEncipherment, options);
+    this.decipherOnly = utils.getStringOption(attributes.decipherOnly, options);
+    this.digitalSignature = utils.getStringOption(attributes.digitalSignature, options);
+    this.encipherOnly = utils.getStringOption(attributes.encipherOnly, options);
     this.id = attributes.id || "";
-    this.keyAgreement = (0,utils.getStringOption)(attributes.keyAgreement, options);
-    this.keyCertSign = (0,utils.getStringOption)(attributes.keyCertSign, options);
-    this.keyEncipherment = (0,utils.getStringOption)(attributes.keyEncipherment, options);
-    this.nonRepudiation = (0,utils.getStringOption)(attributes.nonRepudiation, options);
-    this.type = (0,utils.getStringOption)(attributes.type, ["optional", "required"]);
+    this.keyAgreement = utils.getStringOption(attributes.keyAgreement, options);
+    this.keyCertSign = utils.getStringOption(attributes.keyCertSign, options);
+    this.keyEncipherment = utils.getStringOption(attributes.keyEncipherment, options);
+    this.nonRepudiation = utils.getStringOption(attributes.nonRepudiation, options);
+    this.type = utils.getStringOption(attributes.type, ["optional", "required"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
   }
@@ -2915,9 +2915,9 @@ class KeyUsage extends xfa_object.XFAObject {
 class Line extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "line", true);
-    this.hand = (0,utils.getStringOption)(attributes.hand, ["even", "left", "right"]);
+    this.hand = utils.getStringOption(attributes.hand, ["even", "left", "right"]);
     this.id = attributes.id || "";
-    this.slope = (0,utils.getStringOption)(attributes.slope, ["\\", "/"]);
+    this.slope = utils.getStringOption(attributes.slope, ["\\", "/"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.edge = null;
@@ -2988,7 +2988,7 @@ class Linear extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "linear", true);
     this.id = attributes.id || "";
-    this.type = (0,utils.getStringOption)(attributes.type, ["toRight", "toBottom", "toLeft", "toTop"]);
+    this.type = utils.getStringOption(attributes.type, ["toRight", "toBottom", "toLeft", "toTop"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.color = null;
@@ -3005,18 +3005,18 @@ class LockDocument extends xfa_object.ContentObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "lockDocument");
     this.id = attributes.id || "";
-    this.type = (0,utils.getStringOption)(attributes.type, ["optional", "required"]);
+    this.type = utils.getStringOption(attributes.type, ["optional", "required"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
   }
   [symbol_utils.$finalize]() {
-    this[symbol_utils.$content] = (0,utils.getStringOption)(this[symbol_utils.$content], ["auto", "0", "1"]);
+    this[symbol_utils.$content] = utils.getStringOption(this[symbol_utils.$content], ["auto", "0", "1"]);
   }
 }
 class Manifest extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "manifest", true);
-    this.action = (0,utils.getStringOption)(attributes.action, ["include", "all", "exclude"]);
+    this.action = utils.getStringOption(attributes.action, ["include", "all", "exclude"]);
     this.id = attributes.id || "";
     this.name = attributes.name || "";
     this.use = attributes.use || "";
@@ -3028,11 +3028,11 @@ class Manifest extends xfa_object.XFAObject {
 class Margin extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "margin", true);
-    this.bottomInset = (0,utils.getMeasurement)(attributes.bottomInset, "0");
+    this.bottomInset = utils.getMeasurement(attributes.bottomInset, "0");
     this.id = attributes.id || "";
-    this.leftInset = (0,utils.getMeasurement)(attributes.leftInset, "0");
-    this.rightInset = (0,utils.getMeasurement)(attributes.rightInset, "0");
-    this.topInset = (0,utils.getMeasurement)(attributes.topInset, "0");
+    this.leftInset = utils.getMeasurement(attributes.leftInset, "0");
+    this.rightInset = utils.getMeasurement(attributes.rightInset, "0");
+    this.topInset = utils.getMeasurement(attributes.topInset, "0");
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.extras = null;
@@ -3047,12 +3047,12 @@ class Mdp extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "mdp");
     this.id = attributes.id || "";
-    this.permissions = (0,utils.getInteger)({
+    this.permissions = utils.getInteger({
       data: attributes.permissions,
       defaultValue: 2,
       validate: x => x === 1 || x === 3
     });
-    this.signatureType = (0,utils.getStringOption)(attributes.signatureType, ["filler", "author"]);
+    this.signatureType = utils.getStringOption(attributes.signatureType, ["filler", "author"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
   }
@@ -3061,13 +3061,13 @@ class Medium extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "medium");
     this.id = attributes.id || "";
-    this.imagingBBox = (0,utils.getBBox)(attributes.imagingBBox);
-    this.long = (0,utils.getMeasurement)(attributes.long);
-    this.orientation = (0,utils.getStringOption)(attributes.orientation, ["portrait", "landscape"]);
-    this.short = (0,utils.getMeasurement)(attributes.short);
+    this.imagingBBox = utils.getBBox(attributes.imagingBBox);
+    this.long = utils.getMeasurement(attributes.long);
+    this.orientation = utils.getStringOption(attributes.orientation, ["portrait", "landscape"]);
+    this.short = utils.getMeasurement(attributes.short);
     this.stock = attributes.stock || "";
-    this.trayIn = (0,utils.getStringOption)(attributes.trayIn, ["auto", "delegate", "pageFront"]);
-    this.trayOut = (0,utils.getStringOption)(attributes.trayOut, ["auto", "delegate"]);
+    this.trayIn = utils.getStringOption(attributes.trayIn, ["auto", "delegate", "pageFront"]);
+    this.trayOut = utils.getStringOption(attributes.trayOut, ["auto", "delegate"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
   }
@@ -3084,7 +3084,7 @@ class Message extends xfa_object.XFAObject {
 class NumericEdit extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "numericEdit", true);
-    this.hScrollPolicy = (0,utils.getStringOption)(attributes.hScrollPolicy, ["auto", "off", "on"]);
+    this.hScrollPolicy = utils.getStringOption(attributes.hScrollPolicy, ["auto", "off", "on"]);
     this.id = attributes.id || "";
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
@@ -3125,17 +3125,17 @@ class Occur extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "occur", true);
     this.id = attributes.id || "";
-    this.initial = attributes.initial !== "" ? (0,utils.getInteger)({
+    this.initial = attributes.initial !== "" ? utils.getInteger({
       data: attributes.initial,
       defaultValue: "",
       validate: x => true
     }) : "";
-    this.max = attributes.max !== "" ? (0,utils.getInteger)({
+    this.max = attributes.max !== "" ? utils.getInteger({
       data: attributes.max,
       defaultValue: -1,
       validate: x => true
     }) : "";
-    this.min = attributes.min !== "" ? (0,utils.getInteger)({
+    this.min = attributes.min !== "" ? utils.getInteger({
       data: attributes.min,
       defaultValue: 1,
       validate: x => true
@@ -3178,7 +3178,7 @@ class Oids extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "oids", true);
     this.id = attributes.id || "";
-    this.type = (0,utils.getStringOption)(attributes.type, ["optional", "required"]);
+    this.type = utils.getStringOption(attributes.type, ["optional", "required"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.oid = new xfa_object.XFAObjectArray();
@@ -3215,22 +3215,22 @@ class Overflow extends xfa_object.XFAObject {
 class PageArea extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "pageArea", true);
-    this.blankOrNotBlank = (0,utils.getStringOption)(attributes.blankOrNotBlank, ["any", "blank", "notBlank"]);
+    this.blankOrNotBlank = utils.getStringOption(attributes.blankOrNotBlank, ["any", "blank", "notBlank"]);
     this.id = attributes.id || "";
-    this.initialNumber = (0,utils.getInteger)({
+    this.initialNumber = utils.getInteger({
       data: attributes.initialNumber,
       defaultValue: 1,
       validate: x => true
     });
     this.name = attributes.name || "";
-    this.numbered = (0,utils.getInteger)({
+    this.numbered = utils.getInteger({
       data: attributes.numbered,
       defaultValue: 1,
       validate: x => true
     });
-    this.oddOrEven = (0,utils.getStringOption)(attributes.oddOrEven, ["any", "even", "odd"]);
-    this.pagePosition = (0,utils.getStringOption)(attributes.pagePosition, ["any", "first", "last", "only", "rest"]);
-    this.relevant = (0,utils.getRelevant)(attributes.relevant);
+    this.oddOrEven = utils.getStringOption(attributes.oddOrEven, ["any", "even", "odd"]);
+    this.pagePosition = utils.getStringOption(attributes.pagePosition, ["any", "first", "last", "only", "rest"]);
+    this.relevant = utils.getRelevant(attributes.relevant);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.desc = null;
@@ -3299,7 +3299,7 @@ class PageArea extends xfa_object.XFAObject {
         };
       }
     } else {
-      (0,util.warn)("XFA - No medium specified in pageArea: please file a bug.");
+      util.warn("XFA - No medium specified in pageArea: please file a bug.");
     }
     this[symbol_utils.$childrenToHTML]({
       filter: new Set(["area", "draw", "field", "subform"]),
@@ -3324,11 +3324,11 @@ class PageArea extends xfa_object.XFAObject {
 class PageSet extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "pageSet", true);
-    this.duplexImposition = (0,utils.getStringOption)(attributes.duplexImposition, ["longEdge", "shortEdge"]);
+    this.duplexImposition = utils.getStringOption(attributes.duplexImposition, ["longEdge", "shortEdge"]);
     this.id = attributes.id || "";
     this.name = attributes.name || "";
-    this.relation = (0,utils.getStringOption)(attributes.relation, ["orderedOccurrence", "duplexPaginated", "simplexPaginated"]);
-    this.relevant = (0,utils.getRelevant)(attributes.relevant);
+    this.relation = utils.getStringOption(attributes.relation, ["orderedOccurrence", "duplexPaginated", "simplexPaginated"]);
+    this.relevant = utils.getRelevant(attributes.relevant);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.extras = null;
@@ -3394,27 +3394,27 @@ class PageSet extends xfa_object.XFAObject {
 class Para extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "para", true);
-    this.hAlign = (0,utils.getStringOption)(attributes.hAlign, ["left", "center", "justify", "justifyAll", "radix", "right"]);
+    this.hAlign = utils.getStringOption(attributes.hAlign, ["left", "center", "justify", "justifyAll", "radix", "right"]);
     this.id = attributes.id || "";
-    this.lineHeight = attributes.lineHeight ? (0,utils.getMeasurement)(attributes.lineHeight, "0pt") : "";
-    this.marginLeft = attributes.marginLeft ? (0,utils.getMeasurement)(attributes.marginLeft, "0pt") : "";
-    this.marginRight = attributes.marginRight ? (0,utils.getMeasurement)(attributes.marginRight, "0pt") : "";
-    this.orphans = (0,utils.getInteger)({
+    this.lineHeight = attributes.lineHeight ? utils.getMeasurement(attributes.lineHeight, "0pt") : "";
+    this.marginLeft = attributes.marginLeft ? utils.getMeasurement(attributes.marginLeft, "0pt") : "";
+    this.marginRight = attributes.marginRight ? utils.getMeasurement(attributes.marginRight, "0pt") : "";
+    this.orphans = utils.getInteger({
       data: attributes.orphans,
       defaultValue: 0,
       validate: x => x >= 0
     });
     this.preserve = attributes.preserve || "";
-    this.radixOffset = attributes.radixOffset ? (0,utils.getMeasurement)(attributes.radixOffset, "0pt") : "";
-    this.spaceAbove = attributes.spaceAbove ? (0,utils.getMeasurement)(attributes.spaceAbove, "0pt") : "";
-    this.spaceBelow = attributes.spaceBelow ? (0,utils.getMeasurement)(attributes.spaceBelow, "0pt") : "";
-    this.tabDefault = attributes.tabDefault ? (0,utils.getMeasurement)(this.tabDefault) : "";
-    this.tabStops = (attributes.tabStops || "").trim().split(/\s+/).map((x, i) => i % 2 === 1 ? (0,utils.getMeasurement)(x) : x);
-    this.textIndent = attributes.textIndent ? (0,utils.getMeasurement)(attributes.textIndent, "0pt") : "";
+    this.radixOffset = attributes.radixOffset ? utils.getMeasurement(attributes.radixOffset, "0pt") : "";
+    this.spaceAbove = attributes.spaceAbove ? utils.getMeasurement(attributes.spaceAbove, "0pt") : "";
+    this.spaceBelow = attributes.spaceBelow ? utils.getMeasurement(attributes.spaceBelow, "0pt") : "";
+    this.tabDefault = attributes.tabDefault ? utils.getMeasurement(this.tabDefault) : "";
+    this.tabStops = (attributes.tabStops || "").trim().split(/\s+/).map((x, i) => i % 2 === 1 ? utils.getMeasurement(x) : x);
+    this.textIndent = attributes.textIndent ? utils.getMeasurement(attributes.textIndent, "0pt") : "";
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
-    this.vAlign = (0,utils.getStringOption)(attributes.vAlign, ["top", "bottom", "middle"]);
-    this.widows = (0,utils.getInteger)({
+    this.vAlign = utils.getStringOption(attributes.vAlign, ["top", "bottom", "middle"]);
+    this.widows = utils.getInteger({
       data: attributes.widows,
       defaultValue: 0,
       validate: x => x >= 0
@@ -3455,7 +3455,7 @@ class Para extends xfa_object.XFAObject {
 class PasswordEdit extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "passwordEdit", true);
-    this.hScrollPolicy = (0,utils.getStringOption)(attributes.hScrollPolicy, ["auto", "off", "on"]);
+    this.hScrollPolicy = utils.getStringOption(attributes.hScrollPolicy, ["auto", "off", "on"]);
     this.id = attributes.id || "";
     this.passwordChar = attributes.passwordChar || "*";
     this.use = attributes.use || "";
@@ -3469,7 +3469,7 @@ class Pattern extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "pattern", true);
     this.id = attributes.id || "";
-    this.type = (0,utils.getStringOption)(attributes.type, ["crossHatch", "crossDiagonal", "diagonalLeft", "diagonalRight", "horizontal", "vertical"]);
+    this.type = utils.getStringOption(attributes.type, ["crossHatch", "crossDiagonal", "diagonalLeft", "diagonalRight", "horizontal", "vertical"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.color = null;
@@ -3625,7 +3625,7 @@ class Radial extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "radial", true);
     this.id = attributes.id || "";
-    this.type = (0,utils.getStringOption)(attributes.type, ["toEdge", "toCenter"]);
+    this.type = utils.getStringOption(attributes.type, ["toEdge", "toCenter"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.color = null;
@@ -3651,7 +3651,7 @@ class Reasons extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "reasons", true);
     this.id = attributes.id || "";
-    this.type = (0,utils.getStringOption)(attributes.type, ["optional", "required"]);
+    this.type = utils.getStringOption(attributes.type, ["optional", "required"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.reason = new xfa_object.XFAObjectArray();
@@ -3660,7 +3660,7 @@ class Reasons extends xfa_object.XFAObject {
 class Rectangle extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "rectangle", true);
-    this.hand = (0,utils.getStringOption)(attributes.hand, ["even", "left", "right"]);
+    this.hand = utils.getStringOption(attributes.hand, ["even", "left", "right"]);
     this.id = attributes.id || "";
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
@@ -3739,7 +3739,7 @@ class Script extends xfa_object.StringObject {
     this.contentType = attributes.contentType || "";
     this.id = attributes.id || "";
     this.name = attributes.name || "";
-    this.runAt = (0,utils.getStringOption)(attributes.runAt, ["client", "both", "server"]);
+    this.runAt = utils.getStringOption(attributes.runAt, ["client", "both", "server"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
   }
@@ -3756,7 +3756,7 @@ class SignData extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "signData", true);
     this.id = attributes.id || "";
-    this.operation = (0,utils.getStringOption)(attributes.operation, ["sign", "clear", "verify"]);
+    this.operation = utils.getStringOption(attributes.operation, ["sign", "clear", "verify"]);
     this.ref = attributes.ref || "";
     this.target = attributes.target || "";
     this.use = attributes.use || "";
@@ -3769,7 +3769,7 @@ class Signature extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "signature", true);
     this.id = attributes.id || "";
-    this.type = (0,utils.getStringOption)(attributes.type, ["PDF1.3", "PDF1.6"]);
+    this.type = utils.getStringOption(attributes.type, ["PDF1.3", "PDF1.6"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.border = null;
@@ -3783,7 +3783,7 @@ class Signing extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "signing", true);
     this.id = attributes.id || "";
-    this.type = (0,utils.getStringOption)(attributes.type, ["optional", "required"]);
+    this.type = utils.getStringOption(attributes.type, ["optional", "required"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.certificate = new xfa_object.XFAObjectArray();
@@ -3804,13 +3804,13 @@ class Solid extends xfa_object.XFAObject {
 class Speak extends xfa_object.StringObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "speak");
-    this.disable = (0,utils.getInteger)({
+    this.disable = utils.getInteger({
       data: attributes.disable,
       defaultValue: 0,
       validate: x => x === 1
     });
     this.id = attributes.id || "";
-    this.priority = (0,utils.getStringOption)(attributes.priority, ["custom", "caption", "name", "toolTip"]);
+    this.priority = utils.getStringOption(attributes.priority, ["custom", "caption", "name", "toolTip"]);
     this.rid = attributes.rid || "";
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
@@ -3820,7 +3820,7 @@ class Stipple extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "stipple", true);
     this.id = attributes.id || "";
-    this.rate = (0,utils.getInteger)({
+    this.rate = utils.getInteger({
       data: attributes.rate,
       defaultValue: 50,
       validate: x => x >= 0 && x <= 100
@@ -3838,39 +3838,39 @@ class Stipple extends xfa_object.XFAObject {
 class Subform extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "subform", true);
-    this.access = (0,utils.getStringOption)(attributes.access, ["open", "nonInteractive", "protected", "readOnly"]);
-    this.allowMacro = (0,utils.getInteger)({
+    this.access = utils.getStringOption(attributes.access, ["open", "nonInteractive", "protected", "readOnly"]);
+    this.allowMacro = utils.getInteger({
       data: attributes.allowMacro,
       defaultValue: 0,
       validate: x => x === 1
     });
-    this.anchorType = (0,utils.getStringOption)(attributes.anchorType, ["topLeft", "bottomCenter", "bottomLeft", "bottomRight", "middleCenter", "middleLeft", "middleRight", "topCenter", "topRight"]);
-    this.colSpan = (0,utils.getInteger)({
+    this.anchorType = utils.getStringOption(attributes.anchorType, ["topLeft", "bottomCenter", "bottomLeft", "bottomRight", "middleCenter", "middleLeft", "middleRight", "topCenter", "topRight"]);
+    this.colSpan = utils.getInteger({
       data: attributes.colSpan,
       defaultValue: 1,
       validate: n => n >= 1 || n === -1
     });
-    this.columnWidths = (attributes.columnWidths || "").trim().split(/\s+/).map(x => x === "-1" ? -1 : (0,utils.getMeasurement)(x));
-    this.h = attributes.h ? (0,utils.getMeasurement)(attributes.h) : "";
-    this.hAlign = (0,utils.getStringOption)(attributes.hAlign, ["left", "center", "justify", "justifyAll", "radix", "right"]);
+    this.columnWidths = (attributes.columnWidths || "").trim().split(/\s+/).map(x => x === "-1" ? -1 : utils.getMeasurement(x));
+    this.h = attributes.h ? utils.getMeasurement(attributes.h) : "";
+    this.hAlign = utils.getStringOption(attributes.hAlign, ["left", "center", "justify", "justifyAll", "radix", "right"]);
     this.id = attributes.id || "";
-    this.layout = (0,utils.getStringOption)(attributes.layout, ["position", "lr-tb", "rl-row", "rl-tb", "row", "table", "tb"]);
+    this.layout = utils.getStringOption(attributes.layout, ["position", "lr-tb", "rl-row", "rl-tb", "row", "table", "tb"]);
     this.locale = attributes.locale || "";
-    this.maxH = (0,utils.getMeasurement)(attributes.maxH, "0pt");
-    this.maxW = (0,utils.getMeasurement)(attributes.maxW, "0pt");
-    this.mergeMode = (0,utils.getStringOption)(attributes.mergeMode, ["consumeData", "matchTemplate"]);
-    this.minH = (0,utils.getMeasurement)(attributes.minH, "0pt");
-    this.minW = (0,utils.getMeasurement)(attributes.minW, "0pt");
+    this.maxH = utils.getMeasurement(attributes.maxH, "0pt");
+    this.maxW = utils.getMeasurement(attributes.maxW, "0pt");
+    this.mergeMode = utils.getStringOption(attributes.mergeMode, ["consumeData", "matchTemplate"]);
+    this.minH = utils.getMeasurement(attributes.minH, "0pt");
+    this.minW = utils.getMeasurement(attributes.minW, "0pt");
     this.name = attributes.name || "";
-    this.presence = (0,utils.getStringOption)(attributes.presence, ["visible", "hidden", "inactive", "invisible"]);
-    this.relevant = (0,utils.getRelevant)(attributes.relevant);
-    this.restoreState = (0,utils.getStringOption)(attributes.restoreState, ["manual", "auto"]);
-    this.scope = (0,utils.getStringOption)(attributes.scope, ["name", "none"]);
+    this.presence = utils.getStringOption(attributes.presence, ["visible", "hidden", "inactive", "invisible"]);
+    this.relevant = utils.getRelevant(attributes.relevant);
+    this.restoreState = utils.getStringOption(attributes.restoreState, ["manual", "auto"]);
+    this.scope = utils.getStringOption(attributes.scope, ["name", "none"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
-    this.w = attributes.w ? (0,utils.getMeasurement)(attributes.w) : "";
-    this.x = (0,utils.getMeasurement)(attributes.x, "0pt");
-    this.y = (0,utils.getMeasurement)(attributes.y, "0pt");
+    this.w = attributes.w ? utils.getMeasurement(attributes.w) : "";
+    this.x = utils.getMeasurement(attributes.x, "0pt");
+    this.y = utils.getMeasurement(attributes.y, "0pt");
     this.assist = null;
     this.bind = null;
     this.bookend = null;
@@ -3986,7 +3986,7 @@ class Subform extends xfa_object.XFAObject {
       return utils.HTMLResult.EMPTY;
     }
     if (this.breakBefore.children.length > 1 || this.breakAfter.children.length > 1) {
-      (0,util.warn)("XFA - Several breakBefore or breakAfter in subforms: please file a bug.");
+      util.warn("XFA - Several breakBefore or breakAfter in subforms: please file a bug.");
     }
     if (this.breakBefore.children.length >= 1) {
       const breakBefore = this.breakBefore.children[0];
@@ -3997,7 +3997,7 @@ class Subform extends xfa_object.XFAObject {
     if (this[symbol_utils.$extra]?.afterBreakAfter) {
       return utils.HTMLResult.EMPTY;
     }
-    ;(0,html_utils.fixDimensions)(this);
+    (0,html_utils.fixDimensions)(this);
     const children = [];
     const attributes = {
       id: this[symbol_utils.$uid],
@@ -4140,8 +4140,8 @@ class SubformSet extends xfa_object.XFAObject {
     super(TEMPLATE_NS_ID, "subformSet", true);
     this.id = attributes.id || "";
     this.name = attributes.name || "";
-    this.relation = (0,utils.getStringOption)(attributes.relation, ["ordered", "choice", "unordered"]);
-    this.relevant = (0,utils.getRelevant)(attributes.relevant);
+    this.relation = utils.getStringOption(attributes.relation, ["ordered", "choice", "unordered"]);
+    this.relevant = utils.getRelevant(attributes.relevant);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.bookend = null;
@@ -4190,7 +4190,7 @@ class SubjectDNs extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "subjectDNs", true);
     this.id = attributes.id || "";
-    this.type = (0,utils.getStringOption)(attributes.type, ["optional", "required"]);
+    this.type = utils.getStringOption(attributes.type, ["optional", "required"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.subjectDN = new xfa_object.XFAObjectArray();
@@ -4199,15 +4199,15 @@ class SubjectDNs extends xfa_object.XFAObject {
 class Submit extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "submit", true);
-    this.embedPDF = (0,utils.getInteger)({
+    this.embedPDF = utils.getInteger({
       data: attributes.embedPDF,
       defaultValue: 0,
       validate: x => x === 1
     });
-    this.format = (0,utils.getStringOption)(attributes.format, ["xdp", "formdata", "pdf", "urlencoded", "xfd", "xml"]);
+    this.format = utils.getStringOption(attributes.format, ["xdp", "formdata", "pdf", "urlencoded", "xfd", "xml"]);
     this.id = attributes.id || "";
     this.target = attributes.target || "";
-    this.textEncoding = (0,utils.getKeyword)({
+    this.textEncoding = utils.getKeyword({
       data: attributes.textEncoding ? attributes.textEncoding.toLowerCase() : "",
       defaultValue: "",
       validate: k => ["utf-8", "big-five", "fontspecific", "gbk", "gb-18030", "gb-2312", "ksc-5601", "none", "shift-jis", "ucs-2", "utf-16"].includes(k) || k.match(/iso-8859-\d{2}/)
@@ -4223,16 +4223,16 @@ class Submit extends xfa_object.XFAObject {
 class Template extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "template", true);
-    this.baseProfile = (0,utils.getStringOption)(attributes.baseProfile, ["full", "interactiveForms"]);
+    this.baseProfile = utils.getStringOption(attributes.baseProfile, ["full", "interactiveForms"]);
     this.extras = null;
     this.subform = new xfa_object.XFAObjectArray();
   }
   [symbol_utils.$finalize]() {
     if (this.subform.children.length === 0) {
-      (0,util.warn)("XFA - No subforms in template node.");
+      util.warn("XFA - No subforms in template node.");
     }
     if (this.subform.children.length >= 2) {
-      (0,util.warn)("XFA - Several subforms in template node: please file a bug.");
+      util.warn("XFA - Several subforms in template node: please file a bug.");
     }
     this[symbol_utils.$tabIndex] = DEFAULT_TAB_INDEX;
   }
@@ -4243,7 +4243,7 @@ class Template extends xfa_object.XFAObject {
     if (expr.startsWith("#")) {
       return [this[symbol_utils.$ids].get(expr.slice(1))];
     }
-    return (0,som.searchNode)(this, container, expr, true, true);
+    return som.searchNode(this, container, expr, true, true);
   }
   *[symbol_utils.$toPages]() {
     if (!this.subform.children.length) {
@@ -4314,7 +4314,7 @@ class Template extends xfa_object.XFAObject {
       if (!hasSomething) {
         mainHtml.children.pop();
         if (++hasSomethingCounter === MAX_EMPTY_PAGES) {
-          (0,util.warn)("XFA - Something goes wrong: please file a bug.");
+          util.warn("XFA - Something goes wrong: please file a bug.");
           return mainHtml;
         }
       } else {
@@ -4443,7 +4443,7 @@ class Text extends xfa_object.ContentObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "text");
     this.id = attributes.id || "";
-    this.maxChars = (0,utils.getInteger)({
+    this.maxChars = utils.getInteger({
       data: attributes.maxChars,
       defaultValue: 0,
       validate: x => x >= 0
@@ -4461,7 +4461,7 @@ class Text extends xfa_object.ContentObject {
       this[symbol_utils.$content] = child;
       return true;
     }
-    ;(0,util.warn)(`XFA - Invalid content in Text: ${child[symbol_utils.$nodeName]}.`);
+    util.warn(`XFA - Invalid content in Text: ${child[symbol_utils.$nodeName]}.`);
     return false;
   }
   [symbol_utils.$onText](str) {
@@ -4518,21 +4518,21 @@ class Text extends xfa_object.ContentObject {
 class TextEdit extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "textEdit", true);
-    this.allowRichText = (0,utils.getInteger)({
+    this.allowRichText = utils.getInteger({
       data: attributes.allowRichText,
       defaultValue: 0,
       validate: x => x === 1
     });
-    this.hScrollPolicy = (0,utils.getStringOption)(attributes.hScrollPolicy, ["auto", "off", "on"]);
+    this.hScrollPolicy = utils.getStringOption(attributes.hScrollPolicy, ["auto", "off", "on"]);
     this.id = attributes.id || "";
-    this.multiLine = (0,utils.getInteger)({
+    this.multiLine = utils.getInteger({
       data: attributes.multiLine,
       defaultValue: "",
       validate: x => x === 0 || x === 1
     });
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
-    this.vScrollPolicy = (0,utils.getStringOption)(attributes.vScrollPolicy, ["auto", "off", "on"]);
+    this.vScrollPolicy = utils.getStringOption(attributes.vScrollPolicy, ["auto", "off", "on"]);
     this.border = null;
     this.comb = null;
     this.extras = null;
@@ -4605,7 +4605,7 @@ class TimeStamp extends xfa_object.XFAObject {
     super(TEMPLATE_NS_ID, "timeStamp");
     this.id = attributes.id || "";
     this.server = attributes.server || "";
-    this.type = (0,utils.getStringOption)(attributes.type, ["optional", "required"]);
+    this.type = utils.getStringOption(attributes.type, ["optional", "required"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
   }
@@ -4633,7 +4633,7 @@ class Traverse extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "traverse", true);
     this.id = attributes.id || "";
-    this.operation = (0,utils.getStringOption)(attributes.operation, ["next", "back", "down", "first", "left", "right", "up"]);
+    this.operation = utils.getStringOption(attributes.operation, ["next", "back", "down", "first", "left", "right", "up"]);
     this.ref = attributes.ref || "";
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
@@ -4692,10 +4692,10 @@ class Ui extends xfa_object.XFAObject {
 class Validate extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "validate", true);
-    this.formatTest = (0,utils.getStringOption)(attributes.formatTest, ["warning", "disabled", "error"]);
+    this.formatTest = utils.getStringOption(attributes.formatTest, ["warning", "disabled", "error"]);
     this.id = attributes.id || "";
-    this.nullTest = (0,utils.getStringOption)(attributes.nullTest, ["disabled", "error", "warning"]);
-    this.scriptTest = (0,utils.getStringOption)(attributes.scriptTest, ["error", "disabled", "warning"]);
+    this.nullTest = utils.getStringOption(attributes.nullTest, ["disabled", "error", "warning"]);
+    this.scriptTest = utils.getStringOption(attributes.scriptTest, ["error", "disabled", "warning"]);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.extras = null;
@@ -4708,12 +4708,12 @@ class Value extends xfa_object.XFAObject {
   constructor(attributes) {
     super(TEMPLATE_NS_ID, "value", true);
     this.id = attributes.id || "";
-    this.override = (0,utils.getInteger)({
+    this.override = utils.getInteger({
       data: attributes.override,
       defaultValue: 0,
       validate: x => x === 1
     });
-    this.relevant = (0,utils.getRelevant)(attributes.relevant);
+    this.relevant = utils.getRelevant(attributes.relevant);
     this.use = attributes.use || "";
     this.usehref = attributes.usehref || "";
     this.arc = null;
@@ -5155,7 +5155,7 @@ class TemplateNamespace {
     return new Variables(attrs);
   }
 }
-;
+
 ;// ./src/core/xfa/bind.js
 
 
@@ -5200,12 +5200,12 @@ class Binder {
         const value = data[symbol_utils.$getChildren]().map(child => child[symbol_utils.$content].trim()).join("\n");
         formNode[symbol_utils.$setValue](createText(value));
       } else if (this._isConsumeData()) {
-        (0,util.warn)(`XFA - Nodes haven't the same type.`);
+        util.warn(`XFA - Nodes haven't the same type.`);
       }
     } else if (!data[symbol_utils.$isDataValue]() || this._isMatchTemplate()) {
       this._bindElement(formNode, data);
     } else {
-      (0,util.warn)(`XFA - Nodes haven't the same type.`);
+      util.warn(`XFA - Nodes haven't the same type.`);
     }
   }
   _findDataByNameToConsume(name, isValue, dataNode, global) {
@@ -5256,33 +5256,33 @@ class Binder {
       if (!ref) {
         continue;
       }
-      const nodes = (0,som.searchNode)(this.root, dataNode, ref, false, false);
+      const nodes = som.searchNode(this.root, dataNode, ref, false, false);
       if (!nodes) {
-        (0,util.warn)(`XFA - Invalid reference: ${ref}.`);
+        util.warn(`XFA - Invalid reference: ${ref}.`);
         continue;
       }
       const [node] = nodes;
       if (!node[symbol_utils.$isDescendent](this.data)) {
-        (0,util.warn)(`XFA - Invalid node: must be a data node.`);
+        util.warn(`XFA - Invalid node: must be a data node.`);
         continue;
       }
-      const targetNodes = (0,som.searchNode)(this.root, formNode, target, false, false);
+      const targetNodes = som.searchNode(this.root, formNode, target, false, false);
       if (!targetNodes) {
-        (0,util.warn)(`XFA - Invalid target: ${target}.`);
+        util.warn(`XFA - Invalid target: ${target}.`);
         continue;
       }
       const [targetNode] = targetNodes;
       if (!targetNode[symbol_utils.$isDescendent](formNode)) {
-        (0,util.warn)(`XFA - Invalid target: must be a property or subproperty.`);
+        util.warn(`XFA - Invalid target: must be a property or subproperty.`);
         continue;
       }
       const targetParent = targetNode[symbol_utils.$getParent]();
       if (targetNode instanceof SetProperty || targetParent instanceof SetProperty) {
-        (0,util.warn)(`XFA - Invalid target: cannot be a setProperty or one of its properties.`);
+        util.warn(`XFA - Invalid target: cannot be a setProperty or one of its properties.`);
         continue;
       }
       if (targetNode instanceof BindItems || targetParent instanceof BindItems) {
-        (0,util.warn)(`XFA - Invalid target: cannot be a bindItems or one of its properties.`);
+        util.warn(`XFA - Invalid target: cannot be a bindItems or one of its properties.`);
         continue;
       }
       const content = node[symbol_utils.$text]();
@@ -5295,7 +5295,7 @@ class Binder {
         continue;
       }
       if (!Object.hasOwn(targetNode, symbol_utils.$content)) {
-        (0,util.warn)(`XFA - Invalid node to use in setProperty`);
+        util.warn(`XFA - Invalid node to use in setProperty`);
         continue;
       }
       targetNode[symbol_utils.$data] = node;
@@ -5329,34 +5329,34 @@ class Binder {
       if (!ref) {
         continue;
       }
-      const nodes = (0,som.searchNode)(this.root, dataNode, ref, false, false);
+      const nodes = som.searchNode(this.root, dataNode, ref, false, false);
       if (!nodes) {
-        (0,util.warn)(`XFA - Invalid reference: ${ref}.`);
+        util.warn(`XFA - Invalid reference: ${ref}.`);
         continue;
       }
       for (const node of nodes) {
         if (!node[symbol_utils.$isDescendent](this.datasets)) {
-          (0,util.warn)(`XFA - Invalid ref (${ref}): must be a datasets child.`);
+          util.warn(`XFA - Invalid ref (${ref}): must be a datasets child.`);
           continue;
         }
-        const labelNodes = (0,som.searchNode)(this.root, node, labelRef, true, false);
+        const labelNodes = som.searchNode(this.root, node, labelRef, true, false);
         if (!labelNodes) {
-          (0,util.warn)(`XFA - Invalid label: ${labelRef}.`);
+          util.warn(`XFA - Invalid label: ${labelRef}.`);
           continue;
         }
         const [labelNode] = labelNodes;
         if (!labelNode[symbol_utils.$isDescendent](this.datasets)) {
-          (0,util.warn)(`XFA - Invalid label: must be a datasets child.`);
+          util.warn(`XFA - Invalid label: must be a datasets child.`);
           continue;
         }
-        const valueNodes = (0,som.searchNode)(this.root, node, valueRef, true, false);
+        const valueNodes = som.searchNode(this.root, node, valueRef, true, false);
         if (!valueNodes) {
-          (0,util.warn)(`XFA - Invalid value: ${valueRef}.`);
+          util.warn(`XFA - Invalid value: ${valueRef}.`);
           continue;
         }
         const [valueNode] = valueNodes;
         if (!valueNode[symbol_utils.$isDescendent](this.datasets)) {
-          (0,util.warn)(`XFA - Invalid value: must be a datasets child.`);
+          util.warn(`XFA - Invalid value: must be a datasets child.`);
           continue;
         }
         const label = createText(labelNode[symbol_utils.$text]());
@@ -5483,7 +5483,7 @@ class Binder {
             break;
           case "dataRef":
             if (!child.bind.ref) {
-              (0,util.warn)(`XFA - ref is empty in node ${child[symbol_utils.$nodeName]}.`);
+              util.warn(`XFA - ref is empty in node ${child[symbol_utils.$nodeName]}.`);
               this._setAndBind(child, dataNode);
               continue;
             }
@@ -5498,9 +5498,9 @@ class Binder {
       }
       const [min, max] = this._getOccurInfo(child);
       if (ref) {
-        match = (0,som.searchNode)(this.root, dataNode, ref, true, false);
+        match = som.searchNode(this.root, dataNode, ref, true, false);
         if (match === null) {
-          match = (0,som.createDataNode)(this.data, dataNode, ref);
+          match = som.createDataNode(this.data, dataNode, ref);
           if (!match) {
             continue;
           }
@@ -5573,7 +5573,7 @@ class Binder {
     uselessNodes.forEach(node => node[symbol_utils.$getParent]()[symbol_utils.$removeChild](node));
   }
 }
-;
+
 ;// ./src/core/xfa/data.js
 
 class DataHandler {
@@ -5622,7 +5622,7 @@ class DataHandler {
     return buf.join("");
   }
 }
-;
+
 ;// ./src/core/xfa/config.js
 
 
@@ -5697,12 +5697,12 @@ class Amd extends xfa_object.StringObject {
 class config_Area extends xfa_object.XFAObject {
   constructor(attributes) {
     super(CONFIG_NS_ID, "area");
-    this.level = (0,utils.getInteger)({
+    this.level = utils.getInteger({
       data: attributes.level,
       defaultValue: 0,
       validate: n => n >= 1 && n <= 3
     });
-    this.name = (0,utils.getStringOption)(attributes.name, ["", "barcode", "coreinit", "deviceDriver", "font", "general", "layout", "merge", "script", "signature", "sourceSet", "templateCache"]);
+    this.name = utils.getStringOption(attributes.name, ["", "barcode", "coreinit", "deviceDriver", "font", "general", "layout", "merge", "script", "signature", "sourceSet", "templateCache"]);
   }
 }
 class Attributes extends xfa_object.OptionObject {
@@ -5723,7 +5723,7 @@ class Base extends xfa_object.StringObject {
 class BatchOutput extends xfa_object.XFAObject {
   constructor(attributes) {
     super(CONFIG_NS_ID, "batchOutput");
-    this.format = (0,utils.getStringOption)(attributes.format, ["none", "concat", "zip", "zipCompress"]);
+    this.format = utils.getStringOption(attributes.format, ["none", "concat", "zip", "zipCompress"]);
   }
 }
 class BehaviorOverride extends xfa_object.ContentObject {
@@ -5762,7 +5762,7 @@ class Common extends xfa_object.XFAObject {
 class Compress extends xfa_object.XFAObject {
   constructor(attributes) {
     super(CONFIG_NS_ID, "compress");
-    this.scope = (0,utils.getStringOption)(attributes.scope, ["imageOnly", "document"]);
+    this.scope = utils.getStringOption(attributes.scope, ["imageOnly", "document"]);
   }
 }
 class CompressLogicalStructure extends xfa_object.Option01 {
@@ -5844,7 +5844,7 @@ class Debug extends xfa_object.XFAObject {
 class DefaultTypeface extends xfa_object.ContentObject {
   constructor(attributes) {
     super(CONFIG_NS_ID, "defaultTypeface");
-    this.writingScript = (0,utils.getStringOption)(attributes.writingScript, ["*", "Arabic", "Cyrillic", "EastEuropeanRoman", "Greek", "Hebrew", "Japanese", "Korean", "Roman", "SimplifiedChinese", "Thai", "TraditionalChinese", "Vietnamese"]);
+    this.writingScript = utils.getStringOption(attributes.writingScript, ["*", "Arabic", "Cyrillic", "EastEuropeanRoman", "Greek", "Hebrew", "Japanese", "Korean", "Roman", "SimplifiedChinese", "Thai", "TraditionalChinese", "Vietnamese"]);
   }
 }
 class Destination extends xfa_object.OptionObject {
@@ -5906,7 +5906,7 @@ class Enforce extends xfa_object.StringObject {
 class Equate extends xfa_object.XFAObject {
   constructor(attributes) {
     super(CONFIG_NS_ID, "equate");
-    this.force = (0,utils.getInteger)({
+    this.force = utils.getInteger({
       data: attributes.force,
       defaultValue: 1,
       validate: n => n === 0
@@ -5936,7 +5936,7 @@ class EquateRange extends xfa_object.XFAObject {
       }
       ranges.push(range);
     }
-    return (0,util.shadow)(this, "unicodeRange", ranges);
+    return util.shadow(this, "unicodeRange", ranges);
   }
 }
 class Exclude extends xfa_object.ContentObject {
@@ -6011,7 +6011,7 @@ class Jog extends xfa_object.OptionObject {
 class LabelPrinter extends xfa_object.XFAObject {
   constructor(attributes) {
     super(CONFIG_NS_ID, "labelPrinter", true);
-    this.name = (0,utils.getStringOption)(attributes.name, ["zpl", "dpl", "ipl", "tcpl"]);
+    this.name = utils.getStringOption(attributes.name, ["zpl", "dpl", "ipl", "tcpl"]);
     this.batchOutput = null;
     this.flipLabel = null;
     this.fontInfo = null;
@@ -6152,12 +6152,12 @@ class Packets extends xfa_object.StringObject {
 class PageOffset extends xfa_object.XFAObject {
   constructor(attributes) {
     super(CONFIG_NS_ID, "pageOffset");
-    this.x = (0,utils.getInteger)({
+    this.x = utils.getInteger({
       data: attributes.x,
       defaultValue: "useXDCSetting",
       validate: n => true
     });
-    this.y = (0,utils.getInteger)({
+    this.y = utils.getInteger({
       data: attributes.y,
       defaultValue: "useXDCSetting",
       validate: n => true
@@ -6379,7 +6379,7 @@ class Rename extends xfa_object.ContentObject {
   [symbol_utils.$finalize]() {
     this[symbol_utils.$content] = this[symbol_utils.$content].trim();
     if (this[symbol_utils.$content].toLowerCase().startsWith("xml") || /[\p{L}_][\p{L}\d._\p{M}-]*/u.test(this[symbol_utils.$content])) {
-      (0,util.warn)("XFA - Rename: invalid XFA name");
+      util.warn("XFA - Rename: invalid XFA name");
     }
   }
 }
@@ -6421,7 +6421,7 @@ class SilentPrint extends xfa_object.XFAObject {
 class Staple extends xfa_object.XFAObject {
   constructor(attributes) {
     super(CONFIG_NS_ID, "staple");
-    this.mode = (0,utils.getStringOption)(attributes.mode, ["usePrinterSetting", "on", "off"]);
+    this.mode = utils.getStringOption(attributes.mode, ["usePrinterSetting", "on", "off"]);
   }
 }
 class StartNode extends xfa_object.StringObject {
@@ -6482,7 +6482,7 @@ class To extends xfa_object.OptionObject {
 class TemplateCache extends xfa_object.XFAObject {
   constructor(attributes) {
     super(CONFIG_NS_ID, "templateCache");
-    this.maxEntries = (0,utils.getInteger)({
+    this.maxEntries = utils.getInteger({
       data: attributes.maxEntries,
       defaultValue: 5,
       validate: n => n >= 0
@@ -6543,9 +6543,9 @@ class Version extends xfa_object.OptionObject {
 class VersionControl extends xfa_object.XFAObject {
   constructor(attributes) {
     super(CONFIG_NS_ID, "VersionControl");
-    this.outputBelow = (0,utils.getStringOption)(attributes.outputBelow, ["warn", "error", "update"]);
-    this.sourceAbove = (0,utils.getStringOption)(attributes.sourceAbove, ["warn", "error"]);
-    this.sourceBelow = (0,utils.getStringOption)(attributes.sourceBelow, ["update", "maintain"]);
+    this.outputBelow = utils.getStringOption(attributes.outputBelow, ["warn", "error", "update"]);
+    this.sourceAbove = utils.getStringOption(attributes.sourceAbove, ["warn", "error"]);
+    this.sourceBelow = utils.getStringOption(attributes.sourceBelow, ["update", "maintain"]);
   }
 }
 class ViewerPreferences extends xfa_object.XFAObject {
@@ -7043,7 +7043,7 @@ class ConfigNamespace {
     return new Zpl(attrs);
   }
 }
-;
+
 ;// ./src/core/xfa/connection_set.js
 
 
@@ -7201,7 +7201,7 @@ class ConnectionSetNamespace {
     return new XsdConnection(attrs);
   }
 }
-;
+
 ;// ./src/core/xfa/datasets.js
 
 
@@ -7240,7 +7240,7 @@ class DatasetsNamespace {
     return new datasets_Data(attributes);
   }
 }
-;
+
 ;// ./src/core/xfa/locale_set.js
 
 
@@ -7259,7 +7259,7 @@ class CalendarSymbols extends xfa_object.XFAObject {
 class CurrencySymbol extends xfa_object.StringObject {
   constructor(attributes) {
     super(LOCALE_SET_NS_ID, "currencySymbol");
-    this.name = (0,utils.getStringOption)(attributes.name, ["symbol", "isoname", "decimal"]);
+    this.name = utils.getStringOption(attributes.name, ["symbol", "isoname", "decimal"]);
   }
 }
 class CurrencySymbols extends xfa_object.XFAObject {
@@ -7271,7 +7271,7 @@ class CurrencySymbols extends xfa_object.XFAObject {
 class DatePattern extends xfa_object.StringObject {
   constructor(attributes) {
     super(LOCALE_SET_NS_ID, "datePattern");
-    this.name = (0,utils.getStringOption)(attributes.name, ["full", "long", "med", "short"]);
+    this.name = utils.getStringOption(attributes.name, ["full", "long", "med", "short"]);
   }
 }
 class DatePatterns extends xfa_object.XFAObject {
@@ -7293,7 +7293,7 @@ class Day extends xfa_object.StringObject {
 class DayNames extends xfa_object.XFAObject {
   constructor(attributes) {
     super(LOCALE_SET_NS_ID, "dayNames", true);
-    this.abbr = (0,utils.getInteger)({
+    this.abbr = utils.getInteger({
       data: attributes.abbr,
       defaultValue: 0,
       validate: x => x === 1
@@ -7352,7 +7352,7 @@ class Month extends xfa_object.StringObject {
 class MonthNames extends xfa_object.XFAObject {
   constructor(attributes) {
     super(LOCALE_SET_NS_ID, "monthNames", true);
-    this.abbr = (0,utils.getInteger)({
+    this.abbr = utils.getInteger({
       data: attributes.abbr,
       defaultValue: 0,
       validate: x => x === 1
@@ -7363,7 +7363,7 @@ class MonthNames extends xfa_object.XFAObject {
 class NumberPattern extends xfa_object.StringObject {
   constructor(attributes) {
     super(LOCALE_SET_NS_ID, "numberPattern");
-    this.name = (0,utils.getStringOption)(attributes.name, ["full", "long", "med", "short"]);
+    this.name = utils.getStringOption(attributes.name, ["full", "long", "med", "short"]);
   }
 }
 class NumberPatterns extends xfa_object.XFAObject {
@@ -7375,7 +7375,7 @@ class NumberPatterns extends xfa_object.XFAObject {
 class NumberSymbol extends xfa_object.StringObject {
   constructor(attributes) {
     super(LOCALE_SET_NS_ID, "numberSymbol");
-    this.name = (0,utils.getStringOption)(attributes.name, ["decimal", "grouping", "percent", "minus", "zero"]);
+    this.name = utils.getStringOption(attributes.name, ["decimal", "grouping", "percent", "minus", "zero"]);
   }
 }
 class NumberSymbols extends xfa_object.XFAObject {
@@ -7387,7 +7387,7 @@ class NumberSymbols extends xfa_object.XFAObject {
 class TimePattern extends xfa_object.StringObject {
   constructor(attributes) {
     super(LOCALE_SET_NS_ID, "timePattern");
-    this.name = (0,utils.getStringOption)(attributes.name, ["full", "long", "med", "short"]);
+    this.name = utils.getStringOption(attributes.name, ["full", "long", "med", "short"]);
   }
 }
 class TimePatterns extends xfa_object.XFAObject {
@@ -7485,7 +7485,7 @@ class LocaleSetNamespace {
     return new TypeFaces(attrs);
   }
 }
-;
+
 ;// ./src/core/xfa/signature.js
 
 
@@ -7503,7 +7503,7 @@ class SignatureNamespace {
     return new signature_Signature(attributes);
   }
 }
-;
+
 ;// ./src/core/xfa/stylesheet.js
 
 
@@ -7521,7 +7521,7 @@ class StylesheetNamespace {
     return new Stylesheet(attributes);
   }
 }
-;
+
 ;// ./src/core/xfa/xdp.js
 
 
@@ -7552,7 +7552,7 @@ class XdpNamespace {
     return new xdp_Xdp(attributes);
   }
 }
-;
+
 // EXTERNAL MODULE: ./src/core/xfa/xhtml.js
 var xhtml = __webpack_require__(407);
 ;// ./src/core/xfa/setup.js
@@ -7591,7 +7591,7 @@ class XFAParser extends parser_base.XFAParserBase {
     });
   }
 }
-;
+
 ;// ./src/core/xfa_font_widths.js
 const XfaFontCodePoints = [32, 95, 161, 12, 174, 210, 402, 1, 506, 6, 536, 4, 710, 2, 713, 1, 728, 6, 900, 7, 908, 1, 910, 20, 931, 44, 1024, 96, 1138, 2, 1168, 2, 7808, 6, 7922, 2, 8208, 2, 8211, 3, 8215, 8, 8224, 3, 8230, 1, 8240, 1, 8242, 2, 8249, 2, 8252, 1, 8254, 1, 8260, 1, 8319, 1, 8355, 2, 8359, 1, 8364, 1, 8453, 1, 8467, 1, 8470, 1, 8482, 1, 8486, 1, 8494, 1, 8539, 4, 8592, 6, 8616, 1, 8706, 1, 8710, 1, 8719, 1, 8721, 2, 8730, 1, 8734, 2, 8745, 1, 8747, 1, 8776, 1, 8800, 2, 8804, 2, 8962, 1, 8976, 1, 8992, 2, 9472, 1, 9474, 1, 9484, 1, 9488, 1, 9492, 1, 9496, 1, 9500, 1, 9508, 1, 9516, 1, 9524, 1, 9532, 1, 9552, 29, 9600, 1, 9604, 1, 9608, 1, 9612, 1, 9616, 4, 9632, 2, 9642, 3, 9650, 1, 9658, 1, 9660, 1, 9668, 1, 9674, 2, 9679, 1, 9688, 2, 9702, 1, 9786, 3, 9792, 1, 9794, 1, 9824, 1, 9827, 1, 9829, 2, 9834, 3, 61441, 2, 61445, 1];
 const ArialRegularWidths = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584, 333, 556, 556, 556, 556, 260, 556, 333, 737, 370, 556, 584, 737, 552, 400, 549, 333, 333, 333, 576, 537, 278, 333, 333, 365, 556, 834, 834, 834, 611, 667, 667, 667, 667, 667, 667, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889, 500, 556, 556, 556, 556, 278, 278, 278, 278, 556, 556, 556, 556, 556, 556, 556, 549, 611, 556, 556, 556, 556, 500, 556, 500, 667, 556, 667, 556, 667, 556, 722, 500, 722, 500, 722, 500, 722, 500, 722, 615, 722, 556, 667, 556, 667, 556, 667, 556, 667, 556, 667, 556, 778, 556, 778, 556, 778, 556, 778, 556, 722, 556, 722, 556, 278, 278, 278, 278, 278, 278, 278, 222, 278, 278, 735, 444, 500, 222, 667, 500, 500, 556, 222, 556, 222, 556, 292, 556, 334, 556, 222, 722, 556, 722, 556, 722, 556, 604, 723, 556, 778, 556, 778, 556, 778, 556, 1000, 944, 722, 333, 722, 333, 722, 333, 667, 500, 667, 500, 667, 500, 667, 500, 611, 278, 611, 375, 611, 278, 722, 556, 722, 556, 722, 556, 722, 556, 722, 556, 722, 556, 944, 722, 667, 500, 667, 611, 500, 611, 500, 611, 500, 222, 556, 667, 556, 1000, 889, 778, 611, 667, 500, 611, 278, 333, 333, 333, 333, 333, 333, 333, 333, 333, 333, 333, 667, 278, 784, 838, 384, 774, 855, 752, 222, 667, 667, 551, 668, 667, 611, 722, 778, 278, 667, 668, 833, 722, 650, 778, 722, 667, 618, 611, 667, 798, 667, 835, 748, 278, 667, 578, 446, 556, 222, 547, 578, 575, 500, 557, 446, 441, 556, 556, 222, 500, 500, 576, 500, 448, 556, 690, 569, 482, 617, 395, 547, 648, 525, 713, 781, 222, 547, 556, 547, 781, 667, 667, 865, 542, 719, 667, 278, 278, 500, 1057, 1010, 854, 583, 722, 635, 719, 667, 656, 667, 542, 677, 667, 923, 604, 719, 719, 583, 656, 833, 722, 778, 719, 667, 722, 611, 635, 760, 667, 740, 667, 917, 938, 792, 885, 656, 719, 1010, 722, 556, 573, 531, 365, 583, 556, 669, 458, 559, 559, 438, 583, 688, 552, 556, 542, 556, 500, 458, 500, 823, 500, 573, 521, 802, 823, 625, 719, 521, 510, 750, 542, 556, 556, 556, 365, 510, 500, 222, 278, 222, 906, 812, 556, 438, 559, 500, 552, 778, 556, 489, 411, 944, 722, 944, 722, 944, 722, 667, 500, 333, 333, 556, 1000, 1000, 552, 222, 222, 222, 222, 333, 333, 333, 556, 556, 350, 1000, 1000, 188, 354, 333, 333, 500, 333, 167, 365, 556, 556, 1094, 556, 885, 323, 1073, 1000, 768, 600, 834, 834, 834, 834, 1000, 500, 1000, 500, 1000, 500, 500, 494, 612, 823, 713, 584, 549, 713, 979, 719, 274, 549, 549, 583, 549, 549, 604, 584, 604, 604, 708, 625, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 729, 604, 604, 354, 354, 1000, 990, 990, 990, 990, 494, 604, 604, 604, 604, 354, 1021, 1052, 917, 750, 750, 531, 656, 594, 510, 500, 750, 750, 500, 500, 333];
@@ -7632,7 +7632,7 @@ const HELVETICA_ITALIC_METRICS = {
   lineHeight: 1.35,
   lineGap: 0.2
 };
-const getXFAFontMap = (0,core_utils.getLookupTableFactory)(function (t) {
+const getXFAFontMap = core_utils.getLookupTableFactory(function (t) {
   const styles = [["Regular", "Helvetica"], ["Bold", "Helvetica-Bold"], ["Italic", "Helvetica-Oblique"], ["BoldItalic", "Helvetica-BoldOblique"]];
   for (const [family, widths, metrics] of [["Arial", [ArialRegularWidths, ArialBoldWidths, ArialItalicWidths, ArialBoldItalicWidths], null], ["Calibri", [CalibriRegularWidths, CalibriBoldWidths, CalibriItalicWidths, CalibriBoldItalicWidths], {
     lineHeight: 1.2207,
@@ -7664,7 +7664,7 @@ const getXFAFontMap = (0,core_utils.getLookupTableFactory)(function (t) {
   t.Helvetica = t["Helvetica-Regular"];
 });
 function getXfaFontName(name) {
-  return getXFAFontMap()[(0,fonts_utils.normalizeFontName)(name)];
+  return getXFAFontMap()[fonts_utils.normalizeFontName(name)];
 }
 function getXfaFontDict(name) {
   const {
@@ -7694,7 +7694,7 @@ function getXfaFontDict(name) {
   dict.set("CIDSystemInfo", systemInfo);
   return dict;
 }
-;
+
 ;// ./src/core/xfa/factory.js
 
 
@@ -7712,7 +7712,7 @@ class XFAFactory {
       this.dataHandler = new DataHandler(this.root, binder.getData());
       this.form[symbol_utils.$globalData].template = this.form;
     } catch (e) {
-      ;(0,util.warn)(`XFA - an error occurred during parsing and binding: ${e}`);
+      util.warn(`XFA - an error occurred during parsing and binding: ${e}`);
     }
   }
   isValid() {
@@ -7747,7 +7747,7 @@ class XFAFactory {
         return [0, 0, parseInt(width, 10), parseInt(height, 10)];
       });
     } catch (e) {
-      ;(0,util.warn)(`XFA - an error occurred during layout: ${e}`);
+      util.warn(`XFA - an error occurred during layout: ${e}`);
     }
   }
   getBoundingBox(pageIndex) {
@@ -7766,7 +7766,7 @@ class XFAFactory {
     this.form[symbol_utils.$globalData].fontFinder = new xfa_fonts.FontFinder(fonts);
     const missingFonts = [];
     for (let typeface of this.form[symbol_utils.$globalData].usedTypefaces) {
-      typeface = (0,utils.stripQuotes)(typeface);
+      typeface = utils.stripQuotes(typeface);
       const font = this.form[symbol_utils.$globalData].fontFinder.find(typeface);
       if (!font) {
         missingFonts.push(typeface);
@@ -7792,7 +7792,7 @@ class XFAFactory {
     return !data.get("/xdp:xdp") ? data.get("xdp:xdp") : data.values().join("");
   }
 }
-;
+
 
 
 /***/ },
@@ -7903,14 +7903,14 @@ class FontFinder {
     }
     if (maybe.length >= 1) {
       if (maybe.length !== 1 && mustWarn) {
-        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`XFA - Too many choices to guess the correct font: ${fontName}`);
+        _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`XFA - Too many choices to guess the correct font: ${fontName}`);
       }
       this.cache.set(fontName, maybe[0]);
       return maybe[0];
     }
     if (mustWarn && !this.warned.has(fontName)) {
       this.warned.add(fontName);
-      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`XFA - Cannot find the font: ${fontName}`);
+      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`XFA - Cannot find the font: ${fontName}`);
     }
     return null;
   }
@@ -7926,7 +7926,7 @@ function selectFont(xfaFont, typeface) {
 function getMetrics(xfaFont, real = false) {
   let pdfFont = null;
   if (xfaFont) {
-    const name = (0,_utils_js__WEBPACK_IMPORTED_MODULE_2__.stripQuotes)(xfaFont.typeface);
+    const name = _utils_js__WEBPACK_IMPORTED_MODULE_2__.stripQuotes(xfaFont.typeface);
     const typeface = xfaFont[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_1__.$globalData].fontFinder.find(name);
     pdfFont = selectFont(xfaFont, typeface);
   }
@@ -7946,7 +7946,7 @@ function getMetrics(xfaFont, real = false) {
     lineNoGap: Math.max(1, lineHeight - lineGap) * size
   };
 }
-;
+
 
 /***/ },
 
@@ -8010,7 +8010,7 @@ class FontInfo {
       [this.pdfFont, this.xfaFont] = this.defaultFont(fontFinder);
       return;
     }
-    this.pdfFont = (0,fonts.selectFont)(xfaFont, typeface);
+    this.pdfFont = fonts.selectFont(xfaFont, typeface);
     if (!this.pdfFont) {
       [this.pdfFont, this.xfaFont] = this.defaultFont(fontFinder);
     }
@@ -8187,7 +8187,7 @@ class TextMeasure {
     };
   }
 }
-;
+
 // EXTERNAL MODULE: ./src/core/xfa/xfa_object.js
 var xfa_object = __webpack_require__(7485);
 ;// ./src/core/xfa/html_utils.js
@@ -8503,7 +8503,7 @@ function toStyle(node, ...names) {
       if (newStyle) {
         Object.assign(style, newStyle);
       } else {
-        (0,util.warn)(`(DEBUG) - XFA - style for ${name} not implemented yet`);
+        util.warn(`(DEBUG) - XFA - style for ${name} not implemented yet`);
       }
     }
   }
@@ -8595,13 +8595,13 @@ function createWrapper(node, html) {
   return wrapper;
 }
 function fixTextIndent(styles) {
-  const indent = (0,utils.getMeasurement)(styles.textIndent, "0px");
+  const indent = utils.getMeasurement(styles.textIndent, "0px");
   if (indent >= 0) {
     return;
   }
   const align = styles.textAlign === "right" ? "right" : "left";
   const name = "padding" + (align === "left" ? "Left" : "Right");
-  const padding = (0,utils.getMeasurement)(styles[name], "0px");
+  const padding = utils.getMeasurement(styles[name], "0px");
   styles[name] = `${padding - indent}px`;
 }
 function setAccess(node, classNames) {
@@ -8664,15 +8664,15 @@ function setFontFamily(xfaFont, node, fontFinder, style) {
     delete style.fontFamily;
     return;
   }
-  const name = (0,utils.stripQuotes)(xfaFont.typeface);
-  style.fontFamily = (0,css_utils.serializeFontFamily)(name);
+  const name = utils.stripQuotes(xfaFont.typeface);
+  style.fontFamily = css_utils.serializeFontFamily(name);
   const typeface = fontFinder.find(name);
   if (typeface) {
     const {
       fontFamily
     } = typeface.regular.cssFontInfo;
     if (fontFamily !== name) {
-      style.fontFamily = (0,css_utils.serializeFontFamily)(fontFamily);
+      style.fontFamily = css_utils.serializeFontFamily(fontFamily);
     }
     const para = getCurrentPara(node);
     if (para && para.lineHeight !== "") {
@@ -8681,20 +8681,20 @@ function setFontFamily(xfaFont, node, fontFinder, style) {
     if (style.lineHeight) {
       return;
     }
-    const pdfFont = (0,fonts.selectFont)(xfaFont, typeface);
+    const pdfFont = fonts.selectFont(xfaFont, typeface);
     if (pdfFont) {
       style.lineHeight = Math.max(1.2, pdfFont.lineHeight);
     }
   }
 }
 function fixURL(str) {
-  const absoluteUrl = (0,util.createValidAbsoluteUrl)(str, null, {
+  const absoluteUrl = util.createValidAbsoluteUrl(str, null, {
     addDefaultProtocol: true,
     tryConvertEncoding: true
   });
   return absoluteUrl ? absoluteUrl.href : null;
 }
-;
+
 
 /***/ },
 
@@ -8803,7 +8803,7 @@ class UnknownNamespace {
     return new xfa_object.XmlObject(this.namespaceId, name, attributes);
   }
 }
-;
+
 ;// ./src/core/xfa/builder.js
 
 
@@ -8919,7 +8919,7 @@ class Builder {
     if (prefixStack?.length > 0) {
       return prefixStack.at(-1);
     }
-    ;(0,util.warn)(`Unknown namespace prefix: ${prefix}.`);
+    util.warn(`Unknown namespace prefix: ${prefix}.`);
     return null;
   }
   clean(data) {
@@ -8941,7 +8941,7 @@ class Builder {
     }
   }
 }
-;
+
 ;// ./src/core/xfa/parser_base.js
 
 
@@ -9024,7 +9024,7 @@ class XFAParserBase extends xml_parser.XMLParserBase {
         if (!namespace) {
           namespace = value;
         } else {
-          (0,util.warn)(`XFA - multiple namespace definition in <${tagName}>`);
+          util.warn(`XFA - multiple namespace definition in <${tagName}>`);
         }
       } else if (name.startsWith("xmlns:")) {
         const prefix = name.substring("xmlns:".length);
@@ -9095,7 +9095,7 @@ class XFAParserBase extends xml_parser.XMLParserBase {
     this._errorCode = code;
   }
 }
-;
+
 
 /***/ },
 
@@ -9146,7 +9146,7 @@ function parseExpression(expr, dotDotAllowed, noExpr = true) {
     if (char === "[") {
       match = expr.slice(pos).match(indexPattern);
       if (!match) {
-        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn)("XFA - Invalid index in SOM expression");
+        _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn("XFA - Invalid index in SOM expression");
         return null;
       }
       parsed.at(-1).index = parseIndex(match[0]);
@@ -9168,14 +9168,14 @@ function parseExpression(expr, dotDotAllowed, noExpr = true) {
         break;
       case "[":
         if (noExpr) {
-          (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn)("XFA - SOM expression contains a FormCalc subexpression which is not supported for now.");
+          _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn("XFA - SOM expression contains a FormCalc subexpression which is not supported for now.");
           return null;
         }
         operator = operators.dotBracket;
         break;
       case "(":
         if (noExpr) {
-          (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn)("XFA - SOM expression contains a JavaScript subexpression which is not supported for now.");
+          _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn("XFA - SOM expression contains a JavaScript subexpression which is not supported for now.");
           return null;
         }
         operator = operators.dotParen;
@@ -9315,7 +9315,7 @@ function createDataNode(root, container, expr) {
     if (index < children.length) {
       const child = children[index];
       if (!child.isXFAObject) {
-        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn)(`XFA - Cannot create a node.`);
+        _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn(`XFA - Cannot create a node.`);
         return null;
       }
       root = child;
@@ -9326,7 +9326,7 @@ function createDataNode(root, container, expr) {
   }
   return null;
 }
-;
+
 
 /***/ },
 
@@ -9492,7 +9492,7 @@ const $uid = Symbol("uid");
 /* harmony export */   getStringOption: () => (/* binding */ getStringOption),
 /* harmony export */   stripQuotes: () => (/* binding */ stripQuotes)
 /* harmony export */ });
-/* harmony import */ var _shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_0__ = /*#__PURE__*/__webpack_require__(4566);
+/* harmony import */ var _shared_proposals_js__WEBPACK_IMPORTED_MODULE_0__ = /*#__PURE__*/__webpack_require__(2261);
 /* harmony import */ var _shared_util_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(4292);
 
 
@@ -9612,7 +9612,7 @@ function getColor(data, def = [0, 0, 0]) {
   }
   const color = data.split(",", 3).map(c => {
     c = parseInt(c.trim(), 10);
-    return isNaN(c) ? 0 : (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_0__.MathClamp)(c, 0, 255);
+    return isNaN(c) ? 0 : _shared_proposals_js__WEBPACK_IMPORTED_MODULE_0__.MathClamp(c, 0, 255);
   });
   if (color.length < 3) {
     return {
@@ -9657,10 +9657,10 @@ function getBBox(data) {
 }
 class HTMLResult {
   static get FAILURE() {
-    return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.shadow)(this, "FAILURE", new HTMLResult(false, null, null, null));
+    return _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.shadow(this, "FAILURE", new HTMLResult(false, null, null, null));
   }
   static get EMPTY() {
-    return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.shadow)(this, "EMPTY", new HTMLResult(true, null, null, null));
+    return _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.shadow(this, "EMPTY", new HTMLResult(true, null, null, null));
   }
   constructor(success, html, bbox, breakNode) {
     this.success = success;
@@ -9678,7 +9678,7 @@ class HTMLResult {
     return new HTMLResult(true, html, bbox, null);
   }
 }
-;
+
 
 /***/ },
 
@@ -9785,7 +9785,7 @@ class XFAObject {
     } else if (this.name) {
       id = ` (name: ${this.name} ${this.h.value})`;
     }
-    ;(0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn)(`XFA - node "${this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]}"${id} has already enough "${name}"!`);
+    _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn(`XFA - node "${this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]}"${id} has already enough "${name}"!`);
     return false;
   }
   [_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$onChildCheck](child) {
@@ -9879,7 +9879,7 @@ class XFAObject {
         attributes.add(name);
       }
     }
-    return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.shadow)(this, _attributeNames, proto._attributes);
+    return _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.shadow(this, _attributeNames, proto._attributes);
   }
   [_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$isDescendent](parent) {
     let node = this;
@@ -10035,19 +10035,19 @@ class XFAObject {
     if (id) {
       proto = ids.get(id);
     } else {
-      proto = (0,_som_js__WEBPACK_IMPORTED_MODULE_5__.searchNode)(ids.get(_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$root), this, somExpression, true, false);
+      proto = _som_js__WEBPACK_IMPORTED_MODULE_5__.searchNode(ids.get(_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$root), this, somExpression, true, false);
       proto &&= proto[0];
     }
     if (!proto) {
-      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn)(`XFA - Invalid prototype reference: ${ref}.`);
+      _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn(`XFA - Invalid prototype reference: ${ref}.`);
       return null;
     }
     if (proto[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName] !== this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]) {
-      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn)(`XFA - Incompatible prototype: ${proto[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]} !== ${this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]}.`);
+      _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn(`XFA - Incompatible prototype: ${proto[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]} !== ${this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]}.`);
       return null;
     }
     if (ancestors.has(proto)) {
-      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn)(`XFA - Cycle detected in prototypes use.`);
+      _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn(`XFA - Cycle detected in prototypes use.`);
       return null;
     }
     ancestors.add(proto);
@@ -10061,7 +10061,7 @@ class XFAObject {
   }
   [_applyPrototype](proto, ids, ancestors) {
     if (ancestors.has(proto)) {
-      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn)(`XFA - Cycle detected in prototypes use.`);
+      _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn(`XFA - Cycle detected in prototypes use.`);
       return;
     }
     if (!this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content] && proto[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content]) {
@@ -10125,7 +10125,7 @@ class XFAObject {
       try {
         clone[$symbol] = this[$symbol];
       } catch {
-        ;(0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.shadow)(clone, $symbol, this[$symbol]);
+        _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.shadow(clone, $symbol, this[$symbol]);
       }
     }
     clone[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$uid] = `${clone[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]}${uid++}`;
@@ -10198,7 +10198,7 @@ class XFAObjectArray {
       this[_children].push(child);
       return true;
     }
-    ;(0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn)(`XFA - node "${child[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]}" accepts no more than ${this[_max]} children`);
+    _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn(`XFA - node "${child[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]}" accepts no more than ${this[_max]} children`);
     return false;
   }
   isEmpty() {
@@ -10274,15 +10274,15 @@ class XmlObject extends XFAObject {
   [_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$toString](buf) {
     const tagName = this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName];
     if (tagName === "#text") {
-      buf.push((0,_core_utils_js__WEBPACK_IMPORTED_MODULE_3__.encodeToXmlString)(this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content]));
+      buf.push(_core_utils_js__WEBPACK_IMPORTED_MODULE_3__.encodeToXmlString(this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content]));
       return;
     }
-    const utf8TagName = (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.utf8StringToString)(tagName);
+    const utf8TagName = _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.utf8StringToString(tagName);
     const prefix = this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$namespaceId] === NS_DATASETS ? "xfa:" : "";
     buf.push(`<${prefix}${utf8TagName}`);
     for (const [name, value] of this[_attributes]) {
-      const utf8Name = (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.utf8StringToString)(name);
-      buf.push(` ${utf8Name}="${(0,_core_utils_js__WEBPACK_IMPORTED_MODULE_3__.encodeToXmlString)(value[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content])}"`);
+      const utf8Name = _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.utf8StringToString(name);
+      buf.push(` ${utf8Name}="${_core_utils_js__WEBPACK_IMPORTED_MODULE_3__.encodeToXmlString(value[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content])}"`);
     }
     if (this[_dataValue] !== null) {
       if (this[_dataValue]) {
@@ -10298,7 +10298,7 @@ class XmlObject extends XFAObject {
     buf.push(">");
     if (this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content]) {
       if (typeof this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content] === "string") {
-        buf.push((0,_core_utils_js__WEBPACK_IMPORTED_MODULE_3__.encodeToXmlString)(this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content]));
+        buf.push(_core_utils_js__WEBPACK_IMPORTED_MODULE_3__.encodeToXmlString(this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content]));
       } else {
         this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content][_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$toString](buf);
       }
@@ -10434,7 +10434,7 @@ class OptionObject extends ContentObject {
     this[_options] = options;
   }
   [_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$finalize]() {
-    this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content] = (0,_utils_js__WEBPACK_IMPORTED_MODULE_1__.getKeyword)({
+    this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content] = _utils_js__WEBPACK_IMPORTED_MODULE_1__.getKeyword({
       data: this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content],
       defaultValue: this[_options][0],
       validate: k => this[_options].includes(k)
@@ -10457,7 +10457,7 @@ class IntegerObject extends ContentObject {
     this[_validator] = validator;
   }
   [_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$finalize]() {
-    this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content] = (0,_utils_js__WEBPACK_IMPORTED_MODULE_1__.getInteger)({
+    this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content] = _utils_js__WEBPACK_IMPORTED_MODULE_1__.getInteger({
       data: this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content],
       defaultValue: this[_defaultValue],
       validate: this[_validator]
@@ -10479,7 +10479,7 @@ class Option10 extends IntegerObject {
     super(nsId, name, 1, n => n === 0);
   }
 }
-;
+
 
 /***/ },
 
@@ -10503,9 +10503,9 @@ const XHTML_NS_ID = _namespaces_js__WEBPACK_IMPORTED_MODULE_1__.NamespaceIds.xht
 const $richText = Symbol();
 const VALID_STYLES = new Set(["color", "font", "font-family", "font-size", "font-stretch", "font-style", "font-weight", "margin", "margin-bottom", "margin-left", "margin-right", "margin-top", "letter-spacing", "line-height", "orphans", "page-break-after", "page-break-before", "page-break-inside", "tab-interval", "tab-stop", "text-align", "text-decoration", "text-indent", "vertical-align", "widows", "kerning-mode", "xfa-font-horizontal-scale", "xfa-font-vertical-scale", "xfa-spacerun", "xfa-tab-stops"]);
 const StyleMapping = new Map([["page-break-after", "breakAfter"], ["page-break-before", "breakBefore"], ["page-break-inside", "breakInside"], ["kerning-mode", value => value === "none" ? "none" : "normal"], ["xfa-font-horizontal-scale", value => `scaleX(${Math.max(0, parseInt(value, 10) / 100).toFixed(2)})`], ["xfa-font-vertical-scale", value => `scaleY(${Math.max(0, parseInt(value, 10) / 100).toFixed(2)})`], ["xfa-spacerun", ""], ["xfa-tab-stops", ""], ["font-size", (value, original) => {
-  value = original.fontSize = Math.abs((0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value));
+  value = original.fontSize = Math.abs(_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value));
   return (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(0.99 * value);
-}], ["letter-spacing", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)((0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value))], ["line-height", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)((0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value))], ["margin", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)((0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value))], ["margin-bottom", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)((0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value))], ["margin-left", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)((0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value))], ["margin-right", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)((0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value))], ["margin-top", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)((0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value))], ["text-indent", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)((0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value))], ["font-family", value => value], ["vertical-align", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)((0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value))]]);
+}], ["letter-spacing", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value))], ["line-height", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value))], ["margin", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value))], ["margin-bottom", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value))], ["margin-left", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value))], ["margin-right", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value))], ["margin-top", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value))], ["text-indent", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value))], ["font-family", value => value], ["vertical-align", value => (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value))]]);
 const spacesRegExp = /\s+/g;
 const crlfRegExp = /[\r\n]+/g;
 const crlfForRichTextRegExp = /\r\n?/g;
@@ -10541,14 +10541,14 @@ function mapStyle(styleStr, node, richText) {
   if (richText && style.verticalAlign && style.verticalAlign !== "0px" && style.fontSize) {
     const SUB_SUPER_SCRIPT_FACTOR = 0.583;
     const VERTICAL_FACTOR = 0.333;
-    const fontSize = (0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(style.fontSize);
+    const fontSize = _utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(style.fontSize);
     style.fontSize = (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(fontSize * SUB_SUPER_SCRIPT_FACTOR);
-    style.verticalAlign = (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(Math.sign((0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(style.verticalAlign)) * fontSize * VERTICAL_FACTOR);
+    style.verticalAlign = (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.measureToString)(Math.sign(_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(style.verticalAlign)) * fontSize * VERTICAL_FACTOR);
   }
   if (richText && style.fontSize) {
     style.fontSize = `calc(${style.fontSize} * var(--total-scale-factor))`;
   }
-  ;(0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.fixTextIndent)(style);
+  (0,_html_utils_js__WEBPACK_IMPORTED_MODULE_2__.fixTextIndent)(style);
   return style;
 }
 function checkStyle(node) {
@@ -10600,10 +10600,10 @@ class XhtmlObject extends _xfa_object_js__WEBPACK_IMPORTED_MODULE_4__.XmlObject 
     for (const [key, value] of this.style.split(";").map(s => s.split(":", 2))) {
       switch (key) {
         case "font-family":
-          xfaFont.typeface = (0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.stripQuotes)(value);
+          xfaFont.typeface = _utils_js__WEBPACK_IMPORTED_MODULE_3__.stripQuotes(value);
           break;
         case "font-size":
-          xfaFont.size = (0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value);
+          xfaFont.size = _utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value);
           break;
         case "font-weight":
           xfaFont.weight = value;
@@ -10612,7 +10612,7 @@ class XhtmlObject extends _xfa_object_js__WEBPACK_IMPORTED_MODULE_4__.XmlObject 
           xfaFont.posture = value;
           break;
         case "letter-spacing":
-          xfaFont.letterSpacing = (0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value);
+          xfaFont.letterSpacing = _utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value);
           break;
         case "margin":
           const values = value.split(/ \t/).map(_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement);
@@ -10638,19 +10638,19 @@ class XhtmlObject extends _xfa_object_js__WEBPACK_IMPORTED_MODULE_4__.XmlObject 
           }
           break;
         case "margin-top":
-          margin.top = (0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value);
+          margin.top = _utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value);
           break;
         case "margin-bottom":
-          margin.bottom = (0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value);
+          margin.bottom = _utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value);
           break;
         case "margin-left":
-          margin.left = (0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value);
+          margin.left = _utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value);
           break;
         case "margin-right":
-          margin.right = (0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value);
+          margin.right = _utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value);
           break;
         case "line-height":
-          lineHeight = (0,_utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement)(value);
+          lineHeight = _utils_js__WEBPACK_IMPORTED_MODULE_3__.getMeasurement(value);
           break;
       }
     }
@@ -10880,7 +10880,7 @@ class XhtmlNamespace {
     return new Ul(attributes);
   }
 }
-;
+
 
 /***/ }
 
