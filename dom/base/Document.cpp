@@ -207,6 +207,7 @@
 #include "mozilla/dom/IntegrityPolicyWAICT.h"
 #include "mozilla/dom/InteractiveWidget.h"
 #include "mozilla/dom/Link.h"
+#include "mozilla/dom/MediaList.h"
 #include "mozilla/dom/MediaQueryList.h"
 #include "mozilla/dom/MediaSource.h"
 #include "mozilla/dom/MutationObservers.h"
@@ -1493,6 +1494,14 @@ void Document::Shutdown() {
     sInternalCommandDataHashtable = nullptr;
   }
 }
+
+struct Document::ThemeColorData {
+  // HTMLMetaElement unregisters itself in UnbindFromTree.
+  TreeOrderedArray<HTMLMetaElement*> mTags;
+  Maybe<nscolor> mColor;
+
+  Maybe<nscolor> ComputeColor(const Document&) const;
+};
 
 Document::Document(const char* aContentType,
                    mozilla::dom::LoadedAsData aLoadedAsData)
@@ -12264,6 +12273,68 @@ void Document::GetXMLDeclaration(nsAString& aVersion, nsAString& aEncoding,
   }
 }
 
+// https://html.spec.whatwg.org/#meta-theme-color
+Maybe<nscolor> Document::ThemeColorData::ComputeColor(
+    const Document& aDoc) const {
+  MOZ_ASSERT(NS_IsMainThread());
+  const auto* styleSet = aDoc.EnsureStyleSet().RawData();
+  for (const HTMLMetaElement* el : mTags.AsSpan()) {
+    nsAutoString content, media;
+    if (!el->GetAttr(nsGkAtoms::content, content)) {
+      continue;
+    }
+    if (el->GetAttr(nsGkAtoms::media, media) && !media.IsEmpty()) {
+      RefPtr<MediaList> list = MediaList::Create(NS_ConvertUTF16toUTF8(media));
+      if (!list->Matches(aDoc)) {
+        continue;
+      }
+    }
+    NS_ConvertUTF16toUTF8 value(content);
+    StyleAbsoluteColor color{};
+    if (Servo_ComputeColorWithoutElement(styleSet, &value, &color)) {
+      return Some(color.ToColor());
+    }
+  }
+  return Nothing();
+}
+
+void Document::AddThemeColorMeta(HTMLMetaElement& aMeta) {
+  if (!IsTopLevelContentDocument()) {
+    return;
+  }
+  if (!mThemeColor) {
+    mThemeColor = std::make_unique<ThemeColorData>();
+  }
+  mThemeColor->mTags.Insert(aMeta);
+  RecomputeThemeColor();
+}
+
+void Document::RemoveThemeColorMeta(HTMLMetaElement& aMeta) {
+  if (mThemeColor && mThemeColor->mTags.RemoveElement(aMeta)) {
+    RecomputeThemeColor();
+  }
+}
+
+void Document::RecomputeThemeColor() {
+  if (!mThemeColor) {
+    return;
+  }
+  const auto color = mThemeColor->ComputeColor(*this);
+  if (color == mThemeColor->mColor) {
+    return;
+  }
+  mThemeColor->mColor = color;
+  if (IsCurrentActiveDocument()) {
+    AsyncEventDispatcher::RunDOMEventWhenSafe(
+        *this, u"DOMMetaThemeColorChanged"_ns, CanBubble::eYes,
+        ChromeOnlyDispatch::eYes);
+  }
+}
+
+Maybe<nscolor> Document::GetThemeColor() const {
+  return mThemeColor ? mThemeColor->mColor : Nothing();
+}
+
 void Document::AddColorSchemeMeta(HTMLMetaElement& aMeta) {
   mColorSchemeMetaTags.Insert(aMeta);
   RecomputeColorScheme();
@@ -15408,6 +15479,7 @@ void Document::DoUpdateSVGUseElementShadowTrees() {
 }
 
 void Document::NotifyMediaFeatureValuesChanged() {
+  RecomputeThemeColor();
   for (RefPtr<HTMLImageElement> imageElement : mResponsiveContent) {
     imageElement->MediaFeatureValuesChanged();
   }

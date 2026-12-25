@@ -137,6 +137,9 @@ interface nsIDOMWindowUtils : nsISupports {
    */
   AString getViewportFitInfo();
 
+  /** The document's theme color as an nscolor, or -1 if unspecified. */
+  long long getThemeColor();
+
   /**
    * Information about the window size in device pixels.
    */

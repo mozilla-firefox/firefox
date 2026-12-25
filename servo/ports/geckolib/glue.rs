@@ -9519,17 +9519,11 @@ pub unsafe extern "C" fn Servo_IsValidCSSImage(value: &nsACString) -> bool {
         .is_ok()
 }
 
-struct ComputeColorResult {
-    result_color: AbsoluteColor,
-    was_current_color: bool,
-}
-
 unsafe fn compute_color(
     raw_data: Option<&PerDocumentStyleData>,
-    current_color: &AbsoluteColor,
     value: &nsACString,
     loader: *mut Loader,
-) -> Result<ComputeColorResult, ()> {
+) -> Result<computed::Color, ()> {
     use style::error_reporting::ContextualParseError;
     use style_traits::StyleParseErrorKind;
 
@@ -9571,15 +9565,24 @@ unsafe fn compute_color(
         context.log_css_error(SourceLocation::default(), error);
     }
 
-    let computed = computed?;
+    computed
+}
 
-    let result_color = computed.resolve_to_absolute(current_color);
-    let was_current_color = computed.is_currentcolor();
-
-    Ok(ComputeColorResult {
-        result_color,
-        was_current_color,
-    })
+/// https://drafts.csswg.org/css-color-4/#parse-a-css-color-value
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn Servo_ComputeColorWithoutElement(
+    raw_data: &PerDocumentStyleData,
+    value: &nsACString,
+    result_color: &mut AbsoluteColor,
+) -> bool {
+    let Ok(color) = (unsafe { compute_color(Some(raw_data), value, ptr::null_mut()) }) else {
+        return false;
+    };
+    *result_color = match color {
+        computed::Color::Absolute(color) => color,
+        _ => color.resolve_to_absolute(&raw_data.borrow().stylist.device().default_color()),
+    };
+    true
 }
 
 #[unsafe(no_mangle)]
@@ -9590,15 +9593,14 @@ pub unsafe extern "C" fn Servo_ComputeColor(
     was_current_color: *mut bool,
     loader: *mut Loader,
 ) -> bool {
-    let result = match unsafe { compute_color(raw_data, &AbsoluteColor::BLACK, value, loader) } {
-        Ok(result) => result,
-        Err(..) => return false,
+    let Ok(color) = (unsafe { compute_color(raw_data, value, loader) }) else {
+        return false;
     };
 
-    *result_color = result.result_color;
+    *result_color = color.resolve_to_absolute(&AbsoluteColor::BLACK);
     if !was_current_color.is_null() {
         unsafe {
-            *was_current_color = result.was_current_color;
+            *was_current_color = color.is_currentcolor();
         }
     }
     true

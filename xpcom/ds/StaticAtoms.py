@@ -1311,6 +1311,7 @@ STATIC_ATOMS = [
     Atom("tfoot", "tfoot"),
     Atom("th", "th"),
     Atom("thead", "thead"),
+    Atom("theme_color", "theme-color"),
     Atom("thumb", "thumb"),
     Atom("time", "time"),
     Atom("title", "title"),

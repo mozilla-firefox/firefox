@@ -3762,6 +3762,8 @@ interface nsIDOMWindowUtils extends nsISupports, Enums<typeof nsIDOMWindowUtils_
   getViewportInfo(aDisplayWidth: u32, aDisplayHeight: u32, aDefaultZoom: OutParam<double>, aAllowZoom: OutParam<boolean>, aMinZoom: OutParam<double>, aMaxZoom: OutParam<double>, aWidth: OutParam<u32>, aHeight: OutParam<u32>, aAutoSize: OutParam<boolean>): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_getViewportFitInfo) --> */
   getViewportFitInfo(): string;
+  /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_getThemeColor) --> */
+  getThemeColor(): i64;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_getDocumentViewerSize) --> */
   getDocumentViewerSize(aDisplayWidth: OutParam<u32>, aDisplayHeight: OutParam<u32>): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_setMousewheelAutodir) --> */

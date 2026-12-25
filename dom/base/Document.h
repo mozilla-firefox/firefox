@@ -63,6 +63,7 @@
 #include "nsCOMArray.h"
 #include "nsCOMPtr.h"
 #include "nsClassHashtable.h"
+#include "nsColor.h"
 #include "nsCompatibility.h"
 #include "nsContentListDeclarations.h"
 #include "nsCycleCollectionParticipant.h"
@@ -2470,6 +2471,11 @@ class Document : public nsINode,
   void AddColorSchemeMeta(HTMLMetaElement&);
   void RemoveColorSchemeMeta(HTMLMetaElement&);
 
+  void AddThemeColorMeta(HTMLMetaElement&);
+  void RemoveThemeColorMeta(HTMLMetaElement&);
+  void RecomputeThemeColor();
+  Maybe<nscolor> GetThemeColor() const;
+
   /**
    * Returns true if this is what HTML 5 calls an "HTML document" (for example
    * regular HTML document with Content-Type "text/html", image documents and
@@ -3526,8 +3532,8 @@ class Document : public nsINode,
   void SynchronouslyUpdateRemoteBrowserDimensions(
       bool aIncludeInactive = false);
 
-  // Notifies any responsive content added by AddResponsiveContent upon media
-  // features values changing.
+  // Recomputes the theme color and notifies responsive content added by
+  // AddResponsiveContent when media feature values change.
   void NotifyMediaFeatureValuesChanged();
 
   // Returns cached value of dom.image.sizes_auto.enabled, so that
@@ -6017,6 +6023,11 @@ class Document : public nsINode,
   // processing model to color-scheme. We could store all in-document meta tags
   // here to get sane and fast <meta> element processing.
   TreeOrderedArray<HTMLMetaElement*> mColorSchemeMetaTags;
+
+  // The theme-color meta tags and their computed color, created for top-level
+  // content documents when the first such tag is inserted.
+  struct ThemeColorData;
+  UniquePtr<ThemeColorData> mThemeColor;
 
   // These member variables cache information about the viewport so we don't
   // have to recalculate it each time.

@@ -485,6 +485,15 @@ nsDOMWindowUtils::GetViewportInfo(uint32_t aDisplayWidth,
 }
 
 NS_IMETHODIMP
+nsDOMWindowUtils::GetThemeColor(int64_t* aResult) {
+  Document* doc = GetDocument();
+  NS_ENSURE_STATE(doc);
+  const auto color = doc->GetThemeColor();
+  *aResult = color ? int64_t(*color) : -1;
+  return NS_OK;
+}
+
+NS_IMETHODIMP
 nsDOMWindowUtils::GetViewportFitInfo(nsAString& aViewportFit) {
   Document* doc = GetDocument();
   NS_ENSURE_STATE(doc);

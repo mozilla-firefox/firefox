@@ -1,0 +1,120 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Document theme color</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/semantics.html#meta-theme-color">
+<link rel="help" href="https://drafts.csswg.org/css-color-4/#parse-color">
+<meta name="color-scheme" content="light dark">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<body>
+<script>
+const utils = SpecialPowers.getDOMWindowUtils(window);
+const red = 0xff0000ff;
+const blue = 0xffff0000;
+
+function addThemeColor(t, content, media) {
+  const meta = document.createElement("meta");
+  meta.name = "theme-color";
+  meta.content = content;
+  if (media !== undefined) {
+    meta.media = media;
+  }
+  document.head.append(meta);
+  t.add_cleanup(() => meta.remove());
+  return meta;
+}
+
+test(t => {
+  assert_equals(utils.getThemeColor(), -1);
+  addThemeColor(t, "invalid");
+  const first = addThemeColor(t, "red", "not all");
+  const second = addThemeColor(t, " #12345680 ");
+  assert_equals(utils.getThemeColor(), 0x80563412, "First valid matching color in nscolor format");
+  first.media = "all";
+  assert_equals(utils.getThemeColor(), red);
+  first.content = "blue";
+  assert_equals(utils.getThemeColor(), blue);
+  first.remove();
+  assert_equals(utils.getThemeColor(), 0x80563412);
+  second.name = "other";
+  assert_equals(utils.getThemeColor(), -1);
+  second.name = "THEME-COLOR";
+  assert_equals(utils.getThemeColor(), 0x80563412);
+  second.content = "transparent";
+  assert_equals(utils.getThemeColor(), 0);
+  second.removeAttribute("content");
+  assert_equals(utils.getThemeColor(), -1);
+}, "The first valid matching meta in tree order determines the theme color");
+
+test(t => {
+  const meta = addThemeColor(t, "red");
+  const colors = [];
+  const record = () => colors.push(utils.getThemeColor());
+  const event = "DOMMetaThemeColorChanged";
+  SpecialPowers.addChromeEventListener(event, record, true);
+  t.add_cleanup(() => SpecialPowers.removeChromeEventListener(event, record, true));
+  meta.content = "#ff0000";
+  meta.content = "blue";
+  assert_equals(utils.getThemeColor(), blue);
+  meta.remove();
+  assert_array_equals(colors, [blue, -1]);
+}, "Chrome is notified only when the resolved theme color changes");
+
+promise_test(async t => {
+  const frame = document.createElement("iframe");
+  t.add_cleanup(() => frame.remove());
+  frame.srcdoc = '<meta name="theme-color" content="red">';
+  const loaded = new Promise(resolve => {
+    frame.onload = resolve;
+  });
+  document.body.append(frame);
+  await loaded;
+  assert_equals(SpecialPowers.getDOMWindowUtils(frame.contentWindow).getThemeColor(), -1);
+  assert_equals(utils.getThemeColor(), -1);
+}, "Only top-level documents have a theme color");
+
+async function setScheme(t, dark) {
+  await SpecialPowers.pushPrefEnv({
+    set: [["layout.css.prefers-color-scheme.content-override", dark ? 0 : 1]],
+  });
+  t.add_cleanup(() => SpecialPowers.popPrefEnv());
+  await t.step_wait(() => matchMedia("(prefers-color-scheme: dark)").matches === dark);
+}
+
+promise_test(async t => {
+  await setScheme(t, false);
+  addThemeColor(t, "red", "(prefers-color-scheme: dark)");
+  addThemeColor(t, "blue");
+  assert_equals(utils.getThemeColor(), blue);
+  await setScheme(t, true);
+  assert_equals(utils.getThemeColor(), red, "The earlier media query now matches");
+}, "A previously unmatched media query can take precedence after a scheme change");
+
+promise_test(async t => {
+  await setScheme(t, false);
+  const meta = addThemeColor(t, "light-dark(red, blue)");
+  assert_equals(utils.getThemeColor(), red);
+  await setScheme(t, true);
+  assert_equals(utils.getThemeColor(), blue);
+  meta.content = "currentcolor";
+  const dark = utils.getThemeColor();
+  await setScheme(t, false);
+  assert_not_equals(utils.getThemeColor(), dark);
+}, "Colors without a media attribute also respond to color scheme changes");
+
+promise_test(async t => {
+  await setScheme(t, true);
+  const meta = addThemeColor(t, "CanvasText");
+  const foreground = utils.getThemeColor();
+  assert_not_equals(foreground, -1);
+  for (const value of ["currentcolor", "rgb(from currentcolor r g b)"]) {
+    meta.content = value;
+    assert_equals(utils.getThemeColor(), foreground, value);
+  }
+  meta.content = "color-mix(in srgb, CanvasText 50%, white)";
+  const mix = utils.getThemeColor();
+  assert_not_equals(mix, -1);
+  meta.content = "color-mix(in srgb, currentcolor 50%, white)";
+  assert_equals(utils.getThemeColor(), mix);
+}, "Without a context element, currentcolor resolves to CanvasText even in color functions");
+</script>
