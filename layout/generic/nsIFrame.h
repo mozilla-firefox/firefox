@@ -773,6 +773,7 @@ class nsIFrame : public nsQueryFrame {
     MOZ_ASSERT(mComputedStyle);
     MOZ_ASSERT(mPresContext);
     mozilla::PodZero(&mOverflow);
+    mPresContext->FrameCreated();
     MOZ_COUNT_CTOR(nsIFrame);
   }
   explicit nsIFrame(ComputedStyle* aStyle, nsPresContext* aPresContext)

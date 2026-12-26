@@ -479,6 +479,7 @@ nsIFrame* NS_NewEmptyFrame(PresShell* aPresShell, ComputedStyle* aStyle) {
 
 nsIFrame::~nsIFrame() {
   MOZ_COUNT_DTOR(nsIFrame);
+  mPresContext->FrameDestroyed();
 
   MOZ_ASSERT(GetVisibility() != Visibility::ApproximatelyVisible,
              "Visible nsIFrame is being destroyed");

@@ -901,6 +901,12 @@ class nsPresContext : public nsISupports,
 #endif
 
   void ConstructedFrame() { ++mFramesConstructed; }
+  void FrameCreated() { ++mFramesAlive; }
+  void FrameDestroyed() {
+    MOZ_ASSERT(mFramesAlive);
+    --mFramesAlive;
+  }
+  uint64_t FramesAliveCount() const { return mFramesAlive; }
   void ReflowedFrame() { ++mFramesReflowed; }
   void TriggeredAnimationRestyle() { ++mAnimationTriggeredRestyles; }
 
@@ -1333,6 +1339,8 @@ class nsPresContext : public nsISupports,
   // or reflow.
   uint64_t mElementsRestyled;
   uint64_t mFramesConstructed;
+  // Number of frames that have been created but not yet destroyed.
+  uint64_t mFramesAlive = 0;
   uint64_t mFramesReflowed;
   uint64_t mAnimationTriggeredRestyles;
 

@@ -1278,6 +1278,7 @@ void PresShell::Destroy() {
   mWidgetListener = nullptr;
 
   if (mPresContext) {
+    MOZ_RELEASE_ASSERT(!mPresContext->FramesAliveCount(), "Leaked frames!");
     // We hold a reference to the pres context, and it holds a weak link back
     // to us. To avoid the pres context having a dangling reference, set its
     // pres shell to nullptr
