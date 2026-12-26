@@ -109,7 +109,7 @@ uint32_t GetCanvasExtractDataPermission(nsIPrincipal* aPrincipal) {
     NS_ENSURE_SUCCESS(rv, nsIPermissionManager::UNKNOWN_ACTION);
 
     uint32_t permission;
-    rv = permissionManager->TestPermissionFromPrincipal(
+    rv = permissionManager->TestExactPermissionFromPrincipal(
         aPrincipal, PERMISSION_CANVAS_EXTRACT_DATA, &permission);
     NS_ENSURE_SUCCESS(rv, nsIPermissionManager::UNKNOWN_ACTION);
 
