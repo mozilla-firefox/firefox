@@ -1,14 +1,10 @@
 <!DOCTYPE html>
-<html>
-<head>
-  <title>Test for bug 1371488</title>
-  <script src="/tests/SimpleTest/SimpleTest.js"></script>
-  <link rel="stylesheet" type="text/css" href="/tests/SimpleTest/test.css">
-  <style id="test">
-    @import url(non-exist-file.css);
-  </style>
-</head>
-<body>
+<title>Test for bug 1371488</title>
+<script src="/tests/SimpleTest/SimpleTest.js"></script>
+<link rel="stylesheet" href="/tests/SimpleTest/test.css">
+<style id="test">
+  @import url(non-exist-file.css);
+</style>
 <pre id="log">
 <script>
   let sheet = document.getElementById("test").sheet;
@@ -16,8 +12,6 @@
   ok(rule, "The import rule should not be null even if the file fails to load");
   is(rule.type, CSSRule.IMPORT_RULE, "It is the import rule");
   ok(rule.styleSheet, "The associated stylesheet should exists as well");
-  is(rule.styleSheet.cssRules.length, 0, "The stylesheet should be empty");
+  SimpleTest.doesThrow(() => rule.styleSheet.cssRules.length, "Should throw on access");
 </script>
 </pre>
-</body>
-</html>

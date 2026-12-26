@@ -714,28 +714,6 @@ void SheetLoadData::OnStartRequest(nsIRequest* aRequest) {
           mSheet, finalURI,
           nsContentUtils::GetReferrerPolicyFromChannel(channel));
   mSheet->SetURIs(originalURI, finalURI, referrerInfo, principal);
-  mSheet->SetOriginClean([&] {
-    if (mParentData && !mParentData->mSheet->IsOriginClean()) {
-      return false;
-    }
-    if (mSheet->GetCORSMode() != CORS_NONE) {
-      return true;
-    }
-    if (!mLoaderPrincipal->Subsumes(mSheet->Principal())) {
-      return false;
-    }
-    if (nsCOMPtr<nsITimedChannel> timedChannel = do_QueryInterface(channel)) {
-      bool allRedirectsSameOrigin = false;
-      bool hadCrossOriginRedirects =
-          NS_SUCCEEDED(timedChannel->GetAllRedirectsSameOriginIgnoringInternal(
-              &allRedirectsSameOrigin)) &&
-          !allRedirectsSameOrigin;
-      if (hadCrossOriginRedirects) {
-        return false;
-      }
-    }
-    return true;
-  }());
   mFinalURISameOrigin = mLoaderPrincipal->IsSameOrigin(finalURI);
   if (nsCOMPtr<nsIHttpChannel> httpChannel = do_QueryInterface(channel)) {
     nsCString sourceMapURL;
@@ -778,6 +756,29 @@ nsresult SheetLoadData::VerifySheetReadyToParse(nsresult aStatus,
     }
   }
 
+  const bool originClean = [&] {
+    if (mParentData && !mParentData->mSheet->IsOriginClean()) {
+      return false;
+    }
+    if (mSheet->GetCORSMode() != CORS_NONE) {
+      return true;
+    }
+    if (!mLoaderPrincipal->Subsumes(mSheet->Principal())) {
+      return false;
+    }
+    if (nsCOMPtr<nsITimedChannel> timedChannel = do_QueryInterface(aChannel)) {
+      bool allRedirectsSameOrigin = false;
+      bool hadCrossOriginRedirects =
+          NS_SUCCEEDED(timedChannel->GetAllRedirectsSameOriginIgnoringInternal(
+              &allRedirectsSameOrigin)) &&
+          !allRedirectsSameOrigin;
+      if (hadCrossOriginRedirects) {
+        return false;
+      }
+    }
+    return true;
+  }();
+
   nsAutoCString contentType;
   aChannel->GetContentType(contentType);
 
@@ -793,7 +794,7 @@ nsresult SheetLoadData::VerifySheetReadyToParse(nsresult aStatus,
       if (mCompatMode != eCompatibility_NavQuirks) {
         return false;
       }
-      if (!mSheet->IsOriginClean()) {
+      if (!originClean) {
         return false;
       }
       if (StaticPrefs::layout_css_quirks_final_uri_check() &&
@@ -831,6 +832,10 @@ nsresult SheetLoadData::VerifySheetReadyToParse(nsresult aStatus,
       return NS_ERROR_SRI_CORRUPT;
     }
   }
+
+  // NOTE(emilio): This can run off the main thread but it is safe since the
+  // sheet isn't yet complete (and we bail before even looking at this bit).
+  mSheet->SetOriginClean(originClean);
   return NS_OK_PARSE_SHEET;
 }
 
