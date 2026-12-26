@@ -535,6 +535,8 @@
   <string name="preference_exceptions">Eccezzioni</string>
   <!-- Description for the exceptions preference screen -->
   <string name="preference_exceptions_description">Avete disattivatu u blucchime di cuntenutu per quessi siti web.</string>
+  <!-- Content description of the button removing a website from the exception list. %1$s is the domain of the website, for example "mozilla.org". -->
+  <string name="preference_exceptions_remove_content_description">Caccià %1$s</string>
   <!-- Menu item to remove existing exceptions. -->
   <string name="preference_exceptions_menu_remove">Caccià</string>
   <!-- Button to remove all websites from the exception list -->

@@ -4167,6 +4167,11 @@
     <item quantity="other">%1$d sporarar blokkerte i løpet av dei siste 30 dagane</item>
   </plurals>
   <!--
+    Protections dashboard - Category details (empty state). Message displayed no tracker domains have been recorded yet for the category the user selected.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_tracker_category_no_details">%1$s registrerer no domena der sporarar er blokkerte. Du vil sjå dei her medan du surfar.</string>
+  <!--
     Description text for a dialog confirming whether the user wants to delete all data for current site.
     %s is a placeholder for the base domain of website.
   -->
@@ -4190,6 +4195,8 @@
   <string name="connection_security_panel_verified_by">Stadfesta av %s</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the protections dashboard to the bottom of the screen and close it. -->
   <string name="tracker_protections_dashboard_close_handlebar_content_description">Lat att dashbordet</string>
+  <!-- Button in the protections dashboard. Tapping it opens a screen where the user can confirm they want to delete all past cookies and site data. -->
+  <string name="tracker_protections_dashboard_clear_cookies_and_site_data">Fjern infokapslar og nettstad-data</string>
   <!--
     Text for the connection security panel when the site uses a QWAC.
     %s is a placeholder for the organization for which the certificate was issued.

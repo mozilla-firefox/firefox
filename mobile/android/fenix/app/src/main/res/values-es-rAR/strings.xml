@@ -4163,7 +4163,7 @@
       Text for displaying the number of trackers blocked in the last 30 days in the trackers blocked panel. Tapping it opens the protections dashboard.
       %1$d is the number of trackers blocked in the last 30 days.
     -->
-    <item quantity="one">%1$d rastreadores bloqueados en los últimos 30 días</item>
+    <item quantity="one">%1$d rastreador bloqueado en los últimos 30 días</item>
     <item quantity="other">%1$d rastreadores bloqueados en los últimos 30 días</item>
   </plurals>
   <!-- Protections dashboard - Header displayed next to the back arrow button. Only shown in the detailed view for a tracker category. Indicates the user can tap the arrow to go back to the dashboard. -->
@@ -4172,7 +4172,7 @@
     Protections dashboard - Category details (empty state). Message displayed no tracker domains have been recorded yet for the category the user selected.
     %1$s is the app name (for example, "Firefox").
   -->
-  <string name="protections_dashboard_tracker_category_no_details">%1$s ahora registra los dominios donde los rastreadores están bloqueados. Los verás aquí mientras navegás.</string>
+  <string name="protections_dashboard_tracker_category_no_details">%1$s ahora registra los dominios donde los rastreadores están bloqueados. Se verán acá mientras se navega.</string>
   <!--
     Protections dashboard - Category details (empty state) for fingerprinters. Message displayed when no domains of known fingerprinters have been recorded. Domains of suspected fingerprinters are never recorded, but they are included in the number of blocked fingerprinters.
     %1$s is the app name (for example, "Firefox").
@@ -4183,7 +4183,7 @@
       Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cross-site tracking cookies.
       %1$d is the number of blocked cross-site tracking cookies.
     -->
-    <item quantity="one">Se bloquearon %1$d cookies de rastreo de sitios cruzados</item>
+    <item quantity="one">Se bloqueó %1$d cookie de rastreo de sitios cruzados</item>
     <item quantity="other">Se bloquearon %1$d cookies de rastreo de sitios cruzados</item>
   </plurals>
   <plurals name="protections_dashboard_blocked_social_media_trackers">
@@ -4191,7 +4191,7 @@
       Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked social media trackers.
       %1$d is the number of blocked social media trackers.
     -->
-    <item quantity="one">%1$d rastreador de redes sociales bloqueado</item>
+    <item quantity="one">Se bloqueó %1$d rastreador de redes sociales</item>
     <item quantity="other">Se bloquearon %1$d rastreadores de redes sociales</item>
   </plurals>
   <plurals name="protections_dashboard_blocked_fingerprinters">
@@ -4208,7 +4208,7 @@
       %1$d is the number of blocked tracking content items.
     -->
     <item quantity="one">%1$d contenido de rastreo bloqueado</item>
-    <item quantity="other">%1$d contenido de rastreo bloqueado</item>
+    <item quantity="other">%1$d contenidos de rastreo bloqueados</item>
   </plurals>
   <plurals name="protections_dashboard_blocked_cryptominers">
     <!--

@@ -4184,7 +4184,7 @@
       %1$d is the number of blocked cross-site tracking cookies.
     -->
     <item quantity="one">Bloqueado %1$d cookie de monitorização entre sites</item>
-    <item quantity="other">Bloqueado %1$d cookies de monitorização entre sites</item>
+    <item quantity="other">Bloqueados %1$d cookies de monitorização entre sites</item>
   </plurals>
   <plurals name="protections_dashboard_blocked_social_media_trackers">
     <!--
@@ -4192,15 +4192,15 @@
       %1$d is the number of blocked social media trackers.
     -->
     <item quantity="one">Bloqueado %1$d rastreador de rede social</item>
-    <item quantity="other">Bloqueado %1$d rastreadores de redes sociais</item>
+    <item quantity="other">Bloqueados %1$d rastreadores de redes sociais</item>
   </plurals>
   <plurals name="protections_dashboard_blocked_fingerprinters">
     <!--
       Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked fingerprinters.
       %1$d is the number of blocked fingerprinters.
     -->
-    <item quantity="one">Identificador %1$d bloqueado</item>
-    <item quantity="other">%1$d identificadores bloqueados</item>
+    <item quantity="one">Bloqueado %1$d identificador</item>
+    <item quantity="other">Bloqueados %1$d identificadores</item>
   </plurals>
   <plurals name="protections_dashboard_blocked_tracking_content">
     <!--
@@ -4208,15 +4208,15 @@
       %1$d is the number of blocked tracking content items.
     -->
     <item quantity="one">Bloqueado %1$d conteúdo de monitorização</item>
-    <item quantity="other">Bloqueado %1$d conteúdo de monitorização</item>
+    <item quantity="other">Bloqueados %1$d conteúdos de monitorização</item>
   </plurals>
   <plurals name="protections_dashboard_blocked_cryptominers">
     <!--
       Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cryptominers.
       %1$d is the number of blocked cryptominers.
     -->
-    <item quantity="one">%1$d cripto-minerador bloqueado</item>
-    <item quantity="other">%1$d cripto-mineradores bloqueados</item>
+    <item quantity="one">Bloqueado %1$d cripto-minerador</item>
+    <item quantity="other">Bloqueados %1$d cripto-mineradores</item>
   </plurals>
   <!--
     Description text for a dialog confirming whether the user wants to delete all data for current site.

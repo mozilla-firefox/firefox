@@ -26,4 +26,17 @@
     <item quantity="few">%1$d sledovacie prvky zablokované od %2$s</item>
     <item quantity="other">%1$d sledovacích prvkov zablokovaných od %2$s</item>
   </plurals>
+  <!-- Title shown in the protection dashboard header under the 30-day blocked tracker count -->
+  <string name="mozac_protections_dashboard_trackers_blocked_last_30_days_title">Sledovacie prvky zablokované za posledných 30 dní</string>
+  <!-- Headline shown in the protection dashboard header when no trackers were blocked in the last 30 days -->
+  <string name="mozac_protections_dashboard_empty_30_day_title">Prehliadajte web a zistite počet sledovacích prvkov za 30 dní</string>
+  <plurals name="mozac_protections_dashboard_trackers_blocked_in_total">
+    <!--
+      Subtitle line shown in the dashboard header summarizing the all-time total trackers blocked.
+      %1$s is the locale-formatted count number (e.g. "5,305").
+    -->
+    <item quantity="one">Celkom %1$s zablokovaný sledovací prvok</item>
+    <item quantity="few">Celkom %1$s zablokované sledovacie prvky</item>
+    <item quantity="other">Celkom %1$s zablokovaných sledovacích prvkov</item>
+  </plurals>
 </resources>
