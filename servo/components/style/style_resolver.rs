@@ -10,8 +10,9 @@ use crate::context::{CascadeInputs, ElementCascadeInputs, StyleContext};
 use crate::data::{EagerPseudoStyles, ElementStyles};
 use crate::dom::{TElement, TNode};
 use crate::matching::MatchMethods;
-use crate::properties::longhands::display::computed_value::T as Display;
-use crate::properties::{AnimationDeclarations, CascadeReparenting, ComputedValues};
+use crate::properties::{
+    AnimationDeclarations, CascadeReparenting, ComputedValues, LonghandId, PropertyDeclarationId,
+};
 use crate::rule_tree::{RuleCascadeFlags, RuleTree, StrongRuleNode};
 use crate::selector_parser::{PseudoElement, SelectorImpl};
 use crate::stylist::RuleInclusion;
@@ -30,6 +31,29 @@ pub enum PseudoElementResolution {
     IfApplicable,
     /// Force pseudo-element resolution.
     Force,
+}
+
+impl PseudoElementResolution {
+    fn may_skip_ungenerated(self, pseudo: &PseudoElement) -> bool {
+        matches!(self, Self::IfApplicable) && pseudo.is_before_or_after()
+    }
+
+    #[inline]
+    fn store_if_needed(
+        self,
+        styles: &mut EagerPseudoStyles,
+        pseudo: &PseudoElement,
+        style: Arc<ComputedValues>,
+    ) {
+        if !self.may_skip_ungenerated(pseudo)
+            || style
+                .flags
+                .intersects(ComputedValueFlags::DISPLAY_OR_CONTENT_DEPEND_ON_INHERITED_STYLE)
+            || pseudo.should_exist(&style)
+        {
+            styles.set(pseudo, style);
+        }
+    }
 }
 
 /// A struct that takes care of resolving the style of a given element.
@@ -140,24 +164,6 @@ fn layout_parent_style_for_pseudo<'a>(
     } else {
         Some(primary_style.style())
     }
-}
-
-fn eager_pseudo_is_definitely_not_generated(
-    pseudo: &PseudoElement,
-    style: &ComputedValues,
-) -> bool {
-    if !pseudo.is_before_or_after() {
-        return false;
-    }
-
-    if style
-        .flags
-        .intersects(ComputedValueFlags::DISPLAY_OR_CONTENT_DEPEND_ON_INHERITED_STYLE)
-    {
-        return false;
-    }
-
-    *style.get_box().get_display() == Display::None || style.ineffective_content_property()
 }
 
 impl<'a, 'ctx, 'le, E> StyleResolverForElement<'a, 'ctx, 'le, E>
@@ -314,12 +320,8 @@ where
                 );
 
                 if let Some(style) = pseudo_style {
-                    if !matches!(self.pseudo_resolution, PseudoElementResolution::Force)
-                        && eager_pseudo_is_definitely_not_generated(&pseudo, &style.0)
-                    {
-                        return;
-                    }
-                    pseudo_styles.set(&pseudo, style.0);
+                    self.pseudo_resolution
+                        .store_if_needed(&mut pseudo_styles, &pseudo, style.0);
                 }
             })
         }
@@ -437,13 +439,11 @@ where
                             Some(&pseudo),
                         );
 
-                        if !matches!(self.pseudo_resolution, PseudoElementResolution::Force)
-                            && eager_pseudo_is_definitely_not_generated(&pseudo, &style.0)
-                        {
-                            continue;
-                        }
-
-                        pseudo_styles.set(&pseudo, style.0);
+                        self.pseudo_resolution.store_if_needed(
+                            &mut pseudo_styles,
+                            &pseudo,
+                            style.0,
+                        );
                     }
                 }
             }
@@ -605,9 +605,21 @@ where
             return None;
         }
 
+        let guards = &self.context.shared.guards;
+        // :link can supply content while :visited supplies only a color.
+        if visited_handling == VisitedHandlingMode::AllLinksUnvisited
+            && self.pseudo_resolution.may_skip_ungenerated(pseudo_element)
+            && !applicable_declarations.iter().rev().any(|declaration| {
+                let block = declaration.source.read(declaration.level().guard(guards));
+                block.contains(PropertyDeclarationId::Longhand(LonghandId::Content))
+            })
+        {
+            return None;
+        }
+
         let rule_node = stylist
             .rule_tree()
-            .compute_rule_node(&mut applicable_declarations, &self.context.shared.guards);
+            .compute_rule_node(&mut applicable_declarations, guards);
 
         Some(MatchingResults {
             rule_node,
