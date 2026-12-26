@@ -391,9 +391,7 @@ nsLocalFile::InitWithNativePath(const nsACString& aFilePath) {
 
 NS_IMETHODIMP
 nsLocalFile::CreateAllAncestors(uint32_t aPermissions) {
-  if (!FilePreferences::IsAllowedPath(mPath)) {
-    return NS_ERROR_FILE_ACCESS_DENIED;
-  }
+  CHECK_mPath();
 
   // <jband> I promise to play nice
   char* buffer = mPath.BeginWriting();
@@ -515,9 +513,7 @@ nsresult nsLocalFile::CreateAndKeepOpen(uint32_t aType, int aFlags,
                                         uint32_t aPermissions,
                                         bool aSkipAncestors,
                                         PRFileDesc** aResult) {
-  if (!FilePreferences::IsAllowedPath(mPath)) {
-    return NS_ERROR_FILE_ACCESS_DENIED;
-  }
+  CHECK_mPath();
 
   if (aType != NORMAL_FILE_TYPE && aType != DIRECTORY_TYPE) {
     return NS_ERROR_FILE_UNKNOWN_TYPE;
@@ -568,9 +564,7 @@ nsresult nsLocalFile::CreateAndKeepOpen(uint32_t aType, int aFlags,
 NS_IMETHODIMP
 nsLocalFile::Create(uint32_t aType, uint32_t aPermissions,
                     bool aSkipAncestors) {
-  if (!FilePreferences::IsAllowedPath(mPath)) {
-    return NS_ERROR_FILE_ACCESS_DENIED;
-  }
+  CHECK_mPath();
 
   PRFileDesc* junk = nullptr;
   nsresult rv = CreateAndKeepOpen(
