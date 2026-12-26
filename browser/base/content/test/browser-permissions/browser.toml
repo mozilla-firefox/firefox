@@ -21,6 +21,13 @@ skip-if = [
 
 ["browser_canvas_fingerprinting_resistance.js"]
 
+["browser_canvas_permission_delegation.js"]
+support-files = [
+  "canvas_permission_delegation_common.js",
+  "file_canvas_permission_delegation.html",
+  "file_canvas_permission_delegation.worker.js",
+]
+
 ["browser_canvas_rfp_exclusion.js"]
 
 ["browser_geolocation_replaced_prompt.js"]
