@@ -4214,7 +4214,16 @@ mozilla::ipc::IPCResult BrowserParent::RecvShowCanvasPermissionPrompt(
     return IPC_OK();
   }
 
-  nsIPrincipal* principal = wgp->DocumentPrincipal();
+  // Only a document that could hold the permission itself may raise a prompt
+  // for the top-level site, so an opaque one cannot.
+  nsIPrincipal* requester = wgp->DocumentPrincipal();
+  if (!requester || !requester->GetIsContentPrincipal()) {
+    return IPC_OK();
+  }
+
+  // The canvas permission is delegated to the top-level document.
+  RefPtr<WindowGlobalParent> topWGP = wgp->TopWindowContext();
+  nsIPrincipal* principal = topWGP ? topWGP->DocumentPrincipal() : nullptr;
   nsAutoCString origin;
   if (!principal || !principal->GetIsContentPrincipal() ||
       NS_FAILED(principal->GetOrigin(origin))) {
