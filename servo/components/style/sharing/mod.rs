@@ -641,6 +641,12 @@ impl<E: TElement> StyleSharingCache<E> {
             return;
         }
 
+        if element.is_link() {
+            // See comment in `share_style_if_possible`.
+            debug!("Failing to insert into the cache: link");
+            return;
+        }
+
         if element.has_unique_presentational_hints() {
             debug!("Failing to insert into the cache: unique presentational hints");
             return;
@@ -725,6 +731,14 @@ impl<E: TElement> StyleSharingCache<E> {
             return None;
         }
 
+        if target.is_link() {
+            // The computed style of a link depends on visitedness, so visited and unvisited links
+            // can't share style. Never share style for links, so the amount of work we do for them
+            // and their descendants doesn't depend on that.
+            debug!("{:?} Cannot share style: link", target.element);
+            return None;
+        }
+
         if target.element.has_unique_presentational_hints() {
             debug!(
                 "{:?} Cannot share style: unique presentational hints",
@@ -766,6 +780,8 @@ impl<E: TElement> StyleSharingCache<E> {
     ) -> Option<ResolvedElementStyles> {
         debug_assert!(target.matches_user_and_content_rules());
         debug_assert!(candidate.element.matches_user_and_content_rules());
+        debug_assert!(!target.is_link());
+        debug_assert!(!candidate.element.is_link());
 
         // Check that we have the same parent, or at least that the parents
         // share styles and permit sharing across their children. The latter
@@ -786,15 +802,8 @@ impl<E: TElement> StyleSharingCache<E> {
             return None;
         }
 
-        // We do not ignore visited state here, because Gecko needs to store
-        // extra bits on visited styles, so these contexts cannot be shared.
         if target.element.state() != candidate.state() {
-            trace!("Miss: User and Author State");
-            return None;
-        }
-
-        if target.is_link() != candidate.element.is_link() {
-            trace!("Miss: Link");
+            trace!("Miss: Different element state");
             return None;
         }
 
@@ -923,6 +932,11 @@ impl<E: TElement> StyleSharingCache<E> {
             return None;
         }
 
+        if target.is_link() {
+            // See the comment in `share_style_if_possible`.
+            return None;
+        }
+
         let cache = self.cache_mut_at(dom_depth);
         if cache.dom_depth != dom_depth {
             return None;
@@ -930,6 +944,7 @@ impl<E: TElement> StyleSharingCache<E> {
 
         cache.entries.lookup(|candidate| {
             debug_assert_ne!(candidate.element, target);
+            debug_assert!(!candidate.element.is_link());
             if !candidate.parent_style_identity().eq(inherited) {
                 return None;
             }
@@ -968,15 +983,6 @@ impl<E: TElement> StyleSharingCache<E> {
             {
                 return None;
             }
-            // Rule nodes and styles are computed independent of the element's actual visitedness,
-            // but at the end of the cascade (in `adjust_for_visited`) we do store the
-            // RELEVANT_LINK_VISITED flag, so we can't share by rule node between visited and
-            // unvisited styles. We don't check for visitedness and just refuse to share for links
-            // entirely, so that visitedness doesn't affect timing.
-            if target.is_link() || candidate.element.is_link() {
-                return None;
-            }
-
             let target_depends_on_style_queries = inputs
                 .flags
                 .contains(ComputedValueFlags::DEPENDS_ON_CONTAINER_STYLE_QUERY);
