@@ -452,7 +452,7 @@ private fun TranslationsDialogHeader(
                 IconButton(
                     onClick = { onSettingClicked() },
                     contentDescription = stringResource(id = R.string.translation_option_bottom_sheet_title_heading2),
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(FirefoxTheme.layout.size.static300),
                 ) {
                     Icon(
                         painter = painterResource(id = iconsR.drawable.mozac_ic_settings_24),

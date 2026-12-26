@@ -104,7 +104,7 @@ private fun Header(icon: Int, iconTint: Color?, question: String) {
         Icon(
             painter = painterResource(icon),
             contentDescription = stringResource(id = R.string.microsurvey_feature_icon_content_description),
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(FirefoxTheme.layout.size.static300),
             tint = iconTint ?: Color.Unspecified,
         )
 

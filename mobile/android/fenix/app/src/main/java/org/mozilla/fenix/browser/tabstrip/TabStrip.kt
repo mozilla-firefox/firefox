@@ -38,6 +38,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -99,6 +100,12 @@ private val titleFadeWidth = 16.dp
 
 private val tabStripIconSize
     @Composable get() = FirefoxTheme.layout.size.static200
+
+private val spaceBetweenTabs: Dp
+    @Composable @ReadOnlyComposable get() = FirefoxTheme.layout.space.static50
+
+private val tabStripListContentStartPadding: Dp
+    @Composable @ReadOnlyComposable get() = FirefoxTheme.layout.space.static100
 
 /**
  * Top level composable for the tabs strip.
@@ -327,7 +334,7 @@ private fun TabsList(
                     )
                     .selectableGroup(),
             state = listState,
-            contentPadding = PaddingValues(start = FirefoxTheme.layout.space.static100),
+            contentPadding = PaddingValues(start = tabStripListContentStartPadding),
         ) {
             itemsIndexed(
                 items = state.tabs,
@@ -344,7 +351,7 @@ private fun TabsList(
                         onSelectedTabClick = onSelectedTabClick,
                         colors = colors,
                         modifier =
-                            Modifier.padding(end = FirefoxTheme.layout.space.static50)
+                            Modifier.padding(end = spaceBetweenTabs)
                                 .animateItem()
                                 .width(tabWidth)
                                 .thenConditional(
@@ -390,8 +397,8 @@ private fun TabsList(
  */
 @Composable
 private fun BoxWithConstraintsScope.calculateTabWidth(tabCount: Int): Dp {
-    val availableWidth = maxWidth - FirefoxTheme.layout.space.static100
-    return ((availableWidth / tabCount) - FirefoxTheme.layout.space.static50).coerceIn(
+    val availableWidth = maxWidth - tabStripListContentStartPadding
+    return ((availableWidth / tabCount) - spaceBetweenTabs).coerceIn(
         minimumValue = minTabStripItemWidth,
         maximumValue = maxTabStripItemWidth,
     )

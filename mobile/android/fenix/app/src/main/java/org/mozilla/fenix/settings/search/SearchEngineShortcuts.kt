@@ -158,7 +158,7 @@ private fun SearchItem(
         Spacer(modifier = Modifier.width(20.dp))
 
         Image(
-            modifier = Modifier.align(Alignment.CenterVertically).size(24.dp),
+            modifier = Modifier.align(Alignment.CenterVertically).size(FirefoxTheme.layout.size.static300),
             bitmap = engine.icon.asImageBitmap(),
             contentDescription =
                 stringResource(
@@ -229,7 +229,7 @@ private fun AddEngineButton(onAddEngineClicked: () -> Unit) {
         Spacer(modifier = Modifier.width(68.dp))
 
         Icon(
-            modifier = Modifier.size(24.dp).align(Alignment.CenterVertically),
+            modifier = Modifier.size(FirefoxTheme.layout.size.static300).align(Alignment.CenterVertically),
             painter = painterResource(id = iconsR.drawable.mozac_ic_plus_24),
             contentDescription =
                 stringResource(id = R.string.search_engine_add_custom_search_engine_button_content_description),

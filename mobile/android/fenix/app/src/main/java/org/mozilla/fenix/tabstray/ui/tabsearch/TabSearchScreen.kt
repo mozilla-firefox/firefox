@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +47,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.annotation.FlexibleWindowPreview
 import mozilla.components.compose.base.button.IconButton
@@ -71,6 +73,9 @@ import org.mozilla.fenix.tabstray.ui.tabpage.EmptyTabPage
 import org.mozilla.fenix.theme.FirefoxTheme
 
 private val SearchResultsCornerRadius = 12.dp
+
+private val SearchResultsPadding: Dp
+    @Composable @ReadOnlyComposable get() = FirefoxTheme.layout.space.static200
 
 /**
  * The top-level Composable for the Tab Search feature within the Tab Manager.
@@ -150,7 +155,7 @@ fun TabSearchScreen(
                 TabSearchResults(
                     searchResults = state.searchResults,
                     query = state.query,
-                    modifier = Modifier.padding(horizontal = FirefoxTheme.layout.space.static200),
+                    modifier = Modifier.padding(horizontal = SearchResultsPadding),
                     onSearchResultClicked = { onAction(TabSearchAction.SearchResultClicked(it)) },
                 )
             }
@@ -186,7 +191,7 @@ private fun TabSearchResults(
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(vertical = FirefoxTheme.layout.space.static200),
+        contentPadding = PaddingValues(vertical = SearchResultsPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         itemsIndexed(

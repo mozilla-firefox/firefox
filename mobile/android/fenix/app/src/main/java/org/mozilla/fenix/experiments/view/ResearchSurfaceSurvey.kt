@@ -114,7 +114,7 @@ fun ResearchSurfaceSurvey(
                         Image(
                             painter = painterResource(R.drawable.ic_firefox),
                             contentDescription = null,
-                            modifier = Modifier.height(112.dp).width(108.dp),
+                            modifier = Modifier.height(FirefoxTheme.layout.size.static1400).width(108.dp),
                         )
 
                         Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))

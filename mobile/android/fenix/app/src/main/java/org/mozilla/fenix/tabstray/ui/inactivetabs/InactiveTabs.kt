@@ -308,7 +308,7 @@ private fun InactiveTabsAutoClosePrompt(
                     onClick = onDismissClick,
                     contentDescription =
                         stringResource(R.string.tab_tray_inactive_auto_close_button_content_description),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(FirefoxTheme.layout.size.static250),
                 ) {
                     Icon(
                         painter = painterResource(iconsR.drawable.mozac_ic_cross_20),

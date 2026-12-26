@@ -25,7 +25,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import androidx.compose.ui.unit.dp
 import org.mozilla.fenix.theme.FirefoxTheme
 
 /**
@@ -92,7 +91,7 @@ fun SettingsSearchResultItem(
     Column(
         modifier =
             Modifier.fillMaxWidth()
-                .heightIn(min = 64.dp)
+                .heightIn(min = FirefoxTheme.layout.size.static800)
                 .clickable(onClick = onClick)
                 .padding(
                     horizontal = FirefoxTheme.layout.space.static200,

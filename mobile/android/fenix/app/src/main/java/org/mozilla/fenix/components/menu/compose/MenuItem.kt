@@ -261,14 +261,14 @@ internal fun MenuBadgeItem(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
-                modifier = Modifier.defaultMinSize(minHeight = 24.dp).wrapContentHeight(),
+                modifier = Modifier.defaultMinSize(minHeight = FirefoxTheme.layout.size.static300).wrapContentHeight(),
                 color = getLabelTextColor(state),
                 style = FirefoxTheme.typography.body1,
             )
 
             Text(
                 text = description,
-                modifier = Modifier.defaultMinSize(minHeight = 20.dp).wrapContentHeight(),
+                modifier = Modifier.defaultMinSize(minHeight = FirefoxTheme.layout.size.static250).wrapContentHeight(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = FirefoxTheme.typography.caption,
             )

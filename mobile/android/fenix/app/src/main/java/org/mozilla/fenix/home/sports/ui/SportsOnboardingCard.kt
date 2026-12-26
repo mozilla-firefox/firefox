@@ -27,7 +27,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.button.FilledButton
 import mozilla.components.compose.base.button.IconButton
 import mozilla.components.ui.icons.R as iconsR
@@ -123,7 +122,7 @@ private fun SportsOnboardingCardContent(
                 Image(
                     painter = painterResource(R.drawable.team_badge_wrexham),
                     contentDescription = null,
-                    modifier = Modifier.size(80.dp),
+                    modifier = Modifier.size(FirefoxTheme.layout.size.static1000),
                 )
 
                 Spacer(Modifier.height(FirefoxTheme.layout.space.static200))

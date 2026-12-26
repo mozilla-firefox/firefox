@@ -25,7 +25,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.theme.PreviewThemeProvider
 import mozilla.components.compose.base.theme.Theme
 import mozilla.components.ui.icons.R as iconsR
@@ -55,13 +54,15 @@ fun ClipboardSuggestionBar(
         Box(modifier = modifier) {
             Row(
                 modifier =
-                    Modifier.clickable(onClick = onClick).padding(FirefoxTheme.layout.space.static100).height(32.dp),
+                    Modifier.clickable(onClick = onClick)
+                        .padding(FirefoxTheme.layout.space.static100)
+                        .height(FirefoxTheme.layout.size.static400),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
                     painter = painterResource(id = iconsR.drawable.mozac_ic_link_24),
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(FirefoxTheme.layout.size.static250),
                 )
 
                 Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static100))

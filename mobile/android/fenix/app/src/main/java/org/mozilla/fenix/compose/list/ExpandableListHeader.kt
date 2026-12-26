@@ -26,7 +26,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.theme.FirefoxTheme
 
@@ -103,7 +102,7 @@ fun ExpandableListHeader(
                         } else {
                             expandActionContentDescription
                         },
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(FirefoxTheme.layout.size.static250),
                     tint = iconTint,
                 )
             }
@@ -156,7 +155,7 @@ private fun HeaderWithClickableIconPreview() {
                     Icon(
                         painter = painterResource(iconsR.drawable.mozac_ic_delete_24),
                         contentDescription = "click me",
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(FirefoxTheme.layout.size.static250),
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                 }
@@ -185,7 +184,7 @@ private fun CollapsibleHeaderWithClickableIconPreview() {
                     Icon(
                         painter = painterResource(iconsR.drawable.mozac_ic_delete_24),
                         contentDescription = "click me",
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(FirefoxTheme.layout.size.static250),
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                 }

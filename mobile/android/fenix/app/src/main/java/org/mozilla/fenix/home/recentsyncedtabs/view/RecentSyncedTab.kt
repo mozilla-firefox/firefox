@@ -240,7 +240,12 @@ private fun RecentTabTitlePlaceholder() {
 /** A placeholder for a single line of text. */
 @Composable
 private fun TextLinePlaceHolder() {
-    Box(modifier = Modifier.height(12.dp).fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHighest))
+    Box(
+        modifier =
+            Modifier.height(FirefoxTheme.layout.size.static150)
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+    )
 }
 
 @PreviewLightDark

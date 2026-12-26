@@ -496,7 +496,7 @@ private fun AppHeader(
     ) {
         Box(
             modifier =
-                Modifier.size(32.dp)
+                Modifier.size(FirefoxTheme.layout.size.static400)
                     .clip(RoundedCornerShape(4.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center,
@@ -505,14 +505,14 @@ private fun AppHeader(
                 Icon(
                     painter = rememberDrawablePainter(appIcon),
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(FirefoxTheme.layout.size.static300),
                     tint = null,
                 )
             } else {
                 Icon(
                     painter = painterResource(iconsR.drawable.mozac_ic_globe_24),
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(FirefoxTheme.layout.size.static300),
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
             }

@@ -31,7 +31,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import mozilla.components.compose.base.LinkText
@@ -216,7 +215,7 @@ private fun SwitchWithLabel(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
-                modifier = Modifier.defaultMinSize(minHeight = 24.dp).wrapContentHeight(),
+                modifier = Modifier.defaultMinSize(minHeight = FirefoxTheme.layout.size.static300).wrapContentHeight(),
                 color =
                     if (enabled) {
                         MaterialTheme.colorScheme.onSurface
@@ -229,7 +228,8 @@ private fun SwitchWithLabel(
             description?.let {
                 Text(
                     text = description,
-                    modifier = Modifier.defaultMinSize(minHeight = 20.dp).wrapContentHeight(),
+                    modifier =
+                        Modifier.defaultMinSize(minHeight = FirefoxTheme.layout.size.static250).wrapContentHeight(),
                     color =
                         if (enabled) {
                             MaterialTheme.colorScheme.onSurfaceVariant

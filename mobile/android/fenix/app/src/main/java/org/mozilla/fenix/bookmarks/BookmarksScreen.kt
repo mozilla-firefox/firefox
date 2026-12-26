@@ -458,7 +458,7 @@ private fun BookmarksListContent(
                                         R.string.bookmark_item_menu_button_content_description,
                                         item.title,
                                     ),
-                                modifier = Modifier.size(24.dp),
+                                modifier = Modifier.size(FirefoxTheme.layout.size.static300),
                             ) {
                                 Icon(
                                     painter = painterResource(iconsR.drawable.mozac_ic_more_vertical_round_24),
@@ -517,7 +517,7 @@ private fun BookmarksListContent(
                                     R.string.bookmark_item_menu_button_content_description,
                                     item.title,
                                 ),
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(FirefoxTheme.layout.size.static300),
                         ) {
                             Icon(
                                 painter = painterResource(iconsR.drawable.mozac_ic_more_vertical_round_24),

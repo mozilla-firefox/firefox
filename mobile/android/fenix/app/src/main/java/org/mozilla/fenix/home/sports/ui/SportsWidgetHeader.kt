@@ -71,7 +71,7 @@ internal fun SportsWidgetHeader(
                 Image(
                     painter = painterResource(drawableResId),
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(FirefoxTheme.layout.size.static300),
                 )
 
                 Text(

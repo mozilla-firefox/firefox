@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.annotation.FlexibleWindowPreview
 import mozilla.components.compose.base.button.FilledButton
 import mozilla.components.compose.base.button.IconButton
@@ -109,7 +108,7 @@ private fun Header(
         Image(
             painter = painterResource(R.drawable.ic_firefox),
             contentDescription = stringResource(id = R.string.microsurvey_app_icon_content_description),
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(FirefoxTheme.layout.size.static300),
         )
 
         Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static100))
@@ -123,7 +122,7 @@ private fun Header(
         IconButton(
             onClick = { onCloseButtonClicked() },
             contentDescription = stringResource(id = R.string.microsurvey_close_button_content_description),
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(FirefoxTheme.layout.size.static250),
         ) {
             Icon(
                 painter = painterResource(id = iconsR.drawable.mozac_ic_cross_20),

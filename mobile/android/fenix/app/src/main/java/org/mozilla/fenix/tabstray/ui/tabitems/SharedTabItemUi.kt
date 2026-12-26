@@ -323,7 +323,7 @@ fun ListItemDismissButton(
     IconButton(
         onClick = onClick,
         contentDescription = contentDescription,
-        modifier = modifier.size(48.dp),
+        modifier = modifier.size(FirefoxTheme.layout.size.static600),
     ) {
         Icon(
             painter = painterResource(id = iconsR.drawable.mozac_ic_cross_24),

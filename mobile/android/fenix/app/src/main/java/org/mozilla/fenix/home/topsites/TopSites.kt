@@ -412,7 +412,7 @@ private fun PinnableTopSiteFaviconCard(
 
         if (topSite is TopSite.Pinned || topSite is TopSite.DefaultPinned) {
             Box(
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(FirefoxTheme.layout.size.static200),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

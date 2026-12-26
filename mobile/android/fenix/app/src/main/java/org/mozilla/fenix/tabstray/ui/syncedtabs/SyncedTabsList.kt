@@ -80,6 +80,7 @@ fun SyncedTabsList(
     onSectionExpansionToggled: OnSectionExpansionToggled,
 ) {
     val listState = rememberLazyListState()
+    val syncedTabVerticalPadding = FirefoxTheme.layout.space.static100
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
@@ -106,7 +107,7 @@ fun SyncedTabsList(
                             }
                         }
 
-                        item { Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100)) }
+                        item { Spacer(modifier = Modifier.height(syncedTabVerticalPadding)) }
 
                         if (sectionExpanded) {
                             syncedTabsSectionContent(
@@ -118,7 +119,7 @@ fun SyncedTabsList(
                             )
                         }
 
-                        item { Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100)) }
+                        item { Spacer(modifier = Modifier.height(syncedTabVerticalPadding)) }
                     }
 
                     is SyncedTabsListItem.Error -> {
@@ -129,7 +130,7 @@ fun SyncedTabsList(
                             )
                         }
 
-                        item { Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100)) }
+                        item { Spacer(modifier = Modifier.height(syncedTabVerticalPadding)) }
                     }
 
                     else -> {

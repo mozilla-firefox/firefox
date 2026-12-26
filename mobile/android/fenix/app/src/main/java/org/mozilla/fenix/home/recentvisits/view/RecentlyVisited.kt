@@ -72,6 +72,8 @@ fun RecentlyVisited(
     onRecentVisitClick: (RecentlyVisitedItem, pageNumber: Int) -> Unit = { _, _ -> },
 ) {
     val isSingleColumn by remember(recentVisits) { derivedStateOf { recentVisits.size <= VISITS_PER_COLUMN } }
+    val contentPadding = FirefoxTheme.layout.space.static200
+    val horizontalArrangementSpacing = FirefoxTheme.layout.space.static400
 
     Row(
         modifier =
@@ -81,7 +83,7 @@ fun RecentlyVisited(
                     predicate = { !isSingleColumn },
                 )
                 .padding(
-                    horizontal = FirefoxTheme.layout.space.static200,
+                    horizontal = contentPadding,
                     vertical = FirefoxTheme.layout.space.static100,
                 )
     ) {
@@ -92,7 +94,7 @@ fun RecentlyVisited(
             FlowColumn(
                 modifier = Modifier.fillMaxWidth(),
                 maxItemsInEachColumn = VISITS_PER_COLUMN,
-                horizontalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static400),
+                horizontalArrangement = Arrangement.spacedBy(horizontalArrangementSpacing),
             ) {
                 recentVisits.forEachIndexed { index, recentVisit ->
                     // Don't display the divider when its the last item in a column or the last item
@@ -131,9 +133,7 @@ fun RecentlyVisited(
 
                         if (showDivider) {
                             HorizontalDivider(
-                                modifier =
-                                    Modifier.align(Alignment.BottomCenter)
-                                        .padding(horizontal = FirefoxTheme.layout.space.static200)
+                                modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = contentPadding)
                             )
                         }
                     }

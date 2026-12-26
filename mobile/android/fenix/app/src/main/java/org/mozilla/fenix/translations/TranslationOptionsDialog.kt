@@ -108,7 +108,7 @@ fun TranslationOptionsDialog(
                     horizontal = FirefoxTheme.layout.space.dynamic200,
                     vertical = FirefoxTheme.layout.space.static100,
                 )
-                .defaultMinSize(minHeight = 48.dp)
+                .defaultMinSize(minHeight = FirefoxTheme.layout.size.static600)
                 .wrapContentHeight(),
         style = FirefoxTheme.typography.body1.copy(textDecoration = TextDecoration.Underline),
         color = MaterialTheme.colorScheme.tertiary,
@@ -179,7 +179,7 @@ private fun TranslationOptionsDialogHeader(onBackClicked: () -> Unit) {
         IconButton(
             onClick = { onBackClicked() },
             contentDescription = stringResource(R.string.etp_back_button_content_description),
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(FirefoxTheme.layout.size.static300),
         ) {
             Icon(
                 painter = painterResource(id = iconsR.drawable.mozac_ic_back_24),

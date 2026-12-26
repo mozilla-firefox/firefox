@@ -26,7 +26,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.LinkText
 import mozilla.components.compose.base.LinkTextState
 import mozilla.components.compose.base.list.SwitchListItem
@@ -94,7 +93,7 @@ private fun ManageEmailMasksRow(onManageClicked: () -> Unit) {
     Row(
         modifier =
             Modifier.fillMaxWidth()
-                .height(48.dp)
+                .height(FirefoxTheme.layout.size.static600)
                 .clickable(role = Role.Button) { onManageClicked() }
                 .padding(horizontal = FirefoxTheme.layout.space.dynamic200),
         verticalAlignment = Alignment.CenterVertically,

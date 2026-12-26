@@ -79,7 +79,7 @@ internal fun DownloadInProgressIndicator(
 ) {
     Box(contentAlignment = Alignment.Center) {
         Icon(
-            modifier = modifier.size(8.dp),
+            modifier = modifier.size(FirefoxTheme.layout.size.static100),
             painter = icon,
             contentDescription = contentDescription,
             tint = tint,

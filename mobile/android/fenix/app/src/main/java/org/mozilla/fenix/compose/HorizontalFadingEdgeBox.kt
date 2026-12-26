@@ -83,7 +83,7 @@ private fun FadingRightTextPreview() {
     FirefoxTheme {
         Surface {
             HorizontalFadingEdgeBox(
-                modifier = Modifier.width(250.dp).height(20.dp).clipToBounds(),
+                modifier = Modifier.width(250.dp).height(FirefoxTheme.layout.size.static250).clipToBounds(),
                 backgroundColor = MaterialTheme.colorScheme.surface,
             ) {
                 Text(
@@ -102,7 +102,7 @@ private fun FadingLeftTextPreview() {
     FirefoxTheme {
         Surface {
             HorizontalFadingEdgeBox(
-                modifier = Modifier.width(250.dp).height(20.dp).clipToBounds(),
+                modifier = Modifier.width(250.dp).height(FirefoxTheme.layout.size.static250).clipToBounds(),
                 isContentRtl = true,
                 fadeWidth = 50.dp,
                 backgroundColor = MaterialTheme.colorScheme.surface,

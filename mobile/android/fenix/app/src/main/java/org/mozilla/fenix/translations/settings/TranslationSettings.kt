@@ -173,7 +173,9 @@ private fun TranslationsControlSwitchItem(
     )
     Box(
         modifier =
-            Modifier.heightIn(min = 32.dp).fillMaxWidth().padding(horizontal = FirefoxTheme.layout.space.dynamic200)
+            Modifier.heightIn(min = FirefoxTheme.layout.size.static400)
+                .fillMaxWidth()
+                .padding(horizontal = FirefoxTheme.layout.space.dynamic200)
     ) {
         LinkText(
             text = stringResource(R.string.translation_settings_control_learn_more),

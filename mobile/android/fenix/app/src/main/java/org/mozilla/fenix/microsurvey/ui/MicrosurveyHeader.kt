@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.annotation.FlexibleWindowLightDarkPreview
 import mozilla.components.compose.base.button.IconButton
 import mozilla.components.ui.icons.R as iconsR
@@ -54,7 +53,7 @@ fun MicrosurveyHeader(
             Image(
                 painter = painterResource(R.drawable.ic_firefox),
                 contentDescription = stringResource(id = R.string.microsurvey_app_icon_content_description),
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(FirefoxTheme.layout.size.static300),
             )
 
             Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static100))

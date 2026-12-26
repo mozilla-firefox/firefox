@@ -266,7 +266,7 @@ private fun PrimaryButton(
                     testTag = state.title + "onboarding_card.positive_button"
                 },
             icon = painterResource(id = R.drawable.ic_favourite_filled),
-            iconModifier = Modifier.size(16.dp),
+            iconModifier = Modifier.size(FirefoxTheme.layout.size.static200),
             iconTint = NovaColors.Red40,
             onClick = hapticOnClick { onMarketingDataContinueClick(true) },
         )

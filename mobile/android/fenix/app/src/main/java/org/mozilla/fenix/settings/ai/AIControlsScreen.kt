@@ -369,7 +369,7 @@ private fun NavLink(
                     end = FirefoxTheme.layout.space.dynamic200,
                     top = FirefoxTheme.layout.space.static50,
                 )
-                .height(48.dp)
+                .height(FirefoxTheme.layout.size.static600)
     ) {
         LinkText(
             text = text,

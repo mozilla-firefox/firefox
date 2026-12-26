@@ -69,7 +69,10 @@ fun WallpaperOnboarding(
             Icon(
                 painter = painterResource(id = iconsR.drawable.mozac_ic_cross_24),
                 contentDescription = stringResource(id = R.string.close_tab),
-                modifier = Modifier.clickable { onCloseClicked() }.size(24.dp).align(Alignment.End),
+                modifier =
+                    Modifier.clickable { onCloseClicked() }
+                        .size(FirefoxTheme.layout.size.static300)
+                        .align(Alignment.End),
             )
 
             Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))

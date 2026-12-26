@@ -16,17 +16,20 @@ import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.annotation.FlexibleWindowLightDarkPreview
 import org.mozilla.fenix.theme.FirefoxTheme
 
-private val heightProgressBarChecklist = 12.dp
+private val heightProgressBarChecklist: Dp
+    @Composable @ReadOnlyComposable get() = FirefoxTheme.layout.size.static150
 
 /**
  * The progress bar for checklist tasks.
@@ -98,7 +101,7 @@ private fun ProgressBarSegmentation(numberOfTasks: Int) {
                 Row(
                     modifier =
                         Modifier.height(heightProgressBarChecklist)
-                            .width(4.dp)
+                            .width(FirefoxTheme.layout.size.static50)
                             .background(MaterialTheme.colorScheme.surface)
                 ) {}
             }

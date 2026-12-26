@@ -88,7 +88,7 @@ fun Collection(
                         },
                     onClick = { onToggleCollectionExpanded(collection, !isExpanded) },
                 )
-                .height(48.dp),
+                .height(FirefoxTheme.layout.size.static600),
         shape = if (isExpanded) expandedCollectionShape else collapsedCollectionShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
         elevation = CardDefaults.cardElevation(defaultElevation = 5.dp),

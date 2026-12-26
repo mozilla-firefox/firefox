@@ -17,7 +17,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.badge.StatusBadge
 import org.mozilla.fenix.R
 import org.mozilla.fenix.home.sports.MatchStatus
@@ -58,7 +57,7 @@ internal fun MatchStatusBadge(
 
     StatusBadge(
         containerColor = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier.height(24.dp),
+        modifier = modifier.height(FirefoxTheme.layout.size.static300),
     ) {
         Text(
             text = interruptedStatusText,
