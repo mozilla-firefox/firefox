@@ -94,7 +94,8 @@ class PermissionDelegateHandler final : public nsIPermissionDelegateHandler {
 
   enum PermissionDelegatePolicy {
     /* Always delegate permission from top level to iframe and the iframe
-     * should use top level origin to get/set permission.*/
+     * should use top level origin to get/set permission. Documents with an
+     * opaque origin, such as sandboxed iframes, are denied. */
     eDelegateUseTopOrigin,
 
     /* Permission is delegated using Permissions Policy. Permission is denied by
