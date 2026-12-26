@@ -53,12 +53,15 @@ Maybe<TexUnpackBlobDesc> FromImageBitmap(const GLenum target, Maybe<uvec3> size,
     return {};
   }
 
-  const auto cloneData = imageBitmap.ToCloneData();
-  if (!cloneData) {
+  auto sfer = nsLayoutUtils::SurfaceFromImageBitmap(
+      const_cast<dom::ImageBitmap*>(&imageBitmap),
+      kDefaultSurfaceFromElementFlags);
+  const RefPtr<gfx::SourceSurface> sourceSurf = sfer.GetSourceSurface();
+  if (!sourceSurf) {
     return {};
   }
 
-  const RefPtr<gfx::DataSourceSurface> surf = cloneData->mSurface;
+  const RefPtr<gfx::DataSourceSurface> surf = sourceSurf->GetDataSurface();
   if (NS_WARN_IF(!surf)) {
     return {};
   }
@@ -77,7 +80,7 @@ Maybe<TexUnpackBlobDesc> FromImageBitmap(const GLenum target, Maybe<uvec3> size,
   // non-premultiplied alpha values."
   return Some(TexUnpackBlobDesc{target,
                                 size.value(),
-                                cloneData->mAlphaType,
+                                sfer.mAlphaType,
                                 {},
                                 {},
                                 Some(imageSize),

@@ -70,15 +70,24 @@ void ImageBitmapRenderingContext::TransferImageBitmap(ImageBitmap& aImageBitmap,
 
 void ImageBitmapRenderingContext::TransferFromImageBitmap(
     ImageBitmap* aImageBitmap, ErrorResult& aRv) {
-  ResetBitmap();
-
+  RefPtr<layers::Image> image;
   if (aImageBitmap) {
-    mImage = aImageBitmap->TransferAsImage();
-
-    if (!mImage) {
+    if (aImageBitmap->IsClosed()) {
       aRv.ThrowInvalidStateError("The input ImageBitmap has been detached");
       return;
     }
+
+    image = aImageBitmap->TransferAsImage();
+    if (!image) {
+      aRv.ThrowInvalidStateError("Failed to get the ImageBitmap pixels");
+      return;
+    }
+  }
+
+  ResetBitmap();
+
+  if (image) {
+    mImage = std::move(image);
 
     // Note that this is reentrant and will call back into SetDimensions.
     if (mCanvasElement) {

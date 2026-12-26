@@ -986,7 +986,14 @@ already_AddRefed<SourceSurface> ImageBitmap::PrepareForDrawTarget(
 }
 
 already_AddRefed<layers::Image> ImageBitmap::TransferAsImage() {
-  RefPtr<layers::Image> image = mData;
+  SurfaceFromElementResult sfer = SurfaceFrom(0);
+  RefPtr<layers::Image> image = sfer.mLayersImage;
+  if (!image && sfer.GetSourceSurface()) {
+    image = CreateImageFromSurface(sfer.GetSourceSurface());
+  }
+  if (!image) {
+    return nullptr;
+  }
   Close();
   return image.forget();
 }

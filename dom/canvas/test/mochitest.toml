@@ -279,6 +279,10 @@ tags = "imagebitmap"
 ["test_imagebitmap_cropping.html"]
 tags = "imagebitmap"
 
+["test_imagebitmap_cropping_webgl.html"]
+subsuite = "gpu"
+tags = "imagebitmap"
+
 ["test_imagebitmap_error_messages.html"]
 tags = "imagebitmap"
 

@@ -1,0 +1,446 @@
+<!DOCTYPE HTML>
+<title>Test ImageBitmap Cropping (Bug 1797567)</title>
+<meta charset="utf-8">
+<script src="/tests/SimpleTest/SimpleTest.js"></script>
+<link rel="stylesheet" href="/tests/SimpleTest/test.css">
+<body>
+<script type="text/javascript">
+
+SimpleTest.waitForExplicitFinish();
+
+/**
+ * Checks that a pixel matches the expected color.
+ *
+ * @param {Function} pixelGetter returns the rgba color of the pixel at (x, y)
+ * @param {number} x pixel x coordinate
+ * @param {number} y pixel y coordinate
+ * @param {number[]} c expected rgba color
+ * @param {number} d tolerance for each color component
+ * @param {string} label description of what is being tested
+ */
+function isPixel(pixelGetter, x, y, c, d, label) {
+  var pos = x + "," + y;
+  var color = c[0] + "," + c[1] + "," + c[2] + "," + c[3];
+  var pixelData = pixelGetter(x, y);
+  var pr = pixelData[0],
+      pg = pixelData[1],
+      pb = pixelData[2],
+      pa = pixelData[3];
+  ok(c[0]-d <= pr && pr <= c[0]+d &&
+     c[1]-d <= pg && pg <= c[1]+d &&
+     c[2]-d <= pb && pb <= c[2]+d &&
+     c[3]-d <= pa && pa <= c[3]+d,
+     label+": pixel "+pos+" is "+pr+","+pg+","+pb+","+pa+"; expected "+color+" +/- "+d);
+}
+
+//
+//  The pattern of the 320x240.webm video.
+//  .------------------------------------------------.
+//  | 255  | 255  | 0    | 0    | 255  | 255  | 0    |
+//  | 255  | 255  | 255  | 255  | 0    | 0    | 0    |
+//  | 255  | 0    | 255  | 0    | 255  | 0    | 255  |
+//  |      |      |      |      |      |      |      |
+//  ^      ^      ^      ^      ^      ^      ^      ^
+//  0      46     92     138    184    230    276    319
+//
+//
+// TEST_BITMAPS is a collection of test cases.
+// Each object in the TEST_BITMAPS array is a test case with the following
+// properties:
+// 1) croppingArea: indicating the cropping area in format (x, y, width, height).
+// 2) testedPixels: an array of pixels that is going to be checked.
+//    Each item in the testedPixels array contains:
+//    2.1) "pixel": the coordinate of this pixel (x, y).
+//    2.2) "expectedColor": the expected color of this pixel (r, g, b, a).
+//    2.3) "tolerance": the acceptable tolerance of pixel values.
+//
+var TEST_BITMAPS = [
+  // Cropping area is exactly the same as source surface.
+  {'croppingArea': [0,    0,    320, 240],
+   'testedPixels': [{"pixel": [0,    0], "expectedColor": [255, 255, 255, 255], "tolerance": 5},
+                    {"pixel": [50,   0], "expectedColor": [255, 255, 0,   255], "tolerance": 5}]},
+  // Cropping area completely covers the source surface.
+  {'croppingArea': [-100, -100, 520, 440],
+   'testedPixels': [{"pixel": [0,    0],   "expectedColor": [0,   0,   0,   0], "tolerance": 5},
+                    {"pixel": [519,  0],   "expectedColor": [0,   0,   0,   0], "tolerance": 5},
+                    {"pixel": [0,    439], "expectedColor": [0,   0,   0,   0], "tolerance": 5},
+                    {"pixel": [519,  439], "expectedColor": [0,   0,   0,   0], "tolerance": 5},
+                    {"pixel": [100,  100], "expectedColor": [255, 255, 255, 255], "tolerance": 5},
+                    {"pixel": [150,  120], "expectedColor": [255, 255, 0,   255], "tolerance": 5},
+                    {"pixel": [200,  140], "expectedColor": [0,   255, 255, 255], "tolerance": 5}]},
+  // Cropping area partially covers the left-upper part of the source surface.
+  {'croppingArea': [-100, -100, 320, 240],
+   'testedPixels': [{"pixel": [0,    0],   "expectedColor": [0,   0,   0,   0  ], "tolerance": 5},
+                    {"pixel": [100,  100], "expectedColor": [255, 255, 255, 255], "tolerance": 5},
+                    {"pixel": [150,  100], "expectedColor": [255, 255, 0,   255], "tolerance": 5}]},
+  // Cropping area partially covers the middle-upper part of the source surface.
+  {'croppingArea': [ 100, -100, 220, 240],
+   'testedPixels': [{"pixel": [0,    0],   "expectedColor": [0,   0,   0,   0  ], "tolerance": 5},
+                    {"pixel": [0,    100], "expectedColor": [0,   255, 255, 255], "tolerance": 5},
+                    {"pixel": [150,  100], "expectedColor": [255, 0,   0,   255], "tolerance": 5}]},
+  // Cropping area partially covers the right-upper part of the source surface.
+  {'croppingArea': [ 200, -100, 320, 240],
+   'testedPixels': [{"pixel": [0,    0],   "expectedColor": [0,   0,   0,   0  ], "tolerance": 5},
+                    {"pixel": [0,    100], "expectedColor": [255, 0,   255, 255], "tolerance": 5},
+                    {"pixel": [100,  100], "expectedColor": [0,   0,   255, 255], "tolerance": 5}]},
+  // Cropping area partially covers the left-center part of the source surface.
+  {'croppingArea': [-100,  100, 320, 120],
+   'testedPixels': [{"pixel": [0,    0],   "expectedColor": [0,   0,   0,   0  ], "tolerance": 5},
+                    {"pixel": [200,  0],   "expectedColor": [0,   255, 255, 255], "tolerance": 5},
+                    {"pixel": [250,  10],  "expectedColor": [0,   255, 0,   255], "tolerance": 5}]},
+  // Cropping area partially covers the left-bottom part of the source surface.
+  {'croppingArea': [-100,  200, 320, 240],
+   'testedPixels': [{"pixel": [0,    0],   "expectedColor": [0,   0,   0,   0  ], "tolerance": 5},
+                    {"pixel": [100,  0],   "expectedColor": [0,   60,  136, 255], "tolerance": 5},
+                    {"pixel": [180,  10],  "expectedColor": [255, 255, 255, 255], "tolerance": 5}]},
+  // Cropping area partially covers the middle-bottom part of the source surface.
+  {'croppingArea': [  40,  200, 200, 100],
+   'testedPixels': [{"pixel": [0,    0],   "expectedColor": [0,   60,  136, 255], "tolerance": 5},
+                    {"pixel": [100,  20],  "expectedColor": [107, 0,   210, 255], "tolerance": 5},
+                    {"pixel": [80,   150], "expectedColor": [0,   0,   0,   0  ], "tolerance": 5}]},
+  // Cropping area partially covers the right-bottom part of the source surface.
+  {'croppingArea': [ 160,  100, 300, 300],
+   'testedPixels': [{"pixel": [0,    0],   "expectedColor": [0,   255, 0,   255], "tolerance": 5},
+                    {"pixel": [120,  20],  "expectedColor": [0,   0,   255, 255], "tolerance": 5},
+                    {"pixel": [299,  299], "expectedColor": [0,   0,   0,   0  ], "tolerance": 5}]},
+  // Cropping area is completely outside the source surface. (upper-left)
+  {'croppingArea': [-500, -500,  20,  20],
+   'testedPixels': [{"pixel": [0,    0],   "expectedColor": [0,   0,   0,   0], "tolerance": 5},
+                    {"pixel": [19,   19],  "expectedColor": [0,   0,   0,   0], "tolerance": 5}]},
+  // Cropping area is completely outside the source surface. (upper-right)
+  {'croppingArea': [ 500, -500,  20,  20],
+   'testedPixels': [{"pixel": [0,    0],   "expectedColor": [0,   0,   0,   0], "tolerance": 5},
+                    {"pixel": [19,   19],  "expectedColor": [0,   0,   0,   0], "tolerance": 5}]},
+  // Cropping area is completely outside the source surface. (bottom-left)
+  {'croppingArea': [-200,  500,  20,  20],
+   'testedPixels': [{"pixel": [0,    0],   "expectedColor": [0,   0,   0,   0], "tolerance": 5},
+                    {"pixel": [19,   19],  "expectedColor": [0,   0,   0,   0], "tolerance": 5}]},
+  // Cropping area is completely outside the source surface. (bottom-right)
+  {'croppingArea': [ 500,  200,  20,  20],
+   'testedPixels': [{"pixel": [0,    0],   "expectedColor": [0,   0,   0,   0], "tolerance": 5},
+                    {"pixel": [19,   19],  "expectedColor": [0,   0,   0,   0], "tolerance": 5}]},
+];
+
+function failed(ex) {
+  ok(false, "Promise failure: " + ex);
+}
+
+var gImage;
+var gVideo;
+var gCanvas;
+var gCtx;
+var gImageData;
+var gImageBitmap;
+var gPNGBlob;
+var gJPEGBlob;
+
+function prepareSources() {
+  gVideo = document.createElement("video");
+  gVideo.src = "/tests/dom/canvas/test/crossorigin/video.sjs?name=tests/dom/canvas/test/320x240.webm&type=video/webm&cors=anonymous";
+  gVideo.crossOrigin = "anonymous";
+  gVideo.autoplay = true;
+
+  gCanvas = document.createElement("canvas");
+  gCtx = gCanvas.getContext("2d");
+
+  var resolver;
+  var promise = new Promise(function(resolve, reject) {
+    resolver = resolve;
+  });
+
+  // Prepare video.
+  gVideo.onloadeddata = function() {
+    ok(gVideo, "[Prepare Sources] gVideo is ok.");
+
+    // Prepare canvas.
+    gCanvas.width = gVideo.videoWidth;
+    gCanvas.height = gVideo.videoHeight;
+    gCtx.drawImage(gVideo, 0, 0);
+    ok(gCanvas, "[Prepare Sources] gCanvas is ok.");
+    ok(gCtx, "[Prepare Sources] gCtx is ok.");
+
+    // Prepare image.
+    gImage = document.createElement("img");
+    gImage.src = gCanvas.toDataURL();
+    var resolverImage;
+    var promiseImage = new Promise(function(resolve, reject) {
+      resolverImage = resolve;
+    });
+    gImage.onload = function() {
+      resolverImage(true);
+    }
+
+    // Prepare ImageData.
+    gImageData = gCtx.getImageData(0, 0, gCanvas.width, gCanvas.height);
+    ok(gImageData, "[Prepare Sources] gImageData is ok.");
+
+    // Prepare PNG Blob.
+    var promisePNGBlob = new Promise(function(resolve, reject) {
+      gCanvas.toBlob(function(blob) {
+        gPNGBlob = blob;
+        ok(gPNGBlob, "[Prepare Sources] gPNGBlob is ok.");
+        resolve(true);
+      });
+    });
+
+    // Prepare JPEG Blob.
+    var promiseJPEGBlob = new Promise(function(resolve, reject) {
+      gCanvas.toBlob(function(blob) {
+        gJPEGBlob = blob;
+        ok(gJPEGBlob, "[Prepare Sources] gJPEGBlob is ok.");
+        resolve(true);
+      }, "image/jpeg", 0.95);
+    });
+
+    // Prepare ImageBitmap.
+    var promiseImageBitmap = new Promise(function(resolve, reject) {
+      var p = createImageBitmap(gVideo);
+      p.then(function(bitmap) {
+        gImageBitmap = bitmap;
+        ok(gImageBitmap, "[Prepare Sources] gImageBitmap is ok.");
+        resolve(true);
+      });
+    });
+
+    resolver(Promise.all([
+      promiseImage,
+      promisePNGBlob,
+      promiseJPEGBlob,
+      promiseImageBitmap
+    ]))
+  }
+
+  return promise;
+}
+
+// transferFromImageBitmap closes the bitmap, so it must be last.
+var CONSUMERS = [
+  ["texImage2D", (canvas, bitmap) => drawImageWebGL(canvas, bitmap, false)],
+  ["texSubImage2D", (canvas, bitmap) => drawImageWebGL(canvas, bitmap, true)],
+  ["bitmaprenderer", drawImageBitmapRenderer],
+];
+
+function testBitmap(name, canvases, bitmap, croppingArea, testedPixels) {
+  const [, , width, height] = croppingArea;
+  CONSUMERS.forEach(function ([consumer, draw], i) {
+    const label = `${name} cropped to ${croppingArea} with ${consumer}`;
+    const canvas = canvases[i];
+    canvas.width = width;
+    canvas.height = height;
+    const pixelGetter = draw(canvas, bitmap);
+    is(canvas.width, width, `${label}: width`);
+    is(canvas.height, height, `${label}: height`);
+    testedPixels.forEach(function ({pixel, expectedColor, tolerance}) {
+      isPixel(pixelGetter, pixel[0], pixel[1], expectedColor, tolerance, label);
+    });
+  });
+}
+
+async function testCropping(name, source) {
+  const canvases = CONSUMERS.map(() => document.createElement("canvas"));
+  for (const {croppingArea, testedPixels} of TEST_BITMAPS) {
+    const bitmap = await createImageBitmap(source, ...croppingArea);
+    testBitmap(name, canvases, bitmap, croppingArea, testedPixels);
+  }
+}
+
+async function testCroppingNonPremultiplied() {
+  const left = [10, 20, 30, 128];
+  const right = [200, 100, 50, 128];
+  const imageData = new ImageData(40, 20);
+  for (let i = 0; i < imageData.data.length; i += 4) {
+    imageData.data.set((i / 4) % 40 < 20 ? left : right, i);
+  }
+
+  // ImageData is cropped immediately, unlike an ImageBitmap.
+  const options = {premultiplyAlpha: "none"};
+  const source = await createImageBitmap(imageData, options);
+  const croppingArea = [20, 0, 20, 20];
+  const bitmap = await createImageBitmap(source, ...croppingArea, options);
+  const canvases = CONSUMERS.map(() => document.createElement("canvas"));
+  testBitmap("non-premultiplied ImageBitmap", canvases, bitmap, croppingArea, [
+    {"pixel": [0,  0],  "expectedColor": right, "tolerance": 5},
+    {"pixel": [19, 19], "expectedColor": right, "tolerance": 5},
+  ]);
+}
+
+async function testFailedTransfer() {
+  const size = 100000;
+  const bitmap = await createImageBitmap(gCanvas, 0, 0, size, size);
+  const ctx = document.createElement("canvas").getContext("bitmaprenderer");
+  ctx.transferFromImageBitmap(await createImageBitmap(gCanvas));
+  const contents = ctx.canvas.toDataURL();
+
+  try {
+    ctx.transferFromImageBitmap(bitmap);
+    ok(false, "Transferring an oversized crop should throw.");
+  } catch (ex) {
+    is(ex.name, "InvalidStateError", "Transferring an oversized crop should throw.");
+    ok(!ex.message.includes("detached"), `The bitmap is not detached: ${ex.message}`);
+  }
+  is(bitmap.width, size, "The bitmap should still be open.");
+  ok(ctx.canvas.toDataURL() == contents, "An oversized crop should not change the canvas.");
+
+  bitmap.close();
+  try {
+    ctx.transferFromImageBitmap(bitmap);
+    ok(false, "Transferring a closed bitmap should throw.");
+  } catch (ex) {
+    ok(ex.message.includes("detached"), `The bitmap is detached: ${ex.message}`);
+  }
+  ok(ctx.canvas.toDataURL() == contents, "A closed bitmap should not change the canvas.");
+}
+
+async function runTests() {
+  try {
+    await prepareSources();
+    await testCropping("image", gImage);
+    await testCropping("video", gVideo);
+    await testCropping("canvas", gCanvas);
+    await testCropping("context", gCtx);
+    await testCropping("ImageData", gImageData);
+    await testCropping("ImageBitmap", gImageBitmap);
+    await testCropping("PNG blob", gPNGBlob);
+    await testCropping("JPEG blob", gJPEGBlob);
+    await testCroppingNonPremultiplied();
+    await testFailedTransfer();
+  } catch (ex) {
+    failed(ex);
+  }
+  SimpleTest.finish();
+}
+
+addLoadEvent(runTests);
+
+function createShader(gl, type, sourceCode) {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, sourceCode);
+  gl.compileShader(shader);
+  return shader;
+}
+
+function drawImageBitmapRenderer(canvas, bitmap) {
+  canvas.getContext("bitmaprenderer").transferFromImageBitmap(bitmap);
+
+  var ctx = document.createElement("canvas").getContext("2d");
+  ctx.canvas.width = canvas.width;
+  ctx.canvas.height = canvas.height;
+  ctx.drawImage(canvas, 0, 0);
+  return (x, y) => ctx.getImageData(x, y, 1, 1).data;
+}
+
+function drawImageWebGL(canvas, bitmap, useSubImage) {
+  var gl = canvas.getContext("webgl");
+
+  // The unpack parameters must be ignored for an ImageBitmap.
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+
+  gl.viewport(0, 0, canvas.width, canvas.height);
+
+  const program = gl.createProgram();
+  gl.attachShader(program, createShader(gl, gl.VERTEX_SHADER, `
+    attribute vec4 a_position;
+    attribute vec2 a_texcoord;
+    uniform mat4 u_matrix;
+    varying vec2 v_texcoord;
+    void main() {
+      gl_Position = u_matrix * a_position;
+      v_texcoord = a_texcoord;
+    }`));
+  gl.attachShader(program, createShader(gl, gl.FRAGMENT_SHADER,`
+    precision mediump float;
+    varying vec2 v_texcoord;
+    uniform sampler2D u_texture;
+    void main() {
+      gl_FragColor = texture2D(u_texture, v_texcoord);
+    }`));
+  gl.linkProgram(program);
+
+  var positionLocation = gl.getAttribLocation(program, "a_position");
+  var texcoordLocation = gl.getAttribLocation(program, "a_texcoord");
+
+  var matrixLocation = gl.getUniformLocation(program, "u_matrix");
+  var textureLocation = gl.getUniformLocation(program, "u_texture");
+
+  var positionBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+
+  var positions = [
+    0, 0,
+    0, 1,
+    1, 0,
+    1, 0,
+    0, 1,
+    1, 1,
+  ];
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
+
+  var texcoordBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, texcoordBuffer);
+
+  var texcoords = [
+    0, 0,
+    0, 1,
+    1, 0,
+    1, 0,
+    0, 1,
+    1, 1,
+  ];
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(texcoords), gl.STATIC_DRAW);
+
+  function createTexture() {
+    var tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    if (useSubImage) {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, bitmap.width, bitmap.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
+    } else {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
+    }
+
+    return tex;
+  }
+
+  function drawImage(tex) {
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+
+    gl.useProgram(program);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+    gl.enableVertexAttribArray(positionLocation);
+    gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, texcoordBuffer);
+    gl.enableVertexAttribArray(texcoordLocation);
+    gl.vertexAttribPointer(texcoordLocation, 2, gl.FLOAT, false, 0, 0);
+
+    const matrix = new Float32Array([2,0,0,0,
+                                    0,-2,0,0,
+                                    0,0,-1,0,
+                                    -1,1,0,1]);
+    gl.uniformMatrix4fv(matrixLocation, false, matrix);
+    gl.uniform1i(textureLocation, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+
+  var texture = createTexture();
+  drawImage(texture);
+
+  var pixelBuffer = new Uint8Array(canvas.height * canvas.width * 4);
+  gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixelBuffer);
+  is(gl.getError(), gl.NO_ERROR, "There should be no WebGL errors.");
+
+  return function(x, y) {
+    var offset = pixelBuffer.length - ( y + 1 ) * canvas.width * 4 + x * 4;
+    return pixelBuffer.subarray(offset, offset + 4);
+  }
+};
+
+</script>
+</body>
