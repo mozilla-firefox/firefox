@@ -156,7 +156,7 @@
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_safe_phishing_uri_title">Maldinošas vietnes problēma</string>
   <!-- The %1$s will be replaced by the malicious website URL -->
-  <string name="mozac_browser_errorpages_safe_phishing_uri_message"><![CDATA[<p>Šī tīmekļa lapa vietnē %1$s ir ziņota kā maldinoša vietne un ir bloķēta, pamatojoties uz jūsu drošības preferencēm.</p>]]></string>
+  <string name="mozac_browser_errorpages_safe_phishing_uri_message"><![CDATA[<p>Par šo %1$s tīmekļa lapu ir ziņots kā par maldinošu vietni, un tā ir liegta atbilstoši drošības izvēlēm.</p>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_harmful_addon_uri_title">Jūsu drošībai vietne ir bloķēta</string>
   <!-- The %1$s will be replaced by the malicious website URL -->

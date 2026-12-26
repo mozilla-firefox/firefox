@@ -70,9 +70,9 @@
   <!-- Leave button of the dialog shown when a user is leaving a website and there is still data not saved yet, this indicates that the user wants to leave in the website. -->
   <string name="mozac_feature_prompts_before_unload_leave">Sair</string>
   <!-- Message shown when a site wants to create a passkey for a related domain. %1$s is the requesting site, %2$s is the related domain the passkey is for. -->
-  <string name="webauthn_related_origin_create_message">%1$s quer criar uma senha para %2$s.</string>
+  <string name="webauthn_related_origin_create_message">%1$s quer criar uma chave de acesso para %2$s.</string>
   <!-- Message shown when a site wants to use a passkey from a related domain. %1$s is the requesting site, %2$s is the related domain the passkey is for. -->
-  <string name="webauthn_related_origin_use_message">%1$s quer usar uma senha de %2$s.</string>
+  <string name="webauthn_related_origin_use_message">%1$s quer usar uma chave de acesso de %2$s.</string>
   <!-- Continue button label for WebAuthn related origin prompt. -->
   <string name="webauthn_continue">Continuar</string>
   <!-- Title of the month chooser dialog. -->
@@ -154,6 +154,8 @@
   <string name="mozac_feature_prompts_collapse_credit_cards_content_description_2">Recolher cartões salvos</string>
   <!-- Option in the expanded select card prompt that links to cards settings. -->
   <string name="mozac_feature_prompts_manage_credit_cards_2">Gerenciar cartões</string>
+  <!-- Text in the select credit card prompt that indicates the security code for a credit card was saved. -->
+  <string name="mozac_feature_prompts_credit_card_security_code_saved">Código de segurança salvo</string>
   <!-- Text for the title of a save credit card dialog. -->
   <string name="mozac_feature_prompts_save_credit_card_prompt_title">Salvar este cartão com segurança?</string>
   <!-- Text for the title of an update credit card dialog. -->

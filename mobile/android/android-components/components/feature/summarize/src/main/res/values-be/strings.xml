@@ -15,10 +15,16 @@
   <string name="mozac_summarize_shake_consent_off_device_negative_button">Не зараз</string>
   <!-- Title for the on-device shake summarization and download consent screen -->
   <string name="mozac_summarize_shake_consent_on_device_title">Падсумаваць гэтую старонку</string>
+  <!-- Button text for the on-device shake summarization and download consent screen approving shake and download consent -->
+  <string name="mozac_summarize_shake_consent_on_device_button_positive">Спампаваць для падсумавання</string>
   <!-- Button text for the on-device shake summarization and download consent screen denying shake and download consent -->
   <string name="mozac_summarize_shake_consent_on_device_negative_button">Не зараз</string>
+  <!-- Button text for the consent to download an on-device model approving download consent -->
+  <string name="mozac_summarize_download_consent_button_positive">Спампаваць для падсумавання</string>
   <!-- Button text for the consent to download an on-device model denying download consent -->
   <string name="mozac_summarize_download_consent_button_negative">Скасаваць</string>
+  <!-- Title for the download in progress screen -->
+  <string name="mozac_summarize_download_progress_title">Наладжванне падсумаванняў</string>
   <!-- Caption to describe the progress of the download. %1$.2f is bytes downloaded, %2$.2f is total bytes required for download to complete. -->
   <string name="mozac_summarize_download_progress_caption">%1$.2f МБ / %2$.2f МБ</string>
   <!-- Button text shown while a download is in progress to cancel the download -->
@@ -37,6 +43,8 @@
   <string name="mozac_summarize_info_error_code">Код памылкі: %1$d</string>
   <!-- Loading text displayed while a page summary is being generated -->
   <string name="mozac_feature_summarize_loading_title">Падсумоўваем…</string>
+  <!-- Label for the summarize pages toggle in settings -->
+  <string name="mozac_summarize_settings_summarize_pages">Падсумоўваць змест старонак</string>
   <!-- Link text to learn more about page summaries in settings -->
   <string name="mozac_summarize_settings_learn_more">Падрабязней</string>
   <!-- Section header for gesture settings -->

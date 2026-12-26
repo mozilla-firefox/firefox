@@ -639,7 +639,7 @@
   <!-- Title of onboarding pairing card. Displayed when installing Firefox for Android by using a pairing link from Firefox for Desktop. "Scan" refers to scanning the QR code displayed on the computer. -->
   <string name="nova_onboarding_sync_pairing_title">Escanear para terminar de emparejar con la computadora</string>
   <!-- Body of the onboarding pairing card. Provides troubleshooting instructions when the QR code is not being displayed on the pairing computer. The "firefox.com/pair" URL should not be translated or edited. Bold tags should be preserved. -->
-  <string name="nova_onboarding_sync_pairing_body"><![CDATA[¿Sin código QR? Vaya a <b>firefox.com/pair</b> en su computadora.]]></string>
+  <string name="nova_onboarding_sync_pairing_body"><![CDATA[¿Sin código QR? Andá a <b>firefox.com/pair</b> en tu computadora.]]></string>
   <!-- Primary button of the onboarding pairing card. Opens the camera to scan the pairing QR code. -->
   <string name="nova_onboarding_sync_pairing_scan_button">Escanear código de emparejamiento</string>
   <!-- Secondary button of the onboarding pairing card. Opens the Mozilla account sign-in page. -->
@@ -833,7 +833,7 @@
   <!-- Message shown in the error page for when trying to access a http website while https only mode is enabled. The message has two paragraphs. This is the first. -->
   <string name="errorpage_httpsonly_message_title">Lo más probable es que el sitio web simplemente no sea compatible con HTTPS.</string>
   <!-- Message shown in the error page for when trying to access a http website while https only mode is enabled. The message has two paragraphs. This is the second. -->
-  <string name="errorpage_httpsonly_message_summary">Sin embargo, también es posible que un atacante esté involucrado. Si continúa al sitio web, no debe ingresar ninguna información sensible. Si continúa, el modo solo HTTPS se desactivará temporalmente para el sitio.</string>
+  <string name="errorpage_httpsonly_message_summary">Sin embargo, también es posible que un atacante esté involucrado. Si continuás al sitio web, no debés ingresar ninguna información sensible. Si continuás, el modo solo HTTPS se desactivará temporalmente para el sitio.</string>
   <!-- Preference for accessibility -->
   <string name="preferences_accessibility">Accesibilidad</string>
   <!-- Preference to override the Mozilla account server -->
@@ -952,7 +952,7 @@
     Message shown as the summary of the download location preference when the
     app has lost the permission to access a previously selected custom folder.
   -->
-  <string name="preference_downloads_folder_permission_lost" tools:ignore="UnusedResources">No tiene permiso para usar esta carpeta. Pruebe elegir una diferente.</string>
+  <string name="preference_downloads_folder_permission_lost" tools:ignore="UnusedResources">No tenés permiso para usar esta carpeta. Probá elegir una diferente.</string>
   <!-- Preference title for choosing an app to handle downloads -->
   <string name="preferences_choose_app_for_downloads">Administrar descargas con otra aplicación</string>
   <!-- Message shown when no app is available to let the user pick a download folder. -->
@@ -993,9 +993,9 @@
   -->
   <string name="addons_permissions_allow_for_all_sites">Permitir para todos los sitios</string>
   <!-- The subtitle for the allow for all sites preference toggle -->
-  <string name="addons_permissions_allow_for_all_sites_subtitle">Si confías en esta extensión, puedes darle permisos en todos los sitios web.</string>
+  <string name="addons_permissions_allow_for_all_sites_subtitle">Si confiás en esta extensión, podés darle permisos en todos los sitios web.</string>
   <!-- The text shown when an extension does not require permissions -->
-  <string name="addons_does_not_require_permissions">Este complemento no requiere ningún permiso.</string>
+  <string name="addons_does_not_require_permissions">Esta extensión no requiere ningún permiso.</string>
   <!-- The description of data collection permissions listed in the addon's permissions screen.  %1$s is a formatted list of permissions. -->
   <string name="addons_permissions_required_data_collection_description_2">El desarrollador dice que esta extensión recolecta: %1$s</string>
   <!-- The description of the "none" data collection permission, when the extension doesn't collect anything according to the developer. -->
@@ -1156,7 +1156,7 @@
   <!-- Message to warn users that applying an alternative app icon may require an app restart and will remove existing shortcuts because of the OS limitations. Whether or not the app closes depends on what version of Android it is, so we use the word "may" instead of "will". %1$s is replaced by the brand name (e.g. Firefox). -->
   <string name="restart_and_shortcuts_removal_warning_dialog_body">Cambiar el ícono eliminará cualquier sitio y acceso directo que haya se guardado en la pantalla de inicio. \u0020\u0020%1$s puede cerrarse. Tocá tu nuevo ícono para reabrir.</string>
   <!-- Dialog button text for confirming the possible app restart and new icon selection -->
-  <string name="restart_warning_dialog_button_positive_2">Cambiar icono</string>
+  <string name="restart_warning_dialog_button_positive_2">Cambiar ícono</string>
   <!-- Dialog button text for cancelling app icon change -->
   <string name="restart_warning_dialog_button_negative">Cancelar</string>
   <!-- Error message snackbar shown after the user tried to apply the new icon but the Android OS threw an error while updating existing app shortcuts (e.g. private mode shortcut) -->

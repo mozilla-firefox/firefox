@@ -26,4 +26,17 @@
     <item quantity="few">Blokirana su %1$d programa za praćenje od %2$s</item>
     <item quantity="other">Blokirano je %1$d programa za praćenje od %2$s</item>
   </plurals>
+  <!-- Title shown in the protection dashboard header under the 30-day blocked tracker count -->
+  <string name="mozac_protections_dashboard_trackers_blocked_last_30_days_title">Programi za praćenje koji su blokirali u zadnjih 30 dana</string>
+  <!-- Headline shown in the protection dashboard header when no trackers were blocked in the last 30 days -->
+  <string name="mozac_protections_dashboard_empty_30_day_title">Pregledaj za prikaz broja svojih 30-dnevnih programa za praćenje</string>
+  <plurals name="mozac_protections_dashboard_trackers_blocked_in_total">
+    <!--
+      Subtitle line shown in the dashboard header summarizing the all-time total trackers blocked.
+      %1$s is the locale-formatted count number (e.g. "5,305").
+    -->
+    <item quantity="one">Ukupno je blokiran %1$s programa za praćenje</item>
+    <item quantity="few">Ukupno su blokirana %1$s programa za praćenje</item>
+    <item quantity="other">Ukupno je blokirano %1$s programa za praćenje</item>
+  </plurals>
 </resources>

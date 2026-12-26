@@ -129,6 +129,11 @@
   -->
   <string name="preference_search_summary">Výchozí vyhledávač, doplňování</string>
   <!--
+    Preference summary for settings related to accessibility for web content,
+    including display font size and page zoom level.
+  -->
+  <string name="preference_accessibility_summary">Velikost písma, přiblížení</string>
+  <!--
     Preference category description for settings screen for settings related to Mozilla
 
     About the app and help are links that are inside this menu
@@ -306,6 +311,8 @@
   <string name="search_add_error_duplicate_name">Tento název už je používán nainstalovaným vyhledávacím modulem.</string>
   <string name="search_add_error_empty_search">Zadejte hledaný řetězec</string>
   <string name="search_add_error_format">Zkontrolujte, zda vyhledávací řetězec odpovídá formátu příkladu</string>
+  <!-- Preference category for Accessibility settings -->
+  <string name="preference_category_accessibility">Přístupnost</string>
   <!--
     Content description (not visible, for screen readers etc.): Clicking on the website overlay
     while in typing mode will dismiss and go back to the browser. This text will be read when the
@@ -528,6 +535,8 @@
   <string name="preference_exceptions">Výjimky</string>
   <!-- Description for the exceptions preference screen -->
   <string name="preference_exceptions_description">Na těchto stránkách jste blokování obsahu vypnuli.</string>
+  <!-- Content description of the button removing a website from the exception list. %1$s is the domain of the website, for example "mozilla.org". -->
+  <string name="preference_exceptions_remove_content_description">Odebrat %1$s</string>
   <!-- Menu item to remove existing exceptions. -->
   <string name="preference_exceptions_menu_remove">Odebrat</string>
   <!-- Button to remove all websites from the exception list -->

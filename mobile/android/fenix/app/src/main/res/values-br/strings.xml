@@ -718,6 +718,10 @@
   <string name="addons_permissions_heading_required_permissions">Aotreoù rekis:</string>
   <!-- The title of the optional permissions section from addon's permissions screen. -->
   <string name="addons_permissions_heading_optional_permissions">Aotreoù diret:</string>
+  <!-- The title of the required data collection permissions section from addon's permissions screen. -->
+  <string name="addons_permissions_heading_required_data_collection">Dastum roadennoù rekis:</string>
+  <!-- The title of the optional data collection permissions section from addon's permissions screen. -->
+  <string name="addons_permissions_heading_optional_data_collection">Dastum roadennoù diret:</string>
   <!--
     Add-on Preferences
 
@@ -880,7 +884,7 @@
   -->
   <string name="preferences_manage_account">Ardeiñ ar gont</string>
   <!-- Summary of the preference for managing your account via accounts.firefox.com. -->
-  <string name="preferences_manage_account_summary">Cheñch ho ker-tremen, merañ dastumadeg ho roadennoù pe dilemel ho kont</string>
+  <string name="preferences_manage_account_summary">Cheñch ho ker-tremen, merañ dastum ho roadennoù pe dilemel ho kont</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">Goubredañ bremañ</string>
   <!-- Sync preferences - Body of the sync error message. Displayed after "Last sync:" (account_error_last_sync) instead of a date, when the account has never successfully synced in the past. -->
@@ -1199,6 +1203,8 @@
   <string name="add_private_tab">Ouzhpennañ un ivinell prevez</string>
   <!-- Content description (not visible, for screen readers etc.): Create tab group button. Opens the create tab group sheet when pressed -->
   <string name="create_tab_group_content_description">Krouiñ ur strollad ivinelloù</string>
+  <!-- Text for the tab search bar placeholder -->
+  <string name="tab_manager_search_bar_placeholder">Klask en hoc’h ivinelloù</string>
   <!-- Text for the tab search bar placeholder when searching open private tabs -->
   <string name="tab_manager_search_bar_placeholder_private">Klask en hoc’h ivinelloù prevez</string>
   <!-- Text shown in the menu to view recently closed tabs -->
@@ -1225,6 +1231,8 @@
   <string name="tab_manager_multiselect_menu_item_close_content_description">Serriñ an ivinelloù diuzet</string>
   <!-- Text shown in the multiselect menu for sharing selected tabs. -->
   <string name="tab_manager_multiselect_menu_item_share">Rannañ</string>
+  <!-- Text shown in the multiselect menu for adding selected tabs to collections. -->
+  <string name="tab_manager_multiselect_menu_item_add_to_collection">Ouzhpennañ d’an dastumad</string>
   <!-- Text shown in the multiselect menu for adding selected tabs to a tab group. -->
   <string name="tab_manager_multiselect_menu_item_add_to_tab_group">Ouzhpennañ d’ar strollad</string>
   <!-- Content description for tabs tray multiselect menu -->
@@ -2081,6 +2089,8 @@
   <string name="delete_history_prompt_button_everything">Pep tra</string>
   <!-- Dialog message to the user asking to delete browsing data. %s is the name of the app (for example "Firefox"). -->
   <string name="delete_browsing_data_prompt_message_3">%s a zilamo ar roadennoù merdeiñ diuzet.</string>
+  <!-- Message of the confirmation dialog shown when the user deletes the browsing data selected in the "Delete browsing data" settings. -->
+  <string name="delete_browsing_data_prompt_message_4">Dilemel ar roadennoù merdeiñ diuzet?</string>
   <!-- Text for the cancel button for the data deletion dialog -->
   <string name="delete_browsing_data_prompt_cancel">Nullañ</string>
   <!-- Text for the allow button for the data deletion dialog -->
@@ -3513,6 +3523,8 @@
   <string name="a11y_task_icon_description">Ikon trevell</string>
   <!-- Label for the primary action button to unlock private tabs -->
   <string name="pbm_authentication_unlock">Dibrennañ</string>
+  <!-- Title text instructing the user to unlock private tabs -->
+  <string name="pbm_authentication_unlock_private_tabs">Dibrennañ an ivinelloù prevez</string>
   <!-- Negative button text for the contextual feature recommendation (CFR) dismissing the screen lock suggestion -->
   <string name="private_tab_cfr_negative">Ket, trugarez</string>
   <!-- Positive button text for the contextual feature recommendation (CFR) enabling screen lock for private tabs -->
