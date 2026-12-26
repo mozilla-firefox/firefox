@@ -6,6 +6,7 @@ package org.mozilla.fenix.exceptions.trackingprotection.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,7 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -30,6 +31,7 @@ import mozilla.components.compose.base.button.OutlinedButton
 import mozilla.components.compose.base.list.FaviconListItem
 import mozilla.components.compose.base.theme.ThemedValue
 import mozilla.components.compose.base.theme.ThemedValueProvider
+import mozilla.components.compose.base.topappbar.TopAppBar
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionException
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
@@ -53,16 +55,36 @@ internal fun TrackingProtectionExceptionsScreen(
     state: ExceptionsFragmentState,
     interactor: TrackingProtectionExceptionsInteractor,
 ) {
-    if (state.items.isEmpty()) {
-        TrackingProtectionExceptionsEmptyState(onLearnMore = interactor::onLearnMore)
-    } else {
-        TrackingProtectionExceptionsList(items = state.items, interactor = interactor)
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = stringResource(R.string.preference_exceptions),
+                onNavigateUp = interactor::onNavigateUp,
+            )
+        },
+        contentWindowInsets = WindowInsets(),
+    ) { paddingValues ->
+        if (state.items.isEmpty()) {
+            TrackingProtectionExceptionsEmptyState(
+                onLearnMore = interactor::onLearnMore,
+                modifier = Modifier.padding(paddingValues),
+            )
+        } else {
+            TrackingProtectionExceptionsList(
+                items = state.items,
+                interactor = interactor,
+                modifier = Modifier.padding(paddingValues),
+            )
+        }
     }
 }
 
 @Composable
-private fun TrackingProtectionExceptionsEmptyState(onLearnMore: () -> Unit) {
-    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+private fun TrackingProtectionExceptionsEmptyState(
+    onLearnMore: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier =
                 Modifier.width(FirefoxTheme.layout.size.containerMaxWidth)
@@ -95,9 +117,10 @@ private fun TrackingProtectionExceptionsEmptyState(onLearnMore: () -> Unit) {
 private fun TrackingProtectionExceptionsList(
     items: List<TrackingProtectionException>,
     interactor: TrackingProtectionExceptionsInteractor,
+    modifier: Modifier = Modifier,
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize().testTag(TRACKING_PROTECTION_EXCEPTIONS_LIST_TEST_TAG),
+        modifier = modifier.fillMaxSize().testTag(TRACKING_PROTECTION_EXCEPTIONS_LIST_TEST_TAG),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         item {
@@ -173,11 +196,9 @@ private fun TrackingProtectionExceptionsScreenPreview(
     state: ThemedValue<ExceptionsFragmentState>
 ) {
     FirefoxTheme(state.theme) {
-        Surface {
-            TrackingProtectionExceptionsScreen(
-                state = state.value,
-                interactor = FakeTrackingProtectionExceptionsInteractor(),
-            )
-        }
+        TrackingProtectionExceptionsScreen(
+            state = state.value,
+            interactor = FakeTrackingProtectionExceptionsInteractor(),
+        )
     }
 }

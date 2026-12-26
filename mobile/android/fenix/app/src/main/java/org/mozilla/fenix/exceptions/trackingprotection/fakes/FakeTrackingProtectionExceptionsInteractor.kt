@@ -15,10 +15,17 @@ internal class FakeTrackingProtectionExceptionsInteractor : TrackingProtectionEx
     var learnMoreCount = 0
         private set
 
+    var navigateUpCount = 0
+        private set
+
     val deleted = mutableListOf<TrackingProtectionException>()
 
     override fun onLearnMore() {
         learnMoreCount++
+    }
+
+    override fun onNavigateUp() {
+        navigateUpCount++
     }
 
     override fun onDeleteAll() {

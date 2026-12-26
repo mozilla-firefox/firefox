@@ -44,7 +44,8 @@ class SettingsEnhancedTrackingProtectionExceptionsPage(
         builder.register(
             from = pageName,
             to = "SettingsEnhancedTrackingProtectionPage",
-            steps = listOf(NavigationStep.Click(SettingsSelectors.GO_BACK_BUTTON)),
+            steps =
+                listOf(NavigationStep.Click(SettingsEnhancedTrackingProtectionExceptionsSelectors.NAVIGATE_UP_BUTTON)),
         )
     }
 

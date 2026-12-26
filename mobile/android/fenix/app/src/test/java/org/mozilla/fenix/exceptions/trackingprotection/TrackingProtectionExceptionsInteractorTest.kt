@@ -52,6 +52,7 @@ class TrackingProtectionExceptionsInteractorTest {
     private val exceptionsStore = ExceptionsFragmentStore(middlewares = listOf(capture))
     private val trackingProtectionUseCases = TrackingProtectionUseCases(store, engine)
     private var openedSupportUrl: String? = null
+    private var navigateUpCount = 0
     private val trackingStorage: TrackingProtectionExceptionStorage =
         object : TrackingProtectionExceptionStorage {
             override fun fetchAll(onResult: (List<TrackingProtectionException>) -> Unit) {
@@ -89,6 +90,7 @@ class TrackingProtectionExceptionsInteractorTest {
                 openLearnMorePage = { url ->
                     openedSupportUrl = url
                 },
+                navigateUp = { navigateUpCount++ },
             )
 
         every { engine.trackingProtectionExceptionStore } returns trackingStorage
@@ -104,6 +106,13 @@ class TrackingProtectionExceptionsInteractorTest {
 
         val supportUrl = SupportUtils.getGenericSumoURLForTopic(SupportUtils.SumoTopic.TRACKING_PROTECTION)
         assertEquals(supportUrl, openedSupportUrl)
+    }
+
+    @Test
+    fun onNavigateUp() {
+        interactor.onNavigateUp()
+
+        assertEquals(1, navigateUpCount)
     }
 
     @Test

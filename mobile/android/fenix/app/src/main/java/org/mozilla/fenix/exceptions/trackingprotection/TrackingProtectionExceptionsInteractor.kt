@@ -12,17 +12,25 @@ import org.mozilla.fenix.settings.SupportUtils
 interface TrackingProtectionExceptionsInteractor : ExceptionsInteractor<TrackingProtectionException> {
     /** Called whenever learn more about tracking protection is tapped */
     fun onLearnMore()
+
+    /** Called whenever the navigate up button is tapped */
+    fun onNavigateUp()
 }
 
 class DefaultTrackingProtectionExceptionsInteractor(
     private val exceptionsStore: ExceptionsFragmentStore,
     private val trackingProtectionUseCases: TrackingProtectionUseCases,
     private val openLearnMorePage: (String) -> Unit,
+    private val navigateUp: () -> Unit,
 ) : TrackingProtectionExceptionsInteractor {
 
     override fun onLearnMore() {
         val url = SupportUtils.getGenericSumoURLForTopic(SupportUtils.SumoTopic.TRACKING_PROTECTION)
         openLearnMorePage(url)
+    }
+
+    override fun onNavigateUp() {
+        navigateUp()
     }
 
     override fun onDeleteAll() {

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import mozilla.components.compose.base.R as composeBaseR
 import mozilla.components.concept.engine.content.blocking.TrackingProtectionException
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
@@ -38,6 +39,7 @@ class TrackingProtectionExceptionsScreenTest {
     fun `GIVEN no exceptions WHEN the tracking protection exceptions screen is displayed THEN the empty message and learn more link are shown`() {
         setContent(items = emptyList())
 
+        assertTopAppBarIsDisplayed()
         composeTestRule
             .onNodeWithText(testContext.getString(R.string.exceptions_empty_message_description))
             .assertIsDisplayed()
@@ -68,6 +70,7 @@ class TrackingProtectionExceptionsScreenTest {
     fun `GIVEN exceptions WHEN the tracking protection exceptions screen is displayed THEN the description, items with a delete button and turn on for all sites button are shown without the learn more link`() {
         setContent(items = listOf(mozilla, example))
 
+        assertTopAppBarIsDisplayed()
         composeTestRule
             .onNodeWithText(testContext.getString(R.string.enhanced_tracking_protection_exceptions))
             .assertIsDisplayed()
@@ -119,6 +122,25 @@ class TrackingProtectionExceptionsScreenTest {
 
         assertEquals(1, interactor.deleteAllCount)
     }
+
+    @Test
+    fun `WHEN the navigate up button is clicked THEN the screen is navigated up`() {
+        setContent(items = emptyList())
+
+        navigateUpButton().performClick()
+
+        assertEquals(1, interactor.navigateUpCount)
+    }
+
+    private fun assertTopAppBarIsDisplayed() {
+        composeTestRule.onNodeWithText(testContext.getString(R.string.preference_exceptions)).assertIsDisplayed()
+        navigateUpButton().assertIsDisplayed()
+    }
+
+    private fun navigateUpButton() =
+        composeTestRule.onNodeWithContentDescription(
+            testContext.getString(composeBaseR.string.mozac_compose_base_top_app_bar_navigate_up_content_description)
+        )
 
     private fun setContent(items: List<TrackingProtectionException>) {
         composeTestRule.setContent {

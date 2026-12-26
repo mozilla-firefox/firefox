@@ -4,10 +4,12 @@
 
 package org.mozilla.fenix.ui.efficiency.selectors
 
+import mozilla.components.compose.base.R as composeBaseR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.exceptions.trackingprotection.ui.TRACKING_PROTECTION_EXCEPTIONS_ITEM_TEST_TAG
 import org.mozilla.fenix.exceptions.trackingprotection.ui.TRACKING_PROTECTION_EXCEPTIONS_LIST_TEST_TAG
 import org.mozilla.fenix.helpers.DataGenerationHelper.getStringResource
+import org.mozilla.fenix.ui.efficiency.helpers.PageReadinessProfiles
 import org.mozilla.fenix.ui.efficiency.helpers.Selector
 import org.mozilla.fenix.ui.efficiency.helpers.SelectorContainer
 import org.mozilla.fenix.ui.efficiency.helpers.SelectorStrategy
@@ -15,9 +17,19 @@ import org.mozilla.fenix.ui.efficiency.helpers.SelectorStrategy
 object SettingsEnhancedTrackingProtectionExceptionsSelectors : SelectorContainer {
 
     val TOOLBAR_TITLE =
-        navigationToolbarTitle(
-            title = getStringResource(R.string.preference_exceptions),
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT,
+            value = getStringResource(R.string.preference_exceptions),
             description = "Tracking Protection exceptions toolbar title",
+            readiness = PageReadinessProfiles.IDENTITY_ANCHOR,
+        )
+
+    val NAVIGATE_UP_BUTTON =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_CONTENT_DESCRIPTION,
+            value =
+                getStringResource(composeBaseR.string.mozac_compose_base_top_app_bar_navigate_up_content_description),
+            description = "Tracking Protection exceptions navigate up toolbar button",
         )
 
     val EMPTY_MESSAGE =

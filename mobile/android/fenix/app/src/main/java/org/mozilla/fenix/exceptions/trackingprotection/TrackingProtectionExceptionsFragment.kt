@@ -13,12 +13,11 @@ import androidx.fragment.compose.content
 import androidx.navigation.fragment.findNavController
 import mozilla.components.lib.state.ext.observeAsComposableState
 import mozilla.components.lib.state.helpers.StoreProvider.Companion.fragmentStore
-import org.mozilla.fenix.R
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
 import org.mozilla.fenix.exceptions.trackingprotection.ui.TrackingProtectionExceptionsScreen
+import org.mozilla.fenix.ext.hideToolbar
 import org.mozilla.fenix.ext.openToBrowser
 import org.mozilla.fenix.ext.requireComponents
-import org.mozilla.fenix.ext.showToolbar
 import org.mozilla.fenix.theme.FirefoxTheme
 
 /** Displays a list of sites that are exempted from Tracking Protection, along with controls to remove the exception. */
@@ -29,7 +28,7 @@ class TrackingProtectionExceptionsFragment : Fragment(), SystemInsetsPaddedFragm
 
     override fun onResume() {
         super.onResume()
-        showToolbar(getString(R.string.preference_exceptions))
+        hideToolbar()
     }
 
     override fun onCreateView(
@@ -54,6 +53,7 @@ class TrackingProtectionExceptionsFragment : Fragment(), SystemInsetsPaddedFragm
                         newTab = true,
                     )
                 },
+                navigateUp = { findNavController().popBackStack() },
             )
         exceptionsInteractor.reloadExceptions()
         return content {
