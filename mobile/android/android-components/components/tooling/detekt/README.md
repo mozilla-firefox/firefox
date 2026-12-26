@@ -27,6 +27,8 @@ Section `acorn-detekt-rules`:
   - `HardcodedPaddingUsage` - check for usage of Acorn spacing tokens for padding in Kotlin files.
   - `HardcodedSpacingUsage` - check for usage of Acorn spacing tokens for `Spacer` sizes and `Arrangement.spacedBy`
     in Kotlin files.
+  - `HardcodedSizeUsage` - check for usage of Acorn size tokens for size modifiers, other than `Spacer` sizes, in
+    Kotlin files.
 
 ## License
 

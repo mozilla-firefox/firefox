@@ -12,7 +12,6 @@ import io.gitlab.arturbosch.detekt.api.Issue
 import io.gitlab.arturbosch.detekt.api.Rule
 import io.gitlab.arturbosch.detekt.api.Severity
 import org.jetbrains.kotlin.psi.KtCallExpression
-import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
 
 /** Verifies that `Spacer` sizes and `Arrangement.spacedBy` spacing use Acorn design system spacing tokens. */
 class AcornSpacingRule(config: Config = Config.empty) : Rule(config) {
@@ -31,31 +30,6 @@ class AcornSpacingRule(config: Config = Config.empty) : Rule(config) {
                 "allowedValues",
                 defaultAllowedDpValues,
             )
-
-    private val spacerSizeModifiers =
-        setOf(
-            "height",
-            "width",
-            "size",
-            "heightIn",
-            "widthIn",
-            "sizeIn",
-            "requiredHeight",
-            "requiredWidth",
-            "requiredSize",
-            "requiredHeightIn",
-            "requiredWidthIn",
-            "requiredSizeIn",
-        )
-
-    /**
-     * Returns true if this is a size modifier call (e.g. height() or width()) whose nearest enclosing call is a Spacer,
-     * such as `height(16.dp)` in `Spacer(Modifier.height(16.dp))`.
-     */
-    private fun KtCallExpression.isSpacerSizeModifier(): Boolean {
-        return calleeExpression?.text in spacerSizeModifiers &&
-            getParentOfType<KtCallExpression>(true)?.calleeExpression?.text == "Spacer"
-    }
 
     override fun visitCallExpression(expression: KtCallExpression) {
         super.visitCallExpression(expression)

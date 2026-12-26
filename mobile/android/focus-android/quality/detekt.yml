@@ -817,6 +817,8 @@ acorn-detekt-rules:
     active: false
   HardcodedSpacingUsage:
     active: false
+  HardcodedSizeUsage:
+    active: false
   AcornThemeUsage:
     active: false
   MaterialButtonUsage:

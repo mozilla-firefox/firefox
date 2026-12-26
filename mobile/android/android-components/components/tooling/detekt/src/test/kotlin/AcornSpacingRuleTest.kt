@@ -120,6 +120,20 @@ class AcornSpacingRuleTest {
     }
 
     @Test
+    fun `WHEN a Spacer uses defaultMinSize with a raw Dp value THEN usage is flagged`() {
+        val spacer = "Spacer(Modifier.defaultMinSize(minHeight = 16.dp))"
+        val code = fileContent(spacer)
+
+        val findings = AcornSpacingRule().lint(code)
+
+        assertEquals(1, findings.size)
+        assertEquals(
+            "Hardcoded spacing '16.dp' detected",
+            findings.first().message,
+        )
+    }
+
+    @Test
     fun `WHEN a Spacer uses Acorn spacing tokens THEN code is not flagged`() {
         val spacer = "Spacer(Modifier.height(FirefoxTheme.layout.space.static200))"
         val code = fileContent(spacer)

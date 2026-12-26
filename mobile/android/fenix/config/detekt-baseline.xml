@@ -140,6 +140,142 @@
     <ID>HardcodedPaddingUsage:UnlockScreen.kt$(end = 14.dp)</ID>
     <ID>HardcodedPaddingUsage:WebCompatReporter.kt$(vertical = 6.dp)</ID>
     <ID>HardcodedPaddingUsage:WebCompatReporterPreviewSheet.kt$(top = 72.dp)</ID>
+    <ID>HardcodedSizeUsage:AIControlsScreen.kt$height(48.dp)</ID>
+    <ID>HardcodedSizeUsage:AIControlsScreen.kt$height(63.dp)</ID>
+    <ID>HardcodedSizeUsage:AIControlsScreen.kt$width(62.dp)</ID>
+    <ID>HardcodedSizeUsage:AppLinksPromptFragment.kt$size(24.dp)</ID>
+    <ID>HardcodedSizeUsage:AppLinksPromptFragment.kt$size(32.dp)</ID>
+    <ID>HardcodedSizeUsage:AutomaticTranslationOptionsPreference.kt$defaultMinSize(minHeight = 76.dp)</ID>
+    <ID>HardcodedSizeUsage:AutomaticTranslationPreference.kt$defaultMinSize(minHeight = 56.dp)</ID>
+    <ID>HardcodedSizeUsage:AutomaticTranslationPreference.kt$defaultMinSize(minHeight = 76.dp)</ID>
+    <ID>HardcodedSizeUsage:AwesomeBarComposable.kt$widthIn(max = AWESOMEBAR_MAX_WIDTH.dp)</ID>
+    <ID>HardcodedSizeUsage:Bookmarks.kt$width(134.dp)</ID>
+    <ID>HardcodedSizeUsage:BookmarksScreen.kt$height(182.dp)</ID>
+    <ID>HardcodedSizeUsage:BookmarksScreen.kt$height(40.dp)</ID>
+    <ID>HardcodedSizeUsage:BookmarksScreen.kt$heightIn(40.dp)</ID>
+    <ID>HardcodedSizeUsage:BookmarksScreen.kt$size(24.dp)</ID>
+    <ID>HardcodedSizeUsage:BookmarksScreen.kt$size(77.dp)</ID>
+    <ID>HardcodedSizeUsage:BookmarksScreen.kt$width(204.dp)</ID>
+    <ID>HardcodedSizeUsage:BrokenSiteReasonListItem.kt$defaultMinSize(minHeight = 56.dp)</ID>
+    <ID>HardcodedSizeUsage:ChecklistView.kt$height(56.dp)</ID>
+    <ID>HardcodedSizeUsage:ClipboardSuggestionBar.kt$height(32.dp)</ID>
+    <ID>HardcodedSizeUsage:ClipboardSuggestionBar.kt$size(20.dp)</ID>
+    <ID>HardcodedSizeUsage:Collection.kt$height(48.dp)</ID>
+    <ID>HardcodedSizeUsage:ContinuousOnboardingScreen.kt$height(150.dp)</ID>
+    <ID>HardcodedSizeUsage:CustomReviewPrompt.kt$height(100.dp)</ID>
+    <ID>HardcodedSizeUsage:CustomReviewPrompt.kt$width(176.dp)</ID>
+    <ID>HardcodedSizeUsage:DismissibleItemBackground.kt$height(56.dp)</ID>
+    <ID>HardcodedSizeUsage:DownloadAppDialog.kt$size(40.dp)</ID>
+    <ID>HardcodedSizeUsage:DownloadIndicator.kt$size(30.dp)</ID>
+    <ID>HardcodedSizeUsage:DownloadIndicator.kt$size(8.dp)</ID>
+    <ID>HardcodedSizeUsage:DownloadLanguageFileDialog.kt$defaultMinSize(minHeight = 56.dp)</ID>
+    <ID>HardcodedSizeUsage:DownloadLanguagesPreference.kt$defaultMinSize(minHeight = 36.dp)</ID>
+    <ID>HardcodedSizeUsage:DownloadLanguagesPreference.kt$defaultMinSize(minHeight = 56.dp)</ID>
+    <ID>HardcodedSizeUsage:DownloadLanguagesPreference.kt$size(30.dp)</ID>
+    <ID>HardcodedSizeUsage:DownloadSearchField.kt$height(56.dp)</ID>
+    <ID>HardcodedSizeUsage:DownloadSearchField.kt$size(20.dp)</ID>
+    <ID>HardcodedSizeUsage:EmailMasksSettingsScreen.kt$height(48.dp)</ID>
+    <ID>HardcodedSizeUsage:ExpandableListHeader.kt$size(20.dp)</ID>
+    <ID>HardcodedSizeUsage:FileListItem.kt$size(24.dp)</ID>
+    <ID>HardcodedSizeUsage:Filters.kt$height(36.dp)</ID>
+    <ID>HardcodedSizeUsage:FirefoxLabsScreen.kt$height(103.dp)</ID>
+    <ID>HardcodedSizeUsage:FirefoxLabsScreen.kt$width(180.dp)</ID>
+    <ID>HardcodedSizeUsage:Homepage.kt$size(40.dp)</ID>
+    <ID>HardcodedSizeUsage:HorizontalFadingEdgeBox.kt$height(20.dp)</ID>
+    <ID>HardcodedSizeUsage:HorizontalFadingEdgeBox.kt$width(250.dp)</ID>
+    <ID>HardcodedSizeUsage:IPProtectionScreen.kt$defaultMinSize(minHeight = 56.dp)</ID>
+    <ID>HardcodedSizeUsage:Image.kt$height(100.dp)</ID>
+    <ID>HardcodedSizeUsage:Image.kt$width(200.dp)</ID>
+    <ID>HardcodedSizeUsage:ImagesPlaceholder.kt$size(200.dp, 100.dp)</ID>
+    <ID>HardcodedSizeUsage:InactiveTabs.kt$size(20.dp)</ID>
+    <ID>HardcodedSizeUsage:ListItemTabSurface.kt$size(IMAGE_SIZE.dp)</ID>
+    <ID>HardcodedSizeUsage:ListItemTabSurface.kt$width(ITEM_WIDTH.dp)</ID>
+    <ID>HardcodedSizeUsage:ManagePrivacyPreferencesDialog.kt$defaultMinSize(minHeight = 20.dp)</ID>
+    <ID>HardcodedSizeUsage:ManagePrivacyPreferencesDialog.kt$defaultMinSize(minHeight = 24.dp)</ID>
+    <ID>HardcodedSizeUsage:MarketingDataOnboardingPage.kt$size(16.dp)</ID>
+    <ID>HardcodedSizeUsage:MatchStatusBadge.kt$height(24.dp)</ID>
+    <ID>HardcodedSizeUsage:MenuItem.kt$defaultMinSize(minHeight = 20.dp)</ID>
+    <ID>HardcodedSizeUsage:MenuItem.kt$defaultMinSize(minHeight = 24.dp)</ID>
+    <ID>HardcodedSizeUsage:MicrosurveyContent.kt$size(24.dp)</ID>
+    <ID>HardcodedSizeUsage:MicrosurveyHeader.kt$size(24.dp)</ID>
+    <ID>HardcodedSizeUsage:MicrosurveyRequestPrompt.kt$size(20.dp)</ID>
+    <ID>HardcodedSizeUsage:MicrosurveyRequestPrompt.kt$size(24.dp)</ID>
+    <ID>HardcodedSizeUsage:ModifierTest.kt$ModifierTest$height(50.dp)</ID>
+    <ID>HardcodedSizeUsage:NeverTranslateSitesPreference.kt$defaultMinSize(minHeight = 56.dp)</ID>
+    <ID>HardcodedSizeUsage:NeverTranslateSitesPreference.kt$defaultMinSize(minHeight = 76.dp)</ID>
+    <ID>HardcodedSizeUsage:NormalTabsPage.kt$size(72.dp)</ID>
+    <ID>HardcodedSizeUsage:PopularSites.kt$size(BADGE_SIZE.dp)</ID>
+    <ID>HardcodedSizeUsage:PopularSites.kt$size(TOP_SITES_FAVICON_CARD_SIZE.dp)</ID>
+    <ID>HardcodedSizeUsage:PopularSites.kt$size(TOP_SITES_FAVICON_SIZE.dp)</ID>
+    <ID>HardcodedSizeUsage:PopularSites.kt$width(TOP_SITES_ITEM_SIZE.dp)</ID>
+    <ID>HardcodedSizeUsage:PrintItem.kt$height(56.dp)</ID>
+    <ID>HardcodedSizeUsage:ProgressBarSetupChecklistView.kt$width(4.dp)</ID>
+    <ID>HardcodedSizeUsage:QRCodeDialogFragment.kt$size(280.dp, 280.dp)</ID>
+    <ID>HardcodedSizeUsage:RecentSyncedTab.kt$height(12.dp)</ID>
+    <ID>HardcodedSizeUsage:RecentSyncedTab.kt$size(108.dp, 80.dp)</ID>
+    <ID>HardcodedSizeUsage:RecentSyncedTab.kt$size(18.dp)</ID>
+    <ID>HardcodedSizeUsage:RecentTabs.kt$size(108.dp, 80.dp)</ID>
+    <ID>HardcodedSizeUsage:RecentTabs.kt$size(18.dp)</ID>
+    <ID>HardcodedSizeUsage:ReorderableGridGestureTest.kt$ReorderableGridGestureTest$height(48.dp)</ID>
+    <ID>HardcodedSizeUsage:ReorderableGridGestureTest.kt$ReorderableGridGestureTest$size(200.dp)</ID>
+    <ID>HardcodedSizeUsage:ReorderableListGestureTest.kt$ReorderableListGestureTest$height(48.dp)</ID>
+    <ID>HardcodedSizeUsage:ReorderableListGestureTest.kt$ReorderableListGestureTest$size(200.dp)</ID>
+    <ID>HardcodedSizeUsage:ReorderableListGestureTest.kt$ReorderableListGestureTest$width(48.dp)</ID>
+    <ID>HardcodedSizeUsage:ResearchSurfaceSurvey.kt$height(112.dp)</ID>
+    <ID>HardcodedSizeUsage:ResearchSurfaceSurvey.kt$width(108.dp)</ID>
+    <ID>HardcodedSizeUsage:SaveToPDFItem.kt$height(56.dp)</ID>
+    <ID>HardcodedSizeUsage:SearchEngineShortcuts.kt$defaultMinSize(minHeight = 56.dp)</ID>
+    <ID>HardcodedSizeUsage:SearchEngineShortcuts.kt$size(24.dp)</ID>
+    <ID>HardcodedSizeUsage:SendToDevicesScreen.kt$height(40.dp)</ID>
+    <ID>HardcodedSizeUsage:SendToDevicesScreen.kt$width(176.dp)</ID>
+    <ID>HardcodedSizeUsage:SendToDevicesScreen.kt$width(210.dp)</ID>
+    <ID>HardcodedSizeUsage:SendToDevicesScreen.kt$width(284.dp)</ID>
+    <ID>HardcodedSizeUsage:SettingsSearchResultItem.kt$heightIn(min = 64.dp)</ID>
+    <ID>HardcodedSizeUsage:SettingsSearchScreen.kt$heightIn(min = 48.dp)</ID>
+    <ID>HardcodedSizeUsage:SettingsSearchScreen.kt$heightIn(min = 50.dp)</ID>
+    <ID>HardcodedSizeUsage:SettingsSearchScreen.kt$size(77.dp)</ID>
+    <ID>HardcodedSizeUsage:SharedTabItemUi.kt$size(48.dp)</ID>
+    <ID>HardcodedSizeUsage:SignatureDialog.kt$height(136.dp)</ID>
+    <ID>HardcodedSizeUsage:SignatureDialog.kt$widthIn(max = 640.dp)</ID>
+    <ID>HardcodedSizeUsage:SportsOnboardingCard.kt$size(80.dp)</ID>
+    <ID>HardcodedSizeUsage:SportsWidgetHeader.kt$size(24.dp)</ID>
+    <ID>HardcodedSizeUsage:StartupCrashScreen.kt$height(175.dp)</ID>
+    <ID>HardcodedSizeUsage:StartupCrashScreen.kt$size(18.dp)</ID>
+    <ID>HardcodedSizeUsage:StartupCrashScreen.kt$width(200.dp)</ID>
+    <ID>HardcodedSizeUsage:SubmenuHeader.kt$defaultMinSize(minHeight = 56.dp)</ID>
+    <ID>HardcodedSizeUsage:TabGroupCard.kt$size(100.dp)</ID>
+    <ID>HardcodedSizeUsage:TabGroupThemeDot.kt$size(18.dp)</ID>
+    <ID>HardcodedSizeUsage:TabGroupsPage.kt$size(72.dp)</ID>
+    <ID>HardcodedSizeUsage:TabManagerFloatingToolbar.kt$height(56.dp)</ID>
+    <ID>HardcodedSizeUsage:TabSearchScreen.kt$size(77.dp)</ID>
+    <ID>HardcodedSizeUsage:TabStripCard.kt$height(56.dp)</ID>
+    <ID>HardcodedSizeUsage:TabStripCard.kt$width(200.dp)</ID>
+    <ID>HardcodedSizeUsage:TabThumbnail.kt$size(108.dp, 80.dp)</ID>
+    <ID>HardcodedSizeUsage:TabsTrayBanner.kt$size(400.dp)</ID>
+    <ID>HardcodedSizeUsage:TermsOfUseBottomSheet.kt$size(36.dp)</ID>
+    <ID>HardcodedSizeUsage:ThumbnailCard.kt$size(FALLBACK_ICON_SIZE.dp)</ID>
+    <ID>HardcodedSizeUsage:ThumbnailCard.kt$size(THUMBNAIL_SIZE.dp)</ID>
+    <ID>HardcodedSizeUsage:ThumbnailImage.kt$size(50.dp)</ID>
+    <ID>HardcodedSizeUsage:TopDividerColumnTest.kt$TopDividerColumnTest$height(40.dp)</ID>
+    <ID>HardcodedSizeUsage:TopDividerColumnTest.kt$TopDividerColumnTest$height(56.dp)</ID>
+    <ID>HardcodedSizeUsage:TopDividerColumnTest.kt$TopDividerColumnTest$size(width = 300.dp, height = 300.dp)</ID>
+    <ID>HardcodedSizeUsage:TopSites.kt$size(16.dp)</ID>
+    <ID>HardcodedSizeUsage:TrackersBlockedCard.kt$size(20.dp)</ID>
+    <ID>HardcodedSizeUsage:TranslationOptionsDialog.kt$defaultMinSize(minHeight = 48.dp)</ID>
+    <ID>HardcodedSizeUsage:TranslationOptionsDialog.kt$defaultMinSize(minHeight = 56.dp)</ID>
+    <ID>HardcodedSizeUsage:TranslationOptionsDialog.kt$size(24.dp)</ID>
+    <ID>HardcodedSizeUsage:TranslationSettings.kt$defaultMinSize(minHeight = 56.dp)</ID>
+    <ID>HardcodedSizeUsage:TranslationSettings.kt$heightIn(min = 32.dp)</ID>
+    <ID>HardcodedSizeUsage:TranslationToolbar.kt$height(40.dp)</ID>
+    <ID>HardcodedSizeUsage:TranslationsDialogBottomSheet.kt$size(24.dp)</ID>
+    <ID>HardcodedSizeUsage:UnlockPrivateTabsScreen.kt$height(28.dp)</ID>
+    <ID>HardcodedSizeUsage:UnlockPrivateTabsScreen.kt$height(62.dp)</ID>
+    <ID>HardcodedSizeUsage:UnlockScreen.kt$height(28.dp)</ID>
+    <ID>HardcodedSizeUsage:UnlockScreen.kt$height(62.dp)</ID>
+    <ID>HardcodedSizeUsage:UnsubmittedCrashDialog.kt$width(280.dp)</ID>
+    <ID>HardcodedSizeUsage:UnsubmittedCrashDialog.kt$widthIn(max = 248.dp)</ID>
+    <ID>HardcodedSizeUsage:WallpaperOnboarding.kt$size(24.dp)</ID>
+    <ID>HardcodedSizeUsage:WebCompatReporter.kt$height(225.dp)</ID>
     <ID>HardcodedSpacingUsage:AddShortcutItem.kt$height(6.dp)</ID>
     <ID>HardcodedSpacingUsage:BrowserSimpleToolbar.kt$height(64.dp)</ID>
     <ID>HardcodedSpacingUsage:ChecklistView.kt$size(56.dp)</ID>
