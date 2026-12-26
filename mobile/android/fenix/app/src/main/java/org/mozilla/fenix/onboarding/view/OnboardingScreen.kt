@@ -28,10 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,7 +41,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import mozilla.components.compose.base.PagerIndicator
 import mozilla.components.compose.base.annotation.FlexibleWindowLightDarkPreview
@@ -52,13 +48,10 @@ import mozilla.components.compose.base.button.TextButton
 import mozilla.components.lib.state.ext.observeAsComposableState
 import mozilla.components.service.fxa.manager.AccountState
 import mozilla.components.service.fxa.store.SyncState
-import mozilla.components.support.base.log.logger.Logger
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.components
 import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.theme.FirefoxTheme
-
-private val logger = Logger("OnboardingScreen")
 
 /**
  * A screen for displaying onboarding.
@@ -67,20 +60,15 @@ private val logger = Logger("OnboardingScreen")
  * @param initialPageIndex The initial page index of the pager.
  * @param onAction Invoked when the user interacts with an onboarding card.
  * @param onFinish Invoked when the onboarding is completed.
- * @param onImpression Invoked when a page in the pager is displayed.
- * @param currentIndex callback for when the current horizontal pager page changes
- * @param onNavigateToNextPage callback for when the user navigates to the next page in onboarding.
+ * @param onPageChanged Invoked when the pager moves to a page, with the page index and whether the pager moved forward.
  */
 @Composable
-@Suppress("LongParameterList", "LongMethod")
 internal fun OnboardingScreen(
     pagesToDisplay: MutableList<OnboardingPageUiData>,
     initialPageIndex: Int,
     onAction: (OnboardingAction) -> Unit,
     onFinish: (pageType: OnboardingPageUiData) -> Unit,
-    onImpression: (pageType: OnboardingPageUiData) -> Unit,
-    currentIndex: (index: Int) -> Unit,
-    onNavigateToNextPage: () -> Unit,
+    onPageChanged: (index: Int, isForwardNavigation: Boolean) -> Unit,
 ) {
     val coroutineScope = rememberCoroutineScope()
     // Pages can be appended from a background thread. Create a copy per composition so the pager's page count always
@@ -93,19 +81,8 @@ internal fun OnboardingScreen(
         )
     val isSignedIn by components.backgroundServices.syncStore.observeAsComposableState(::isAccountAuthenticated)
     val isSetToDefault by components.appStore.observeAsComposableState { it.isDefaultBrowser }
-    var lastSettledPage by remember { mutableIntStateOf(pagerState.settledPage) }
 
-    LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.currentPage }
-            .distinctUntilChanged()
-            .collect { page ->
-                if (page > lastSettledPage) {
-                    onNavigateToNextPage()
-                }
-                currentIndex(page)
-                lastSettledPage = page
-            }
-    }
+    PageChangedEffect(pagerState, onPageChanged)
 
     if (FxNimbus.features.onboardingHaptics.value().enabled) {
         OnboardingPagerHaptics(pagerState)
@@ -134,18 +111,6 @@ internal fun OnboardingScreen(
         pagesToDisplay = pagesToDisplay,
         scrollToNextPageOrDismiss = scrollToNextPageOrDismiss,
     )
-
-    LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.currentPage }
-            .collect { page ->
-                val pageUiData = pagesToDisplay.getOrNull(page)
-                if (pageUiData != null) {
-                    onImpression(pageUiData)
-                } else {
-                    logger.warn("Skipping impression for page $page, only ${pagesToDisplay.size} pages to display")
-                }
-            }
-    }
 
     OnboardingContent(
         pagesToDisplay = pages,
@@ -191,6 +156,21 @@ internal fun resumedPageIndex(pageIndex: Int, pageCount: Int): Int {
     val lastPageIndex = maxOf(0, pageCount - 1)
     // Bound the saved index to the available pages so a stale value can't point past the last page.
     return pageIndex.coerceIn(0, lastPageIndex)
+}
+
+@Composable
+private fun PageChangedEffect(
+    pagerState: PagerState,
+    onPageChanged: (index: Int, isForwardNavigation: Boolean) -> Unit,
+) {
+    LaunchedEffect(pagerState) {
+        var previousPage = pagerState.settledPage
+        snapshotFlow { pagerState.currentPage }
+            .collect { page ->
+                onPageChanged(page, page > previousPage)
+                previousPage = page
+            }
+    }
 }
 
 @Composable

@@ -241,22 +241,27 @@ class OnboardingFragment : Fragment() {
             initialPageIndex = requireComponents.settings.onboardingCurrentPageIndex,
             onAction = ::onOnboardingAction,
             onFinish = ::onFinish,
-            onImpression = {
-                telemetryRecorder.onImpression(
-                    sequenceId = pagesToDisplay.telemetrySequenceId(),
-                    pageType = it.type,
-                    sequencePosition = pagesToDisplay.sequencePosition(it.type),
-                )
-
-                defaultBrowserPromptManager.maybePromptToSetAsDefaultBrowser(it)
-            },
-            currentIndex = { index ->
-                requireComponents.settings.onboardingCurrentPageIndex = index
-            },
-            onNavigateToNextPage = {
-                telemetryRecorder.onNavigatedToNextPage()
-            },
+            onPageChanged = ::onPageChanged,
         )
+    }
+
+    private fun onPageChanged(index: Int, isForwardNavigation: Boolean) {
+        if (isForwardNavigation) {
+            telemetryRecorder.onNavigatedToNextPage()
+        }
+        requireComponents.settings.onboardingCurrentPageIndex = index
+
+        val page = pagesToDisplay.getOrNull(index)
+        if (page == null) {
+            logger.warn("Skipping impression for page $index, only ${pagesToDisplay.size} pages to display")
+            return
+        }
+        telemetryRecorder.onImpression(
+            sequenceId = pagesToDisplay.telemetrySequenceId(),
+            pageType = page.type,
+            sequencePosition = pagesToDisplay.sequencePosition(page.type),
+        )
+        defaultBrowserPromptManager.maybePromptToSetAsDefaultBrowser(page)
     }
 
     private fun onOnboardingAction(action: OnboardingAction) {
