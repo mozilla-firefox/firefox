@@ -138,7 +138,8 @@ private fun StocksSuggestionIcon(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier.size(32.dp).clip(CircleShape).background(color = changePercentColor),
+        modifier =
+            modifier.size(AcornTheme.layout.size.static400).clip(CircleShape).background(color = changePercentColor),
         contentAlignment = Alignment.Center,
     ) {
         if (changePercent != ChangePercent.Neutral) {
@@ -155,7 +156,7 @@ private fun StocksSuggestionIcon(
             HorizontalDivider(
                 thickness = 2.dp,
                 color = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.width(20.dp),
+                modifier = Modifier.width(AcornTheme.layout.size.static250),
             )
         }
     }

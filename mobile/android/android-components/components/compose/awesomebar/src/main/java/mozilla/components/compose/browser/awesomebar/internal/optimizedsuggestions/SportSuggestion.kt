@@ -280,7 +280,7 @@ private fun Team(
                 Image(
                     bitmap = icon.asImageBitmap(),
                     contentDescription = null,
-                    modifier = Modifier.size(64.dp),
+                    modifier = Modifier.size(AcornTheme.layout.size.static800),
                 )
             }
             Text(

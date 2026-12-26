@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +46,9 @@ import mozilla.components.compose.base.theme.Theme
 import mozilla.components.ui.icons.R as iconsR
 
 private val defaultCardElevation = 5.dp
+
+private val defaultCardContentPadding: Dp
+    @Composable @ReadOnlyComposable get() = AcornTheme.layout.space.static200
 
 /**
  * A card container for informative or error messages that can be expanded and collapsed.
@@ -81,7 +85,7 @@ fun ExpandableInfoCardContainer(
                             },
                         onClick = onExpandToggleClick,
                     )
-                    .padding(AcornTheme.layout.space.static200),
+                    .padding(defaultCardContentPadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -111,9 +115,9 @@ fun ExpandableInfoCardContainer(
             Box(
                 modifier =
                     Modifier.padding(
-                        start = AcornTheme.layout.space.static200,
-                        end = AcornTheme.layout.space.static200,
-                        bottom = AcornTheme.layout.space.static200,
+                        start = defaultCardContentPadding,
+                        end = defaultCardContentPadding,
+                        bottom = defaultCardContentPadding,
                     )
             ) {
                 content()
@@ -138,7 +142,7 @@ fun InfoCardContainer(
     backgroundColor: Color = MaterialTheme.colorScheme.surfaceContainerLowest,
     shape: Shape = MaterialTheme.shapes.large,
     elevation: Dp = defaultCardElevation,
-    contentPadding: PaddingValues = PaddingValues(AcornTheme.layout.space.static200),
+    contentPadding: PaddingValues = PaddingValues(defaultCardContentPadding),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Card(

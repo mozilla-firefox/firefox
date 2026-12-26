@@ -56,7 +56,7 @@ internal fun AddressSaveDialogContent(
                 Icon(
                     painter = painterResource(iconsR.drawable.mozac_ic_lock_24),
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(AcornTheme.layout.size.static300),
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(modifier = Modifier.width(AcornTheme.layout.space.static150))

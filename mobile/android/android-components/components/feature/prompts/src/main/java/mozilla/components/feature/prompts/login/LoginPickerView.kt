@@ -163,7 +163,7 @@ private fun LoginPickerHeader(
                 .semantics {
                     contentDescription = headerContentDescription
                 }
-                .defaultMinSize(minHeight = 48.dp)
+                .defaultMinSize(minHeight = AcornTheme.layout.size.static600)
                 .padding(horizontal = AcornTheme.layout.space.static200),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -203,7 +203,8 @@ private fun LoginPickerFooter(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.padding(horizontal = AcornTheme.layout.space.static200).height(48.dp),
+        modifier =
+            modifier.padding(horizontal = AcornTheme.layout.space.static200).height(AcornTheme.layout.size.static600),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(

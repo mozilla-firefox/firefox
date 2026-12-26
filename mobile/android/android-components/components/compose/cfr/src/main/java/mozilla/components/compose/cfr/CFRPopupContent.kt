@@ -159,10 +159,13 @@ fun CFRPopupContent(
                 onClick = { onDismiss(true) },
                 contentDescription = stringResource(R.string.mozac_cfr_dismiss_button_content_description),
                 modifier =
-                    Modifier.align(Alignment.TopEnd).padding(end = 6.dp).size(48.dp).semantics {
-                        testTagsAsResourceId = true
-                        testTag = "cfr.dismiss"
-                    },
+                    Modifier.align(Alignment.TopEnd)
+                        .padding(end = 6.dp)
+                        .size(AcornTheme.layout.size.static600)
+                        .semantics {
+                            testTagsAsResourceId = true
+                            testTag = "cfr.dismiss"
+                        },
             ) {
                 val dismissIconTopOffset = if (indicatorDirection == UP) DISMISS_ICON_UP_INDICATOR_OFFSET.dp else 0.dp
 

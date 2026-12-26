@@ -102,7 +102,7 @@ internal fun menuItemComposable(
                             Image(
                                 painter = rememberDrawablePainter(source.icon.drawable),
                                 contentDescription = null,
-                                modifier = Modifier.size(24.dp),
+                                modifier = Modifier.size(AcornTheme.layout.size.static300),
                                 contentScale = ContentScale.Crop,
                                 colorFilter =
                                     when (source.icon.shouldTint) {
@@ -115,7 +115,7 @@ internal fun menuItemComposable(
                             Icon(
                                 painter = painterResource(source.icon.resourceId),
                                 contentDescription = null,
-                                modifier = Modifier.size(24.dp),
+                                modifier = Modifier.size(AcornTheme.layout.size.static300),
                                 tint = MaterialTheme.colorScheme.onSurface,
                             )
                         }

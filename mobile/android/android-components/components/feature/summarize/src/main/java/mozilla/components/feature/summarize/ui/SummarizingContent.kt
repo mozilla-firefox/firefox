@@ -106,7 +106,7 @@ internal fun SummarizingContent(
         Icon(
             painter = painterResource(id = iconsR.drawable.mozac_ic_logo_firefox_24),
             contentDescription = null,
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(AcornTheme.layout.size.static600),
             tint =
                 if (useGradientColors) {
                     MaterialTheme.colorScheme.onPrimary
@@ -157,7 +157,10 @@ private fun SummarizingContentPreview() {
                         ) {
                             Box(
                                 modifier =
-                                    Modifier.requiredSize(width = 32.dp, height = 4.dp)
+                                    Modifier.requiredSize(
+                                            width = AcornTheme.layout.size.static400,
+                                            height = AcornTheme.layout.size.static50,
+                                        )
                                         .background(
                                             color = MaterialTheme.colorScheme.outline,
                                             shape = MaterialTheme.shapes.extraLarge,

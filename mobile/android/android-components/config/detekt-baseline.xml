@@ -136,47 +136,31 @@
     <ID>HardcodedSizeUsage:AcornColorGrid.kt$height(50.dp)</ID>
     <ID>HardcodedSizeUsage:AcornColorGrid.kt$height(70.dp)</ID>
     <ID>HardcodedSizeUsage:AcornColorGrid.kt$width(CONTAINER_STACK_WIDTH.dp)</ID>
-    <ID>HardcodedSizeUsage:AcornElevation.kt$size(80.dp)</ID>
-    <ID>HardcodedSizeUsage:AcornGradientScheme.kt$size(80.dp)</ID>
-    <ID>HardcodedSizeUsage:AcornShapes.kt$size(64.dp)</ID>
     <ID>HardcodedSizeUsage:AcornTypography.kt$width(200.dp)</ID>
-    <ID>HardcodedSizeUsage:AddressSaveDialogContent.kt$size(24.dp)</ID>
     <ID>HardcodedSizeUsage:AnimatedIllustrationTest.kt$AnimatedIllustrationTest$size(100.dp)</ID>
     <ID>HardcodedSizeUsage:AnimatedPillButton.kt$height(40.dp)</ID>
     <ID>HardcodedSizeUsage:AnimatedPillButton.kt$size(11.dp)</ID>
     <ID>HardcodedSizeUsage:AnimationLayer.kt$height(400.dp)</ID>
-    <ID>HardcodedSizeUsage:BadgedIcon.kt$requiredHeight(16.dp)</ID>
-    <ID>HardcodedSizeUsage:BadgedIcon.kt$requiredSize(8.dp)</ID>
     <ID>HardcodedSizeUsage:BadgedIcon.kt$sizeIn(minWidth = MINIMUM_ICON_SIZE.dp, minHeight = MINIMUM_ICON_SIZE.dp)</ID>
-    <ID>HardcodedSizeUsage:Banner.kt$size(20.dp)</ID>
     <ID>HardcodedSizeUsage:Banner.kt$size(44.dp)</ID>
-    <ID>HardcodedSizeUsage:BrowserEditToolbar.kt$height(48.dp)</ID>
-    <ID>HardcodedSizeUsage:CFRPopupContent.kt$size(48.dp)</ID>
     <ID>HardcodedSizeUsage:CFRPopupContent.kt$width(popupWidth + CfrPopup.DEFAULT_EXTRA_HORIZONTAL_PADDING.dp)</ID>
     <ID>HardcodedSizeUsage:CfrPopupShape.kt$height(100.dp)</ID>
     <ID>HardcodedSizeUsage:CfrPopupShape.kt$width(200.dp)</ID>
     <ID>HardcodedSizeUsage:ColorsScreen.kt$width(120.dp)</ID>
     <ID>HardcodedSizeUsage:CurrentTabDetails.kt$defaultMinSize(minHeight = 56.dp)</ID>
-    <ID>HardcodedSizeUsage:CustomPlacementPopupHorizontalContent.kt$height(48.dp)</ID>
     <ID>HardcodedSizeUsage:CustomPlacementPopupVerticalContent.kt$requiredWidthIn(min = 250.dp)</ID>
     <ID>HardcodedSizeUsage:CustomizeMenuListParts.kt$defaultMinSize(minHeight = 72.dp)</ID>
     <ID>HardcodedSizeUsage:DragGestureDetectorsTest.kt$DragGestureDetectorsTest$height(48.dp)</ID>
     <ID>HardcodedSizeUsage:DragGestureDetectorsTest.kt$DragGestureDetectorsTest$size(200.dp)</ID>
     <ID>HardcodedSizeUsage:DragSlopParityTest.kt$DragSlopParityTest$size(100.dp)</ID>
-    <ID>HardcodedSizeUsage:EmailMaskPrompt.kt$size(16.dp)</ID>
     <ID>HardcodedSizeUsage:FadedText.kt$width(TEXT_LENGTH.dp)</ID>
-    <ID>HardcodedSizeUsage:FlightSuggestion.kt$height(20.dp)</ID>
-    <ID>HardcodedSizeUsage:FontSizeSlider.kt$size(12.dp)</ID>
-    <ID>HardcodedSizeUsage:FontSizeSlider.kt$size(8.dp)</ID>
     <ID>HardcodedSizeUsage:FoundationDragDetectorsCanaryTest.kt$FoundationDragDetectorsCanaryTest$height(48.dp)</ID>
     <ID>HardcodedSizeUsage:FoundationDragDetectorsCanaryTest.kt$FoundationDragDetectorsCanaryTest$size(200.dp)</ID>
-    <ID>HardcodedSizeUsage:FullDisplayToolbar.kt$height(48.dp)</ID>
     <ID>HardcodedSizeUsage:FullDisplayToolbar.kt$height(56.dp)</ID>
     <ID>HardcodedSizeUsage:HighlightedDomainUrl.kt$width(200.dp)</ID>
     <ID>HardcodedSizeUsage:IconsScreen.kt$width(CATEGORY_LABEL_WIDTH.dp)</ID>
     <ID>HardcodedSizeUsage:ImporterDialog.kt$size(24.dp)</ID>
     <ID>HardcodedSizeUsage:ImpressionsTest.kt$ImpressionsTest$size(100.dp)</ID>
-    <ID>HardcodedSizeUsage:InfoError.kt$size(32.dp)</ID>
     <ID>HardcodedSizeUsage:InteractableDragItemContainerTest.kt$InteractableDragItemContainerTest$size(24.dp)</ID>
     <ID>HardcodedSizeUsage:InteractableDragItemContainerTest.kt$InteractableDragItemContainerTest$size(48.dp)</ID>
     <ID>HardcodedSizeUsage:InteractableGridGestureTest.kt$InteractableGridGestureTest$height(48.dp)</ID>
@@ -185,8 +169,6 @@
     <ID>HardcodedSizeUsage:InteractableListGestureTest.kt$InteractableListGestureTest$size(200.dp)</ID>
     <ID>HardcodedSizeUsage:InteractionStateUpdateTest.kt$InteractionStateUpdateTest$size(48.dp)</ID>
     <ID>HardcodedSizeUsage:ListItem.kt$size(18.dp)</ID>
-    <ID>HardcodedSizeUsage:LoginPickerView.kt$defaultMinSize(minHeight = 48.dp)</ID>
-    <ID>HardcodedSizeUsage:LoginPickerView.kt$height(48.dp)</ID>
     <ID>HardcodedSizeUsage:MenuBannerTest.kt$MenuBannerTest$width(200.dp)</ID>
     <ID>HardcodedSizeUsage:MenuBannerTest.kt$MenuBannerTest$width(300.dp)</ID>
     <ID>HardcodedSizeUsage:MenuBannerTest.kt$MenuBannerTest$width(60.dp)</ID>
@@ -195,41 +177,18 @@
     <ID>HardcodedSizeUsage:NavigationBar.kt$height(if (toolbarGravity == Top) 60.dp else 48.dp)</ID>
     <ID>HardcodedSizeUsage:NovaColorsPreview.kt$width(120.dp)</ID>
     <ID>HardcodedSizeUsage:PagerIndicator.kt$size(6.dp)</ID>
-    <ID>HardcodedSizeUsage:PasswordGeneratorPrompt.kt$height(48.dp)</ID>
-    <ID>HardcodedSizeUsage:PopupToMenuItemsMapper.kt$size(24.dp)</ID>
-    <ID>HardcodedSizeUsage:RadioCheckmark.kt$size(size = 20.dp)</ID>
     <ID>HardcodedSizeUsage:RightClickable.kt$size(size = 200.dp)</ID>
     <ID>HardcodedSizeUsage:SearchSelector.kt$height(40.dp)</ID>
-    <ID>HardcodedSizeUsage:SearchSelector.kt$size(24.dp)</ID>
     <ID>HardcodedSizeUsage:SearchSelector.kt$width(52.dp)</ID>
-    <ID>HardcodedSizeUsage:ShakeSensitivitySlider.kt$size(12.dp)</ID>
-    <ID>HardcodedSizeUsage:ShakeSensitivitySlider.kt$size(8.dp)</ID>
     <ID>HardcodedSizeUsage:Slider.kt$width(300.dp)</ID>
-    <ID>HardcodedSizeUsage:SportSuggestion.kt$size(64.dp)</ID>
-    <ID>HardcodedSizeUsage:StockSuggestion.kt$size(32.dp)</ID>
-    <ID>HardcodedSizeUsage:StockSuggestion.kt$width(20.dp)</ID>
-    <ID>HardcodedSizeUsage:Suggestion.kt$height(16.dp)</ID>
-    <ID>HardcodedSizeUsage:Suggestion.kt$height(24.dp)</ID>
     <ID>HardcodedSizeUsage:Suggestion.kt$height(38.dp)</ID>
-    <ID>HardcodedSizeUsage:Suggestion.kt$size(48.dp)</ID>
-    <ID>HardcodedSizeUsage:Suggestion.kt$width(16.dp)</ID>
-    <ID>HardcodedSizeUsage:Suggestion.kt$width(24.dp)</ID>
     <ID>HardcodedSizeUsage:Suggestion.kt$width(30.dp)</ID>
     <ID>HardcodedSizeUsage:SummarizationScreen.kt$height(252.dp)</ID>
     <ID>HardcodedSizeUsage:SummarizationScreen.kt$requiredHeight(36.dp)</ID>
-    <ID>HardcodedSizeUsage:SummarizationScreen.kt$requiredSize(width = 32.dp, height = 4.dp)</ID>
-    <ID>HardcodedSizeUsage:SummarizeSettingsScreen.kt$height(64.dp)</ID>
     <ID>HardcodedSizeUsage:SummarizingContent.kt$height(336.dp)</ID>
     <ID>HardcodedSizeUsage:SummarizingContent.kt$requiredHeight(36.dp)</ID>
-    <ID>HardcodedSizeUsage:SummarizingContent.kt$requiredSize(width = 32.dp, height = 4.dp)</ID>
-    <ID>HardcodedSizeUsage:SummarizingContent.kt$size(48.dp)</ID>
-    <ID>HardcodedSizeUsage:SummaryContentLoaded.kt$height(32.dp)</ID>
-    <ID>HardcodedSizeUsage:SummaryContentLoaded.kt$requiredSize(48.dp)</ID>
-    <ID>HardcodedSizeUsage:SummaryContentLoaded.kt$size(16.dp)</ID>
-    <ID>HardcodedSizeUsage:Tab.kt$requiredSize(24.dp)</ID>
     <ID>HardcodedSizeUsage:Tab.kt$size(width = Dp.Unspecified, height = 72.dp)</ID>
     <ID>HardcodedSizeUsage:TextButton.kt$width(200.dp)</ID>
-    <ID>HardcodedSizeUsage:TrackerProtectionDashboard.kt$defaultMinSize(minHeight = 48.dp)</ID>
     <ID>HardcodedSizeUsage:TrackerProtectionDashboard.kt$size(40.dp)</ID>
     <ID>HardcodedSizeUsage:TrackerProtectionDashboard.kt$size(55.dp)</ID>
     <ID>HardcodedSpacingUsage:AcornColorGrid.kt$spacedBy(CONTAINER_GUTTER.dp)</ID>

@@ -27,7 +27,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.button.OutlinedButton
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.feature.summarize.R
@@ -45,9 +44,11 @@ internal fun InfoError(
             painter = painterResource(mozilla.components.ui.icons.R.drawable.mozac_ic_warning_24),
             contentDescription = null,
             modifier =
-                Modifier.padding(end = AcornTheme.layout.space.static100).size(32.dp).onLongPress {
-                    showErrorCode = true
-                },
+                Modifier.padding(end = AcornTheme.layout.space.static100)
+                    .size(AcornTheme.layout.size.static400)
+                    .onLongPress {
+                        showErrorCode = true
+                    },
             tint = MaterialTheme.colorScheme.error,
         )
 

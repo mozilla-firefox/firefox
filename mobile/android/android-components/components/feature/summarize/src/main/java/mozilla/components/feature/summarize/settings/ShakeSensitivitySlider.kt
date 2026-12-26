@@ -157,7 +157,7 @@ private fun Thumb(isEnabled: Boolean) {
         Box(
             modifier =
                 Modifier.padding(vertical = AcornTheme.layout.space.static50)
-                    .size(12.dp)
+                    .size(AcornTheme.layout.size.static150)
                     .background(MaterialTheme.colorScheme.primary, CircleShape)
         )
     } else {
@@ -165,7 +165,7 @@ private fun Thumb(isEnabled: Boolean) {
             contentAlignment = Alignment.Center,
             modifier =
                 Modifier.padding(vertical = AcornTheme.layout.space.static50)
-                    .size(8.dp)
+                    .size(AcornTheme.layout.size.static100)
                     .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
                     .padding(AcornTheme.layout.space.static50),
         ) {}

@@ -108,7 +108,7 @@ internal fun FullDisplayToolbar(
                                         Bottom -> if (browserActionsEnd.isEmpty()) 0.dp else toolbarPadding
                                     },
                             )
-                            .height(48.dp)
+                            .height(AcornTheme.layout.size.static600)
                             .background(
                                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                                 shape = CircleShape,

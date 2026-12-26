@@ -208,7 +208,10 @@ private fun SwitchRow(
 @Composable
 internal fun SettingsAppBar(onBackClicked: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().height(64.dp).background(MaterialTheme.colorScheme.surface),
+        modifier =
+            Modifier.fillMaxWidth()
+                .height(AcornTheme.layout.size.static800)
+                .background(MaterialTheme.colorScheme.surface),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(

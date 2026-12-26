@@ -327,7 +327,7 @@ private fun TrackerCategoryRow(
         modifier =
             modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = 48.dp)
+                .defaultMinSize(minHeight = AcornTheme.layout.size.static600)
                 .clip(MaterialTheme.shapes.extraSmall)
                 .background(MaterialTheme.colorScheme.surfaceBright)
                 .then(interactionModifier)

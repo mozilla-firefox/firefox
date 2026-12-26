@@ -53,7 +53,7 @@ fun RadioCheckmark(
         }
 
     Box(
-        modifier = boxBorderModifier.size(size = 20.dp),
+        modifier = boxBorderModifier.size(size = AcornTheme.layout.size.static250),
         contentAlignment = Alignment.Center,
     ) {
         if (isSelected) {

@@ -302,7 +302,7 @@ private fun BannerIconButton(
         onClick = onCloseButtonClick,
     ) {
         Icon(
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(AcornTheme.layout.size.static250),
             painter = painterResource(iconsR.drawable.mozac_ic_cross_20),
             contentDescription = null,
             tint = color,

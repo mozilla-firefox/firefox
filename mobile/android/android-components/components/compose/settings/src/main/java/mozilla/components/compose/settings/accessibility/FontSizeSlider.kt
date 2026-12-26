@@ -189,14 +189,16 @@ private fun Thumb(isEnabled: Boolean) {
     if (isEnabled) {
         Box(
             modifier =
-                Modifier.padding(vertical = 6.dp).size(12.dp).background(MaterialTheme.colorScheme.primary, CircleShape)
+                Modifier.padding(vertical = 6.dp)
+                    .size(AcornTheme.layout.size.static150)
+                    .background(MaterialTheme.colorScheme.primary, CircleShape)
         )
     } else {
         Box(
             contentAlignment = Alignment.Center,
             modifier =
                 Modifier.padding(vertical = 6.dp)
-                    .size(8.dp)
+                    .size(AcornTheme.layout.size.static100)
                     .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
                     .padding(6.dp),
         ) {}

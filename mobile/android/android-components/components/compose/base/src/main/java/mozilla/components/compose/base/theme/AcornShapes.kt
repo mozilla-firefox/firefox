@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.unit.dp
 
 internal val AcornShapes =
     Shapes(
@@ -69,7 +68,11 @@ private fun ShapeItem(label: String, shape: Shape) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(vertical = AcornTheme.layout.space.static100),
     ) {
-        Box(modifier = Modifier.size(64.dp).background(color = MaterialTheme.colorScheme.primary, shape = shape))
+        Box(
+            modifier =
+                Modifier.size(AcornTheme.layout.size.static800)
+                    .background(color = MaterialTheme.colorScheme.primary, shape = shape)
+        )
 
         Spacer(Modifier.width(AcornTheme.layout.space.static200))
 

@@ -27,7 +27,6 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.compose.base.theme.acornPrivateColorScheme
 import mozilla.components.compose.base.theme.privateColorPalette
@@ -96,7 +95,7 @@ fun BrowserEditToolbar(
                 modifier =
                     Modifier.fillMaxWidth()
                         .padding(all = AcornTheme.layout.space.static100)
-                        .height(48.dp)
+                        .height(AcornTheme.layout.size.static600)
                         .clip(shape = CircleShape)
                         .background(color = MaterialTheme.colorScheme.surfaceContainerHighest),
                 verticalAlignment = Alignment.CenterVertically,

@@ -353,7 +353,10 @@ private fun DragHandle(modifier: Modifier = Modifier) {
     ) {
         Box(
             modifier =
-                Modifier.requiredSize(width = 32.dp, height = 4.dp)
+                Modifier.requiredSize(
+                        width = AcornTheme.layout.size.static400,
+                        height = AcornTheme.layout.size.static50,
+                    )
                     .background(
                         color = MaterialTheme.colorScheme.outline,
                         shape = RoundedCornerShape(DRAG_HANDLE_CORNER_RATIO),

@@ -80,7 +80,7 @@ internal fun SummarizationHeader(
     onSettingsClicked: () -> Unit,
 ) {
     Row(
-        modifier = modifier.height(32.dp),
+        modifier = modifier.height(AcornTheme.layout.size.static400),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ModelInformation(info)
@@ -121,7 +121,7 @@ private fun ModelInformation(
             Image(
                 painter = painterResource(it),
                 contentDescription = null,
-                modifier = Modifier.size(16.dp).offset(y = (-1).dp),
+                modifier = Modifier.size(AcornTheme.layout.size.static200).offset(y = (-1).dp),
             )
 
             Spacer(Modifier.width(AcornTheme.layout.space.static100))
@@ -231,7 +231,7 @@ private fun FeedbackButton(
             onClick = onClick,
             contentDescription = contentDescription,
             modifier =
-                Modifier.requiredSize(48.dp).semantics {
+                Modifier.requiredSize(AcornTheme.layout.size.static600).semantics {
                     this.role = Role.RadioButton
                     this.selected = selected
                     state?.let { this.stateDescription = it }

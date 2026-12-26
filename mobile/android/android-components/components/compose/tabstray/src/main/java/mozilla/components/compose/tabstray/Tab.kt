@@ -82,7 +82,7 @@ fun Tab(
             IconButton(
                 onClick = { onClose.invoke(tab.id) },
                 contentDescription = "close",
-                modifier = Modifier.align(Alignment.CenterVertically).requiredSize(24.dp),
+                modifier = Modifier.align(Alignment.CenterVertically).requiredSize(AcornTheme.layout.size.static300),
             ) {
                 Icon(
                     painter = painterResource(iconsR.drawable.mozac_ic_cross_24),

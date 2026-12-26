@@ -203,13 +203,17 @@ private fun FlightPath(progress: Float, modifier: Modifier = Modifier) {
 
     Canvas(
         modifier =
-            modifier.fillMaxWidth().height(20.dp).scale(scaleX = if (isRtl) -1f else 1f, scaleY = 1f).thenConditional(
-                Modifier.clearAndSetSemantics {
-                    contentDescription = flightPathContentDescription
+            modifier
+                .fillMaxWidth()
+                .height(AcornTheme.layout.size.static250)
+                .scale(scaleX = if (isRtl) -1f else 1f, scaleY = 1f)
+                .thenConditional(
+                    Modifier.clearAndSetSemantics {
+                        contentDescription = flightPathContentDescription
+                    }
+                ) {
+                    isFlightEnRoute
                 }
-            ) {
-                isFlightEnRoute
-            }
     ) {
         val iconIntrinsicSize = airplaneIconPainter.intrinsicSize
         val iconStartPosition =

@@ -107,7 +107,7 @@ fun SearchSelector(
             Image(
                 painter = rememberDrawablePainter(validIcon),
                 contentDescription = null,
-                modifier = Modifier.size(24.dp).clip(RoundedCornerShape(2.dp)),
+                modifier = Modifier.size(AcornTheme.layout.size.static300).clip(RoundedCornerShape(2.dp)),
                 contentScale = ContentScale.Crop,
                 colorFilter =
                     when (shouldTint) {

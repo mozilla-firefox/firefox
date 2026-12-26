@@ -73,7 +73,7 @@ private fun ElevationSample(
         )
 
         Card(
-            modifier = Modifier.size(80.dp),
+            modifier = Modifier.size(AcornTheme.layout.size.static1000),
             shape = MaterialTheme.shapes.extraLarge,
             elevation = CardDefaults.cardElevation(defaultElevation = elevation),
             colors = CardDefaults.cardColors().copy(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),

@@ -167,15 +167,18 @@ private fun SuggestionIcon(
             modifier =
                 Modifier.padding(top = AcornTheme.layout.space.static100)
                     .clip(RoundedCornerShape(2.dp))
-                    .width(24.dp)
-                    .height(24.dp),
+                    .width(AcornTheme.layout.size.static300)
+                    .height(AcornTheme.layout.size.static300),
             contentScale = ContentScale.Crop,
         )
         if (indicator != null) {
             Image(
                 indicator.toBitmap().asImageBitmap(),
                 contentDescription = null,
-                modifier = Modifier.padding(top = 22.dp, start = 14.dp).width(16.dp).height(16.dp),
+                modifier =
+                    Modifier.padding(top = 22.dp, start = 14.dp)
+                        .width(AcornTheme.layout.size.static200)
+                        .height(AcornTheme.layout.size.static200),
             )
         }
     }
@@ -195,7 +198,7 @@ private fun AutocompleteButton(
         contentDescription = stringResource(R.string.mozac_browser_awesomebar_edit_suggestion),
         modifier =
             modifier
-                .size(48.dp)
+                .size(AcornTheme.layout.size.static600)
                 .rotate(
                     if (orientation == AwesomeBarOrientation.BOTTOM) {
                         270f
@@ -218,6 +221,10 @@ private fun RemoveButton(
         painterResource(iconsR.drawable.mozac_ic_cross_24),
         colorFilter = ColorFilter.tint(colors.autocompleteIcon),
         contentDescription = stringResource(R.string.mozac_browser_awesomebar_remove_suggestion),
-        modifier = modifier.size(48.dp).clickable { onRemoveClicked() }.padding(AcornTheme.layout.space.static150),
+        modifier =
+            modifier
+                .size(AcornTheme.layout.size.static600)
+                .clickable { onRemoveClicked() }
+                .padding(AcornTheme.layout.space.static150),
     )
 }

@@ -231,8 +231,14 @@ private fun BadgedBox(
         if (isHighlighted) {
             Badge(
                 modifier =
-                    Modifier.thenConditional(Modifier.requiredSize(8.dp), { size == BADGE_SIZE_SMALL })
-                        .thenConditional(Modifier.requiredHeight(16.dp), predicate = { size == BADGE_SIZE_LARGE })
+                    Modifier.thenConditional(
+                            Modifier.requiredSize(AcornTheme.layout.size.static100),
+                            { size == BADGE_SIZE_SMALL },
+                        )
+                        .thenConditional(
+                            Modifier.requiredHeight(AcornTheme.layout.size.static200),
+                            predicate = { size == BADGE_SIZE_LARGE },
+                        )
                         .align(alignment = Alignment.TopEnd)
                         .offset { IntOffset(x = offset.x.dp.roundToPx(), y = offset.y.dp.roundToPx()) }
                         .testTag(BADGE_TEST_TAG),

@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.utils.ColorStop
 import mozilla.components.compose.base.utils.LinearGradientBrush
 import mozilla.components.ui.colors.NovaColors
@@ -194,7 +193,7 @@ private fun GradientSwatch(gradient: AcornGradient) {
         Box(
             modifier =
                 Modifier.padding(AcornTheme.layout.space.static200)
-                    .size(80.dp)
+                    .size(AcornTheme.layout.size.static1000)
                     .background(
                         brush = gradient.brush,
                         shape = MaterialTheme.shapes.large,
