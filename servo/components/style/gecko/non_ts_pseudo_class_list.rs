@@ -31,9 +31,9 @@ macro_rules! apply_non_ts_list {
             [
                 ("-moz-table-border-nonzero", MozTableBorderNonzero, _, PSEUDO_CLASS_ENABLED_IN_UA_SHEETS),
                 ("-moz-select-list-box", MozSelectListBox, _, PSEUDO_CLASS_ENABLED_IN_UA_SHEETS_AND_CHROME),
-                ("link", Link, UNVISITED, _),
+                ("link", Link, VISITED_OR_UNVISITED, _),
                 ("any-link", AnyLink, VISITED_OR_UNVISITED, _),
-                ("visited", Visited, VISITED, _),
+                ("visited", Visited, VISITED_OR_UNVISITED, _),
                 ("active", Active, ACTIVE, _),
                 ("autofill", Autofill, AUTOFILL, _),
                 ("checked", Checked, CHECKED, _),

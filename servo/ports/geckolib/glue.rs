@@ -10119,11 +10119,15 @@ pub unsafe extern "C" fn Servo_InvalidateStyleForDocStateChanges(
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn Servo_PseudoClass_GetStates(name: &nsACString) -> u64 {
     let name = unsafe { name.as_str_unchecked() };
-    match NonTSPseudoClass::parse_non_functional(name) {
-        None => 0,
-        // Ignore :any-link since it contains both visited and unvisited state.
-        Some(NonTSPseudoClass::AnyLink) => 0,
-        Some(pseudo_class) => pseudo_class.state_flag().bits(),
+    let Some(p) = NonTSPseudoClass::parse_non_functional(name) else {
+        return 0;
+    };
+    match p {
+        // Special-case some pseudo-classes which contain multiple state bits.
+        NonTSPseudoClass::AnyLink => 0,
+        NonTSPseudoClass::Link => ElementState::UNVISITED.bits(),
+        NonTSPseudoClass::Visited => ElementState::VISITED.bits(),
+        other => other.state_flag().bits(),
     }
 }
 
