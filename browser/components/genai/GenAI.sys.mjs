@@ -94,7 +94,7 @@ XPCOMUtils.defineLazyPreferenceGetter(
   lazy,
   "chatProviders",
   "browser.ml.chat.providers",
-  "claude,chatgpt,gemini,huggingchat,lechat",
+  "claude,chatgpt,deepseek,gemini,huggingchat,lechat",
   reorderChatProviders
 );
 XPCOMUtils.defineLazyPreferenceGetter(
@@ -308,6 +308,21 @@ export const GenAI = {
         name: "ChatGPT",
         supportAutoSubmit: true,
         tooltipId: "genai-onboarding-chatgpt-tooltip",
+      },
+    ],
+    [
+      "https://chat.deepseek.com",
+      {
+        iconUrl: "chrome://browser/content/genai/assets/brands/deepseek.svg",
+        id: "deepseek",
+        link1:
+          "https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html",
+        link2:
+          "https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html",
+        linksId: "genai-settings-chat-deepseek-links",
+        maxLength: 8192,
+        name: "DeepSeek",
+        tooltipId: "genai-onboarding-deepseek-tooltip",
       },
     ],
     [

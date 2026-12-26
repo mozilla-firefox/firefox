@@ -209,6 +209,9 @@ browser {
     &.copilot {
       background-image: url(assets/brands/copilot.svg);
     }
+    &.deepseek {
+      background-image: url(assets/brands/deepseek.svg);
+    }
     &.gemini {
       background-image: url(assets/brands/gemini.svg);
     }
