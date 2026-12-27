@@ -29,6 +29,27 @@ extern mozilla::LazyLogModule gWebCodecsLog;
 
 namespace mozilla::dom {
 
+// Only returns decoders intended for use on the web. Others are internal, e.g.
+// DecoderType::ICON for system icons, not to be confused with DecoderType::ICO
+// for .ico files.
+static image::DecoderType GetSupportedDecoderType(const nsACString& aMimeType) {
+  image::DecoderType type = image::ImageUtils::GetDecoderType(aMimeType);
+  switch (type) {
+    case image::DecoderType::PNG:
+    case image::DecoderType::GIF:
+    case image::DecoderType::JPEG:
+    case image::DecoderType::JPEG_PDF:  // Used by pdf.js.
+    case image::DecoderType::BMP:
+    case image::DecoderType::ICO:
+    case image::DecoderType::WEBP:
+    case image::DecoderType::AVIF:
+    case image::DecoderType::JXL:
+      return type;
+    default:
+      return image::DecoderType::UNKNOWN;
+  }
+}
+
 class ImageDecoder::ControlMessage {
  public:
   ControlMessage() = default;
@@ -192,14 +213,9 @@ MessageProcessedResult ImageDecoder::ProcessConfigureMessage(
   //
   // 2. If supported is false, run the Close ImageDecoder algorithm with a
   // NotSupportedError DOMException and return "processed".
-  //
-  // Note that DecoderType::ICON is mostly an internal type that we use for
-  // system icons and shouldn't be exposed for general use on the web. This is
-  // not to be confused with DecoderType::ICO which is for .ico files.
   NS_ConvertUTF16toUTF8 mimeType(mType);
-  image::DecoderType type = image::ImageUtils::GetDecoderType(mimeType);
-  if (NS_WARN_IF(type == image::DecoderType::UNKNOWN) ||
-      NS_WARN_IF(type == image::DecoderType::ICON)) {
+  image::DecoderType type = GetSupportedDecoderType(mimeType);
+  if (NS_WARN_IF(type == image::DecoderType::UNKNOWN)) {
     MOZ_LOG_FMT(gWebCodecsLog, LogLevel::Error,
                 "ImageDecoder {} Initialize -- unsupported mime type '{}'",
                 fmt::ptr(this), mimeType.get());
@@ -576,7 +592,7 @@ void ImageDecoder::CheckOutstandingDecodes() {
   }
 
   NS_ConvertUTF16toUTF8 mimeType(aType);
-  image::DecoderType type = image::ImageUtils::GetDecoderType(mimeType);
+  image::DecoderType type = GetSupportedDecoderType(mimeType);
   promise->MaybeResolve(type != image::DecoderType::UNKNOWN);
   return promise.forget();
 }

@@ -1,0 +1,51 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+  <title>ImageDecoder does not expose internal image types</title>
+  <script src="/tests/SimpleTest/SimpleTest.js"></script>
+  <link rel="stylesheet" type="text/css" href="/tests/SimpleTest/test.css" />
+</head>
+<body>
+<script>
+
+// Bug 1924775 - ESLint doesn't yet know about `ImageDecoder`.
+/* globals ImageDecoder:false */
+
+async function constructorError(type) {
+  const decoder = new ImageDecoder({ type, data: new Uint8Array(64) });
+  try {
+    await decoder.tracks.ready;
+  } catch (e) {
+    return e.name;
+  } finally {
+    decoder.close();
+  }
+  return "none";
+}
+
+add_task(async function test_supported() {
+  for (const type of [
+    "image/png",
+    "image/gif",
+    "image/jpeg",
+    "image/x-jpeg-pdf",
+    "image/bmp",
+    "image/x-icon",
+    "image/webp",
+    "image/avif",
+  ]) {
+    ok(await ImageDecoder.isTypeSupported(type), `${type} is supported`);
+    is(await constructorError(type), "EncodingError", `${type} fails on the data, not the type`);
+  }
+});
+
+add_task(async function test_internal() {
+  for (const type of ["image/icon", "image/x-ms-clipboard-bmp"]) {
+    ok(!(await ImageDecoder.isTypeSupported(type)), `${type} is not supported`);
+    is(await constructorError(type), "NotSupportedError", `${type} is rejected`);
+  }
+});
+
+</script>
+</body>
+</html>

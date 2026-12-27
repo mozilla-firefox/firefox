@@ -48,6 +48,9 @@ scheme = "https"
 ["test_imageDecoder_desiredSize.html"]
 scheme = "https"
 
+["test_imageDecoder_supportedTypes.html"]
+scheme = "https"
+
 ["test_resistFingerprinting.html"]
 scheme = "https"
 skip-if = [
