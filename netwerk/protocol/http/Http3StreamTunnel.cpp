@@ -650,40 +650,6 @@ nsresult Http3StreamTunnel::ReadSegments() {
   return rv;
 }
 
-nsresult Http3StreamTunnel::BufferInput() {
-  char buf[SimpleBufferPage::kSimpleBufferPageSize];
-  uint32_t countWritten;
-  nsresult rv = mSession->ReadResponseData(
-      mStreamId, buf, SimpleBufferPage::kSimpleBufferPageSize, &countWritten,
-      &mFin);
-  if (NS_FAILED(rv) && rv != NS_BASE_STREAM_WOULD_BLOCK) {
-    return rv;
-  }
-  LOG(("Http3StreamTunnel::BufferInput %p countWritten=%d mFin=%d", this,
-       countWritten, mFin));
-  if (countWritten == 0) {
-    if (mFin) {
-      mRecvState = RECV_DONE;
-      rv = NS_BASE_STREAM_CLOSED;
-    } else {
-      rv = NS_BASE_STREAM_WOULD_BLOCK;
-    }
-  } else {
-    mTotalRead += countWritten;
-    if (mFin) {
-      mRecvState = RECEIVED_FIN;
-    }
-  }
-  if (NS_SUCCEEDED(rv)) {
-    rv = mSimpleBuffer.Write(buf, countWritten);
-    if (NS_FAILED(rv)) {
-      MOZ_ASSERT(rv == NS_ERROR_OUT_OF_MEMORY);
-      return NS_ERROR_OUT_OF_MEMORY;
-    }
-  }
-  return rv;
-}
-
 nsresult Http3StreamTunnel::WriteSegments() {
   LOG(("Http3StreamTunnel::WriteSegments [this=%p]", this));
   if (mRecvState == RECV_DONE) {
@@ -697,18 +663,14 @@ nsresult Http3StreamTunnel::WriteSegments() {
   nsresult rv = NS_OK;
   bool again = true;
 
+  // neqo does not notify us when we leave data unread, so let's assume data is
+  // pending until a read in `OnWriteSegment` fails.
+  mMaybeHasDataToRead = true;
   do {
     mSocketInCondition = NS_OK;
     rv = mTransport->CallToWriteData();
     if (mRecvState == RECV_DONE) {
       return NS_ERROR_UNEXPECTED;
-    }
-
-    // When CallToWriteData() returns NS_BASE_STREAM_WOULD_BLOCK, it means the
-    // consumer can't accept data at the moment. We need to read the data into a
-    // buffer so it won't block other streams.
-    if (rv == NS_BASE_STREAM_WOULD_BLOCK) {
-      rv = BufferInput();
     }
 
     if (mRecvState == RECEIVED_FIN) {
@@ -736,21 +698,10 @@ nsresult Http3StreamTunnel::OnWriteSegment(char* buf, uint32_t count,
                                            uint32_t* countWritten) {
   LOG(("Http3StreamTunnel::OnWriteSegment [this=%p, state=%d", this,
        mRecvState));
-  // Sometimes we have read data from the network and stored it in a pipe
-  // so that other streams can proceed when the gecko caller is not processing
-  // data events fast enough and flow control hasn't caught up yet. This
-  // gets the stored data out of that pipe
-  if (mSimpleBuffer.Available()) {
-    *countWritten = mSimpleBuffer.Read(buf, count);
-    MOZ_ASSERT(*countWritten);
-    LOG3(
-        ("Http3StreamTunnel::OnWriteSegment read from flow "
-         "control buffer %p %d",
-         this, *countWritten));
-    return NS_OK;
-  }
-
-  return Http3Stream::OnWriteSegment(buf, count, countWritten);
+  nsresult rv = Http3Stream::OnWriteSegment(buf, count, countWritten);
+  // A failed read means neqo has nothing for us now
+  mMaybeHasDataToRead = NS_SUCCEEDED(rv);
+  return rv;
 }
 
 void Http3StreamTunnel::HasDataToWrite() {
@@ -758,13 +709,14 @@ void Http3StreamTunnel::HasDataToWrite() {
 }
 
 void Http3StreamTunnel::HasDataToRead() {
-  // We can't always call ConnectSlowConsumer(), because it triggers
-  // ForceRecv(),
-  // which posts a runnable to call WriteSegments() again. When we already have
-  // data buffered, this is fine. The consumer can read data from the buffer.
-  // However, if no data is buffered, doing this would create a busy loop that
-  // continuously waits for data.
-  if (mSimpleBuffer.Available()) {
+  LOG(("Http3StreamTunnel::HasDataToRead [this=%p, mMaybeHasDataToRead=%d]",
+       this, mMaybeHasDataToRead));
+  // The consumer is waiting to receive data. If we suspect neqo has data for
+  // us, `ConnectSlowConsumer()` will indirectly post a runnable to call to
+  // `WriteSegments()` again. If it turns out there was no data,
+  // `mMaybeHasDataToRead` will become false, so the next call to this function
+  // turns into a no-op.
+  if (mMaybeHasDataToRead) {
     mSession->ConnectSlowConsumer(this);
   }
 }

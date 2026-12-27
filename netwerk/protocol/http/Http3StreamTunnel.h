@@ -6,7 +6,6 @@
 #define mozilla_net_Http3StreamTunnel_h
 
 #include "Http3Stream.h"
-#include "SimpleBuffer.h"
 #include "nsHttpConnection.h"
 
 namespace mozilla::net {
@@ -120,10 +119,9 @@ class Http3StreamTunnel final : public Http3Stream {
 
  private:
   virtual ~Http3StreamTunnel();
-  nsresult BufferInput();
 
   RefPtr<Http3TransportLayer> mTransport;
-  SimpleBuffer mSimpleBuffer;
+  bool mMaybeHasDataToRead{false};
 };
 
 }  // namespace mozilla::net
