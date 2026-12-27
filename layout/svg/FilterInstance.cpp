@@ -1679,14 +1679,8 @@ nsresult FilterInstance::BuildPrimitives(
       return NS_ERROR_FAILURE;
     }
     auto* filterFrame = filter.IsUrl() ? aFilterFrames[filterIndex++] : nullptr;
-    bool inputIsTainted = primitiveDescriptions.IsEmpty()
-                              ? aFilterInputIsTainted
-                              : primitiveDescriptions.LastElement().IsTainted();
-    nsresult rv = BuildPrimitivesForFilter(filter, filterFrame, inputIsTainted,
-                                           primitiveDescriptions);
-    if (NS_FAILED(rv)) {
-      return rv;
-    }
+    MOZ_TRY(BuildPrimitivesForFilter(filter, filterFrame, aFilterInputIsTainted,
+                                     primitiveDescriptions));
   }
 
   mFilterDescription = FilterDescription(std::move(primitiveDescriptions));
