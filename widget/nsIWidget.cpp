@@ -611,7 +611,7 @@ float nsIWidget::GetDPI() {
 
 void nsIWidget::NotifyAPZOfDPIChange() {
   if (mAPZC) {
-    mAPZC->Bridge()->SetDPI(GetDPI());
+    mAPZC->Bridge()->SetDPI(GetDPI(), GetDefaultScale());
   }
 }
 
@@ -1047,7 +1047,7 @@ void nsIWidget::ConfigureAPZCTreeManager() {
   MOZ_ASSERT(NS_IsMainThread());
   MOZ_ASSERT(mAPZC);
 
-  mAPZC->Bridge()->SetDPI(GetDPI());
+  mAPZC->Bridge()->SetDPI(GetDPI(), GetDefaultScale());
 
   if (StaticPrefs::apz_keyboard_enabled_AtStartup()) {
     KeyboardMap map = RootWindowGlobalKeyListener::CollectKeyboardShortcuts();

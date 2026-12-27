@@ -297,7 +297,7 @@ class APZBridge {
    */
   virtual void SetKeyboardMap(const KeyboardMap& aKeyboardMap) = 0;
 
-  virtual void SetDPI(float aDpiValue) = 0;
+  virtual void SetDPI(float aDpiValue, CSSToLayoutDeviceScale aWidgetScale) = 0;
 
   virtual void SetBrowserGestureResponse(uint64_t aInputBlockId,
                                          BrowserGestureResponse aResponse) = 0;

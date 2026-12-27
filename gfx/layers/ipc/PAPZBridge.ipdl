@@ -3,7 +3,9 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 include "ipc/nsGUIEventIPC.h";
+include "mozilla/GfxMessageUtils.h";
 
+using mozilla::CSSToLayoutDeviceScale from "Units.h";
 using mozilla::LayoutDeviceCoord from "Units.h";
 using mozilla::LayoutDeviceIntPoint from "Units.h";
 using mozilla::LayoutDevicePoint from "Units.h";
@@ -96,7 +98,7 @@ parent:
 
   async SetKeyboardMap(KeyboardMap aKeyboardMap);
 
-  async SetDPI(float aDpiValue);
+  async SetDPI(float aDpiValue, CSSToLayoutDeviceScale aWidgetScale);
 
   async SetBrowserGestureResponse(uint64_t aInputBlockId,
                                   BrowserGestureResponse aResponse);

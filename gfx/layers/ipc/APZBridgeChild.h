@@ -32,7 +32,7 @@ class APZBridgeChild : public PAPZBridgeChild, public APZBridge {
 
   void SetKeyboardMap(const KeyboardMap& aKeyboardMap) override;
 
-  void SetDPI(float aDpiValue) override;
+  void SetDPI(float aDpiValue, CSSToLayoutDeviceScale aWidgetScale) override;
 
   void SetBrowserGestureResponse(uint64_t aInputBlockId,
                                  BrowserGestureResponse aResponse) override;

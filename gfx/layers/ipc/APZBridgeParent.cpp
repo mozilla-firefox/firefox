@@ -205,8 +205,9 @@ mozilla::ipc::IPCResult APZBridgeParent::RecvSetKeyboardMap(
   return IPC_OK();
 }
 
-mozilla::ipc::IPCResult APZBridgeParent::RecvSetDPI(const float& aDpiValue) {
-  mTreeManager->Bridge()->SetDPI(aDpiValue);
+mozilla::ipc::IPCResult APZBridgeParent::RecvSetDPI(
+    const float& aDpiValue, const CSSToLayoutDeviceScale& aWidgetScale) {
+  mTreeManager->Bridge()->SetDPI(aDpiValue, aWidgetScale);
 
   return IPC_OK();
 }

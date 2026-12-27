@@ -298,7 +298,7 @@ APZCTreeManager::APZCTreeManager(LayersId aRootLayersId,
       mApzcTreeLog("apzctree"),
       mTestDataLock("APZTestDataLock"),
       mDPI(160.0),
-      mWidgetScale(aWidgetScale),
+      mWidgetScale(std::move(aWidgetScale), "APZCTreeManager::mWidgetScale"),
       mHitTester(std::move(aHitTester)),
       mScrollGenerationLock("APZScrollGenerationLock"),
       mInteractiveWidget(
@@ -4130,16 +4130,20 @@ void APZCTreeManager::UnlockTree() {
 }
 MOZ_POP_THREAD_SAFETY
 
-void APZCTreeManager::SetDPI(float aDpiValue) {
+void APZCTreeManager::SetDPI(float aDpiValue,
+                             CSSToLayoutDeviceScale aWidgetScale) {
   if (!APZThreadUtils::IsControllerThread()) {
     APZThreadUtils::RunOnControllerThread(
-        NewRunnableMethod<float>("layers::APZCTreeManager::SetDPI", this,
-                                 &APZCTreeManager::SetDPI, aDpiValue));
+        NewRunnableMethod<float, CSSToLayoutDeviceScale>(
+            "layers::APZCTreeManager::SetDPI", this, &APZCTreeManager::SetDPI,
+            aDpiValue, aWidgetScale));
     return;
   }
 
   APZThreadUtils::AssertOnControllerThread();
   mDPI = aDpiValue;
+  auto widgetScale = mWidgetScale.Lock();
+  widgetScale.ref() = aWidgetScale;
 }
 
 float APZCTreeManager::GetDPI() const {
@@ -4148,7 +4152,8 @@ float APZCTreeManager::GetDPI() const {
 }
 
 CSSToLayoutDeviceScale APZCTreeManager::GetWidgetScale() const {
-  return mWidgetScale;
+  auto widgetScale = mWidgetScale.Lock();
+  return widgetScale.ref();
 }
 
 void APZCTreeManager::EndWheelTransaction(

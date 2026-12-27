@@ -396,11 +396,13 @@ void APZBridgeChild::SetKeyboardMap(const KeyboardMap& aKeyboardMap) {
 
 // This actor is bound to the controller thread (see
 // APZBridgeChild::Open()), so they must hop to it before sending.
-void APZBridgeChild::SetDPI(float aDpiValue) {
+void APZBridgeChild::SetDPI(float aDpiValue,
+                            CSSToLayoutDeviceScale aWidgetScale) {
   if (!APZThreadUtils::IsControllerThread()) {
     APZThreadUtils::RunOnControllerThread(
-        NewRunnableMethod<float>("layers::APZBridgeChild::SetDPI", this,
-                                 &APZBridgeChild::SetDPI, aDpiValue));
+        NewRunnableMethod<float, CSSToLayoutDeviceScale>(
+            "layers::APZBridgeChild::SetDPI", this, &APZBridgeChild::SetDPI,
+            aDpiValue, aWidgetScale));
     return;
   }
 
@@ -408,7 +410,7 @@ void APZBridgeChild::SetDPI(float aDpiValue) {
     return;
   }
 
-  SendSetDPI(aDpiValue);
+  SendSetDPI(aDpiValue, aWidgetScale);
 }
 
 // This actor is bound to the controller thread (see

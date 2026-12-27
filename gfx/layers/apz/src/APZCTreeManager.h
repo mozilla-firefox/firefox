@@ -280,11 +280,15 @@ class APZCTreeManager : public IAPZCTreeManager, public APZBridge {
   void ClearTree();
 
   /**
-   * Sets the dpi value used by all AsyncPanZoomControllers attached to this
+   * Set the dpi value used by all AsyncPanZoomControllers attached to this
+   * tree manager.
+   * Also sets the Widget scale used by AsyncPanZoomControllers attached to this
    * tree manager.
    * DPI defaults to 160 if not set using SetDPI() at any point.
+   * Widget scale defaults to initial screen's widget scale if not set by
+   * SetDPI() at any point.
    */
-  void SetDPI(float aDpiValue) override;
+  void SetDPI(float aDpiValue, CSSToLayoutDeviceScale aWidgetScale) override;
 
   /**
    * Returns the current dpi value in use.
@@ -1189,7 +1193,9 @@ class APZCTreeManager : public IAPZCTreeManager, public APZBridge {
   // This must only be touched on the controller thread.
   float mDPI;
 
-  CSSToLayoutDeviceScale mWidgetScale;
+  // The widget scale is touched on the controller thread by SetDPI() and used
+  // by the sampler thread when calculating the autoscroll animation.
+  mutable DataMutex<CSSToLayoutDeviceScale> mWidgetScale;
 
   friend class IAPZHitTester;
   UniquePtr<IAPZHitTester> mHitTester;

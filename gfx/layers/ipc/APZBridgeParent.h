@@ -62,7 +62,8 @@ class APZBridgeParent final : public PAPZBridgeParent {
 
   mozilla::ipc::IPCResult RecvSetKeyboardMap(const KeyboardMap& aKeyboardMap);
 
-  mozilla::ipc::IPCResult RecvSetDPI(const float& aDpiValue);
+  mozilla::ipc::IPCResult RecvSetDPI(
+      const float& aDpiValue, const CSSToLayoutDeviceScale& aWidgetScale);
 
   mozilla::ipc::IPCResult RecvSetBrowserGestureResponse(
       const uint64_t& aInputBlockId, const BrowserGestureResponse& aResponse);

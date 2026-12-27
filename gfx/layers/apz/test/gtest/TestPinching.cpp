@@ -5,6 +5,7 @@
 #include "APZCBasicTester.h"
 #include "APZTestCommon.h"
 #include "InputUtils.h"
+#include "Units.h"
 #include "mozilla/StaticPrefs_apz.h"
 
 class APZCPinchTester : public APZCBasicTester {
@@ -30,7 +31,7 @@ class APZCPinchTester : public APZCBasicTester {
 
   void SetUp() override {
     APZCBasicTester::SetUp();
-    tm->SetDPI(mDPI);
+    tm->SetDPI(mDPI, tm->GetWidgetScale());
   }
 
  protected:
