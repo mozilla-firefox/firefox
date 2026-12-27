@@ -375,6 +375,13 @@ GLContextEGL::~GLContextEGL() {
                 mSurface, mEgl->mDisplay);
 #endif
 
+  if (IsCurrentImpl()) {
+    if (!mEgl->fMakeCurrent(EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT)) {
+      const EGLint err = mEgl->mLib->fGetError();
+      gfxCriticalNote << "Error in eglMakeCurrent: " << gfx::hexa(err);
+    }
+  }
+
   mEgl->fDestroyContext(mContext);
 
   DestroySurface(*mEgl, mSurface);
