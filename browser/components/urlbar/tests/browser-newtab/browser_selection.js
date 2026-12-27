@@ -51,6 +51,10 @@ add_task(async function dragFromClosedAndUnfocused() {
       );
       Assert.notEqual(bar.selectionStart, 0, "not from its start");
       Assert.notEqual(bar.selectionEnd, value.length, "nor to its end");
+
+      // Otherwise the search can go on after the cleanup restores the default
+      // engine, and ask that one for suggestions over the network.
+      await utils.promiseSearchComplete(content);
     }
   );
 

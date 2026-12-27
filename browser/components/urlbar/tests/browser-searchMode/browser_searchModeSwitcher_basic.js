@@ -740,14 +740,9 @@ add_task(async function test_search_service_fail() {
     set: [["keyword.enabled", false]],
   });
 
-  let searchModeSwitcherIconUrl = await TestUtils.waitForCondition(
-    () => UrlbarTestUtils.getSearchModeSwitcherIcon(newWin),
-    "Waiting for the search mode switcher icon to update after exiting search mode."
-  );
-
-  Assert.equal(
-    searchModeSwitcherIconUrl,
-    UrlbarShared.ICON.GLOBE,
+  await TestUtils.waitForCondition(
+    () =>
+      UrlbarTestUtils.searchModeSwitcherIconIs(newWin, UrlbarShared.ICON.GLOBE),
     "The search mode switcher should have the globe icon url since the search service init failed."
   );
 
@@ -769,11 +764,14 @@ add_task(async function test_search_service_fail() {
     source: UrlbarShared.RESULT_SOURCE.BOOKMARKS,
     entry: "searchbutton",
   });
-  await UrlbarTestUtils.assertSearchModeSwitcherIcon(
-    newWin,
-    UrlbarShared.LOCAL_SEARCH_MODES.find(
-      m => m.source == UrlbarShared.RESULT_SOURCE.BOOKMARKS
-    ).icon,
+  await TestUtils.waitForCondition(
+    () =>
+      UrlbarTestUtils.searchModeSwitcherIconIs(
+        newWin,
+        UrlbarShared.LOCAL_SEARCH_MODES.find(
+          m => m.source == UrlbarShared.RESULT_SOURCE.BOOKMARKS
+        ).icon
+      ),
     "The search mode switcher should have the bookmarks icon."
   );
 
@@ -781,9 +779,9 @@ add_task(async function test_search_service_fail() {
   newWin.gURLBar.querySelector(".searchmode-switcher-close").click();
   await UrlbarTestUtils.assertSearchMode(newWin, null);
 
-  await UrlbarTestUtils.assertSearchModeSwitcherIcon(
-    newWin,
-    UrlbarShared.ICON.GLOBE,
+  await TestUtils.waitForCondition(
+    () =>
+      UrlbarTestUtils.searchModeSwitcherIconIs(newWin, UrlbarShared.ICON.GLOBE),
     "The search mode switcher should have the globe icon again."
   );
 

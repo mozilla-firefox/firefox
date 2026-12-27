@@ -253,10 +253,23 @@ export class SearchSettings {
   }
 
   /**
-   * Test-only function to reset the settings.
+   * Test-only function to reset the settings, including the file on disk, so
+   * that the next `get` doesn't read the old settings back, and what the current
+   * engines keep of them.
+   *
+   * @returns {Promise<void>}
    */
-  _testResetSettings() {
-    this.#resetSettings(false);
+  async _testResetSettings() {
+    let task = this._batchTask;
+    this._batchTask = null;
+    task?.disarm();
+    await task?.finalize();
+
+    for (let engine of this.#searchService._engines.values()) {
+      engine._metaData = {};
+    }
+    await this.#resetSettings(false);
+    await IOUtils.remove(this.#settingsFilePath);
   }
 
   /**

@@ -73,11 +73,10 @@ add_task(async function test_search_icon_change() {
   popup.querySelector(`panel-item[data-engine-id=${engine1.id}]`).click();
   await popupHidden;
 
-  await UrlbarTestUtils.assertSearchModeSwitcherIcon(
-    newWin,
-    await engine1.getIconURL(),
-    "The search mode switcher should have the engine1 icon since we are in \
-     search mode"
+  let engine1Icon = await engine1.getIconURL();
+  await TestUtils.waitForCondition(
+    () => UrlbarTestUtils.searchModeSwitcherIconIs(newWin, engine1Icon),
+    "The search mode switcher should have the engine1 icon since we are in search mode"
   );
   await UrlbarTestUtils.assertSearchMode(newWin, {
     engineName: engine1.name,
@@ -89,14 +88,8 @@ add_task(async function test_search_icon_change() {
   newWin.gURLBar.querySelector(".searchmode-switcher-close").click();
   await UrlbarTestUtils.assertSearchMode(newWin, null);
 
-  let searchModeSwitcherIconUrl = await TestUtils.waitForCondition(
-    () => UrlbarTestUtils.getSearchModeSwitcherIcon(newWin),
-    "Waiting for the search mode switcher icon to update after exiting search mode."
-  );
-
-  Assert.equal(
-    searchModeSwitcherIconUrl,
-    globeIconUrl,
+  await TestUtils.waitForCondition(
+    () => UrlbarTestUtils.searchModeSwitcherIconIs(newWin, globeIconUrl),
     "The search mode switcher should have the globe icon url since keyword.enabled is false"
   );
 
@@ -105,7 +98,11 @@ add_task(async function test_search_icon_change() {
 });
 
 add_task(async function test_globe_does_not_wait_for_engine_store() {
-  let defaultEngineIcon = UrlbarTestUtils.getSearchModeSwitcherIcon(window);
+  let defaultEngineIcon = await SearchService.defaultEngine.getIconURL();
+  await TestUtils.waitForCondition(
+    () => UrlbarTestUtils.searchModeSwitcherIconIs(window, defaultEngineIcon),
+    "Default engine icon is shown before the engine store is stubbed."
+  );
   let { promise, resolve } = Promise.withResolvers();
   let stub = sinon
     .stub(gURLBar.controller.engineStore, "init")
@@ -133,9 +130,12 @@ add_task(async function test_search_mode_switcher_engine_no_icon() {
     `panel-item[data-engine-id="engineNoIcon"]`
   );
 
-  Assert.equal(
-    UrlbarTestUtils.getSearchModeSwitcherIcon(window),
-    UrlbarShared.ICON.SEARCH_GLASS,
+  await TestUtils.waitForCondition(
+    () =>
+      UrlbarTestUtils.searchModeSwitcherIconIs(
+        window,
+        UrlbarShared.ICON.SEARCH_GLASS
+      ),
     "The search mode switcher should display the default search glass icon when the engine has no icon."
   );
 
@@ -180,9 +180,8 @@ add_task(async function test_search_mode_switcher_private_engine_icon() {
     "Default private engine is correct."
   );
 
-  await UrlbarTestUtils.assertSearchModeSwitcherIcon(
-    window,
-    defaultEngineIcon,
+  await TestUtils.waitForCondition(
+    () => UrlbarTestUtils.searchModeSwitcherIconIs(window, defaultEngineIcon),
     "Is the icon of the default engine."
   );
 
@@ -197,9 +196,12 @@ add_task(async function test_search_mode_switcher_private_engine_icon() {
     value: "abc",
   });
 
-  await UrlbarTestUtils.assertSearchModeSwitcherIcon(
-    privateWin,
-    defaultPrivateEngineIcon,
+  await TestUtils.waitForCondition(
+    () =>
+      UrlbarTestUtils.searchModeSwitcherIconIs(
+        privateWin,
+        defaultPrivateEngineIcon
+      ),
     "Is the icon of the default private engine."
   );
 

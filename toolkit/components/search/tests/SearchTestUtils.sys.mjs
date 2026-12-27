@@ -73,7 +73,11 @@ class _SearchTestUtils {
         if (this.#stubs.size) {
           this.#stubs = new Map();
 
-          lazy.SearchService._settings._testResetSettings();
+          try {
+            await lazy.SearchService._settings._testResetSettings();
+          } catch (ex) {
+            testScope.Assert.ok(false, `Failed to reset the settings: ${ex}`);
+          }
           let settingsWritten = SearchTestUtils.promiseSearchNotification(
             "write-settings-to-disk-complete"
           );
