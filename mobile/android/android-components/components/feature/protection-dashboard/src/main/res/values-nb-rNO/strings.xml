@@ -27,6 +27,8 @@
   </plurals>
   <!-- Title shown in the protection dashboard header under the 30-day blocked tracker count -->
   <string name="mozac_protections_dashboard_trackers_blocked_last_30_days_title">Sporere blokkert de siste 30 dagene</string>
+  <!-- Headline shown in the protection dashboard header when no trackers were blocked in the last 30 days -->
+  <string name="mozac_protections_dashboard_empty_30_day_title">Surf på nettet for å se antall sporere de siste 30 dagene</string>
   <plurals name="mozac_protections_dashboard_trackers_blocked_in_total">
     <!--
       Subtitle line shown in the dashboard header summarizing the all-time total trackers blocked.

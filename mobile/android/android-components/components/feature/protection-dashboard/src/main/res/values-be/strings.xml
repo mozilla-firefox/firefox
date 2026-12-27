@@ -26,4 +26,6 @@
     <item quantity="few">Ад %2$s заблакіраваны %1$d трэкеры</item>
     <item quantity="other">Ад %2$s заблакіравана %1$d трэкераў</item>
   </plurals>
+  <!-- Title shown in the protection dashboard header under the 30-day blocked tracker count -->
+  <string name="mozac_protections_dashboard_trackers_blocked_last_30_days_title">Трэкеры, заблакаваныя за апошнія 30 дзён</string>
 </resources>
