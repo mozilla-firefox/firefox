@@ -440,7 +440,7 @@
   <!-- Title for the block AI enhancements confirmation dialog -->
   <string name="ai_controls_block_dialog_title">¿Bloquear mejoras de IA?</string>
   <!-- Body text for the block AI enhancements confirmation dialog. %1$s is the name of the app (for example "Firefox"). -->
-  <string name="ai_controls_block_dialog_body">No se verán mejoras de IA nuevas o actuales en %1$s, ni ventanas emergentes sobre ellas. Después, se podrá desbloquear todo lo que quieras seguir usando.\n\nEl bloqueo también afecta a las extensiones que usan IA provista por %1$s.</string>
+  <string name="ai_controls_block_dialog_body">No se verán mejoras de IA nuevas o actuales en %1$s, ni ventanas emergentes sobre ellas. Después, vas a poder desbloquear todo lo que quieras seguir usando.\n\nEl bloqueo también afecta a las extensiones que usan IA provista por %1$s.</string>
   <!-- Label shown above the list of features that will be blocked in the block AI dialog -->
   <string name="ai_controls_block_dialog_what_will_be_blocked">Qué será bloqueado:</string>
   <!-- Cancel button text in the block AI enhancements confirmation dialog -->
@@ -2650,7 +2650,7 @@
   <!-- Title for Accessibility Text Automatic Size Scaling Preference -->
   <string name="preference_accessibility_auto_size_2">Cambio automático del tamaño de la fuente</string>
   <!-- Summary for Accessibility Text Automatic Size Scaling Preference -->
-  <string name="preference_accessibility_auto_size_summary">El tamaño de fuente va a coincidir con la configuración de Android. Desactivá aquí para administrar el tamaño de la fuente.</string>
+  <string name="preference_accessibility_auto_size_summary">El tamaño de fuente va a coincidir con la configuración de Android. Desactivá acá para administrar el tamaño de la fuente.</string>
   <!-- Title for the Delete browsing data preference -->
   <string name="preferences_delete_browsing_data">Eliminar datos de navegación</string>
   <!-- Title for the tabs item in Delete browsing data -->
@@ -2933,11 +2933,11 @@
   <!-- Title displayed for "Default Protection" option under "DNS over HTTPS" -->
   <string name="preference_doh_default_protection">Protección predeterminada</string>
   <!-- Summary displayed for "Default Protection" option under "DNS over HTTPS". %1$s is the name of the application (e.g. Fenix). -->
-  <string name="preference_doh_default_protection_summary">%1$s decide cuándo usar DNS seguro para proteger su privacidad.</string>
+  <string name="preference_doh_default_protection_summary">%1$s decide cuándo usar DNS seguro para proteger tu privacidad.</string>
   <!-- Bullet point 1 for "Default Protection" information page under "DNS over HTTPS" -->
   <string name="preference_doh_default_protection_info_1">Usar el proveedor seleccionado</string>
   <!-- Bullet point 2 for "Default Protection" information page under "DNS over HTTPS" -->
-  <string name="preference_doh_default_protection_info_2">Usá la resolución de DNS predeterminada si hay un problema con el proveedor de DNS seguro</string>
+  <string name="preference_doh_default_protection_info_2">Usar la resolución de DNS predeterminada si hay un problema con el proveedor de DNS seguro</string>
   <!-- Bullet point 3 for "Default Protection" information page under "DNS over HTTPS". %1$s is replaced by a link using `preference_doh_learn_more` at text ("Learn More"). -->
   <string name="preference_doh_default_protection_info_3">Usar un proveedor local si es posible. %1$s</string>
   <!-- Bullet point 4 for "Default Protection" information page under "DNS over HTTPS" -->
@@ -3171,7 +3171,7 @@
   <!-- Title for the Suggest Email Masks toggle -->
   <string name="preferences_email_masks_suggest_title">Sugerir máscaras de correo electrónico</string>
   <!-- Summary for the Suggest Email Masks toggle. -->
-  <string name="preferences_email_masks_suggest_summary">Oculte su correo electrónico real para proteger la bandeja de entrada del spam. Algunos sitios no soportan máscaras de correo electrónico.</string>
+  <string name="preferences_email_masks_suggest_summary">Ocultá tu correo electrónico real para proteger la bandeja de entrada del spam. Algunos sitios no soportan máscaras de correo electrónico.</string>
   <!-- Text that links to additional information about the Email Masks -->
   <string name="preferences_email_masks_suggest_learn_more">Conocer más</string>
   <!-- Title for the Manage Email Masks links to Firefox Relay dashboard -->
@@ -3208,14 +3208,14 @@
   -->
   <string name="ip_protection_settings_message_gpi_reset_upsell_title">%1$s GB de VPN, actualizados y listos para usar</string>
   <!-- Message for the VPN data reset upsell card that is shown when a user is using VPN without a Firefox account, and their data gets refreshed. -->
-  <string name="ip_protection_settings_message_gpi_reset_upsell_message">Active la VPN para mejorar la privacidad, gratis todos los meses.</string>
+  <string name="ip_protection_settings_message_gpi_reset_upsell_message">Activá la VPN para mejorar la privacidad, gratis todos los meses.</string>
   <!-- Accessibility description for the button that closes promotional banners or messages on the VPN settings screen (without triggering any effect) -->
   <string name="ip_protection_settings_message_dismiss">Descartar</string>
   <!--
     Title for the VPN sign-in upsell message.
     %1$s is the VPN data limit in gigabytes after signing in (for example, 50).
   -->
-  <string name="ip_protection_settings_message_gpi_upsell_title">Aumente el límite de datos de la VPN a %1$s GB</string>
+  <string name="ip_protection_settings_message_gpi_upsell_title">Aumentá el límite de datos de la VPN a %1$s GB</string>
   <!-- Action label for the VPN sign-in upsell message. -->
   <string name="ip_protection_settings_message_gpi_upsell_action">Iniciar sesión</string>
   <!--
@@ -3264,7 +3264,7 @@
     Error message shown on the browser VPN settings screen when the monthly data allowance is exhausted.
     %1$d is the total monthly allowance in GB (for example "50").
   -->
-  <string name="ip_protection_data_limit_reached_description">Se usaron los %1$d GB de datos de su VPN. El acceso se restablecerá el próximo mes.</string>
+  <string name="ip_protection_data_limit_reached_description">Usaste los %1$d GB de datos de tu VPN. El acceso se restablecerá el próximo mes.</string>
   <!-- Label shown next to the browser protection icon in the address bar when the browser VPN is active -->
   <string name="ip_protection_toolbar_pill_label">VPN activada</string>
   <!-- Accessibility description for the browser VPN pill in the address bar when the VPN has been activated -->
@@ -3572,7 +3572,7 @@
   <!-- Heading for the instructions to allow a permission -->
   <string name="phone_feature_blocked_intro">Para permitirlo:</string>
   <!-- First step for the allowing a permission -->
-  <string name="phone_feature_blocked_step_settings">1. Vaya a los ajustes de Android</string>
+  <string name="phone_feature_blocked_step_settings">1. Andá a los ajustes de Android</string>
   <!-- Second step for the allowing a permission -->
   <string name="phone_feature_blocked_step_permissions"><![CDATA[2. Tocá <b>Permisos</b>]]></string>
   <!-- Third step for the allowing a permission (%1$s is the permission name, for example "Camera"). -->
@@ -3642,7 +3642,7 @@
   <!-- Content description for expanding a group of synced tabs. -->
   <string name="synced_tabs_expand_group">Expandir grupo de pestañas sincronizadas</string>
   <!-- Content description for collapsing a group of synced tabs. -->
-  <string name="synced_tabs_collapse_group">Ocultar grupo de pestañas sincronizadas</string>
+  <string name="synced_tabs_collapse_group">Contraer grupo de pestañas sincronizadas</string>
   <!--
     Top Sites
 
@@ -3782,7 +3782,7 @@
   <!-- Text indicating that the Pocket story that also displays this text is a sponsored story by other 3rd party entity. -->
   <string name="pocket_stories_sponsor_indication">Patrocinado</string>
   <!-- Snackbar message for enrolling in a Nimbus experiment from the secret settings when Studies preference is Off. -->
-  <string name="experiments_snackbar">Habilitar telemetry para enviar datos.</string>
+  <string name="experiments_snackbar">Habilitar la telemetría para enviar datos.</string>
   <!-- Snackbar button text to navigate to telemetry settings. -->
   <string name="experiments_snackbar_button">Ir a ajustes</string>
   <!--
@@ -4250,7 +4250,7 @@
   -->
   <string name="connection_security_panel_issued_to">Emitido a %s</string>
   <!-- Text for the connection security panel when the site uses a QWAC. -->
-  <string name="connection_security_panel_qualified_certificate">Calificado según lo especificado en la Regulación (EU) 2024/1183.</string>
+  <string name="connection_security_panel_qualified_certificate">Calificado según lo especificado en el Reglamento (UE) 2024/1183.</string>
   <!--
     Debug drawer
 
