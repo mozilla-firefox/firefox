@@ -20,7 +20,7 @@
   <!-- Text of notification shown when the device's microphone is shared with a website (WebRTC) -->
   <string name="mozac_feature_media_sharing_microphone_text">Klepnutím otevřete panel, který používá mikrofon.</string>
   <!-- Text of notification shown when the device's camera and microphone is shared with a website (WebRTC) -->
-  <string name="mozac_feature_media_sharing_camera_and_microphone_text">Klepnutím otevřete panel, který používá váš mikrofon a fotoaparát.</string>
+  <string name="mozac_feature_media_sharing_camera_and_microphone_text">Klepnutím otevřete panel, který používá váš mikrofon a kameru.</string>
   <!-- Text of reminder notification shown when the device's camera is shared with a website (WebRTC). %1$s is a placeholder that will be replaced by the app name -->
   <string name="mozac_feature_media_sharing_camera_reminder_text">Připomínka: %1$s stále používá váš fotoaparát. Klepnutím otevřete panel.</string>
   <!-- Text of reminder notification shown when the device's microphone is shared with a website (WebRTC) %1$s is a placeholder that will be replaced by the app name -->

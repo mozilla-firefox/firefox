@@ -12,7 +12,7 @@
     a username or password can be autofilled for the highlighted text field. %1$s will be replaced
     with the name of the browser application (e.g. Firefox)
   -->
-  <string name="mozac_feature_autofill_popup_unlock_application">%1$s босату</string>
+  <string name="mozac_feature_autofill_popup_unlock_application">%1$s құлпын ашу</string>
   <!--
     Autofill: Text shown in popup in third-party app if we found a matching account, but no
     username is saved (e.g. we only have a password). This text will be shown in place where otherwise
@@ -36,7 +36,7 @@
     Links" this application is not the official Twitter application for twitter.com credentials.
     %1$s will be replaced with the name of the browser application (e.g. Firefox).
   -->
-  <string name="mozac_feature_autofill_confirmation_authenticity">%1$s қолданба шынайылығын тексере алмады. Таңдалған тіркелу мәліметтерін автоматты түрде толтырумен жалғастыру керек пе?</string>
+  <string name="mozac_feature_autofill_confirmation_authenticity">%1$s қолданбаның түпнұсқа екенін тексере алмады. Таңдалған кіру деректерін автоматты түрде толтыру керек пе?</string>
   <!--
     Autofill: Positive button shown in dialog asking the user to confirm before autofilling
     credentials in a third-part app (Also see string mozac_feature_autofill_confirmation_authenticity).

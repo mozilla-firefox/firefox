@@ -9,78 +9,164 @@
 <resources>
   <!-- The button that appears at the bottom of an error page. -->
   <string name="mozac_browser_errorpages_page_refresh">یئنی‌دن چالیش</string>
+  <!-- The button on an error page that checks whether an archived copy of the unreachable page exists. -->
+  <string name="mozac_browser_errorpages_archive_check_button">آرشیولنمیش یازیمیْ یوْخلا</string>
+  <!--
+    The text shown underneath the archive button, explaining what the button does. The %1$s will be replaced by
+    the app name and %2$s will be replaced by the name of the archive service as a link
+  -->
+  <string name="mozac_browser_errorpages_archive_description">%1$s، بو صفحه‌نین قاباخکی یازیمینیْ اینترنت آرشیوی‌نین %2$s خدمتیندن آختارا بیلر.</string>
+  <!--
+    The name of the Internet Archive service, shown as a link at the end of
+    mozac_browser_errorpages_archive_description.
+  -->
+  <string name="mozac_browser_errorpages_archive_wayback_machine">Wayback Machine</string>
+  <!-- The label shown on the archive button while the archived copy is being looked up. -->
+  <string name="mozac_browser_errorpages_archive_checking">آرشیو یوْخلانیر</string>
+  <!-- The message shown when no archived copy of the unreachable page could be found. -->
+  <string name="mozac_browser_errorpages_archive_not_found">هئچ بیر آرشیولنمیش نسخه تاپیلمادی.</string>
   <!-- A link, shown after no archived copy was found, that searches the web for the page instead. -->
   <string name="mozac_browser_errorpages_archive_search_web">وب‌ده آختار</string>
+  <!-- The message shown when the archive service could not be reached to look up an archived copy. -->
+  <string name="mozac_browser_errorpages_archive_unreachable">آرشیو خدمتینه باغلانماق ممکن اوْلمادیْ.</string>
+  <!-- A link, shown after the archive service could not be reached, that retries the lookup. -->
+  <string name="mozac_browser_errorpages_archive_retry">یئنی‌دن امتحان ائله.</string>
   <!-- The document title and heading of an error page shown when a website cannot be loaded for an unknown reason. -->
   <string name="mozac_browser_errorpages_generic_title">ایستک قورتارا بیلمیر</string>
   <!-- The error message shown when a website cannot be loaded for an unknown reason. -->
-  <string name="mozac_browser_errorpages_generic_message"><![CDATA[<p>بو موشکول و خطا ایله ایلگیلی آرتیقراق بیلگی هله یوخدور.</p>]]></string>
+  <string name="mozac_browser_errorpages_generic_message"><![CDATA[<p>بو مشکل و خطا ایله ایلگیلی آرتیقراق بیلگی هله یوْخدور.</p>]]></string>
   <!-- The document title and heading of the error page shown when a website sends back unusual and incorrect credentials for an SSL certificate. -->
-  <string name="mozac_browser_errorpages_security_ssl_title">گوونلی باغلانتی اوغورسوز اولدو</string>
+  <string name="mozac_browser_errorpages_security_ssl_title">گوونلی باغلانتیْ اوْغورسوز اوْلدو</string>
+  <!-- The error message shown when a website sends back unusual and incorrect credentials for an SSL certificate. -->
+  <string name="mozac_browser_errorpages_security_ssl_message"><![CDATA[<ul>\n<li>آلینان معلوماتین دوْغرولوغو تصدیقله‌نه بیلمه‌دیگیندن گؤرمک ایله‌دیگینیز صفحه گؤستریله بیلمیر.</li>\n<li>بو مشکل حاقیندا معلومات وئرمک اوچون وب سایت صاحیبلری ایله علاقه ساخلایین.</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when a website sends has an invalid or expired SSL certificate. -->
-  <string name="mozac_browser_errorpages_security_bad_cert_title">گوونلی باغلانتی اوغورسوز اولدو</string>
+  <string name="mozac_browser_errorpages_security_bad_cert_title">گوونلی باغلانتیْ اوغورسوز اوْلدو</string>
+  <!-- The error message shown when a website sends has an invalid or expired SSL certificate. -->
+  <string name="mozac_browser_errorpages_security_bad_cert_message"><![CDATA[<ul>\n<li>بو، سرورون تنظیماتی ایله باغلی مشکل اوْلا بیلر و یا کیمسه سرورو تقلید ائتمه‌یه چالیشیر.</li>\n<li>اؤنجه بو سرور ایله اوغورلا باغلانمیسینیزسا، خطا موقتی اوْلا بیلر و سوْنرا یئنی‌دن سینایا بیلرسینیز.</li>\n</ul>]]></string>
   <!-- The text shown inside the advanced button used to expand the advanced options. It's only shown when a website has an invalid SSL certificate. -->
   <string name="mozac_browser_errorpages_security_bad_cert_advanced">قاباغجیل</string>
+  <!-- The advanced certificate information shown when a website sends has an invalid SSL certificate. The %1$s will be replaced by the app name and %2$s will be replaced by website URL. It's only shown when a website has an invalid SSL certificate. -->
+  <string name="mozac_browser_errorpages_security_bad_cert_techInfo"><![CDATA[<label>کیمسه سایتی تقلید ائتمه‌یه چالیشیر اوْلا بیلر و دوام ائتمه‌مه‌لیسینیز.</label> <br><br>\n<label>وب سایتلار کیملیکلرینی سئرتیفیکاتلار واسطه‌سیله ثبوت ائدیرلر. %1$s، <b>%2$s</b>-ا ائتیبار ائتمیر؛ چونکو سئرتیفیکات وئره‌ن تانینمیر، سئرتیفیکات اؤز-اؤزونه ایمضالانمیشدیر و یا سرور دوْغرو آرا سئرتیفیکاتلاری گؤندرمیر.</label>]]></string>
   <!-- The text shown inside the advanced options button used to go back. It's only shown if the user has expanded the advanced options. -->
   <string name="mozac_browser_errorpages_security_bad_cert_back">قاییت(توصیه اولونور)</string>
   <!-- The text shown inside the advanced options button used to bypass the invalid SSL certificate. It's only shown if the user has expanded the advanced options. -->
-  <string name="mozac_browser_errorpages_security_bad_cert_accept_temporary">ریسکی قبول ائلییرک دوام ائدین</string>
+  <string name="mozac_browser_errorpages_security_bad_cert_accept_temporary">ریسکی قبول ائلییرک ادامه وئرین</string>
   <!-- The document title and heading of the error page shown when a website uses HSTS. -->
-  <string name="mozac_browser_errorpages_security_bad_hsts_cert_title">بو سایت گوونلی باغلانتی ایسته ییر.</string>
+  <string name="mozac_browser_errorpages_security_bad_hsts_cert_title">بو سایت گوونلی باغلانتیْ ایسته ییر.</string>
+  <!-- The error message shown when a website uses HSTS. -->
+  <string name="mozac_browser_errorpages_security_bad_hsts_cert_message"><![CDATA[<ul>\n<li>بو وب سایت گوونلی باغلانتیْ طلب ائتدیگیندن گؤرمک ایله‌دیگینیز صفحه گؤستریله بیلمیر.</li>\n<li>مشکل چوْخ غالباً وب سایت ایله باغلی‌دیر و اوْنو حل ائتمک اوچون هئچ بیر شئی ائده بیلمزسینیز.</li>\n<li>مشکل حاقیندا وب سایتین ایداره ائدنینه معلومات وئره بیلرسینیز.</li>\n</ul>]]></string>
   <!-- The text shown inside the advanced button used to expand the advanced options. It's only shown when a website uses HSTS. -->
   <string name="mozac_browser_errorpages_security_bad_hsts_cert_advanced">قاباغجیل…</string>
+  <!-- The advanced certificate information shown when a website uses HSTS. The %1$s will be replaced by the website URL and %2$s will be replaced by the app name. It's only shown when a website uses HSTS. -->
+  <string name="mozac_browser_errorpages_security_bad_hsts_cert_techInfo2"><![CDATA[<label> <b>%1$s</b>، HTTP Strict Transport Security (HSTS) آدلیْ امنیت سیاستینه مالیکدیر؛ بو دا او دئمکدیر کی <b>%2$s</b> یالنیز گوونلی شکیلده اوْنا باغلانا بیلر. بو سایتیْ زیارت ائتمک اوچون استثنا علاوه ائده بیلمزسینیز. </label>]]></string>
   <!-- The text shown inside the advanced options button used to go back. It's only shown if the user has expanded the advanced options. -->
   <string name="mozac_browser_errorpages_security_bad_hsts_cert_back">دالیا گئت</string>
   <!-- The document title and heading of the error page shown when the user's network connection is interrupted while connecting to a website. -->
-  <string name="mozac_browser_errorpages_net_interrupt_title">باغلانتی کسیلدی</string>
+  <string name="mozac_browser_errorpages_net_interrupt_title">باغلانتیْ کسیلدی</string>
+  <!-- The error message shown when the user's network connection is interrupted while connecting to a website. -->
+  <string name="mozac_browser_errorpages_net_interrupt_message"><![CDATA[<p>مرورگر اوغورلا باغلاندیْ، اما معلومات کؤچوروله‌ن زمان باغلانتیْ کسیلدی. لطفا یئنی‌دن امتحان ائله‌یین.</p>\n<ul>\n<li>سایت موقتی اوْلاراق مؤوجود اولمایا بیلر و یا چوْخ مَشغول اوْلا بیلر. بیر نئچه آن سوْنرا یئنی‌دن امتحان ائله‌یین.</li>\n<li>هئچ بیر صفحه‌نی یوکله‌یه بیلمیرسینیزسه، جهازینیزین دیتا و یا وای-فای باغلانتیسینی یوْخلایین.</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when a website takes too long to load. -->
-  <string name="mozac_browser_errorpages_net_timeout_title">باغلانتی‌نین زامان قیسیتی قوتولدی</string>
+  <string name="mozac_browser_errorpages_net_timeout_title">باغلانتیْ‌نین زمان قیسیتی قوتولدو</string>
+  <!-- The error message shown when a website took long to load. -->
+  <string name="mozac_browser_errorpages_net_timeout_message"><![CDATA[<p>ایسته‌نیله‌ن سایت باغلانتیْ ایسته‌گینه جواب وئرمه‌دی و مرورگر جواب گؤزله‌مه‌گی دایاندیردی.</p>\n<ul>\n<li>سرور یوکسک طلب و یا موقتی کسیلتی ایله قارشیلاشیب؟ سوْنرا یئنی‌دن امتحان ائله‌یین.</li>\n<li>باشقا سایتلاریْ گزه بیلمیرسینیز؟ جهازین شبکه‌ باغلانتیسینیْ یوْخلایین.</li>\n<li>جهازینیز و یا شبکه‌نیز فایروال و یا پروْکسی ایله قورونور؟ یانلیش تنظیمات وب گزمه‌یه مانع اوْلا بیلر.</li>\n<li>هله ده مشکل وار؟ کؤمک اوچون شبکه‌ اداره ائدنینه و یا اینترنت وئره‌نینه مراجعت ائدین.</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when a website could not be reached. -->
   <string name="mozac_browser_errorpages_connection_failure_title">باغلانانمیر</string>
+  <!-- The error message shown when a website could not be reached. -->
+  <string name="mozac_browser_errorpages_connection_failure_message"><![CDATA[<ul>\n<li>سایت موقتی اوْلاراق مؤوجود اولمایا بیلر و یا چوْخ مَشغول اوْلا بیلر. بیر نئچه آن سوْنرا یئنی‌دن امتحان ائله‌یین.</li>\n<li>هئچ بیر صفحه‌نی یوکله‌یه بیلمیرسینیزسه، جهازینیزین دیتا و یا وای-فای باغلانتیْسینی یوْخلایین.</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when a website responds in an unexpected way and the browser cannot continue. -->
   <string name="mozac_browser_errorpages_unknown_socket_type_title">سروردن گودولمه‌ین جواب گلدی</string>
+  <!-- The error message shown when a website responds in an unexpected way and the browser cannot continue. -->
+  <string name="mozac_browser_errorpages_unknown_socket_type_message"><![CDATA[<p>سایت شبکه‌ ایسته‌گینه گودولمه‌ین شکیلده جواب وئردی و مرورگر دوام ائده بیلمیر.</p>]]></string>
   <!-- The document title and heading of the error page shown when the browser gets stuck in an infinite loop when loading a website. -->
   <string name="mozac_browser_errorpages_redirect_loop_title">صفحه دوزگون یؤنلندیریلمیر</string>
+  <!-- The error message shown when the browser gets stuck in an infinite loop when loading a website. -->
+  <string name="mozac_browser_errorpages_redirect_loop_message"><![CDATA[<p>مرورگر ایسته‌نیله‌ن المنتی گئری آلماغا چالیشماغی دایاندیردی. سایت ایسته‌گی هئچ وقت تاماملانمایاجاق شکیلده یؤنلندیریر.</p>\n<ul>\n<li>بو سایتین طلب ائتدیگی کوکیلری غیرفعال و یا بلاک ائتمیسینیز؟</li>\n<li>سایتین کوکیلرینی قبول ائتمک مشکلی حل ائتمیرسه، بو چوْخ غالباً سرور تنظیماتی سورونودور، جهازینیزین دئییل.</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when a website cannot be loaded because the browser is in offline mode. -->
   <string name="mozac_browser_errorpages_offline_title">آفلاین حالت</string>
+  <!-- The error message shown when a website cannot be loaded because the browser is in offline mode. -->
+  <string name="mozac_browser_errorpages_offline_message"><![CDATA[<p>مرورگر آفلاین حالتینده ایشله‌ییر و ایسته‌نیله‌ن المنته باغلانا بیلمیر.</p>\n<ul>\n<li>جهاز فعال شبکه‌یه باغلانیبدیر؟</li>\n<li>آنلاین حالته کئچمک و صفحه‌نی یئنی‌دن یوکله‌مک اوچون «یئنی‌دن چالیش»ا باسین.</li>\n</ul>]]></string>
+  <!-- The document title and heading of the error page shown when the browser prevents loading a website on a restricted port. -->
+  <string name="mozac_browser_errorpages_port_blocked_title">امنیت سببینه گؤره پورت محدودلاشدیریلیب</string>
+  <!-- The error message shown when the browser prevents loading a website on a restricted port. -->
+  <string name="mozac_browser_errorpages_port_blocked_message"><![CDATA[<p>ایسته‌نیله‌ن آدرس عادتده وب گزمه‌دن <em>باشقا</em> مقصدلر اوچون استفاده اوْلونان بیر پورتو (مثلاً، mozilla.org-دا ۸۰ پورتو اوچون <q>mozilla.org:80</q>) تعیین ائدیب. مرورگر سیزین قورونمانیز و گوونلیگینیز اوچون ایسته‌گی لغو ائتدی.</p>]]></string>
   <!-- The document title and heading of the error page shown when the Internet connection is disrupted while loading a website. -->
-  <string name="mozac_browser_errorpages_net_reset_title">باغلانتی یئنی‌دن قورولدی</string>
+  <string name="mozac_browser_errorpages_net_reset_title">باغلانتیْ یئنی‌دن قورولدی</string>
+  <!-- The error message shown when the Internet connection is disrupted while loading a website. -->
+  <string name="mozac_browser_errorpages_net_reset_message"><![CDATA[<p>باغلانتیْ راضیلاشدیریلان زمان شبکه‌ باغینتیسی کسیلدی. لطفا یئنی‌دن امتحان ائله‌یین.</p>\n<ul>\n<li>سایت موقتی اوْلاراق مؤوجود اولمایا بیلر و یا چوْخ مَشغول اوْلا بیلر. بیر نئچه آن سوْنرا یئنی‌دن امتحان ائله‌یین.</li>\n<li>هئچ بیر صفحه‌نی یوکله‌یه بیلمیرسینیزسه، جهازینیزین دیتا و یا وای-فای باغلانتیْسینی یوْخلایین.</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when the browser refuses to load a type of file that is considered unsafe. -->
   <string name="mozac_browser_errorpages_unsafe_content_type_title">گوونسیز سند تیپی</string>
+  <!-- The error message shown when the browser refuses to load a type of file that is considered unsafe. -->
+  <string name="mozac_browser_errorpages_unsafe_content_type_message"><![CDATA[<ul>\n<li>بو مشکل حاقیندا معلومات وئرمک اوچون وب سایت صاحیبلری ایله علاقه ساخلایین.</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when a file cannot be loaded because of a detected data corruption. -->
   <string name="mozac_browser_errorpages_corrupted_content_title">کورلانمیش ایچریک خطاسی</string>
+  <!-- The error message shown when shown when a file cannot be loaded because of a detected data corruption. -->
+  <string name="mozac_browser_errorpages_corrupted_content_message"><![CDATA[<p>معلومات اؤتورولمه‌سینده خطا اوْلدوغو اوچون گؤرمک ایله‌دیگینیز صفحه گؤستریله بیلمیر.</p>\n<ul>\n<li>بو مشکل حاقیندا معلومات وئرمک اوچون وب سایت صاحب‌لریندن دانیشین .</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_content_crashed_title">ایچریک سیندی</string>
+  <string name="mozac_browser_errorpages_content_crashed_message"><![CDATA[<p>معلومات اؤتورولمه‌سینده خطا اوْلدوغو اوچون گؤرمک ایله‌دیگینیز صفحه گؤستریله بیلمیر.</p>\n<ul>\n<li>بو مشکل حاقیندا معلومات وئرمک اوچون وب سایت صاحب‌لریندن دانیشین </li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_invalid_content_encoding_title">ایچریک کدلاما خطاسی</string>
+  <string name="mozac_browser_errorpages_invalid_content_encoding_message"><![CDATA[<p>گئچرسیز و یا دستکله‌نمه‌یه‌ن سیخیشدیرما فورموندان استفاده ائتدیگینه گؤره گؤرمک ایله‌دیگینیز صفحه گؤستریله بیلمیر.</p>\n<ul>\n<li>بو مشکل حاقیندا معلومات وئرمک اوچون وب سایت صاحیبلری ایله علاقه ساخلایین.</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_unknown_host_title">آدرس تاپیلمادی</string>
+  <!-- In the example, the two URLs in markup do not need to be translated. -->
+  <string name="mozac_browser_errorpages_unknown_host_message"><![CDATA[<p>مرورگر وئریله‌ن آدرس اوچون هئچ بیر هاست سرور تاپا بیلمه‌دی.</p>\n<ul>\n<li>آدرسی یازیْ خطالاری اوچون یوْخلایین؛ مثلاً <strong>www</strong>.example.com یئرینه <strong>ww</strong>.example.com.</li>\n<li>هئچ بیر صفحه‌نی یوکله‌یه بیلمیرسینیزسه، جهازینیزین دیتا و یا وای-فای باغلانتیْسینی یوْخلایین.</li>\n</ul>]]></string>
+  <!-- The document title and heading of an error page. -->
+  <string name="mozac_browser_errorpages_no_internet_title_2">اینترنت باغلانتیْنیزدا مشکل وار کیمی گؤرونور</string>
+  <!-- The main body text of this error page. It will be shown beneath the title -->
+  <string name="mozac_browser_errorpages_no_internet_message_2">باشقا بیر جهازدا باغلانماغیْ امتحان ائله‌یین. موْدم و یا روترونوزو یوْخلایین. وای-فای‌دان آییریب یئنی‌دن باغلانین.</string>
+  <!-- The document title and heading of an error page. -->
+  <string name="mozac_browser_errorpages_no_internet_error_code">خطا کودو: NS_ERROR_OFFLINE</string>
   <!-- Text that will show up on the button at the bottom of the error page -->
   <string name="mozac_browser_errorpages_no_internet_refresh_button">یئنیله</string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_malformed_uri_title">گئچرسیز آدرس</string>
+  <string name="mozac_browser_errorpages_malformed_uri_message"><![CDATA[<p>وئریله‌ن آدرس تانینان فورماتدا دئییل. لطفا آدرس چوبوغوندا خطالاری یوْخلایین و یئنی‌دن امتحان ائله‌یین.</p>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_malformed_uri_title_alternative">آدرس گئچرلی دئییل</string>
+  <!-- This string contains markup. The URL should not be localized. -->
+  <string name="mozac_browser_errorpages_malformed_uri_message_alternative"><![CDATA[<ul>\n<li>وب آدرس‌لری عادتده بئله یازیلیر: <strong>http://www.example.com/</strong></li>\n<li>ایره‌لی اسلشلردن (یعنی <strong>/</strong>) استفاده ائتدیگینیزدن امین اولون.</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_unknown_protocol_title">تانینمایان پروتکل</string>
+  <string name="mozac_browser_errorpages_unknown_protocol_message"><![CDATA[<p>آدرس، مرورگرین تانیمادیغی بیر پروتکولو (مثلاً، <q>wxyz://</q>) تعیین ائدیر، بونا گؤره مرورگر سایتا دوزگون باغلانا بیلمیر.</p>\n<ul>\n<li>مولتی‌مدیا و یا باشقا غیر-مَتن خدمتلرینه گیرمه‌یه چالیشیرسینیز؟ علاوه طلب‌لر اوچون سایتی یوْخلایین.</li>\n<li>بعضی پروتکللار، مرورگرین اونلاری تانیمامازدان اؤنجه اۆچونجو طرف پروگرامی و یا پلاگین طلب ائده بیلر.</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_file_not_found_title">فایل تاپیلمادی</string>
+  <string name="mozac_browser_errorpages_file_not_found_message"><![CDATA[<ul>\n<li>المنتین آدیْ دَییشدیریلمیش، سیلینمیش و یا یئری دَییشدیریلمیش اوْلا بیلر؟</li>\n<li>آدرسدا املا، بؤیوک هرف و یا باشقا تایپوگرافیک خطا وار؟</li>\n<li>ایسته‌نیله‌ن المنته کافی گئره‌ش اجازه‌لرینیز وار؟</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
-  <string name="mozac_browser_errorpages_file_access_denied_title">فایلؽن ایشلدیلمه‌سینه ایجازه وئریلمه‌دی</string>
+  <string name="mozac_browser_errorpages_file_access_denied_title">فایلؽن ایشلدیلمه‌سینه اجازه وئریلمه‌دی</string>
+  <string name="mozac_browser_errorpages_file_access_denied_message"><![CDATA[<ul>\n<li>سیلینمیش، داشینمیش و یا فایل اجازه‌لری گئره‌شه مانع اوْلور اوْلا بیلر.</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
-  <string name="mozac_browser_errorpages_proxy_connection_refused_title">پروکسی سرور باغلانتی‌نی رد ائتدی</string>
+  <string name="mozac_browser_errorpages_proxy_connection_refused_title">پروْکسی سرور باغلانتیْ‌نی رد ائتدی</string>
+  <string name="mozac_browser_errorpages_proxy_connection_refused_message"><![CDATA[<p>مرورگر پروْکسی سرور استفاده ائتمک اوچون تنظیمله‌نیب، اما پروْکسی باغلانتیْنی رد ائتدی.</p>\n<ul>\n<li>مرورگرین پروْکسی تنظیماتی دوْغرودور؟ تنظیماتی یوْخلایین و یئنی‌دن امتحان ائله‌یین.</li>\n<li>پروْکسی خدمتی بو شبکه‌دن باغلانتیْلارا اجازه وئریر؟</li>\n<li>هله ده مشکل وار؟ کؤمک اوچون شبکه‌ ایداره ائدنینه و یا اینترنت وئره‌نینه مراجعت ائدین.</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
-  <string name="mozac_browser_errorpages_unknown_proxy_host_title">پروکسی سرور تاپیلمادی</string>
+  <string name="mozac_browser_errorpages_unknown_proxy_host_title">پروْکسی سرور تاپیلمادی</string>
+  <string name="mozac_browser_errorpages_unknown_proxy_host_message"><![CDATA[<p>مرورگر پروْکسی سرور استفاده ائتمک اوچون تنظیمله‌نیب، اما پروْکسی تاپیلمادی.</p>\n<ul>\n<li>مرورگرین پروْکسی تنظیماتی دوْغرودور؟ تنظیماتی یوْخلایین و یئنی‌دن امتحان ائله‌یین.</li>\n<li>جهاز فعال شبکه‌یه باغلانیبدیر؟</li>\n<li>هله ده مشکل وار؟ کؤمک اوچون شبکه‌ ایداره ائدنینه و یا اینترنت وئره‌نینه مراجعت ائدین.</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_safe_browsing_malware_uri_title">ضرر وئریجی سایت سورونو</string>
+  <!-- The %1$s will be replaced by the malicious website URL -->
+  <string name="mozac_browser_errorpages_safe_browsing_malware_uri_message"><![CDATA[<p>%1$s سایتینین هوجوم سایتی کیمی بیلدیریلدیگیندن، امنیت ترجیحلرینیزه اساساً بلاک ائدیلدی.</p>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_safe_browsing_unwanted_uri_title">ایستنمیه‌ن سایت سورونو</string>
+  <!-- The %1$s will be replaced by the malicious website URL -->
+  <string name="mozac_browser_errorpages_safe_browsing_unwanted_uri_message"><![CDATA[<p>%1$s سایتینین استفاده‌سی ایسته‌نمه‌یه‌ن پروگرام تقدیم ائتدیگیندن، امنیت ترجیحلرینیزه اساساً بلاک ائدیلدی.</p>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_safe_harmful_uri_title">ضررلی سایت سورونو</string>
+  <!-- The %1$s will be replaced by the malicious website URL -->
+  <string name="mozac_browser_errorpages_safe_harmful_uri_message"><![CDATA[<p>%1$s سایتینین ضررلی سایت اوْلا بیله‌جیی بیلدیریلدیگیندن، امنیت ترجیحلرینیزه اساساً بلاک ائدیلدی.</p>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_safe_phishing_uri_title">آلداتان سایت سورونو</string>
+  <!-- The %1$s will be replaced by the malicious website URL -->
+  <string name="mozac_browser_errorpages_safe_phishing_uri_message"><![CDATA[<p>%1$s وب صفحه‌سینین آلداتان سایت اوْلدوغو بیلدیریلدیگیندن، امنیت ترجیحلرینیزه اساساً بلاک ائدیلدی.</p>]]></string>
+  <!-- The document title and heading of an error page. -->
+  <string name="mozac_browser_errorpages_harmful_addon_uri_title">گوونلیگینیز اوچون سایت بلاک ائدیلدی</string>
+  <!-- The %1$s will be replaced by the malicious website URL -->
+  <string name="mozac_browser_errorpages_harmful_addon_uri_message"><![CDATA[<p>علاوه‌لرینیزدن بیری اوْنو آچماغا چالیشدیغی اوچون %1$s وب صفحه‌سی بلاک ائدیلدی. بو سایت سیزین معلوماتینیزی — مثلاً رمز و یا اعتباری کارت نؤمره‌لرینی — اوغورلاماق اوچون استفاده اولونا بیلر.</p>]]></string>
   <!-- The title of the error page for websites that do not support HTTPS when HTTPS-Only is turned on -->
   <string name="mozac_browser_errorpages_httpsonly_title">گوونلی سایت موجود دئییل</string>
+  <!-- The text of the error page for websites that do not support HTTPS when HTTPS-Only is turned on. %1$s will be replaced with the URL of the website. -->
+  <string name="mozac_browser_errorpages_httpsonly_message"><![CDATA[آرتیق امنیت اوچون یالنیز-HTTPS حالتینی فعال ائتمیسینیز و <em>%1$s</em>-ین HTTPS نسخه‌سی موجود دئییل.]]></string>
   <!-- Button on error page for websites that do not support HTTPS when HTTPS-Only is turned on. Clicking the button allows the user to nevertheless load the website using HTTP. -->
   <string name="mozac_browser_errorpages_httpsonly_button">HTTP سایتینا دوام ائت</string>
+  <!-- Button on error page for websites that do not support HTTPS when HTTPS-Only is turned on.  Clicking the button allows the user to go back. -->
+  <string name="mozac_browser_errorpages_httpsonly_back">قاییت(توصیه اولونور)</string>
 </resources>

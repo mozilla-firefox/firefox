@@ -8,19 +8,19 @@
 
 <resources>
   <!-- Title of a dialog for a notification permission request. %1$s is the domain name of the website. -->
-  <string name="mozac_feature_sitepermissions_notification_title">%1$s үшін хабарламаларды жіберуді рұқсат ету керек пе?</string>
+  <string name="mozac_feature_sitepermissions_notification_title">%1$s сайтына хабарландыру жіберуге рұқсат беру керек пе?</string>
   <!-- Title of a dialog for a camera permission request. %1$s is the domain name of the website. -->
-  <string name="mozac_feature_sitepermissions_camera_title">%1$s үшін камераңызды қолдану рұқсат ету керек пе?</string>
+  <string name="mozac_feature_sitepermissions_camera_title">%1$s сайтына камераңызды пайдалануға рұқсат беру керек пе?</string>
   <!-- Title of a dialog for a microphone permission request. %1$s is the domain name of the website. -->
-  <string name="mozac_feature_sitepermissions_microfone_title">%1$s үшін микрофоныңызды қолдану рұқсат ету керек пе?</string>
+  <string name="mozac_feature_sitepermissions_microfone_title">%1$s сайтына микрофоныңызды пайдалануға рұқсат беру керек пе?</string>
   <!-- Title of a dialog for a location permission request. %1$s is the domain name of the website. -->
-  <string name="mozac_feature_sitepermissions_location_title">%1$s үшін орналасуыңызды қолдану рұқсат ету керек пе?</string>
+  <string name="mozac_feature_sitepermissions_location_title">%1$s сайтына орналасқан жеріңізді анықтауға рұқсат беру керек пе?</string>
   <!-- Title of a dialog for a camera and microphone permission request. %1$s is the domain name of the website. -->
-  <string name="mozac_feature_sitepermissions_camera_and_microphone">%1$s үшін камера және микрофоныңызды қолдануды рұқсат ету керек пе?</string>
+  <string name="mozac_feature_sitepermissions_camera_and_microphone">%1$s сайтына камераңыз бен микрофоныңызды пайдалануға рұқсат беру керек пе?</string>
   <!-- Title of a dialog for a local network access request. %1$s is the domain name of the website -->
-  <string name="mozac_feature_sitepermissions_local_network_access_title">%1$s үшін жергілікті желіге қосылған құрылғылардағы қолданбалар мен қызметтерге қол жеткізуге рұқсат беру керек пе?</string>
+  <string name="mozac_feature_sitepermissions_local_network_access_title">%1$s сайтына жергілікті желіңізге қосылған құрылғылардағы қолданбалар мен қызметтерге қол жеткізуге рұқсат беру керек пе?</string>
   <!-- Title of a dialog for a local device access request. %1$s is the domain name of the website -->
-  <string name="mozac_feature_sitepermissions_local_device_access_title">%1$s үшін осы құрылғыдағы басқа қолданбалар мен қызметтерге қол жеткізуге рұқсат беру керек пе?</string>
+  <string name="mozac_feature_sitepermissions_local_device_access_title">%1$s сайтына осы құрылғыдағы басқа қолданбалар мен қызметтерге қол жеткізуге рұқсат беру керек пе?</string>
   <!--
     Option in a dialog for requesting a microphone permission, this option will give access to
     the first microphone
@@ -50,9 +50,9 @@
     Alternate variant of the text for a negative button in a permission request dialog,
     this button will not give access to this permission
   -->
-  <string name="mozac_feature_sitepermissions_block">Блоктау</string>
+  <string name="mozac_feature_sitepermissions_block">Бұғаттау</string>
   <!-- Message of a dialog offering more context about the app level notification permission request. %1$s will be replaced with the name of the app. -->
-  <string name="mozac_feature_sitepermissions_notification_permission_rationale_dialog_message">Бұл веб-сайттан хабарламаларды алу үшін оларды %1$s ішінде іске қосу керек.</string>
+  <string name="mozac_feature_sitepermissions_notification_permission_rationale_dialog_message">Бұл веб-сайттан хабарландыру алу үшін %1$s қолданбасында хабарландыруларға рұқсат беру керек.</string>
   <!-- Button label in a notification permission request dialog to dismiss the dialog. -->
   <string name="mozac_feature_sitepermissions_notification_permission_rationale_dialog_dismiss_label">Бас тарту</string>
   <!-- Button label in a notification permission request dialog. It will let the user go to Android Settings to grant the permission. -->
@@ -66,21 +66,21 @@
   <!-- Text for a negative button in a permission request dialog. This will never allow and remember the decision of the user, this is the special case of the notification permission, that is only ask one time -->
   <string name="mozac_feature_sitepermissions_never_allow">Ешқашан</string>
   <!-- Title of a dialog to require to save data in persistent storage. %1$s will be replaced with the URL of the current page -->
-  <string name="mozac_feature_sitepermissions_persistent_storage_title">%1$s үшін деректерді тұрақты қоймада сақтауды рұқсат ету керек пе?</string>
+  <string name="mozac_feature_sitepermissions_persistent_storage_title">%1$s сайтына деректерді тұрақты қоймада сақтауға рұқсат беру керек пе?</string>
   <!-- Title of a dialog to use EME. %1$s will be replaced with the URL of the current page -->
-  <string name="mozac_feature_sitepermissions_media_key_system_access_title">%1$s үшін DRM-мен басқарылатын құраманы ойнатуды рұқсат ету керек пе?</string>
+  <string name="mozac_feature_sitepermissions_media_key_system_access_title">%1$s сайтына DRM арқылы қорғалған мазмұнды ойнатуға рұқсат беру керек пе?</string>
   <!--
     Title of a dialog to use cross origin storage permission. %1$s is the name of the site URL (www.site1.example) trying to track the user's activity.
     %2$s is the name of the site URL (www.site2.example) that the user is visiting.  This is the same domain name displayed in the address bar
   -->
-  <string name="mozac_feature_sitepermissions_storage_access_title">%1$s үшін %2$s жеріндегі cookie файлдарын қолдануға рұқсат беру керек пе?</string>
+  <string name="mozac_feature_sitepermissions_storage_access_title">%1$s сайтына өз cookie файлдарын %2$s сайтында қолдануға рұқсат беру керек пе?</string>
   <!--
     Message of a dialog offering more context about the cross origin storage permission.
     %s is the name of the site URL (www.site1.example) trying to track the user's activity.
   -->
-  <string name="mozac_feature_sitepermissions_storage_access_message">%s бұл деректерге қатынау мақсаты түсініксіз болса, қатынау құқығын бұғаттауыңызға болады.</string>
+  <string name="mozac_feature_sitepermissions_storage_access_message">%s сайтына бұл деректердің не үшін қажет екені түсініксіз болса, қол жеткізуді бұғаттауға болады.</string>
   <!-- Text for a negative button in the storage access permission request dialog. This button will not give access to this permission. -->
-  <string name="mozac_feature_sitepermissions_storage_access_not_allow">Блоктау</string>
+  <string name="mozac_feature_sitepermissions_storage_access_not_allow">Бұғаттау</string>
   <!-- Clickable text that will open a new tab navigating the user to online documentation about specific features. -->
   <string name="mozac_feature_sitepermissions_learn_more_title">Көбірек білу</string>
 </resources>

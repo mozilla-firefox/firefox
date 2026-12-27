@@ -57,6 +57,8 @@
   <string name="tab_manager_empty_synced_tabs_page_header">Wobstarajće sej rajtarki z kóždeho grata</string>
   <!-- The supplementary text displayed on the synced tabs page when the user is not logged into an account. -->
   <string name="tab_manager_empty_synced_tabs_page_description">Přizjewće so, zo byšće synchronizowane rajtarki ze wšěch wašich gratow rjadował.</string>
+  <!-- Message displayed on the synced tabs section, displayed when the view is empty because the user is not signed in. Signing in populates the section with the list of tabs open on the user's other devices. -->
+  <string name="tab_manager_empty_synced_tabs_page_description_2">Přizjewće so, zo byšće sej wočinjene rajtarki wot swojich gratow wobhladał.</string>
   <!-- The action text displayed on the synced tabs page when the user is not logged into an account, prompting the user to sign into their account. When clicked, it takes the user to the account sign-in flow. -->
   <string name="tab_manager_empty_synced_tabs_page_sign_in_cta">Přizjewić</string>
   <!-- Text for the button used to show all stories -->
@@ -157,6 +159,8 @@
   <string name="recent_tabs_show_all">Wšě pokazać</string>
   <!-- Text for button in synced tab card that opens synced tabs tray -->
   <string name="recent_tabs_see_all_synced_tabs_button_text">Wšě synchronizowane rajtarki pokazać</string>
+  <!-- Text for the button in Synced tabs banner, displayed on the homepage. Tapping it opens the list of tabs open on the user's other devices. -->
+  <string name="recent_tabs_view_open_tabs_from_other_devices">Wočinjene rajtarki z druhich gratow pokazać</string>
   <!-- Accessibility description for device icon used for recent synced tab -->
   <string name="recent_tabs_synced_device_icon_content_description">Synchronizowany grat</string>
   <!-- Text for the dropdown menu to remove a recent synced tab from the homescreen -->
@@ -1211,6 +1215,12 @@
   <string name="preferences_sync_category">Wubjerće, štož ma so synchronizować</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">Synchronizowane daty</string>
+  <!-- Title of the section in account settings that lists the types of data (bookmarks, history, passwords...) the user can choose to sync. These choices only apply to the current device. -->
+  <string name="preferences_category_sync_2">Rjadować, štož so ma na tutym graće synchronizować</string>
+  <!-- Body of the sync update banner in account settings. Explains that the user's sync preferences affect only the current device. -->
+  <string name="per_device_sync_notice_message">Waš wuběr za synchronizaciju nětko jenož za tutón grat płaći.</string>
+  <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
+  <string name="per_device_sync_notice_learn_more">Dalše informacije</string>
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
   <string name="preferences_enable_sync_title">Tutón grat synchronizować</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
@@ -2690,8 +2700,12 @@
   <string name="preference_summary_delete_browsing_data_on_quit_2">Zhaša přehladowanske daty awtomatisce, hdyž „Skónčić“ z hłowneho menija wuběraće</string>
   <!-- Title text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_title">Časowy wotrězk za zhašenje</string>
+  <!-- Title of the confirmation dialog shown when the user deletes history. The dialog lets users pick a time range to delete. -->
+  <string name="delete_history_prompt_title_2">Historiju zhašeć?</string>
   <!-- Body text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_body_2">Wotstronja historiju (mjez njej historiju, kotraž je so z druhimi gratami synchronizowała)</string>
+  <!-- Message of the confirmation dialog shown when the user deletes history. History is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="delete_history_prompt_body_3">To historiju z %s zhaša, inkluziwnje historiju, kotraž je so z druhimi gratami synchronizowała.</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->
   <string name="delete_history_prompt_button_last_hour">Zańdźena hodźina</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for today and yesterday. -->
@@ -2700,6 +2714,8 @@
   <string name="delete_history_prompt_button_everything">Wšitko</string>
   <!-- Dialog message to the user asking to delete browsing data. %s is the name of the app (for example "Firefox"). -->
   <string name="delete_browsing_data_prompt_message_3">%s wubrane přehladowanske daty zhaša.</string>
+  <!-- Message of the confirmation dialog shown when the user deletes the browsing data selected in the "Delete browsing data" settings. -->
+  <string name="delete_browsing_data_prompt_message_4">Wubrane daty přehladowanja zhašeć?</string>
   <!-- Text for the cancel button for the data deletion dialog -->
   <string name="delete_browsing_data_prompt_cancel">Přetorhnyć</string>
   <!-- Text for the allow button for the data deletion dialog -->
@@ -2752,6 +2768,8 @@
   <string name="sign_out_dialog_title">Wot wašeho konta wotzjewić?</string>
   <!-- Body of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_message">Synchronizowane daty we wašim konće składowane wostanu.</string>
+  <!-- Message of the confirmation dialog shown when the user signs out of their account. %s is the name of the app (for example "Firefox"). -->
+  <string name="sign_out_dialog_message_2">%s tutón grat hižo z wašim kontom njesynchronizuje. Waše daty přehladowanja na tutym graće wostanu.</string>
   <!-- Text for the primary action button of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_confirm_button">Wotzjewić</string>
   <!-- Option to continue signing out of account shown in confirmation dialog to sign out of account -->
@@ -2785,6 +2803,8 @@
   </plurals>
   <!-- Text shown on the trackers blocked card when no trackers have been blocked yet -->
   <string name="trackers_blocked_empty">Sće škitany</string>
+  <!-- Blocked trackers badge: Option displayed if the user long-presses the badge. Tapping it removes the badge (hides it from view). Screen readers also use it to describe the long press, as in “Double tap and hold to Remove”. -->
+  <string name="trackers_blocked_menu_item_remove">Wotstronić</string>
   <!-- Text shown below the trackers blocked card with typing animation -->
   <string name="help_catch_trackers">Pomhajće přesćěhowaki popadnyć</string>
   <!-- Preference for enhanced tracking protection for the standard protection settings -->
@@ -3150,6 +3170,12 @@
   <string name="saved_logins_menu_dropdown_chevron_icon_content_description_2">Meni „Hesła sortěrować“</string>
   <!-- Label for button to import passwords from file. -->
   <string name="passwords_import_menu_button">Z dataje importować</string>
+  <!-- Snackbar message shown when password import finished successfully -->
+  <string name="passwords_import_snackbar_success">Import wuspěšny</string>
+  <!-- Snackbar message shown when password import fails (general error, no specific reason provided) -->
+  <string name="passwords_import_snackbar_failure_general">Hesła njedachu so importować. Spytajće hišće raz.</string>
+  <!-- Snackbar message shown when password import fails when the format of the import file is not supported -->
+  <string name="passwords_import_snackbar_failure_unsupported_type">Hesła njedachu so importować. Datajowy format so njepodpěruje.</string>
   <!--
     Email Masks
 
@@ -3395,6 +3421,8 @@
   <string name="credit_cards_delete_card_button">Kartu zhašeć</string>
   <!-- The text for the confirmation message of "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_confirmation_2">Kartu zhašeć?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved payment card. This card is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="credit_cards_delete_dialog_confirmation_3">Tutu kartu z %s na wšěch wašich synchronizowanych gratach zhašeć?</string>
   <!-- The text for the positive button on "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_button">Zhašeć</string>
   <!-- The title for the "Save" menu item for saving a credit card -->
@@ -3509,6 +3537,8 @@
   <string name="addresses_cancel_button">Přetorhnyć</string>
   <!-- The title for the "Delete address" confirmation dialog -->
   <string name="addressess_confirm_dialog_message_2">Tutu adresu zhašeć?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved address. The address is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="addresses_confirm_dialog_message_3">Tutu adresu z %s na wšěch wašich synchronizowanych gratach zhašeć?</string>
   <!-- The text for the positive button on "Delete address" dialog -->
   <string name="addressess_confirm_dialog_ok_button">Zhašeć</string>
   <!-- The text for the negative button on "Delete address" dialog -->
@@ -3577,6 +3607,8 @@
   <string name="browser_menu_remove_from_shortcuts">Ze zwjazanjow wotstronić</string>
   <!-- Message in delete confirmation dialog for password -->
   <string name="login_deletion_confirmation_2">Chceće woprawdźe tute hesło zhašeć?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved password. The password is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="login_deletion_confirmation_3">Tute hesło z %s na wšěch wašich synchronizowanych gratach zhašeć?</string>
   <!-- The page title for editing a saved password. -->
   <string name="edit_2">Hesło wobdźěłać</string>
   <!-- The page title for adding new password. -->
@@ -3611,6 +3643,8 @@
   <string name="synced_tabs_reauth">Prošu awtentifikujće znowa.</string>
   <!-- Text displayed when user has disabled tab syncing in Firefox Sync Account -->
   <string name="synced_tabs_enable_tab_syncing">Prošu zmóžńće synchronizowanje rajtarkow.</string>
+  <!-- Message on the synced tabs page of the tabs tray, shown when the user has turned off tab syncing on this device. -->
+  <string name="synced_tabs_tab_syncing_off">Synchronizacija rajtarkow je znjemóžnjena.</string>
   <!-- Text displayed when user has no tabs that have been synced -->
   <string name="synced_tabs_no_tabs" tools:ignore="BrandUsage">Nimaće žane wočinjene rajtarki w Firefox na swojich druhich gratach.</string>
   <!-- Text displayed in the synced tabs screen when a user is not signed in to Firefox Sync describing Synced Tabs -->
@@ -4154,6 +4188,78 @@
     <item quantity="few">%1$d přesćěhowaki, kotrež su so tutón tydźeń zablokowali</item>
     <item quantity="other">%1$d přesćěhowakow, kotrež je so tutón tydźeń zablokowało</item>
   </plurals>
+  <plurals name="trackers_blocked_panel_num_trackers_blocked_last_30_days">
+    <!--
+      Text for displaying the number of trackers blocked in the last 30 days in the trackers blocked panel. Tapping it opens the protections dashboard.
+      %1$d is the number of trackers blocked in the last 30 days.
+    -->
+    <item quantity="one">%1$d přesćěhowak, kotryž je so za zańdźene 30 dnjow zablokował</item>
+    <item quantity="two">%1$d přesćěhowakaj, kotrejž stej so za zańdźene 30 dnjow zablokowałoj</item>
+    <item quantity="few">%1$d přesćěhowaki, kotrež su so za zańdźene 30 dnjow zablokowali</item>
+    <item quantity="other">%1$d přesćěhowakow, kotrež su so za zańdźene 30 dnjow zablokowali</item>
+  </plurals>
+  <!-- Protections dashboard - Header displayed next to the back arrow button. Only shown in the detailed view for a tracker category. Indicates the user can tap the arrow to go back to the dashboard. -->
+  <string name="protections_dashboard_title">Přehlad škitow</string>
+  <!--
+    Protections dashboard - Category details (empty state). Message displayed no tracker domains have been recorded yet for the category the user selected.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_tracker_category_no_details">%1$s domeny registruje, hdźež so přesćěhowaki blokuja. Budźeće je tu widźeć, hdyž přehladujeće.</string>
+  <!--
+    Protections dashboard - Category details (empty state) for fingerprinters. Message displayed when no domains of known fingerprinters have been recorded. Domains of suspected fingerprinters are never recorded, but they are included in the number of blocked fingerprinters.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_fingerprinters_no_details">%1$s domeny znatych hromadźakow porstow pokazuje, kotrež tu blokuje. Podhladne hromadźaki so liča, ale jich domeny so njeregistruja.</string>
+  <plurals name="protections_dashboard_blocked_cross_site_cookies">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cross-site tracking cookies.
+      %1$d is the number of blocked cross-site tracking cookies.
+    -->
+    <item quantity="one">%1$d sydła přesahowace slědowacy plack zablokowany</item>
+    <item quantity="two">%1$d sydła přesahowace slědowacej plackaj zablokowanej</item>
+    <item quantity="few">%1$d sydła přesahowace slědowace placki zablokowane</item>
+    <item quantity="other">%1$d sydła přesahowacych slědowacych plackow zablokowane</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_social_media_trackers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked social media trackers.
+      %1$d is the number of blocked social media trackers.
+    -->
+    <item quantity="one">%1$d přesćěhowak socialnych medijow zablokowany</item>
+    <item quantity="two">%1$d přesćěhowakaj socialnych medijow zablokowanej</item>
+    <item quantity="few">%1$d přesćěhowaki socialnych medijow zablokowane</item>
+    <item quantity="other">%1$d přesćěhowakow socialnych medijow zablokowane</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_fingerprinters">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked fingerprinters.
+      %1$d is the number of blocked fingerprinters.
+    -->
+    <item quantity="one">%1$d hromadźak porstowych wotćišćow zablokowany</item>
+    <item quantity="two">%1$d hromadźakaj porstowych wotćišćow zablokowanej</item>
+    <item quantity="few">%1$d hromadźaki porstowych wotćišćow zablokowane</item>
+    <item quantity="other">%1$d hromadźakow porstowych wotćišćow zablokowane</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_tracking_content">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked tracking content.
+      %1$d is the number of blocked tracking content items.
+    -->
+    <item quantity="one">%1$d přesćěhowacy wobsah zablokowany</item>
+    <item quantity="two">%1$d přesćěhowacej wobsahaj zablokowanej</item>
+    <item quantity="few">%1$d přesćěhowace wobsahi zablokowane</item>
+    <item quantity="other">%1$d přesćěhowacych wobsahow zablokowane</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_cryptominers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cryptominers.
+      %1$d is the number of blocked cryptominers.
+    -->
+    <item quantity="one">%1$d kryptokopak zablokowany</item>
+    <item quantity="two">%1$d kryptokopakaj zablokowanej</item>
+    <item quantity="few">%1$d kryptokopaki zablokowane</item>
+    <item quantity="other">%1$d kryptokopakow zablokowane</item>
+  </plurals>
   <!--
     Description text for a dialog confirming whether the user wants to delete all data for current site.
     %s is a placeholder for the base domain of website.
@@ -4178,6 +4284,8 @@
   <string name="connection_security_panel_verified_by">Wot %s přepruwowany</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the protections dashboard to the bottom of the screen and close it. -->
   <string name="tracker_protections_dashboard_close_handlebar_content_description">Desku začinić</string>
+  <!-- Button in the protections dashboard. Tapping it opens a screen where the user can confirm they want to delete all past cookies and site data. -->
+  <string name="tracker_protections_dashboard_clear_cookies_and_site_data">Placki a sydłowe daty zhašeć</string>
   <!--
     Text for the connection security panel when the site uses a QWAC.
     %s is a placeholder for the organization for which the certificate was issued.

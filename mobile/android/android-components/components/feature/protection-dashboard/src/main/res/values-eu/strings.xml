@@ -25,4 +25,16 @@
     <item quantity="one">Jarraipen-elementu %1$d blokeatuta %2$s datatik</item>
     <item quantity="other">%1$d jarraipen-elementu blokeatuta %2$s datatik</item>
   </plurals>
+  <!-- Title shown in the protection dashboard header under the 30-day blocked tracker count -->
+  <string name="mozac_protections_dashboard_trackers_blocked_last_30_days_title">Azken 30 egunetan blokeatutako jarraipen-elementuak</string>
+  <!-- Headline shown in the protection dashboard header when no trackers were blocked in the last 30 days -->
+  <string name="mozac_protections_dashboard_empty_30_day_title">Nabigatu azken 30 egunetan blokeatutako jarraipen-elementuen kopurua ikusteko</string>
+  <plurals name="mozac_protections_dashboard_trackers_blocked_in_total">
+    <!--
+      Subtitle line shown in the dashboard header summarizing the all-time total trackers blocked.
+      %1$s is the locale-formatted count number (e.g. "5,305").
+    -->
+    <item quantity="one">Jarraipen-elementu %1$s blokeatuta guztira</item>
+    <item quantity="other">%1$s jarraipen-elementu blokeatuta guztira</item>
+  </plurals>
 </resources>

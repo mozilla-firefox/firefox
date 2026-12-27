@@ -10,9 +10,9 @@
   <!-- Content description for the clear URL text button. -->
   <string name="mozac_clear_button_description">Тазарту</string>
   <!-- Placeholder text shown in the search bar before a user enters text for the default engine -->
-  <string name="mozac_browser_toolbar_search_hint">Іздеу немесе адрес</string>
+  <string name="mozac_browser_toolbar_search_hint">Іздеу немесе адрес енгізу</string>
   <!-- Contextual menu option for long pressing on the toolbar URL. Clicking it will copy the current URL -->
-  <string name="mozac_browser_toolbar_long_press_popup_copy">Көшіріп алу</string>
+  <string name="mozac_browser_toolbar_long_press_popup_copy">Көшіру</string>
   <!-- Contextual menu option for long pressing on the toolbar URL. Clicking it will paste the text from clipboard and allow user to edit it -->
   <string name="mozac_browser_toolbar_long_press_popup_paste">Кірістіру</string>
   <!-- Contextual menu option for long pressing on the toolbar URL. Clicking it will paste the text from clipboard and search for or load it as an URL. '&amp;' is replaced with the ampersand symbol: & -->

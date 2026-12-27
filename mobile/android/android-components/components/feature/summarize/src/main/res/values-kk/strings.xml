@@ -10,9 +10,9 @@
   <!-- Link text to learn more about downloading Gemini Nano -->
   <string name="mozac_summarize_learn_more_link">Көбірек білу</string>
   <!-- Title for the off-device shake summarization consent screen. Localization note: Asking if the user wants to use the shake gesture to summarize the page they are viewing. -->
-  <string name="mozac_summarize_shake_consent_off_device_title">Бір сілкумен қорытындылау керек пе?</string>
+  <string name="mozac_summarize_shake_consent_off_device_title">Құрылғыны сілкіп, бетті қорытындылау керек пе?</string>
   <!-- Message for the off-device shake summarization consent screen. %1$s is 'Firefox' -->
-  <string name="mozac_summarize_shake_consent_off_device_message">Құрылғыңызды сілкіп, %1$s сайтынан бет қорытындысын бірнеше секунд ішінде алыңыз.</string>
+  <string name="mozac_summarize_shake_consent_off_device_message">Құрылғыңызды сілкіп, %1$s қызметінен бет қорытындысын бірнеше секунд ішінде алыңыз.</string>
   <!-- Button text for the off-device shake summarization consent screen approving shake consent. Localization note: "Continue" turns on the shake to summarize feature. -->
   <string name="mozac_summarize_shake_consent_off_device_button_positive">Жалғастыру</string>
   <!-- Button text for the off-device shake summarization consent screen denying shake consent. Localization note: "Not now" dismisses the request to turn on the shake to summarize feature. -->
@@ -20,23 +20,23 @@
   <!-- Title for the on-device shake summarization and download consent screen -->
   <string name="mozac_summarize_shake_consent_on_device_title">Бетті қорытындылау</string>
   <!-- Message for the on-device shake summarization and download consent screen. %s will be replaced by app name. -->
-  <string name="mozac_summarize_shake_consent_on_device_message">Бір реттік жылдам жүктеп алғаннан кейін, %s құрылғыңызды сілкіген кезде беттерді қорытындылай алады.</string>
+  <string name="mozac_summarize_shake_consent_on_device_message">Қажетті деректерді бір рет жүктеп алсаңыз, құрылғыны сілкігенде %s қолданбасы беттерді қорытындылай алады. Жүктеп алу көп уақыт алмайды.</string>
   <!-- Button text for the on-device shake summarization and download consent screen approving shake and download consent -->
-  <string name="mozac_summarize_shake_consent_on_device_button_positive">Қорытындылау үшін жүктеп алыңыз</string>
+  <string name="mozac_summarize_shake_consent_on_device_button_positive">Қорытындылау үшін жүктеп алу</string>
   <!-- Button text for the on-device shake summarization and download consent screen denying shake and download consent -->
   <string name="mozac_summarize_shake_consent_on_device_negative_button">Қазір емес</string>
   <!-- Title for the download consent screen -->
-  <string name="mozac_summarize_download_consent_title">Жеке қорытындыларды баптау</string>
+  <string name="mozac_summarize_download_consent_title">Құрылғыда қорытындылауды баптау</string>
   <!-- Message for the consent to download when using an on-device model. %s will be replaced by app name. -->
-  <string name="mozac_summarize_download_nano_consent_message">Бір реттік жүктеу %s қызметіне сіздің бақылауыңызда қалатын беттер қорытындыларын жасауға мүмкіндік береді.</string>
+  <string name="mozac_summarize_download_nano_consent_message">Қажетті деректерді бір рет жүктеп алсаңыз, %s қолданбасы беттерді құрылғыңызда қорытындылай алады. Қорытындылар өз бақылауыңызда қалады.</string>
   <!-- Button text for the consent to download an on-device model approving download consent -->
-  <string name="mozac_summarize_download_consent_button_positive">Қорытындылау үшін жүктеп алыңыз</string>
+  <string name="mozac_summarize_download_consent_button_positive">Қорытындылау үшін жүктеп алу</string>
   <!-- Button text for the consent to download an on-device model denying download consent -->
   <string name="mozac_summarize_download_consent_button_negative">Бас тарту</string>
   <!-- Title for the download in progress screen -->
-  <string name="mozac_summarize_download_progress_title">Қорытындыларды баптау</string>
+  <string name="mozac_summarize_download_progress_title">Қорытындылау бапталуда</string>
   <!-- Message to describe that a download is in progress using an on-device, private model -->
-  <string name="mozac_summarize_download_progress_message">Жеке қорытындылар үшін бір реттік жүктеу.</string>
+  <string name="mozac_summarize_download_progress_message">Құрылғыда қорытындылау үшін бір рет жүктеп алу.</string>
   <!-- Caption to describe the progress of the download. %1$.2f is bytes downloaded, %2$.2f is total bytes required for download to complete. -->
   <string name="mozac_summarize_download_progress_caption">%1$.2f МБ / %2$.2f МБ</string>
   <!-- Button text shown while a download is in progress to cancel the download -->
@@ -46,13 +46,13 @@
   <!-- Generic fallback message for the download error screen -->
   <string name="mozac_summarize_download_error_fallback_message">Белгісіз қате</string>
   <!-- Button for the download error screen to try again -->
-  <string name="mozac_summarize_download_error_positive_button">Қайтадан көру</string>
+  <string name="mozac_summarize_download_error_positive_button">Қайталап көру</string>
   <!-- Button for the download error screen to cancel -->
   <string name="mozac_summarize_download_error_negative_button">Бас тарту</string>
   <!-- Title for the error screen when page is too long to summarize -->
-  <string name="mozac_summarize_content_too_long_error_title">Бет қорытындылау үшін тым ұзын</string>
+  <string name="mozac_summarize_content_too_long_error_title">Бетті қорытындылау мүмкін емес, өйткені ол тым ұзын</string>
   <!-- Title for the error screen when the page content is behind a paywall -->
-  <string name="mozac_summarize_paywalled_content_error_title">Ақылы мазмұнды қорытындылау мүмкін емес</string>
+  <string name="mozac_summarize_paywalled_content_error_title">Төлем арқылы ғана ашылатын мазмұнды қорытындылау мүмкін емес</string>
   <!-- Title for the info error screen -->
   <string name="mozac_summarize_info_error_title">Қазір қорытындылау мүмкін емес</string>
   <!-- Generic fallback message for the info error screen -->
@@ -60,27 +60,27 @@
   <!-- Error code shown on long press of the error icon. %1$d is an error code. -->
   <string name="mozac_summarize_info_error_code">Қате коды: %1$d</string>
   <!-- Loading text displayed while a page summary is being generated -->
-  <string name="mozac_feature_summarize_loading_title">Қорытындылау…</string>
+  <string name="mozac_feature_summarize_loading_title">Қорытындылауда…</string>
   <!-- Content description for the settings icon button in the summarized view -->
-  <string name="mozac_summarize_settings_button_content_description">Бет қорытындысының баптаулары</string>
+  <string name="mozac_summarize_settings_button_content_description">Беттерді қорытындылау баптаулары</string>
   <!-- Title for the settings screen shown in the summarization bottom sheet -->
-  <string name="mozac_summarize_settings_title">Беттер қорытындылары</string>
+  <string name="mozac_summarize_settings_title">Бет қорытындылары</string>
   <!-- Label for the summarize pages toggle in settings -->
   <string name="mozac_summarize_settings_summarize_pages">Беттерді қорытындылау</string>
   <!-- Description for the summarize pages toggle -->
-  <string name="mozac_summarize_settings_summarize_pages_cloud">ЖИ көмегімен беттер қорытындыларын жасаңыз. Беттер мен қорытындылар жеке болып қалады және ешқашан сақталмайды.</string>
+  <string name="mozac_summarize_settings_summarize_pages_cloud">ЖИ көмегімен беттерді қорытындылаңыз. Беттер мен қорытындылар құпия қалады және ешқашан сақталмайды.</string>
   <!-- Link text to learn more about page summaries in settings -->
   <string name="mozac_summarize_settings_learn_more">Көбірек білу</string>
   <!-- Section header for gesture settings -->
-  <string name="mozac_summarize_settings_gestures">Ым қимылдар</string>
+  <string name="mozac_summarize_settings_gestures">Ым-қимылдар</string>
   <!-- Label for the shake to summarize toggle in settings -->
-  <string name="mozac_summarize_settings_shake_to_summarize">Қорытындылау үшін сілкіңіз</string>
+  <string name="mozac_summarize_settings_shake_to_summarize">Сілку арқылы қорытындылау</string>
   <!-- Description for the shake to summarize toggle in settings -->
   <string name="mozac_summarize_settings_shake_to_summarize_description">Бетті қорытындылау үшін құрылғыңызды жан-жаққа сілкіңіз.</string>
   <!-- Label for the shake sensitivity slider in settings -->
-  <string name="mozac_summarize_settings_shake_sensitivity">Шайқау сезімталдылығы</string>
+  <string name="mozac_summarize_settings_shake_sensitivity">Сілку сезімталдығы</string>
   <!-- Description for the shake sensitivity slider in settings -->
-  <string name="mozac_summarize_settings_shake_sensitivity_description">Қорытындылауды бастау үшін қаншалықты қатты шайқау керектігін реттеңіз.</string>
+  <string name="mozac_summarize_settings_shake_sensitivity_description">Қорытындылау басталуы үшін құрылғыны қаншалықты қатты сілку керегін реттеңіз.</string>
   <!-- Low option label for the shake sensitivity slider in settings -->
   <string name="mozac_summarize_settings_shake_sensitivity_low">Төмен</string>
   <!-- Medium option label for the shake sensitivity slider in settings -->
@@ -102,15 +102,15 @@
   <!-- Accessibility state of the thumbs up or thumbs down button the user picked, announced when the rating is submitted and whenever that button is focused afterwards. Buttons the user did not pick have no state. -->
   <string name="mozac_feature_summarize_feedback_state_submitted">Бағалау жіберілді</string>
   <!-- Title for the page summary AI controllable feature -->
-  <string name="mozac_ai_controls_page_summary_title">Беттер қорытындылары</string>
+  <string name="mozac_ai_controls_page_summary_title">Бет қорытындылары</string>
   <!-- Description for the page summary AI controllable feature -->
   <string name="mozac_ai_controls_page_summary_description">Беттер мен қорытындылар ешқашан сақталмайды.</string>
   <!-- Button text for the Error dismiss button on Shake to Summarize -->
-  <string name="mozac_summarize_error_dissmiss">Елемеу</string>
+  <string name="mozac_summarize_error_dissmiss">Жабу</string>
   <!-- Title for the Mozilla account sign-in screen, shown when summarization results in a connection failure. -->
   <string name="mozac_summarize_fxa_sign_in_title">Қорытындылау үшін кіріңіз</string>
   <!-- Message on the sign-in screen, inviting the user to continue with an existing Mozilla account or create a new one -->
-  <string xmlns:ns0="http://schemas.android.com/tools" name="mozac_summarize_fxa_sign_in_message" ns0:ignore="BrandUsage">Жалғастыру үшін Mozilla тіркелгіңізді пайдаланыңыз немесе бастау үшін жаңасын жасаңыз.</string>
+  <string xmlns:ns0="http://schemas.android.com/tools" name="mozac_summarize_fxa_sign_in_message" ns0:ignore="BrandUsage">Жалғастыру үшін Mozilla тіркелгіңізге кіріңіз немесе жаңа тіркелгі жасаңыз.</string>
   <!-- Label for the button that starts the sign-in flow -->
   <string name="mozac_summarize_fxa_sign_in_button_positive">Кіру</string>
 </resources>

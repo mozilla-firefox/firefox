@@ -75,7 +75,7 @@
   <!-- Description for the "nativeMessaging" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_native_messaging_description">Utbyta meddelanden med andra appar än den här</string>
   <!-- Description for the "notifications" WebExtensions API permission. -->
-  <string name="mozac_feature_addons_permissions_notifications_description">Visa meddelanden till dig</string>
+  <string name="mozac_feature_addons_permissions_notifications_description">Visa aviseringar till dig</string>
   <!-- Description for the "pkcs11" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_pkcs11_description">Erbjuda kryptografiska autentiseringstjänster</string>
   <!-- Description for the "proxy" WebExtensions API permission. -->

@@ -46,7 +46,7 @@
   <!-- Description for the "webNavigation" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_web_navigation_description">Truy cập hoạt động của trình duyệt trong khi điều hướng</string>
   <!-- Description for the "bookmarks" WebExtensions API permission. -->
-  <string name="mozac_feature_addons_permissions_bookmarks_description">Xem và chỉnh sửa trang đánh dấu</string>
+  <string name="mozac_feature_addons_permissions_bookmarks_description">Xem và chỉnh sửa dấu trang</string>
   <!-- Description for the "browserSettings" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_browser_setting_description">Đọc và chỉnh sửa cài đặt trình duyệt</string>
   <!-- Description for the "browsingData" WebExtensions API permission. -->

@@ -13,12 +13,42 @@
   <string name="mozac_menu_item_new_indicator_label_2">NEVEZ</string>
   <!-- Button text to preview the changes made to the menu -->
   <string name="mozac_menu_customize_preview">Alberz</string>
+  <!-- Header text for the section containing hidden menu items -->
+  <string name="mozac_menu_customize_hidden_sections">Kevrennoù kuzhet</string>
   <!-- Primary button on the menu reset dialog. Tapping it removes all user customizations. -->
   <string name="mozac_menu_customize_reset_dialog_reset">Adderaouekaat</string>
   <!-- Secondary button on the menu reset dialog. Tapping it cancels the reset process and preserves all user-made customizations. -->
   <string name="mozac_menu_customize_reset_dialog_cancel">Nullañ</string>
+  <!-- Accessibility description used in the menu customization screen, where sections of the menu can be moved around. The string describes the section the user has selected, and tells the user what position it currently occupies. %1$s is the name of the section (e.g. "VPN"). %2$d is its position, and %3$d is the total number of sections being shown. -->
+  <string name="mozac_menu_customize_shown_section">%1$s. Lec’hiadur %2$d diwar %3$d</string>
+  <!-- Content description (not visible, for screen readers etc.) of a named menu section in the customize menu screen. %1$s is the name of the section, for example "Page controls", and %2$s the names of its items, for example "Back, Forward, Share, Refresh". -->
+  <string name="mozac_menu_customize_named_section">Kevrenn “%1$s”: %2$s</string>
+  <!-- Content description (not visible, for screen readers etc.) of a menu section without a name in the customize menu screen. %1$s is the names of its items, for example "VPN". -->
+  <string name="mozac_menu_customize_unnamed_section">Kevrenn “%1$s”</string>
   <!-- Name of the action (used by screen readers, etc.) that moves a menu section up one position in the customize menu screen, or a menu item up one position on the Edit menu items screen. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu section or a menu item. -->
   <string name="mozac_menu_customize_move_up">Kas er c’hrec’h</string>
   <!-- Name of the action (used by screen readers, etc.) that moves a menu section down one position in the customize menu screen, or a menu item down one position on the Edit menu items screen. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu section or a menu item. -->
   <string name="mozac_menu_customize_move_down">Kas en traoñ</string>
+  <!-- Name of the action (used by screen readers, etc.) that hides a section in the customize menu screen. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu section. -->
+  <string name="mozac_menu_customize_hide">Kuzhat ar gevrenn</string>
+  <!-- Name of the action (used by screen readers, etc.) that shows a previously hidden menu section, placing it last among the visible sections in the customize menu screen. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu section. -->
+  <string name="mozac_menu_customize_unhide">Diskouez ar gevrenn</string>
+  <!-- Announcement (not visible, for screen readers etc.) once the user hid a menu section in the customize menu screen. %1$s is the name of the section, or the names of its items separated by commas if it has none, for example "Page controls", "VPN" or "Back, Forward". -->
+  <string name="mozac_menu_customize_section_hidden">Kevrenn “%1$s” dilamet</string>
+  <!-- Header text for the section containing menu items the user removed from the menu -->
+  <string name="mozac_menu_customize_hidden_items">Elfennoù kuzhet</string>
+  <!-- Accessibility description used in the screen where the items of a menu section can be moved around. The string describes the item the user has selected, and tells the user what position it currently occupies. %1$s is the name of the item (e.g. "Settings"). %2$d is its position, and %3$d is the total number of items being shown, including the ones inside an expanded item. -->
+  <string name="mozac_menu_customize_shown_item">%1$s. Lec’hiadur %2$d diwar %3$d</string>
+  <!-- Customize menu items screen: Name of the action for showing the items inside a collapsed menu item (e.g. "More"). Offered to screen readers as an action of a menu item. -->
+  <string name="mozac_menu_customize_expand">Astenn</string>
+  <!-- Customize menu items screen: Name of the action for hiding the items inside an expanded menu item (e.g. "More"). Offered to screen readers as an action of a menu item. -->
+  <string name="mozac_menu_customize_collapse">Bihanaat</string>
+  <!-- Announcement (not visible, for screen readers etc.) once the user expanded a menu item. %1$s is the name of the item, for example "More". If gender is ambiguous or an issue, this can also be translated as "%1$s, item expanded". -->
+  <string name="mozac_menu_customize_item_expanded">%1$s astennet</string>
+  <!-- Announcement (not visible, for screen readers etc.) once the user collapsed a menu item. %1$s is the name of the item, for example "More". If gender is ambiguous or an issue, this can also be translated as "%1$s, item collapsed". -->
+  <string name="mozac_menu_customize_item_collapsed">%1$s bihanaet</string>
+  <!-- Customize menu items screen: Name of the action for removing a menu item from the menu (moving it to the "Hidden items" area). Offered to screen readers as an action of a menu item. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu item. -->
+  <string name="mozac_menu_customize_hide_item">Kuzhat an elfenn</string>
+  <!-- Customize menu items screen: Name of the action for displaying a menu item that was hidden (moving it out of the "Hidden items" area). Offered to screen readers as an action of a menu item. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu item. -->
+  <string name="mozac_menu_customize_unhide_item">Diskouez an elfenn</string>
 </resources>

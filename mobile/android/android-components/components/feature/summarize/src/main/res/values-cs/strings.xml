@@ -10,7 +10,7 @@
   <!-- Link text to learn more about downloading Gemini Nano -->
   <string name="mozac_summarize_learn_more_link">Zjistit více</string>
   <!-- Title for the off-device shake summarization consent screen. Localization note: Asking if the user wants to use the shake gesture to summarize the page they are viewing. -->
-  <string name="mozac_summarize_shake_consent_off_device_title">Shrnout protřepáním?</string>
+  <string name="mozac_summarize_shake_consent_off_device_title">Shrnout zatřesením?</string>
   <!-- Message for the off-device shake summarization consent screen. %1$s is 'Firefox' -->
   <string name="mozac_summarize_shake_consent_off_device_message">Zatřeste zařízením a v průběhu několika sekund vám %1$s vytvoří souhrn stránky.</string>
   <!-- Button text for the off-device shake summarization consent screen approving shake consent. Localization note: "Continue" turns on the shake to summarize feature. -->
@@ -96,7 +96,7 @@
   <!-- Accessibility label for the action of the thumbs up button. This will be interpolated into a longer message, equivalent to "Double tap to [rate summary as good]" in English. Structure and phrasing vary by target language: using an infinitive/dictionary form of the verb is recommended. -->
   <string name="mozac_feature_summarize_feedback_good_click_label">hodnotit souhrn jako dobrý</string>
   <!-- Content description for the thumbs down button used to rate a generated summary as unhelpful -->
-  <string name="mozac_feature_summarize_feedback_bad_content_description">Špatné shrnutí</string>
+  <string name="mozac_feature_summarize_feedback_bad_content_description">Špatný souhrn</string>
   <!-- Accessibility label for the action of the thumbs down button. This will be interpolated into a longer message, equivalent to "Double tap to [rate summary as bad]" in English. Structure and phrasing vary by target language: using an infinitive/dictionary form of the verb is recommended. -->
   <string name="mozac_feature_summarize_feedback_bad_click_label">hodnotit souhrn jako špatný</string>
   <!-- Accessibility state of the thumbs up or thumbs down button the user picked, announced when the rating is submitted and whenever that button is focused afterwards. Buttons the user did not pick have no state. -->

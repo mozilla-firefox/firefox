@@ -25,4 +25,16 @@
     <item quantity="one">%1$d rastreador bloqueado desde %2$s</item>
     <item quantity="other">%1$d rastreadores bloqueados desde %2$s</item>
   </plurals>
+  <!-- Title shown in the protection dashboard header under the 30-day blocked tracker count -->
+  <string name="mozac_protections_dashboard_trackers_blocked_last_30_days_title">Rastreadores bloqueados nos últimos 30 días</string>
+  <!-- Headline shown in the protection dashboard header when no trackers were blocked in the last 30 days -->
+  <string name="mozac_protections_dashboard_empty_30_day_title">Navega para ver o teu reconto de seguimento de 30 días</string>
+  <plurals name="mozac_protections_dashboard_trackers_blocked_in_total">
+    <!--
+      Subtitle line shown in the dashboard header summarizing the all-time total trackers blocked.
+      %1$s is the locale-formatted count number (e.g. "5,305").
+    -->
+    <item quantity="one">%1$s rastreador bloqueado en total</item>
+    <item quantity="other">%1$s rastreadores bloqueados en total</item>
+  </plurals>
 </resources>

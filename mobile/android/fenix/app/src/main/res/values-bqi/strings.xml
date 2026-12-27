@@ -143,6 +143,8 @@
   <string name="home_screen_shortcut_open_new_private_tab_2">بلگه سیخومی نۊ</string>
   <!-- Shortcut action to open Passwords screen -->
   <string name="home_screen_shortcut_passwords">رزما</string>
+  <!-- Shortcut action to open the app icon selection screen -->
+  <string name="home_screen_shortcut_app_icon">آیکون برنومه</string>
   <!-- Shortcut action to open uninstall survey -->
   <string name="home_screen_shortcut_uninstall_survey">لقو پۊرنیڌن، سیچه؟</string>
   <!--
@@ -192,6 +194,8 @@
   <string name="edit_menu_items_extensions_cannot_be_moved_into_more">وردنی یل ن نؽبۊ و «قلوه» جاگورو کرد</string>
   <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
   <string name="edit_menu_items_section_cannot_be_empty">بشن نؽبۊوه ک پتی بۊ</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide an item of the browser menu which cannot be hidden. -->
+  <string name="edit_menu_items_item_cannot_be_hidden">نتره ای دویمه ز نومگه ن بؽڌار کونه</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">کونتورولا بلگه</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -952,7 +956,7 @@
   <!-- Preference category for deleting or removing downloads -->
   <string name="preferences_category_delete_or_remove_downloads">پاک کردن یا وورداشتن دانلودا</string>
   <string name="preferences_downloads_delete_from_device">پاک کردن ز دسگا</string>
-  <string name="preferences_downloads_delete_from_device_description">فایل ز دسگا ایسا پاک وابیڌه وو ز ویرگار دانلودا هم وورداشته وابیڌه</string>
+  <string name="preferences_downloads_delete_from_device_description">فایل ز دسگا ایسا پاک ابۊ وو ز ویرگار دانلود هم وورداشته ابۊ</string>
   <string name="preferences_downloads_remove_from_download_history">وورداشتن ز ویرگار دانلود</string>
   <string name="preferences_downloads_remove_from_download_history_description">فایل ز ویرگار دانلود ایسا پاک ابۊ، ٱما هنی من دسگا ایسا زفت ابۊ</string>
   <string name="preferences_downloads_ask_when_to_delete_files">مجال پاک کردن فایلا ز مو پۊرسیڌه بۊ</string>
@@ -1205,6 +1209,8 @@
   <string name="preferences_sync_category">پسند چیایی ک اخۊین هوم گوم بۊن</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">داده یل هوم گوم وابیڌه</string>
+  <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
+  <string name="per_device_sync_notice_learn_more">قلوه دووسته بۊین</string>
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
   <string name="preferences_enable_sync_title">هوم گوم کردن ای دسگا</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
@@ -1632,6 +1638,8 @@
   <string name="create_tab_group_content_description">وورکل بونکۊ بلگه</string>
   <!-- Text for the tab search bar placeholder -->
   <string name="tab_manager_search_bar_placeholder">بلگه یل خوتووݩ ن بپیتینین</string>
+  <!-- Text for the tab search bar placeholder when searching open private tabs -->
+  <string name="tab_manager_search_bar_placeholder_private">بلگه یل سیخومی خوتووݩ ن بپیتینین</string>
   <!-- Text shown in the menu to view recently closed tabs -->
   <string name="tab_tray_menu_recently_closed">بلگه یلی ک سکو بسته وابین</string>
   <!-- Text shown in the menu to select all tabs. -->
@@ -1726,6 +1734,8 @@
   <string name="create_tab_group_form_default_name">بونکۊ %d</string>
   <!-- Label for the tab group name field in the bottom sheet to create or edit a tab group. -->
   <string name="create_tab_group_name_label">نوم</string>
+  <!-- Create or edit tab group: Accessibility label for the set of color options that the user can pick from to assign to the tab group. -->
+  <string name="create_tab_group_color_label">رنگ</string>
   <!-- Title for adding more tabs to a tab group. -->
   <string name="add_to_tab_group_title">ٱووردن و</string>
   <!-- Content Description for closing the "Add to Tab Group" panel. -->
@@ -2763,6 +2773,8 @@
   </plurals>
   <!-- Text shown on the trackers blocked card when no trackers have been blocked yet -->
   <string name="trackers_blocked_empty">ایسا زفت وابیڌینه</string>
+  <!-- Blocked trackers badge: Option displayed if the user long-presses the badge. Tapping it removes the badge (hides it from view). Screen readers also use it to describe the long press, as in “Double tap and hold to Remove”. -->
+  <string name="trackers_blocked_menu_item_remove">پاک کردن</string>
   <!-- Text shown below the trackers blocked card with typing animation -->
   <string name="help_catch_trackers">من گرؽڌن رڌجۊرا هیاری بڌین</string>
   <!-- Preference for enhanced tracking protection for the standard protection settings -->
@@ -4140,6 +4152,8 @@
   <string name="connection_security_panel_verified_by">تاییڌ وابیڌه و دست %s</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the protections dashboard to the bottom of the screen and close it. -->
   <string name="tracker_protections_dashboard_close_handlebar_content_description">بستن داشبورد</string>
+  <!-- Button in the protections dashboard. Tapping it opens a screen where the user can confirm they want to delete all past cookies and site data. -->
+  <string name="tracker_protections_dashboard_clear_cookies_and_site_data">روفتن کۊکیا وو داده یل وبگه</string>
   <!--
     Text for the connection security panel when the site uses a QWAC.
     %s is a placeholder for the organization for which the certificate was issued.

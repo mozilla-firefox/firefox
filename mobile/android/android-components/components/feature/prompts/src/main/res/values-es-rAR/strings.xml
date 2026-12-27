@@ -52,7 +52,7 @@
   -->
   <string name="mozac_feature_prompts_content_description_input_label">Etiqueta para ingresar un campo de entrada de texto</string>
   <!-- Title of a color picker dialog, this text is shown above a color picker. -->
-  <string name="mozac_feature_prompts_choose_a_color">Elija un color</string>
+  <string name="mozac_feature_prompts_choose_a_color">Elegí un color</string>
   <!-- Text of a confirm button in dialog requesting to open a new window. -->
   <string name="mozac_feature_prompts_allow">Permitir</string>
   <!-- Text of a negative button in dialog requesting to open a new window. -->
@@ -78,7 +78,7 @@
   <!-- Title of the month chooser dialog. -->
   <string name="mozac_feature_prompts_set_month">Elegí un mes</string>
   <!-- January (short description), used on the month chooser dialog. -->
-  <string name="mozac_feature_prompts_jan">En</string>
+  <string name="mozac_feature_prompts_jan">Ene</string>
   <!-- February month of the year (short description), used on the month chooser dialog. -->
   <string name="mozac_feature_prompts_feb">Feb</string>
   <!-- March month of the year (short description), used on the month chooser dialog. -->
@@ -154,6 +154,8 @@
   <string name="mozac_feature_prompts_collapse_credit_cards_content_description_2">Contraer tarjetas guardadas</string>
   <!-- Option in the expanded select card prompt that links to cards settings. -->
   <string name="mozac_feature_prompts_manage_credit_cards_2">Administrar tarjetas</string>
+  <!-- Text in the select credit card prompt that indicates the security code for a credit card was saved. -->
+  <string name="mozac_feature_prompts_credit_card_security_code_saved">CVV guardado</string>
   <!-- Text for the title of a save credit card dialog. -->
   <string name="mozac_feature_prompts_save_credit_card_prompt_title">¿Guardar esta tarjeta de forma segura?</string>
   <!-- Text for the title of an update credit card dialog. -->

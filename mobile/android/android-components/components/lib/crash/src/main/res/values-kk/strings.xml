@@ -8,29 +8,29 @@
 
 <resources>
   <!-- Title of the crash reporter dialog. %1$s will be replaced with the name of the app (e.g. Firefox Focus). -->
-  <string name="mozac_lib_crash_dialog_title">Кешіріңіз. %1$s мәселеге тап болды және құлады.</string>
+  <string name="mozac_lib_crash_dialog_title">Кешіріңіз. Ақау салдарынан %1$s қолданбасының жұмысы күтпеген жерден тоқтады.</string>
   <!-- Label of the checkbox for sending crash reports in the crash reporter dialog. %1$s is the name of the organization (for example "Mozilla"). -->
-  <string name="mozac_lib_crash_dialog_checkbox">%1$s адресіне құлау жөнінде хабарламаны жіберу</string>
+  <string name="mozac_lib_crash_dialog_checkbox">Істен шығу туралы есепті %1$s ұйымына жіберу</string>
   <!-- Label of the button closing the crash reporter dialog. -->
   <string name="mozac_lib_crash_dialog_button_close">Жабу</string>
   <!-- Label of the button closing the crash reporter dialog and restarting the app. %1$s is the name of the app (for example "Firefox"). -->
-  <string name="mozac_lib_crash_dialog_button_restart">%1$s қайта қосу</string>
+  <string name="mozac_lib_crash_dialog_button_restart">%1$s қайта іске қосу</string>
   <!-- Name of the "notification channel" used for displaying a notification when the app crashed and we can't show a prompt. See https://developer.android.com/training/notify-user/channels -->
-  <string name="mozac_lib_crash_channel">Құлаулар</string>
+  <string name="mozac_lib_crash_channel">Істен шығулар</string>
   <!-- Title of the crash reporter notification for background process crashes. %1$s is the name of the app (for example "Firefox"). -->
   <string name="mozac_lib_crash_background_process_notification_title">Кешіріңіз. %1$s ішінде қате орын алды.</string>
   <!-- Label of a notification action/button that will send the crash report to Mozilla. -->
   <string name="mozac_lib_crash_notification_action_report">Хабарлау</string>
   <!-- Label of notification showing that the crash report service is running. %1$s is the name of the organization (for example "Mozilla"). -->
-  <string name="mozac_lib_send_crash_report_in_progress">%1$s адресіне құлау жөнінде хабарламаны жіберу</string>
+  <string name="mozac_lib_send_crash_report_in_progress">Істен шығу туралы есеп %1$s ұйымына жіберілуде</string>
   <!-- Label of notification showing that the crash handling service is gathering the crash data. -->
-  <string name="mozac_lib_gathering_crash_data_in_progress">Құлау деректерін жинау</string>
+  <string name="mozac_lib_gathering_crash_data_in_progress">Істен шығу туралы деректер жиналуда</string>
   <!-- Label of notification showing that the telemetry service is gathering the crash data. -->
-  <string name="mozac_lib_gathering_crash_telemetry_in_progress">Құлау телеметрия деректерін жинау</string>
+  <string name="mozac_lib_gathering_crash_telemetry_in_progress">Істен шығу туралы телеметрия деректері жиналуда</string>
   <!-- Title of the activity that shows the list of past crashes (similar to about:crashes) -->
-  <string name="mozac_lib_crash_activity_title">Құлау туралы хабарлар</string>
+  <string name="mozac_lib_crash_activity_title">Істен шығу туралы есептер</string>
   <!-- Text shown instead of crash list if no crashes have been submitted yet -->
-  <string name="mozac_lib_crash_no_crashes">Құлау туралы ешбір хабар жіберілмеген.</string>
+  <string name="mozac_lib_crash_no_crashes">Істен шығу туралы есеп жіберілмеген.</string>
   <!-- Text link that will show an app chooser to share a crash report with a third-party app (e.g. gmail) -->
   <string name="mozac_lib_crash_share">Бөлісу</string>
   <!-- String for Ask before sending crash reports radio button in Data Collection Screen -->

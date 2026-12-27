@@ -29,4 +29,20 @@
     <item quantity="many">%1$d thraciwr wedi\'u rhwystro ers %2$s</item>
     <item quantity="other">%1$d traciwr wedi\'u rhwystro ers %2$s</item>
   </plurals>
+  <!-- Title shown in the protection dashboard header under the 30-day blocked tracker count -->
+  <string name="mozac_protections_dashboard_trackers_blocked_last_30_days_title">Tracwyr wedi\'u rhwystro yn ystod y 30 diwrnod diwethaf</string>
+  <!-- Headline shown in the protection dashboard header when no trackers were blocked in the last 30 days -->
+  <string name="mozac_protections_dashboard_empty_30_day_title">Porwch i weld eich cyfrif traciwr 30 diwrnod</string>
+  <plurals name="mozac_protections_dashboard_trackers_blocked_in_total">
+    <!--
+      Subtitle line shown in the dashboard header summarizing the all-time total trackers blocked.
+      %1$s is the locale-formatted count number (e.g. "5,305").
+    -->
+    <item quantity="one">Cyfanswm o %1$s traciwr wedi\'i rwystro</item>
+    <item quantity="zero">Cyfanswm o %1$s tracwyr wedi\'u rhwystro</item>
+    <item quantity="two">Cyfanswm o %1$s traciwr wedi\'u rhwystro</item>
+    <item quantity="few">Cyfanswm o %1$s traciwr wedi\'u rhwystro</item>
+    <item quantity="many">Cyfanswm o %1$s traciwr wedi\'u rhwystro</item>
+    <item quantity="other">Cyfanswm o %1$s traciwr wedi\'u rhwystro</item>
+  </plurals>
 </resources>

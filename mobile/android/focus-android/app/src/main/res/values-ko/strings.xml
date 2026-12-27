@@ -306,6 +306,8 @@
   <string name="search_add_error_duplicate_name">설치된 검색 엔진이 이미 해당 이름을 사용하고 있습니다.</string>
   <string name="search_add_error_empty_search">검색어를 입력하세요</string>
   <string name="search_add_error_format">검색어가 예시 형식과 일치하는 지 확인하세요</string>
+  <!-- Preference category for Accessibility settings -->
+  <string name="preference_category_accessibility">접근성</string>
   <!--
     Content description (not visible, for screen readers etc.): Clicking on the website overlay
     while in typing mode will dismiss and go back to the browser. This text will be read when the

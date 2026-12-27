@@ -57,6 +57,8 @@
   <string name="tab_manager_empty_synced_tabs_page_header">Përlani skeda nga cilado pajisje</string>
   <!-- The supplementary text displayed on the synced tabs page when the user is not logged into an account. -->
   <string name="tab_manager_empty_synced_tabs_page_description">Bëni hyrjen në llogari, që të administroni skeda të njëkohësuara nga krejt pajisjet tuaja.</string>
+  <!-- Message displayed on the synced tabs section, displayed when the view is empty because the user is not signed in. Signing in populates the section with the list of tabs open on the user's other devices. -->
+  <string name="tab_manager_empty_synced_tabs_page_description_2">Bëni hyrjen, që të shihni skeda të hapura te pajisje tuajat.</string>
   <!-- The action text displayed on the synced tabs page when the user is not logged into an account, prompting the user to sign into their account. When clicked, it takes the user to the account sign-in flow. -->
   <string name="tab_manager_empty_synced_tabs_page_sign_in_cta">Hyni</string>
   <!-- Text for the button used to show all stories -->
@@ -143,6 +145,8 @@
   <string name="home_screen_shortcut_open_new_private_tab_2">Skedë e re private</string>
   <!-- Shortcut action to open Passwords screen -->
   <string name="home_screen_shortcut_passwords">Fjalëkalime</string>
+  <!-- Shortcut action to open the app icon selection screen -->
+  <string name="home_screen_shortcut_app_icon">Ikonë aplikacioni</string>
   <!-- Shortcut action to open uninstall survey -->
   <string name="home_screen_shortcut_uninstall_survey">Të çinstalohet, pse?</string>
   <!--
@@ -155,6 +159,8 @@
   <string name="recent_tabs_show_all">Shfaqi krejt</string>
   <!-- Text for button in synced tab card that opens synced tabs tray -->
   <string name="recent_tabs_see_all_synced_tabs_button_text">Shihni krejt skedat e njëkohësuara</string>
+  <!-- Text for the button in Synced tabs banner, displayed on the homepage. Tapping it opens the list of tabs open on the user's other devices. -->
+  <string name="recent_tabs_view_open_tabs_from_other_devices">Shihni skeda të hapura nga pajisje të tjera</string>
   <!-- Accessibility description for device icon used for recent synced tab -->
   <string name="recent_tabs_synced_device_icon_content_description">Pajisje e njëkohësuar</string>
   <!-- Text for the dropdown menu to remove a recent synced tab from the homescreen -->
@@ -192,6 +198,8 @@
   <string name="edit_menu_items_extensions_cannot_be_moved_into_more">Zgjerimet s’mund të shpien te “Më tepër”</string>
   <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
   <string name="edit_menu_items_section_cannot_be_empty">Ndarja s’mund të jetë e zbrazët</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide an item of the browser menu which cannot be hidden. -->
+  <string name="edit_menu_items_item_cannot_be_hidden">S’mund të fshihet ky buton menuje</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">Kontrolle faqeje</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -293,12 +301,20 @@
   <string name="browser_menu_syncing_paused_caption">Njëkohësimi i ndal</string>
   <!-- Browser menu caption label for an authenticated user -->
   <string name="browser_menu_signed_in_caption">Administroni ç’të kopjeruhet dhe të njëkohësohet</string>
+  <!-- Browser menu: status label for an authenticated user who has turned on sync on this device -->
+  <string name="browser_menu_sync_on_caption">Njëkohësimi është aktiv</string>
+  <!-- Browser menu: status label for an authenticated user who has turned off sync on this device -->
+  <string name="browser_menu_sync_off_caption">Njëkohësimi është i çaktivizuar</string>
   <!-- Browser menu label that navigates to the Password screen -->
   <string name="browser_menu_passwords">Fjalëkalime</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
   <string name="browser_close_main_menu_handlebar_content_description">Mbylle menunë</string>
   <!-- Content description (not visible, used by screen readers, etc.) for the heading of the menu opened from the customize menu screen to preview pending changes. It is read before the menu items. The items are shown for preview only and do nothing when tapped. -->
   <string name="browser_menu_preview_heading_content_description">Paraparje menuje. Zërat s’mund të aktivizohen këtu.</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the custom menu preview panel. -->
+  <string name="browser_close_custom_menu_preview_handlebar_content_description">Mbyll paraparje menuje vetjake</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the browser options panel. This options panel is displayed in simplified versions of the browser only (known as "custom tabs") and is equivalent to the main menu in the regular browser. -->
+  <string name="browser_custom_tab_menu_handlebar_content_description_2">Mbyll mundësi shfletuesi</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">Mbyllni fletën e menusë së skedave vetjake</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -1045,6 +1061,8 @@
   <string name="browser_menu_customize_homepage">Përshtatni faqe hyrëse</string>
   <!-- Title for the customize home screen section with sponsored shortcuts. -->
   <string name="customize_toggle_contile">Shkurtore të sponsorizuara</string>
+  <!-- Label for the Customize Home preference toggle that shows or hides the Wrexham widget on the homepage. The widget shows matches and scores for the Wrexham AFC football club, which is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”. -->
+  <string name="customize_toggle_wrexham_widget">Widget Werexham-i</string>
   <!--
     Wallpapers
 
@@ -1195,12 +1213,24 @@
   <string name="preferences_sync_category">Zgjidhni çfarë të njëkohësohet</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">Të dhëna të njëkohësuara</string>
+  <!-- Title of the section in account settings that lists the types of data (bookmarks, history, passwords...) the user can choose to sync. These choices only apply to the current device. -->
+  <string name="preferences_category_sync_2">Administroni ç’të dhëna njëkohësohen në këtë pajisje</string>
+  <!-- Body of the sync update banner in account settings. Explains that the user's sync preferences affect only the current device. -->
+  <string name="per_device_sync_notice_message">Zgjedhjet tuaja për njëkohësim tani zbatohen vetëm mbi këtë pajisje.</string>
+  <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
+  <string name="per_device_sync_notice_learn_more">Mësoni më tepër</string>
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
   <string name="preferences_enable_sync_title">Njëkohësoje këtë pajisje</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
   <string name="preferences_enable_sync_summary_sync_enabled">Të dhënat tuaja janë kopjeruajtur dhe të përdorshme në pajisje të njëkohësuara.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">Përdorim të dhënash të ruajtura në llogarinë tuaj.</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">Të çaktivizohet njëkohësimi në këtë pajisje?</string>
+  <!-- Message shown before turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_message">Të dhënat në këtë pajisje do të reshtin së njëkohësuari me llogarinë tuaj. S’do të fshihen të dhëna.</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">Çaktivizoje njëkohësimin</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Administroni ç’njëkohësohet në krejt pajisjet tuaja të lidhura</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -1616,6 +1646,8 @@
   <string name="create_tab_group_content_description">Krijoni grup skedash</string>
   <!-- Text for the tab search bar placeholder -->
   <string name="tab_manager_search_bar_placeholder">Kërkoni te skedat tuaja</string>
+  <!-- Text for the tab search bar placeholder when searching open private tabs -->
+  <string name="tab_manager_search_bar_placeholder_private">Kërkoni te skedat tuaja private</string>
   <!-- Text shown in the menu to view recently closed tabs -->
   <string name="tab_tray_menu_recently_closed">Skeda të mbyllura së fundi</string>
   <!-- Text shown in the menu to select all tabs. -->
@@ -1710,6 +1742,8 @@
   <string name="create_tab_group_form_default_name">Grupi %d</string>
   <!-- Label for the tab group name field in the bottom sheet to create or edit a tab group. -->
   <string name="create_tab_group_name_label">Emër</string>
+  <!-- Create or edit tab group: Accessibility label for the set of color options that the user can pick from to assign to the tab group. -->
+  <string name="create_tab_group_color_label">Ngjyrë</string>
   <!-- Title for adding more tabs to a tab group. -->
   <string name="add_to_tab_group_title">Shtoje te</string>
   <!-- Content Description for closing the "Add to Tab Group" panel. -->
@@ -1777,6 +1811,8 @@
     when tapped, tabs are displayed in an expanded grid or list view, taking up the full screen.
   -->
   <string name="tab_groups_strip_expand_group_content_description">Zgjerojeni, që të shihni skedat sa tërë ekrani</string>
+  <!-- Content description (not visible, for screen readers etc.) for a tab's icon in the tab bar (which lists all the open tabs in the group). Tapping it switches to the corresponding tab. %1$s is the page title, or its URL when the page has no title (e.g. for the homepage, it would read "Homepage tab"). -->
+  <string name="tab_groups_strip_tab_content_description">Skeda %1$s</string>
   <!-- Text shown on the edit button for a tab group on the three dot menu -->
   <string name="tab_group_three_dot_menu_edit">Përpunoni</string>
   <!-- Text shown on the ungroup button for a tab group on the three dot menu -->
@@ -2652,8 +2688,12 @@
   <string name="preference_summary_delete_browsing_data_on_quit_2">Fshin automatikisht të dhënat e shfletimit, kur përzgjidhni “Dil” nga menuja kryesore</string>
   <!-- Title text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_title">Interval kohor për t’u fshirë</string>
+  <!-- Title of the confirmation dialog shown when the user deletes history. The dialog lets users pick a time range to delete. -->
+  <string name="delete_history_prompt_title_2">Të fshihet historiku?</string>
   <!-- Body text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_body_2">Heq historikun (përfshi historik të njëkohësuar prej pajisjesh të tjera)</string>
+  <!-- Message of the confirmation dialog shown when the user deletes history. History is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="delete_history_prompt_body_3">Kjo fshin historikun nga %s, përfshi historik të njëkohësuar me pajisje të tjera.</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->
   <string name="delete_history_prompt_button_last_hour">Orën e fundit</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for today and yesterday. -->
@@ -2662,6 +2702,8 @@
   <string name="delete_history_prompt_button_everything">Gjithçka</string>
   <!-- Dialog message to the user asking to delete browsing data. %s is the name of the app (for example "Firefox"). -->
   <string name="delete_browsing_data_prompt_message_3">%s do të fshijë të dhënat e përzgjedhura të shfletimit.</string>
+  <!-- Message of the confirmation dialog shown when the user deletes the browsing data selected in the "Delete browsing data" settings. -->
+  <string name="delete_browsing_data_prompt_message_4">Të fshihen të dhënat e përzgjedhura të shfletimit?</string>
   <!-- Text for the cancel button for the data deletion dialog -->
   <string name="delete_browsing_data_prompt_cancel">Anuloje</string>
   <!-- Text for the allow button for the data deletion dialog -->
@@ -2714,6 +2756,8 @@
   <string name="sign_out_dialog_title">Të dilet nga llogaria juaj?</string>
   <!-- Body of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_message">Të dhënat e njëkohësuara mbeten të ruajtura në llogarinë tuaj.</string>
+  <!-- Message of the confirmation dialog shown when the user signs out of their account. %s is the name of the app (for example "Firefox"). -->
+  <string name="sign_out_dialog_message_2">%s-i do të reshtë së njëkohësuari këtë pajisje me llogarinë tuaj. Të dhënat e shfletimit tuaj mbeten në këtë pajisje.</string>
   <!-- Text for the primary action button of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_confirm_button">Dilni</string>
   <!-- Option to continue signing out of account shown in confirmation dialog to sign out of account -->
@@ -3082,6 +3126,8 @@
   <string name="saved_login_hide_password">Fshihe fjalëkalimin</string>
   <!-- Message displayed in biometric prompt displayed for authentication before allowing users to view their passwords -->
   <string name="logins_biometric_prompt_message_2">Që të shihni fjalëkalimet tuaj të ruajtura, shkyçeni</string>
+  <!-- Message displayed in the authentication prompt shown, asking the user to unlock the device in order to use autofill with saved passwords. -->
+  <string name="logins_biometric_prompt_autofill_message">Që të përdorni fjalëkalime të ruajtur, shkyçeni</string>
   <!-- Button for unlocking logins on the biometric lock screen -->
   <string name="logins_biometric_unlock_button">Shkyçe</string>
   <!-- Button for leaving logins on the biometric lock screen -->
@@ -3108,6 +3154,12 @@
   <string name="saved_logins_menu_dropdown_chevron_icon_content_description_2">Menu renditjeje fjalëkalimesh</string>
   <!-- Label for button to import passwords from file. -->
   <string name="passwords_import_menu_button">Importoje prej kartele</string>
+  <!-- Snackbar message shown when password import finished successfully -->
+  <string name="passwords_import_snackbar_success">Importim i suksesshëm</string>
+  <!-- Snackbar message shown when password import fails (general error, no specific reason provided) -->
+  <string name="passwords_import_snackbar_failure_general">S’u importuan dot fjalëkalime. Riprovoni.</string>
+  <!-- Snackbar message shown when password import fails when the format of the import file is not supported -->
+  <string name="passwords_import_snackbar_failure_unsupported_type">S’u importuan dot fjalëkalime. Formati i kartelës nuk mbulohet.</string>
   <!--
     Email Masks
 
@@ -3353,6 +3405,8 @@
   <string name="credit_cards_delete_card_button">Fshije kartën</string>
   <!-- The text for the confirmation message of "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_confirmation_2">Të fshihet karta?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved payment card. This card is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="credit_cards_delete_dialog_confirmation_3">Të fshihet kjo kartë nga %s në krejt pajisjet tuaja të njëkohësuara?</string>
   <!-- The text for the positive button on "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_button">Fshije</string>
   <!-- The title for the "Save" menu item for saving a credit card -->
@@ -3391,6 +3445,8 @@
   <string name="automotive_authentication_setup_dialog_set_up_now">Ujdiseni tani</string>
   <!-- Secondary button of the dialog shown on Android Automotive OS (in cars). Tapping closes the dialogue and cancels the action that triggered the dialogue. -->
   <string name="automotive_authentication_setup_dialog_cancel">Anuloje</string>
+  <!-- Title of the authentication prompt shown on Android Automotive OS (in cars) before allowing users to sign in to their account, which syncs their saved passwords and payment methods to the car -->
+  <string name="automotive_authentication_sign_in_prompt_title">Që të bëni hyrjen, shkyçeni</string>
   <!-- Title of PIN verification dialog to direct users to re-enter their device credentials to access their credit cards -->
   <string name="credit_cards_biometric_prompt_message_pin">Shkyçni pajisjen tuaj</string>
   <!-- Message displayed in biometric prompt for authentication, before allowing users to use their stored payment method information -->
@@ -3465,6 +3521,8 @@
   <string name="addresses_cancel_button">Anuloje</string>
   <!-- The title for the "Delete address" confirmation dialog -->
   <string name="addressess_confirm_dialog_message_2">Të fshihet kjo adresë?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved address. The address is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="addresses_confirm_dialog_message_3">Të fshihet kjo adresë nga %s në krejt pajisjet tuaja të njëkohësuara?</string>
   <!-- The text for the positive button on "Delete address" dialog -->
   <string name="addressess_confirm_dialog_ok_button">Fshije</string>
   <!-- The text for the negative button on "Delete address" dialog -->
@@ -3533,6 +3591,8 @@
   <string name="browser_menu_remove_from_shortcuts">Hiqe prej shkurtoresh</string>
   <!-- Message in delete confirmation dialog for password -->
   <string name="login_deletion_confirmation_2">Jeni i sigurt se doni të fshihet ky fjalëkalim?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved password. The password is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="login_deletion_confirmation_3">Të fshihet ky fjalëkalim nga %s në krejt pajisjet tuaja të njëkohësuara?</string>
   <!-- The page title for editing a saved password. -->
   <string name="edit_2">Përpunoni fjalëkalimin</string>
   <!-- The page title for adding new password. -->
@@ -3567,6 +3627,8 @@
   <string name="synced_tabs_reauth">Ju lutemi, ribëni mirëfilltësimin.</string>
   <!-- Text displayed when user has disabled tab syncing in Firefox Sync Account -->
   <string name="synced_tabs_enable_tab_syncing">Ju lutemi, aktivizoni njëkohësim skedash.</string>
+  <!-- Message on the synced tabs page of the tabs tray, shown when the user has turned off tab syncing on this device. -->
+  <string name="synced_tabs_tab_syncing_off">Njëkohësimi i skedave është i çaktivizuar.</string>
   <!-- Text displayed when user has no tabs that have been synced -->
   <string name="synced_tabs_no_tabs" tools:ignore="BrandUsage">S’keni ndonjë skedë të hapur te Firefox-i në pajisje tuajat të tjera.</string>
   <!-- Text displayed in the synced tabs screen when a user is not signed in to Firefox Sync describing Synced Tabs -->
@@ -4036,6 +4098,8 @@
   <string name="certificate_details_panel_issued_to_label">Dëshmi lëshuar për:</string>
   <!-- Certificate panel - Label for the name of the certificate authority that verified and issued the website's certificate -->
   <string name="certificate_details_panel_verified_by_label">Verifikuar nga:</string>
+  <!-- Certificate panel - Content description (not visible, for screen readers etc.) for the EU trust mark logo, shown when the website's certificate is a Qualified Website Authentication Certificate (QWAC) as specified in EU Regulation 2024/1183 -->
+  <string name="certificate_details_panel_eu_trust_mark_content_description">Shenjë besimi nga BE</string>
   <plurals name="trackers_blocked_panel_total_num_trackers_blocked_2">
     <!--
       Text for displaying the total number of trackers blocked in the trackers blocked panel.
@@ -4121,6 +4185,8 @@
     %s is a placeholder for the organization for which the certificate was issued.
   -->
   <string name="connection_security_panel_issued_to">Lëshuar për %s</string>
+  <!-- Text for the connection security panel when the site uses a QWAC. -->
+  <string name="connection_security_panel_qualified_certificate">Kualifikuar siç specifikohet në Rregulloren (BE) 2024/1183.</string>
   <!--
     Debug drawer
 
@@ -4599,6 +4665,35 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">Mund të mësoni më tepër %1$s.</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">këtu</string>
+  <!--
+    Sports widget
+
+    Name of the football club shown in the Wrexham widget header, the Wrexham wallpapers section title and the title of shared match pages. Wrexham AFC is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”.
+  -->
+  <string name="wrexham_afc_team_name">Wrexham AFC</string>
+  <!--
+    Title of the sports widget, displayed when the user is being onboarded to the wrexham widget.
+    %1$s is the team name (for example, "Wrexham AFC")..
+  -->
+  <string name="wrex_widget_onboarding_title">Mbaj skeda për %1$s</string>
+  <!--
+    Body of the sports widget, displayed when the user is being onboarded to the Wrexham widget.
+    Includes results, live scores for the Wrexham AFC club.
+  -->
+  <string name="wrex_widget_onboarding_description">Merrni përditësime për ndeshje drejtpërsëdrejti, etj.</string>
+  <!-- Label for the button in the Wrexham sports widget. -->
+  <string name="wrex_widget_get_started">Fillojani</string>
+  <!--
+    Title of the sports widget, displayed when the current season is over and there are no upcoming matches. Similar to the expression
+    "until next time" used at the end of a show, it uses playful language and the match "kick-off" reference to convey that the widget will be
+    back with matches and standings when the next season starts.
+  -->
+  <string name="wrex_widget_offboarding_title">Mirupafshim sezonin tjetër</string>
+  <!--
+    Body of the sports widget, displayed when the current season is over and there are no upcoming matches. Conveys the user should come back
+    later for match information (when the next season starts).
+  -->
+  <string name="wrex_widget_offboarding_description">Kthehuni e kontrolloni për ndeshjen e ardhshme</string>
   <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">DREJTPËRDREJT</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
@@ -4621,6 +4716,8 @@
   <string name="wrex_widget_wallpapers">Sfonde</string>
   <!-- Sports widget menu item to remove the widget from the homepage. -->
   <string name="wrex_widget_remove_widget">Hiqe Widget-in</string>
+  <!-- Label shown on sports widget button to open the full calendar on the league webpage. -->
+  <string name="wrex_widget_full_calendar">Kalendar i plotë</string>
   <!-- Title used when sharing the team's matches page from the sports widget. %1$s is the app name (for example, "Firefox") and %2$s is the team name (for example, "Wrexham AFC"). -->
   <string name="wrex_widget_share_title">%1$s - %2$s</string>
   <!-- Sports widget match status label shown at full-time (abbreviated) - indicates the match has ended, after regulation and extra time have been played -->

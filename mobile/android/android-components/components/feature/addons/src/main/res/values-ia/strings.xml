@@ -277,7 +277,7 @@
   <!-- Error shown when extensions could not be loaded -->
   <string name="mozac_feature_addons_failed_to_load_extensions">Impossibile cargar extensiones. Retenta plus tarde.</string>
   <!-- Error shown when unable to find a translation for an add-on field. %1$s is the locale of the user and %2$s is the default language of the add-on -->
-  <string name="mozac_feature_addons_failed_to_translate">Traduction non trovate, pro le lingua %1$s ni pro illo predefinite %2$s</string>
+  <string name="mozac_feature_addons_failed_to_translate">Traduction non trovate, ni pro le lingua %1$s ni pro lingua de localisation predefinite %2$s</string>
   <!-- Text shown after successfully installed an add-on. %1$s is the add-on name. -->
   <string name="mozac_feature_addons_successfully_installed">%1$s installate con successo</string>
   <!-- Text shown after failing to install an add-on (when add-on type isn't supported or an unknown has errored). %1$s is the add-on name. -->

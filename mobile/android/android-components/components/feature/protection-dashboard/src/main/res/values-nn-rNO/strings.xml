@@ -25,4 +25,14 @@
     <item quantity="one">%1$d sporar blokkert sidan %2$s</item>
     <item quantity="other">%1$d sporarar blokkerte sidan %2$s</item>
   </plurals>
+  <!-- Title shown in the protection dashboard header under the 30-day blocked tracker count -->
+  <string name="mozac_protections_dashboard_trackers_blocked_last_30_days_title">Sporarar blokkerte dei siste 30 dagane</string>
+  <plurals name="mozac_protections_dashboard_trackers_blocked_in_total">
+    <!--
+      Subtitle line shown in the dashboard header summarizing the all-time total trackers blocked.
+      %1$s is the locale-formatted count number (e.g. "5,305").
+    -->
+    <item quantity="one">%1$s sporar blokkert totalt</item>
+    <item quantity="other">%1$s sporarar blokkerte totalt</item>
+  </plurals>
 </resources>

@@ -57,6 +57,8 @@
   <string name="tab_manager_empty_synced_tabs_page_header">Cipiwch dabiau o unrhyw ddyfais</string>
   <!-- The supplementary text displayed on the synced tabs page when the user is not logged into an account. -->
   <string name="tab_manager_empty_synced_tabs_page_description">Mewngofnodwch i reoli tabiau wedi\'u cydweddu o\'ch holl ddyfeisiau.</string>
+  <!-- Message displayed on the synced tabs section, displayed when the view is empty because the user is not signed in. Signing in populates the section with the list of tabs open on the user's other devices. -->
+  <string name="tab_manager_empty_synced_tabs_page_description_2">Mewngofnodwch i weld tabiau agored o\'ch dyfeisiau.</string>
   <!-- The action text displayed on the synced tabs page when the user is not logged into an account, prompting the user to sign into their account. When clicked, it takes the user to the account sign-in flow. -->
   <string name="tab_manager_empty_synced_tabs_page_sign_in_cta">Mewngofnodi</string>
   <!-- Text for the button used to show all stories -->
@@ -157,6 +159,8 @@
   <string name="recent_tabs_show_all">Dangos y cyfan</string>
   <!-- Text for button in synced tab card that opens synced tabs tray -->
   <string name="recent_tabs_see_all_synced_tabs_button_text">Gweld pob tab wedi’i gydweddu</string>
+  <!-- Text for the button in Synced tabs banner, displayed on the homepage. Tapping it opens the list of tabs open on the user's other devices. -->
+  <string name="recent_tabs_view_open_tabs_from_other_devices">Gweld tabiau agored o ddyfeisiau eraill</string>
   <!-- Accessibility description for device icon used for recent synced tab -->
   <string name="recent_tabs_synced_device_icon_content_description">Dyfais cydweddwyd</string>
   <!-- Text for the dropdown menu to remove a recent synced tab from the homescreen -->
@@ -1213,6 +1217,12 @@
   <string name="preferences_sync_category">Dewis beth i gydweddu</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">Data wedi\'i gydweddu</string>
+  <!-- Title of the section in account settings that lists the types of data (bookmarks, history, passwords...) the user can choose to sync. These choices only apply to the current device. -->
+  <string name="preferences_category_sync_2">Rheoli\'r hyn sy\'n cydweddu ar y ddyfais hon</string>
+  <!-- Body of the sync update banner in account settings. Explains that the user's sync preferences affect only the current device. -->
+  <string name="per_device_sync_notice_message">Mae eich dewisiadau cydweddu bellach yn berthnasol i\'r ddyfais hon.</string>
+  <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
+  <string name="per_device_sync_notice_learn_more">Dysgu rhagor</string>
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
   <string name="preferences_enable_sync_title">Cydweddu\'r ddyfais hon</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
@@ -2702,8 +2712,12 @@
   <string name="preference_summary_delete_browsing_data_on_quit_2">Yn dileu data pori’n awtomatig pan fyddwch yn dewis \"Gadael\" o’r brif ddewislen</string>
   <!-- Title text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_title">Ystod amser i’w ddileu</string>
+  <!-- Title of the confirmation dialog shown when the user deletes history. The dialog lets users pick a time range to delete. -->
+  <string name="delete_history_prompt_title_2">Dileu hanes?</string>
   <!-- Body text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_body_2">Yn dileu hanes (gan gynnwys hanes wedi’i gydweddu o ddyfeisiau eraill)</string>
+  <!-- Message of the confirmation dialog shown when the user deletes history. History is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="delete_history_prompt_body_3">Mae hyn yn dileu hanes o %s, gan gynnwys hanes wedi\'i gydweddu â dyfeisiau eraill.</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->
   <string name="delete_history_prompt_button_last_hour">Awr diwethaf</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for today and yesterday. -->
@@ -2712,6 +2726,8 @@
   <string name="delete_history_prompt_button_everything">Popeth</string>
   <!-- Dialog message to the user asking to delete browsing data. %s is the name of the app (for example "Firefox"). -->
   <string name="delete_browsing_data_prompt_message_3">Bydd %s yn dileu’r data pori hyn.</string>
+  <!-- Message of the confirmation dialog shown when the user deletes the browsing data selected in the "Delete browsing data" settings. -->
+  <string name="delete_browsing_data_prompt_message_4">Dileu data pori dewiswyd?</string>
   <!-- Text for the cancel button for the data deletion dialog -->
   <string name="delete_browsing_data_prompt_cancel">Na</string>
   <!-- Text for the allow button for the data deletion dialog -->
@@ -2764,6 +2780,8 @@
   <string name="sign_out_dialog_title">Allgofnodi o\'ch cyfrif?</string>
   <!-- Body of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_message">Mae data sydd wedi\'u cydweddu\'n aros yn eich cyfrif.</string>
+  <!-- Message of the confirmation dialog shown when the user signs out of their account. %s is the name of the app (for example "Firefox"). -->
+  <string name="sign_out_dialog_message_2">Bydd %s yn stopio cydweddu\'r ddyfais hon â\'ch cyfrif. Mae eich data pori yn aros ar y ddyfais hon.</string>
   <!-- Text for the primary action button of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_confirm_button">Allgofnodi</string>
   <!-- Option to continue signing out of account shown in confirmation dialog to sign out of account -->
@@ -2799,6 +2817,8 @@
   </plurals>
   <!-- Text shown on the trackers blocked card when no trackers have been blocked yet -->
   <string name="trackers_blocked_empty">Wedi\'ch diogelu</string>
+  <!-- Blocked trackers badge: Option displayed if the user long-presses the badge. Tapping it removes the badge (hides it from view). Screen readers also use it to describe the long press, as in “Double tap and hold to Remove”. -->
+  <string name="trackers_blocked_menu_item_remove">Tynnu</string>
   <!-- Text shown below the trackers blocked card with typing animation -->
   <string name="help_catch_trackers">Helpu dal tracwyr</string>
   <!-- Preference for enhanced tracking protection for the standard protection settings -->
@@ -3164,6 +3184,12 @@
   <string name="saved_logins_menu_dropdown_chevron_icon_content_description_2">Didoli dewislen cyfrineiriau</string>
   <!-- Label for button to import passwords from file. -->
   <string name="passwords_import_menu_button">Mewnforio o ffeil</string>
+  <!-- Snackbar message shown when password import finished successfully -->
+  <string name="passwords_import_snackbar_success">Mewnforio yn llwyddiant</string>
+  <!-- Snackbar message shown when password import fails (general error, no specific reason provided) -->
+  <string name="passwords_import_snackbar_failure_general">Methu mewnforio cyfrineiriau. Ceisiwch eto.</string>
+  <!-- Snackbar message shown when password import fails when the format of the import file is not supported -->
+  <string name="passwords_import_snackbar_failure_unsupported_type">Methu mewnforio cyfrineiriau. Dyw fformat y ffeil ddim yn cael ei gefnogi.</string>
   <!--
     Email Masks
 
@@ -3409,6 +3435,8 @@
   <string name="credit_cards_delete_card_button">Dileu cerdyn</string>
   <!-- The text for the confirmation message of "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_confirmation_2">Dileu cerdyn?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved payment card. This card is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="credit_cards_delete_dialog_confirmation_3">Dileu\'r cerdyn hwn o %s ar bob un o\'ch dyfeisiau sydd wedi\'u cydweddu?</string>
   <!-- The text for the positive button on "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_button">Dileu</string>
   <!-- The title for the "Save" menu item for saving a credit card -->
@@ -3523,6 +3551,8 @@
   <string name="addresses_cancel_button">Na</string>
   <!-- The title for the "Delete address" confirmation dialog -->
   <string name="addressess_confirm_dialog_message_2">Dileu\'r cyfeiriad hwn?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved address. The address is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="addresses_confirm_dialog_message_3">Dileu\'r cyfeiriad hwn o %s ar bob un o\'ch dyfeisiau sydd wedi\'u cydweddu?</string>
   <!-- The text for the positive button on "Delete address" dialog -->
   <string name="addressess_confirm_dialog_ok_button">Dileu</string>
   <!-- The text for the negative button on "Delete address" dialog -->
@@ -3591,6 +3621,8 @@
   <string name="browser_menu_remove_from_shortcuts">Tynnu o’r llwybrau byr</string>
   <!-- Message in delete confirmation dialog for password -->
   <string name="login_deletion_confirmation_2">Ydych chi\'n siŵr eich bod am ddileu\'r cyfrinair hwn?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved password. The password is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="login_deletion_confirmation_3">Dileu\'r cyfrinair hwn o %s ar bob un o\'ch dyfeisiau sydd wedi\'u cydweddu?</string>
   <!-- The page title for editing a saved password. -->
   <string name="edit_2">Golygu cyfrinair</string>
   <!-- The page title for adding new password. -->
@@ -3625,6 +3657,8 @@
   <string name="synced_tabs_reauth">Ail-ddilyswch, os gwelwch yn dda.</string>
   <!-- Text displayed when user has disabled tab syncing in Firefox Sync Account -->
   <string name="synced_tabs_enable_tab_syncing">Galluogwch gydweddu tabiau.</string>
+  <!-- Message on the synced tabs page of the tabs tray, shown when the user has turned off tab syncing on this device. -->
+  <string name="synced_tabs_tab_syncing_off">Mae cydweddu tabiau wedi\'i ddiffodd.</string>
   <!-- Text displayed when user has no tabs that have been synced -->
   <string name="synced_tabs_no_tabs" tools:ignore="BrandUsage">Does gennych ddim tabiau ar agor yn Firefox ar eich dyfeisiau eraill.</string>
   <!-- Text displayed in the synced tabs screen when a user is not signed in to Firefox Sync describing Synced Tabs -->
@@ -4184,6 +4218,90 @@
     <item quantity="many">%1$d traciwr wedi\'u rhwystro yr wythnos yma</item>
     <item quantity="other">%1$d traciwr wedi\'u rhwystro yr wythnos yma</item>
   </plurals>
+  <plurals name="trackers_blocked_panel_num_trackers_blocked_last_30_days">
+    <!--
+      Text for displaying the number of trackers blocked in the last 30 days in the trackers blocked panel. Tapping it opens the protections dashboard.
+      %1$d is the number of trackers blocked in the last 30 days.
+    -->
+    <item quantity="one">%1$d traciwr wedi\'i rwystro yn ystod y 30 diwrnod diwethaf</item>
+    <item quantity="zero">%1$d traciwr wedi\'u rhwystro yn ystod y 30 diwrnod diwethaf</item>
+    <item quantity="two">%1$d dracwyr wedi\'u rhwystro yn ystod y 30 diwrnod diwethaf</item>
+    <item quantity="few">%1$d tracwyr wedi\'u rhwystro yn ystod y 30 diwrnod diwethaf</item>
+    <item quantity="many">%1$d thracwyr wedi\'u rhwystro yn ystod y 30 diwrnod diwethaf</item>
+    <item quantity="other">%1$d tracwyr wedi\'u rhwystro yn ystod y 30 diwrnod diwethaf</item>
+  </plurals>
+  <!-- Protections dashboard - Header displayed next to the back arrow button. Only shown in the detailed view for a tracker category. Indicates the user can tap the arrow to go back to the dashboard. -->
+  <string name="protections_dashboard_title">Bwrdd dangos diogelu</string>
+  <!--
+    Protections dashboard - Category details (empty state). Message displayed no tracker domains have been recorded yet for the category the user selected.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_tracker_category_no_details">Mae %1$s bellach yn cofnodi\'r parthau lle mae tracwyr wedi\'u rhwystro. Byddwch yn eu gweld yma wrth i chi bori.</string>
+  <!--
+    Protections dashboard - Category details (empty state) for fingerprinters. Message displayed when no domains of known fingerprinters have been recorded. Domains of suspected fingerprinters are never recorded, but they are included in the number of blocked fingerprinters.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_fingerprinters_no_details">Mae %1$s yn dangos y parthau o bysbrintwyr hysbys y mae\'n eu rhwystro yma. Mae bysbrintwyr o dan amheuaeth yn cael eu cyfrif, ond dyw eu parthau ddim yn cael eu cofnodi.</string>
+  <plurals name="protections_dashboard_blocked_cross_site_cookies">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cross-site tracking cookies.
+      %1$d is the number of blocked cross-site tracking cookies.
+    -->
+    <item quantity="one">Wedi rhwystro %1$d cwci tracio traws-gwefan</item>
+    <item quantity="zero">Wedi rhwystro %1$d cwcis tracio traws-gwefan</item>
+    <item quantity="two">Wedi rhwystro %1$d gwcis tracio traws-gwefan</item>
+    <item quantity="few">Wedi rhwystro %1$d cwcis tracio traws-gwefan</item>
+    <item quantity="many">Wedi rhwystro %1$d chwcis tracio traws-gwefan</item>
+    <item quantity="other">Wedi rhwystro %1$d cwcis tracio traws-gwefan</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_social_media_trackers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked social media trackers.
+      %1$d is the number of blocked social media trackers.
+    -->
+    <item quantity="one">Wedi rhwystro %1$d traciwr cyfryngau cymdeithasol</item>
+    <item quantity="zero">Wedi rhwystro %1$d traciwr cyfryngau cymdeithasol</item>
+    <item quantity="two">Wedi rhwystro %1$d draciwr cyfryngau cymdeithasol</item>
+    <item quantity="few">Wedi rhwystro %1$d traciwr cyfryngau cymdeithasol</item>
+    <item quantity="many">Wedi rhwystro %1$d thraciwr cyfryngau cymdeithasol</item>
+    <item quantity="other">Wedi rhwystro %1$d traciwr cyfryngau cymdeithasol</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_fingerprinters">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked fingerprinters.
+      %1$d is the number of blocked fingerprinters.
+    -->
+    <item quantity="one">Wedi rhwystro %1$d bysbrintiwr</item>
+    <item quantity="zero">Wedi rhwystro %1$d bysbrintiwr</item>
+    <item quantity="two">Wedi rhwystro %1$d bysbrintiwr</item>
+    <item quantity="few">Wedi rhwystro %1$d bysbrintiwr</item>
+    <item quantity="many">Wedi rhwystro %1$d bysbrintiwr</item>
+    <item quantity="other">Wedi rhwystro %1$d bysbrintiwr</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_tracking_content">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked tracking content.
+      %1$d is the number of blocked tracking content items.
+    -->
+    <item quantity="one">Wedi rhwystro %1$d cynnwys tracio</item>
+    <item quantity="zero">Wedi rhwystro %1$d cynnwys tracio</item>
+    <item quantity="two">Wedi rhwystro %1$d gynnwys tracio</item>
+    <item quantity="few">Wedi rhwystro %1$d cynnwys tracio</item>
+    <item quantity="many">Wedi rhwystro %1$d chynnwys tracio</item>
+    <item quantity="other">Wedi rhwystro %1$d cynnwys tracio</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_cryptominers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cryptominers.
+      %1$d is the number of blocked cryptominers.
+    -->
+    <item quantity="one">%1$d cryptogloddiwr wedi\'i rwystro</item>
+    <item quantity="zero">%1$d cryptogloddiwr wedi\'u rhwystro</item>
+    <item quantity="two">%1$d cryptogloddiwr wedi\'u rhwystro</item>
+    <item quantity="few">%1$d cryptogloddiwr wedi\'u rhwystro</item>
+    <item quantity="many">%1$d cryptogloddiwr wedi\'u rhwystro</item>
+    <item quantity="other">%1$d cryptogloddiwr wedi\'u rhwystro</item>
+  </plurals>
   <!--
     Description text for a dialog confirming whether the user wants to delete all data for current site.
     %s is a placeholder for the base domain of website.
@@ -4208,6 +4326,8 @@
   <string name="connection_security_panel_verified_by">Wedi\'i wirio gan %s</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the protections dashboard to the bottom of the screen and close it. -->
   <string name="tracker_protections_dashboard_close_handlebar_content_description">Cau\'r bwrdd gwaith</string>
+  <!-- Button in the protections dashboard. Tapping it opens a screen where the user can confirm they want to delete all past cookies and site data. -->
+  <string name="tracker_protections_dashboard_clear_cookies_and_site_data">Clirio cwcis a data gwefan</string>
   <!--
     Text for the connection security panel when the site uses a QWAC.
     %s is a placeholder for the organization for which the certificate was issued.
@@ -4705,7 +4825,7 @@
     Title of the sports widget, displayed when the user is being onboarded to the wrexham widget.
     %1$s is the team name (for example, "Wrexham AFC")..
   -->
-  <string name="wrex_widget_onboarding_title">Cadw tabiau ar %1$s</string>
+  <string name="wrex_widget_onboarding_title">Hynt a helynt %1$s</string>
   <!--
     Body of the sports widget, displayed when the user is being onboarded to the Wrexham widget.
     Includes results, live scores for the Wrexham AFC club.
@@ -4737,7 +4857,7 @@
   <!-- Sports widget action label to refresh match data after an error. -->
   <string name="wrex_widget_error_refresh">Adnewyddu</string>
   <!-- Sports widget menu item that opens the team's matches and results page. -->
-  <string name="wrex_widget_matches_and_results">Cyfatebiaethau a Chanlyniadau</string>
+  <string name="wrex_widget_matches_and_results">Gemau a Chanlyniadau</string>
   <!-- Sports widget menu item to view the team's match results. -->
   <string name="wrex_widget_results">Canlyniadau</string>
   <!-- Sports widget menu item to view the league standings table. -->

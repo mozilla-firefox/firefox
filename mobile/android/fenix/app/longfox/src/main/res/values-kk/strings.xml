@@ -20,7 +20,7 @@
     %1$d is a placeholder for the current high score. HISCORE is an
     abbreviation for "Highest Score".
   -->
-  <string name="hiscore">HISCORE: %1$d</string>
+  <string name="hiscore">РЕКОРД: %1$d</string>
   <string name="sound_on">🔈 дыбыс қосулы</string>
   <string name="sound_off">🔇 дыбыс сөндірулі</string>
   <!-- Back button -->

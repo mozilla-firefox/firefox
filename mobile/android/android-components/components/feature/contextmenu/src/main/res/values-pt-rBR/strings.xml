@@ -42,7 +42,7 @@
   <!-- Action shown in a "snacbkar" after opening a new/private tab. Clicking this action will switch to the newly opened tab. -->
   <string name="mozac_feature_contextmenu_snackbar_action_switch">Mostrar</string>
   <!-- Text for context menu item to open the link in an external app. -->
-  <string name="mozac_feature_contextmenu_open_link_in_external_app">Abrir link em app externo</string>
+  <string name="mozac_feature_contextmenu_open_link_in_external_app">Abrir link em aplicativo externo</string>
   <!-- Text for context menu item to share the email with another app. -->
   <string name="mozac_feature_contextmenu_share_email_address">Compartilhar endereço de email</string>
   <!-- Text for context menu item to copy the email address to the clipboard. -->

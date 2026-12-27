@@ -10,11 +10,11 @@
   <!-- Name for one of the font options available to use -->
   <string name="mozac_feature_readerview_sans_serif_font">Sans serif</string>
   <!-- Accessible description for the font option -->
-  <string name="mozac_feature_readerview_sans_serif_font_desc">Sans Serif қарібі</string>
+  <string name="mozac_feature_readerview_sans_serif_font_desc">Sans Serif қарпі</string>
   <!-- Name for one of the font options available to use -->
   <string name="mozac_feature_readerview_serif_font">Serif</string>
   <!-- Accessible description for the font option -->
-  <string name="mozac_feature_readerview_serif_font_desc">Serif қарібі</string>
+  <string name="mozac_feature_readerview_serif_font_desc">Serif қарпі</string>
   <!-- Accessible description for decreasing the font size -->
   <string name="mozac_feature_readerview_font_size_decrease_desc">Қаріп өлшемін кішірейту</string>
   <!-- Accessible description for increasing the font size -->
@@ -22,13 +22,13 @@
   <!-- Color option for the background -->
   <string name="mozac_feature_readerview_dark">Күңгірт</string>
   <!-- Accessible description for the color option -->
-  <string name="mozac_feature_readerview_dark_color_scheme_desc">Күңгірт түстер схемасы</string>
+  <string name="mozac_feature_readerview_dark_color_scheme_desc">Күңгірт түс схемасы</string>
   <!-- Color option for the background -->
   <string name="mozac_feature_readerview_sephia">Сепия</string>
   <!-- Accessible description for the color option -->
-  <string name="mozac_feature_readerview_sepia_color_scheme_desc">Сепия түстер схемасы</string>
+  <string name="mozac_feature_readerview_sepia_color_scheme_desc">Сепия түс схемасы</string>
   <!-- Color option for the background -->
-  <string name="mozac_feature_readerview_light">Ашық түсті</string>
+  <string name="mozac_feature_readerview_light">Ашық</string>
   <!-- Accessible description for the color option -->
-  <string name="mozac_feature_readerview_light_color_scheme_desc">Ашық түсті түстер схемасы</string>
+  <string name="mozac_feature_readerview_light_color_scheme_desc">Ашық түс схемасы</string>
 </resources>

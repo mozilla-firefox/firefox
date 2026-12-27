@@ -27,4 +27,18 @@
     <item quantity="few">%1$d pśeslědowaki blokěrowane wót %2$s</item>
     <item quantity="other">%1$d pśeslědowakow blokěrowane wót %2$s</item>
   </plurals>
+  <!-- Title shown in the protection dashboard header under the 30-day blocked tracker count -->
+  <string name="mozac_protections_dashboard_trackers_blocked_last_30_days_title">Pśeslědowaki, kótarež su se blokěrowali za zajźone 30 dnjow</string>
+  <!-- Headline shown in the protection dashboard header when no trackers were blocked in the last 30 days -->
+  <string name="mozac_protections_dashboard_empty_30_day_title">Pśeglědujśo, aby licbu pśeslědowakow zajźonych 30 dnjow wiźeł</string>
+  <plurals name="mozac_protections_dashboard_trackers_blocked_in_total">
+    <!--
+      Subtitle line shown in the dashboard header summarizing the all-time total trackers blocked.
+      %1$s is the locale-formatted count number (e.g. "5,305").
+    -->
+    <item quantity="one">%1$s pśeslědowak dogromady blokěrowany</item>
+    <item quantity="two">%1$s pśeslědowaka dogromady blokěrowanej</item>
+    <item quantity="few">%1$s pśeslědowaki dogromady blokěrowane</item>
+    <item quantity="other">%1$s pśeslědowakow dogromady blokěrowane</item>
+  </plurals>
 </resources>

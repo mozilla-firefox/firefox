@@ -11,58 +11,146 @@
   <string name="mozac_feature_addons_permissions_one_site_description">%1$s دیتالاریزا ال چاتما</string>
   <!-- Description for giving an add-on access to users's data in multiple sites in the domain %1$s. %1$s will be replaced by the DNS domain for which a web extension is requesting access (e.g., mozilla.org). -->
   <string name="mozac_feature_addons_permissions_sites_in_domain_description">%1$s دامنه‌سینده‌کی سایتلار اوچون دیتالاریزا ال چاتما</string>
+  <!--
+    When an add-on requires access to more than 4 sites, for example the add-on requires access for 5 sites. We will show the first 4 sites in individual entries, as in mozac_feature_addons_permissions_one_site_description,
+    then we will show another collapsed entry saying "Access your data on another site".
+  -->
+  <string name="mozac_feature_addons_permissions_one_extra_site_description_2">باشقا بیر سایتدا دیتالاریزا ال چاتما</string>
+  <!--
+    When an add-on requires access to more than 4 sites, for example the add-on requires access for 6 sites. We will show the first 4 sites in individual entries, as in mozac_feature_addons_permissions_one_site_description,
+    then we will show another collapsed entry saying "Access your data on other sites".
+  -->
+  <string name="mozac_feature_addons_permissions_extra_sites_description_2">باشقا سایتلاردا دیتالاریزا ال چاتما</string>
+  <!--
+    When an add-on requires access to more than 4 domains, for example the add-on requires access for 5 domains. We will show the first 4 domains in individual entries, as in mozac_feature_addons_permissions_sites_in_domain_description,
+    then we will show another collapsed entry saying "Access your data on another domain.
+  -->
+  <string name="mozac_feature_addons_permissions_one_extra_domain_description_2">باشقا بیر دامنه‌ده دیتالاریزا ال چاتما</string>
+  <!--
+    When an add-on requires access to more than 4 domains, for example the add-on requires access for 6 domains. We will show the first 4 domains in individual entries, as in mozac_feature_addons_permissions_sites_in_domain_description,
+    then we will show another collapsed entry saying "Access your data on other domains".
+  -->
+  <string name="mozac_feature_addons_permissions_extra_domains_description_plural_2">باشقا دامنه‌لرده دیتالاریزا ال چاتما</string>
+  <plurals name="mozac_feature_addons_permissions_all_domain_count_description_2">
+    <!-- When an add-on requires access to domains, this entry is used to describe the total number of domains. Underneath it will be the list of all the domains. %1$d is the number of all the domains that will be shown to the user as required. -->
+    <item quantity="other">%1$d دامنه‌ده‌کی سایتلار اوچون دیتالاریزا ال چاتما</item>
+  </plurals>
   <!-- Content description for a permission item, for an installed add-on details page. %1$s will be replaced with the permission text name, %2$d will be replaced with the permission position in the list and %3$d will be replaced with the total number of permissions in the list.Taking as an example "Read and modify privacy settings" the whole text will read Read and modify privacy settings, 2 of 6. -->
   <string name="mozac_feature_addons_permissions_content_description_item">%3$d -دن %2$d و %1$s</string>
   <!-- Description for the "privacy" WebExtensions API permission. -->
-  <string name="mozac_feature_addons_permissions_privacy_description">گیزلیلیک تنظیم‌لرینی اوخویون و ایصلاح ائله‌یین</string>
+  <string name="mozac_feature_addons_permissions_privacy_description">گیزلیلیک تنظیم‌لرینی اوْخویون و اصلاح ائله‌یین</string>
   <!-- Description for the "<all_urls>" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_all_urls_description">بوتون وبسایتلار دیتالاریزا ال چاتما</string>
   <!-- Description for the "tabs" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_tabs_description">موروچو تاغلارینا ال چاتما</string>
   <!-- Description for the "webNavigation" WebExtensions API permission. -->
-  <string name="mozac_feature_addons_permissions_web_navigation_description">گزینمه زامانی موروچو فعالیتینه ال چاتما</string>
+  <string name="mozac_feature_addons_permissions_web_navigation_description">گزینمه زمانی موروچو فعالیتینه ال چاتما</string>
   <!-- Description for the "bookmarks" WebExtensions API permission. -->
-  <string name="mozac_feature_addons_permissions_bookmarks_description">بوکمارک‌لاری اوخوما و ایصلاح ائتمه</string>
+  <string name="mozac_feature_addons_permissions_bookmarks_description">بوکمارک‌لاری اوْخوما و اصلاح ائتمه</string>
   <!-- Description for the "browserSettings" WebExtensions API permission. -->
-  <string name="mozac_feature_addons_permissions_browser_setting_description">مورورچو تنظیم‌لرینی اوخویون و ایصلاح ائله‌یین</string>
+  <string name="mozac_feature_addons_permissions_browser_setting_description">مرورچو تنظیم‌لرینی اوْخویون و اصلاح ائله‌یین</string>
   <!-- Description for the "browsingData" WebExtensions API permission. -->
-  <string name="mozac_feature_addons_permissions_browser_data_description">یاخین زامانداکی گؤزآتما گئچمیشینی، کوکی‌لری و ایلگیلی دیتالاری پوزون</string>
+  <string name="mozac_feature_addons_permissions_browser_data_description">یاخین زمانداکی گؤزآتما گئچمیشینی، کوکی‌لری و ایلگیلی دیتالاری پوزون</string>
   <!-- Description for the "clipboardRead" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_clipboard_read_description">کلیپ‌ بوردان دیتا آل</string>
   <!-- Description for the "clipboardWrite" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_clipboard_write_description">کلیپ بوردا دیتا گیر</string>
   <!-- Description for the "declarativeNetRequest" WebExtensions API permission. -->
-  <string name="mozac_feature_addons_permissions_declarative_net_request_description">هر صفحه‌ده موحتوانی مسدود ائله</string>
+  <string name="mozac_feature_addons_permissions_declarative_net_request_description">هر صفحه‌ده محتوانی مسدود ائله</string>
   <!-- Description for the "declarativeNetRequestFeedback" WebExtensions API permission. -->
-  <string name="mozac_feature_addons_permissions_declarative_net_request_feedback_description">گؤز آتما گئچمیشینی اوخویون</string>
+  <string name="mozac_feature_addons_permissions_declarative_net_request_feedback_description">گؤز آتما گئچمیشینی اوْخویون</string>
   <!-- Description for the "downloads" WebExtensions API permission. -->
-  <string name="mozac_feature_addons_permissions_downloads_description">فایل‌لاری یئندیرین و مورورچو گئچمیشینی اوخویوب ایصلاح ائله‌یین</string>
+  <string name="mozac_feature_addons_permissions_downloads_description">فایل‌لاری یئندیرین و مرورچو گئچمیشینی اوْخویوب اصلاح ائله‌یین</string>
   <!-- Description for the "downloads.open" WebExtensions API permission. -->
-  <string name="mozac_feature_addons_permissions_downloads_open_description">جاهازیزدا ایندیریلمیش فایللاری آچین</string>
+  <string name="mozac_feature_addons_permissions_downloads_open_description">جهازیزدا ایندیریلمیش فایللاری آچین</string>
   <!-- Description for the "find" WebExtensions API permission. -->
-  <string name="mozac_feature_addons_permissions_find_description">بوتون آچیق تاغلارین متنینی اوخویون.</string>
+  <string name="mozac_feature_addons_permissions_find_description">بوتون آچیق تاغلارین متنینی اوْخویون.</string>
   <!-- Description for the "geolocation" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_geolocation_description">قونوموزا ال چاتما</string>
   <!-- Description for the "history" WebExtensions API permission. -->
-  <string name="mozac_feature_addons_permissions_history_description">مورور گئچمیشینه ال چاتما</string>
+  <string name="mozac_feature_addons_permissions_history_description">مرور گئچمیشینه ال چاتما</string>
   <!-- Description for the "management" WebExtensions API permission. -->
-  <string name="mozac_feature_addons_permissions_management_description">اوزانتی ایشه آلماسینی ایزله‌یین و تم‌لری ایداره ائله‌یین</string>
+  <string name="mozac_feature_addons_permissions_management_description">اوزانتیْ ایشه آلماسینی ایزله‌یین و تم‌لری ایداره ائله‌یین</string>
   <!-- Description for the "nativeMessaging" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_native_messaging_description">ساولاری بوندان باشقا اپ‌لره آلین وئرین.</string>
   <!-- Description for the "notifications" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_notifications_description">سیزه بیلدیریش‌لری گؤسترمک</string>
   <!-- Description for the "pkcs11" WebExtensions API permission. -->
-  <string name="mozac_feature_addons_permissions_pkcs11_description">رمزلشدیرمه کیملیک دوغورلاما خیدمت‌لرین ایرائه‌سی</string>
+  <string name="mozac_feature_addons_permissions_pkcs11_description">رمزلشدیرمه کیملیک دوْغرولاما خدمت‌لرین وئرمه‌سی</string>
   <!-- Description for the "proxy" WebExtensions API permission. -->
-  <string name="mozac_feature_addons_permissions_proxy_description">مورورچو پروکسی تنظیم‌لرینی کونترول ائدین</string>
+  <string name="mozac_feature_addons_permissions_proxy_description">مرورچو پروکسی تنظیم‌لرینی کنترل ائدین</string>
   <!-- Description for the "sessions" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_sessions_description">یاخین باغلانمیش تاغلارا ال چاتین</string>
   <!-- Description for the "tabHide" WebExtensions API permission. -->
-  <string name="mozac_feature_addons_permissions_tab_hide_description">مورورچو تاغلارینی گیزله و گؤستر</string>
+  <string name="mozac_feature_addons_permissions_tab_hide_description">مرورچو تاغلارینی گیزله و گؤستر</string>
   <!-- Description for the "topSites" WebExtensions API permission. -->
-  <string name="mozac_feature_addons_permissions_top_sites_description">مورور گئچمیشینه ال چاتما</string>
+  <string name="mozac_feature_addons_permissions_top_sites_description">مرور گئچمیشینه ال چاتما</string>
+  <!-- Description for the "trialML" WebExtensions API permission. -->
+  <string name="mozac_feature_addons_permissions_trial_ml_description">مصنوعی هوش مدل‌لرینی جهازینیزدا ائندیرین و چالیشدیرین</string>
+  <!-- Description for the "userScripts" WebExtensions API permission. -->
+  <string name="mozac_feature_addons_permissions_user_scripts_description">تایید اوْلونمامیش اۆچونجو طرف اسکریپتلرینه دیتالاریزا ال چاتماغا اجازه وئرین</string>
   <!-- Description for the "devtools" WebExtensions API permission. -->
   <string name="mozac_feature_addons_permissions_devtools_description">آچیق تاغلاردا بیلگی‌لریزه ال چاتماق اوچون گلیشدیریجی آلت‌لرینی گئنیشله‌دین.</string>
+  <!-- The text shown when an extension requests the userScripts permission, near the usual description of the userScripts permission -->
+  <string name="mozac_feature_addons_permissions_user_scripts_extra_warning">تایید اوْلونمامیش اسکریپتلر امنیت و گیزلیلیک ریسکلری یارادا بیلر. یالنیز اعتبار ائتدیگینیز اوزانتیلار و یا منبعلردن اسکریپتلری چالیشدیرین.</string>
+  <!-- The sentence used when the extension has data collection permissions. %1$s is a formatted list of permissions. -->
+  <string name="mozac_feature_addons_permissions_required_data_collection_description_2">گلیشدیریجی دئییر کی بو اوزانتیْ بونلاریْ توپلاییر: %1$s</string>
+  <!-- The sentence used when the developer of an extension has explicitly stated that they do not collect any data collection. -->
+  <string name="mozac_feature_addons_permissions_none_required_data_collection_description">گلیشدیریجی دئییر کی بو اوزانتیْ دیتا توپلاماغیْ ایستمیر.</string>
+  <!-- The sentence used when the extension requests new data collection permissions. %1$s is a formatted list of permissions. -->
+  <string name="mozac_feature_addons_permissions_data_collection_optional_description">گلیشدیریجی دئییر کی اوزانتیْ بونلاری توپلاماق ایسته‌ییر: %1$s</string>
+  <!-- Description for text button that expands the list of domain permissions -->
+  <string name="mozac_feature_addons_permissions_show_all_sites">بوتون سایتلاری گؤستر</string>
+  <!-- Description for text button that hides the majority of the list of domain permissions -->
+  <string name="mozac_feature_addons_permissions_show_fewer_sites">داها آز سایت گؤستر</string>
+  <!-- Short description for the authenticationInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_authenticationInfo_short_description">کیملیک دوْغرولاما بیلگی‌لری</string>
+  <!-- Short description for the bookmarksInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_bookmarksInfo_short_description">بوکمارکلار</string>
+  <!-- Short description for the browsingActivity data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_browsingActivity_short_description">گؤزآتما فعالیتی</string>
+  <!-- Short description for the financialAndPaymentInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_financialAndPaymentInfo_short_description">مالی و پول تؤکمه بیلگی‌لری</string>
+  <!-- Short description for the healthInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_healthInfo_short_description">ساغلاملیق بیلگی‌لری</string>
+  <!-- Short description for the locationInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_locationInfo_short_description">قوْنوم</string>
+  <!-- Short description for the personalCommunications data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_personalCommunications_short_description">شخصی علاقه‌لر</string>
+  <!-- Short description for the personallyIdentifyingInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_personallyIdentifyingInfo_short_description">شخصی تانیما بیلگی‌لری</string>
+  <!-- Short description for the searchTerms data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_searchTerms_short_description">آختاریش سؤزلری</string>
+  <!-- Short description for the technicalAndInteraction data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_technicalAndInteraction_short_description">تکنیکی و قارشیلیقلی دیتالار</string>
+  <!-- Short description for the websiteActivity data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_websiteActivity_short_description">وب سایت فعالیتی</string>
+  <!-- Short description for the websiteContent data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_websiteContent_short_description">وب سایت محتواسی</string>
+  <!-- Long description for the authenticationInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_authenticationInfo_long_description">کیملیک دوْغرولاما بیلگی‌لرینی اوزانتیْ گلیشدیریجیسی ایله پایلاش</string>
+  <!-- Long description for the bookmarksInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_bookmarksInfo_long_description">بوکمارک بیلگی‌لرینی اوزانتیْ گلیشدیریجیسی ایله پایلاش</string>
+  <!-- Long description for the browsingActivity data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_browsingActivity_long_description">گؤزآتما فعالیتینی اوزانتیْ گلیشدیریجیسی ایله پایلاش</string>
+  <!-- Long description for the financialAndPaymentInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_financialAndPaymentInfo_long_description">مالی و پول تؤکمه بیلگی‌لرینی اوزانتیْ گلیشدیریجیسی ایله پایلاش</string>
+  <!-- Long description for the healthInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_healthInfo_long_description">ساغلاملیق بیلگی‌لرینی اوزانتیْ گلیشدیریجیسی ایله پایلاش</string>
+  <!-- Long description for the locationInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_locationInfo_long_description">قونوم بیلگی‌لرینی اوزانتیْ گلیشدیریجیسی ایله پایلاش</string>
+  <!-- Long description for the personalCommunications data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_personalCommunications_long_description">شخصی علاقه‌لری اوزانتیْ گلیشدیریجیسی ایله پایلاش</string>
+  <!-- Long description for the personallyIdentifyingInfo data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_personallyIdentifyingInfo_long_description">شخصی تانیما بیلگی‌لرینی اوزانتیْ گلیشدیریجیسی ایله پایلاش</string>
+  <!-- Long description for the searchTerms data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_searchTerms_long_description">آختاریش سؤزلرینی اوزانتیْ گلیشدیریجیسی ایله پایلاش</string>
+  <!-- Long description for the technicalAndInteraction data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_technicalAndInteraction_long_description">تکنیکی و قارشیلیقلیْ دیتالاریْ اوزانتیْ گلیشدیریجیسی ایله پایلاش</string>
+  <!-- Long description for the websiteActivity data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_websiteActivity_long_description">وب سایت فعالیتینی اوزانتیْ گلیشدیریجیسی ایله پایلاش</string>
+  <!-- Long description for the websiteContent data collection permission -->
+  <string name="mozac_feature_addons_permissions_data_collection_websiteContent_long_description">وب سایت محتواسینی اوزانتیْ گلیشدیریجیسی ایله پایلاش</string>
   <!-- The version on of add-on. -->
   <string name="mozac_feature_addons_version">یازیم</string>
   <!-- The author of an add-on. -->
@@ -72,25 +160,27 @@
   <!-- The developer website (Homepage) of the add-on. -->
   <string name="mozac_feature_addons_home_page">آنایارپاق</string>
   <!-- A link where users can find more information about add-ons permissions. -->
-  <string name="mozac_feature_addons_learn_more">ایجازه‌لر حاقیندا داها آرتیق بیلین</string>
+  <string name="mozac_feature_addons_learn_more">اجازه‌لر حاقیندا داها آرتیق بیلین</string>
   <!-- The rating of the add-on. -->
   <string name="mozac_feature_addons_rating">دگرلندیرمه</string>
   <!-- A link that points to the detail page of the extension. -->
-  <string name="mozac_feature_addons_more_info_link_2">بو اوزانتی اوچون داها چوخ بیلگی</string>
+  <string name="mozac_feature_addons_more_info_link_2">بو اوزانتیْ اوچون داها چوْخ بیلگی</string>
   <!-- The settings of the add-on. -->
-  <string name="mozac_feature_addons_settings">تنظیم‌‎لر</string>
+  <string name="mozac_feature_addons_settings">تنظیم‌لر</string>
   <!-- Indicates the add-on is enabled. -->
   <string name="mozac_feature_addons_settings_on">آچیق</string>
   <!-- Indicates the add-on is allowed in private browsing mode. -->
-  <string name="mozac_feature_addons_settings_run_in_private_browsing">اؤزل موروردا چالیشدیر</string>
+  <string name="mozac_feature_addons_settings_allow_in_private_browsing_2">اوزانتیْ‌نین شخصی گؤزآتمادا چالیشماسینا اجازه وئر</string>
+  <!-- Indicates the add-on is allowed in private browsing mode. -->
+  <string name="mozac_feature_addons_settings_run_in_private_browsing">اؤزل مروردا چالیشدیر</string>
   <!-- This is displayed when the add-on is not allowed to run in private browsing. -->
-  <string name="mozac_feature_addons_not_allowed_in_private_browsing">گیزلی پنجره‌لرده ایجازه وئریلمیر</string>
+  <string name="mozac_feature_addons_not_allowed_in_private_browsing">گیزلی پنجره‌لرده اجازه وئریلمیر</string>
   <!-- Indicates the add-on is enabled. -->
   <string name="mozac_feature_addons_enabled">گوجلنمیش</string>
   <!-- This is displayed in a page where the user can see the installed and recommended(not installed yet) add-ons, this string indicates the installed section. -->
   <string name="mozac_feature_addons_installed_section">قورولدو</string>
   <!-- This is displayed in a page where the user can see the installed and recommended(not installed yet) add-ons, this string indicates the recommended section. -->
-  <string name="mozac_feature_addons_recommended_section">توصیه اولموش</string>
+  <string name="mozac_feature_addons_recommended_section">توصیه اوْلموش</string>
   <!-- This is displayed in a page where the user can see the installed and recommended(not installed yet) add-ons, this string indicates the not yet supported section. -->
   <string name="mozac_feature_addons_unsupported_section">هله‌لیک آرخالانمیر</string>
   <!-- This is displayed in a page where the user can see the installed and recommended(not installed yet) add-ons, this string indicates the not yet available section. -->
@@ -100,31 +190,73 @@
   <!-- Displays a page with all the details of an add-on. -->
   <string name="mozac_feature_addons_details">آیرینتی‌لار</string>
   <!-- Displays a page with all the permissions of an add-on. -->
-  <string name="mozac_feature_addons_permissions">ایجازه‌لر</string>
+  <string name="mozac_feature_addons_permissions">اجازه‌لر</string>
   <!-- This is a button to remove (i.e. uninstall) an add-on. -->
   <string name="mozac_feature_addons_remove">قالدیر</string>
   <!-- This is a button to report an add-on. -->
   <string name="mozac_feature_addons_report">راپورت</string>
+  <!-- This is the title of a dialog that asks the users if they to install or not an add-on. %1$s is the add-on name. -->
+  <string name="mozac_feature_addons_permissions_dialog_title_2">%1$s اکله</string>
+  <!-- This is the title of a dialog that asks the users to grant optional permissions. %1$s is the add-on name. -->
+  <string name="mozac_feature_addons_optional_permissions_with_data_collection_dialog_title">%1$s داها تنظیم‌لر ایستییر</string>
+  <!-- This is the title of a dialog that asks the users to grant optional data collection permissions only. %1$s is the add-on name. -->
+  <string name="mozac_feature_addons_optional_permissions_with_data_collection_only_dialog_title">%1$s علاوه دیتا توپلاماق ایستییر</string>
+  <!-- Heading for the permissions section in the add-on install dialog. -->
+  <string name="mozac_feature_addons_permissions_dialog_heading_required_permissions">ایسته‌نن اجازه‌لر:</string>
+  <!-- Heading for the data collection permissions section in the add-on install dialog. -->
+  <string name="mozac_feature_addons_permissions_dialog_heading_required_data_collection">ایسته‌نن دیتا توپلاماسی:</string>
+  <!-- Heading for the optional settings section in the add-on install dialog. -->
+  <string name="mozac_feature_addons_permissions_dialog_heading_optional_settings">اؤزون بیلن تنظیم‌لر:</string>
+  <!-- Heading for the permissions section in the optional permissions request dialog, and in the confirmation dialog for updating an extension that needs new permissions. -->
+  <string name="mozac_feature_addons_permissions_dialog_heading_optional_permissions">یئنی اجازه‌لر:</string>
+  <!-- Heading for the data collection permissions section in the optional permissions request dialog, and in the confirmation dialog for updating an extension that needs new permissions. -->
+  <string name="mozac_feature_addons_permissions_dialog_heading_optional_data_collection">یئنی دیتا توپلاماسیْ:</string>
   <!-- This is a button to add (install) an add-on . -->
   <string name="mozac_feature_addons_permissions_dialog_add">اکله</string>
   <!-- This is a button to allow the optional permissions requested by an add-on . -->
-  <string name="mozac_feature_addons_permissions_dialog_allow">ایجازه</string>
+  <string name="mozac_feature_addons_permissions_dialog_allow">اجازه</string>
   <!-- This is a button to deny the optional permissions requested by an add-on . -->
   <string name="mozac_feature_addons_permissions_dialog_deny">رد</string>
+  <!-- Text link to learn more about permission requests on the add-on permissions dialog . -->
+  <string name="mozac_feature_addons_permissions_dialog_learn_more">داها چوْخ اؤیره‌ن</string>
+  <!-- This is the text for the "technical and interaction" checkbox shown in the add-on permissions dialog. -->
+  <string name="mozac_feature_addons_permissions_dialog_technical_and_interaction_data">تکنیکی و قارشیلیقلیْ دیتالاریْ اوزانتیْ گلیشدیریجیسی ایله پایلاش</string>
   <!-- This is a button to cancel the add-on installation . -->
   <string name="mozac_feature_addons_permissions_dialog_cancel">لغو</string>
   <!-- Accessibility content description to install add-on button. %1$s is the add-on name. -->
   <string name="mozac_feature_addons_install_addon_content_description_2">%1$s ـنی قور</string>
   <!-- This is the label of a button to cancel an ongoing add-on installation. -->
   <string name="mozac_feature_addons_install_addon_dialog_cancel">لغو</string>
+  <!-- In list of installed extensions: displayed when the update for an extension requires changes to its permission settings. %1$s is the extension name. -->
+  <string name="mozac_feature_addons_update_requires_new_settings">%1$s، تزه‌له‌مک اوچون یئنی تنظیم‌لر ایستییر.</string>
+  <!-- In extension details screen: Banner message displayed when the update for the extension requires changes to its permission settings. -->
+  <string name="mozac_feature_addons_update_requires_new_settings_this_extension">بو اوزانتیْ، گونجلله‌نمک اوچون یئنی تنظیم‌لر ایستییر.</string>
+  <!-- In list of installed extensions and extension details screens: Banner button displayed when the update for the extension requires changes to its permission settings. Clicking it opens an update confirmation dialog listing the required changes. -->
+  <string name="mozac_feature_addons_update_review_changes_button">دَییشیکلیکلره باخ</string>
+  <!-- Title of confirmation dialog for updating an extension that needs new permissions. %1$s is the name of the extension. -->
+  <string name="mozac_feature_addons_updater_permissions_dialog_title">%1$s، گونجلله‌نمک اوچون یئنی تنظیم‌لر ایستییر</string>
+  <!-- Message below the title of the confirmation dialog for updating an extension that needs new permissions. The words "Cancel" and "update" should match the translations used in mozac_feature_addons_updater_permissions_dialog_cancel_button and mozac_feature_addons_updater_permissions_dialog_update_button. -->
+  <string name="mozac_feature_addons_updater_permissions_dialog_description">ایندیکی یازیم و تنظیم‌لری ساخلاماق اوچون لغو ائدین، و یا یئنی یازیمی آلماق و دَییشیکلیکلری تایید ائتمک اوچون گونجلله‌یین.</string>
+  <!-- Button in confirmation dialog for updating an extension that needs new permissions. Clicking it installs the update. -->
+  <string name="mozac_feature_addons_updater_permissions_dialog_update_button">گونجلله</string>
+  <!-- Button in confirmation dialog for updating an extension that needs new permissions. Clicking it closes the dialog without updating (the update can still be performed later). -->
+  <string name="mozac_feature_addons_updater_permissions_dialog_cancel_button">لغو</string>
   <!-- Indicates how many users have rated an add-on. %1$s will be replaced with number of reviews -->
   <string name="mozac_feature_addons_user_rating_count_2">نظرلر: %1$s</string>
+  <!-- Accessibility content description for the amount of stars that add-on has, where %1$.02f will be the amount of stars. -->
+  <string name="mozac_feature_addons_rating_content_description_2">دگرلندیرمه: ۵-دن %1$.02f</string>
   <!-- This is the title of page where all the add-ons are listed -->
   <string name="mozac_feature_addons_addons">تاخیلان‌لار</string>
   <!-- Label for add-ons sub menu item for add-ons manager -->
   <string name="mozac_feature_addons_addons_manager">تاخیلان مودیریتی</string>
   <!-- The title of the "crash" notification in the extensions manager -->
-  <string name="mozac_feature_extensions_manager_notification_title_text">اوزانتی‌لار گئچیجی اوْلاراق گوُجدن سالینمیش.</string>
+  <string name="mozac_feature_extensions_manager_notification_title_text">اوزانتیْ‌لار گئچیجی اوْلاراق گوُجدن سالینمیش.</string>
+  <!-- The content of the "crash" notification in the extensions manager -->
+  <string name="mozac_feature_extensions_manager_notification_content_text">بیر و یا بیر نئچه اوزانتیْ ایشله‌مه‌گی دایاندیردیْ و سیستمینizi قارارسیر حالدا قوْیدو.</string>
+  <!-- Button to re-enable the extensions in the "crash" notification -->
+  <string name="mozac_feature_extensions_manager_notification_restart_button">اوزانتیْلاری یئنی‌دن باشلات</string>
+  <!-- Button in the extensions manager that opens AMO in a tab -->
+  <string name="mozac_feature_addons_find_more_extensions_button_text">داها چوْخ اوزانتیْ تاپ</string>
   <!-- Name of the "notification channel" used for displaying a notification for new supported add-ons. See https://developer.android.com/training/notify-user/channels -->
   <string name="mozac_feature_addons_supported_checker_notification_channel" tools:ignore="UnusedResources">آرخالانمیش تاخیلان‌لارین چک ائلیه‌نی</string>
   <!-- The tile of the notification, this will be shown to the user when one newly supported add-on is available. -->
@@ -138,45 +270,85 @@
   <!-- The content of the notification, this will be shown to the user when more than two newly supported add-ons are available. %1$s is the app name (in most cases Firefox). -->
   <string name="mozac_feature_addons_supported_checker_notification_content_more_than_two">بونلاری %1$s\'ا اکله‌ییه</string>
   <!-- This is the caption for not yet supported screen caption -->
-  <string name="mozac_feature_addons_not_yet_supported_caption2">ایندی توصیه اولونان اوزانتی‌لارین ایلک سئچیمی اوچون ساپورت وئریریق.</string>
+  <string name="mozac_feature_addons_not_yet_supported_caption2">ایندی توصیه اوْلونان اوزانتیْ‌لارین ایلک سئچیمی اوچون ساپورت وئریریق.</string>
+  <!-- This is the caption for the extension installation progress overlay -->
+  <string name="mozac_extension_install_progress_caption">اوزانتیْ ائندیریلیر و دوْغرولانیر…</string>
+  <!-- Error shown when extensions could not be loaded -->
+  <string name="mozac_feature_addons_failed_to_load_extensions">اوزانتیْلار یوکلنه بیلمه‌دی. سوْنرا بیر داها سینایین.</string>
   <!-- Error shown when unable to find a translation for an add-on field. %1$s is the locale of the user and %2$s is the default language of the add-on -->
-  <string name="mozac_feature_addons_failed_to_translate">یئرلی %1$s اوچون و %2$s وارساییلان دیل اوچون ترجومه تاپیلمادی.</string>
+  <string name="mozac_feature_addons_failed_to_translate">یئرلی %1$s اوچون و %2$s وارساییلان دیل اوچون ترجمه تاپیلمادیْ.</string>
   <!-- Text shown after successfully installed an add-on. %1$s is the add-on name. -->
-  <string name="mozac_feature_addons_successfully_installed">باشاریلی قورولدو %1$s</string>
+  <string name="mozac_feature_addons_successfully_installed">باشاریلیْ قورولدو %1$s</string>
   <!-- Text shown after failing to install an add-on (when add-on type isn't supported or an unknown has errored). %1$s is the add-on name. -->
-  <string name="mozac_feature_addons_failed_to_install">%1$s قورماسی قیریلدی</string>
+  <string name="mozac_feature_addons_failed_to_install">%1$s قورماسیْ قیریلدیْ</string>
+  <!-- Text shown after failing to install an extension for which we don't have its name (when add-on type isn't supported or an unknown has errored). -->
+  <string name="mozac_feature_addons_extension_failed_to_install">بو اوزانتیْ قورولا بیلمه‌دی.</string>
+  <!-- Text shown when installing an add-on has failed. -->
+  <string name="mozac_feature_addons_cant_install_extension">اوزانتیْ قورولا بیلمیر</string>
+  <!-- Text shown when attempting to install an extension and a network error happened. -->
+  <string name="mozac_feature_addons_extension_failed_to_install_network_error">باغلانتیْ خطاسینا گؤره بو اوزانتیْ ائندیریله بیلمه‌دی.</string>
+  <!-- Text shown when attempting to install an extension and the downloaded file is corrupted. -->
+  <string name="mozac_feature_addons_extension_failed_to_install_corrupt_error">پوزولموش گؤروندویوندن بو اوزانتیْ قورولا بیلمه‌دی.</string>
+  <!-- Text shown when attempting to install an add-on and an error occurred because the extension was not signed. -->
+  <string name="mozac_feature_addons_extension_failed_to_install_not_signed_error">دوغرولانمادیغینا گؤره بو اوزانتیْ قورولا بیلمه‌دی.</string>
   <!-- Text shown when attempting to install an add-on and an error occurred because the extension was incompatible. %1$s is the add-on name, %2$s is the app name and %3$s is the app version. -->
   <string name="mozac_feature_addons_failed_to_install_incompatible_error">%1$s قورولا بیلمه‌دی، چونکی او، %2$s %3$s ایله اویغون دئییل.</string>
+  <!-- Text shown when attempting to install a (hard) blocked add-on. %1$s is the add-on name. %2$s is the app name. -->
+  <string name="mozac_feature_addons_blocklisted_2" tools:ignore="BrandUsage">%1$s، موزیلانین سیاستلرینی پوزور و %2$s اۆزرینده قورولا بیلمیر.</string>
+  <!-- Text shown when attempting to install an add-on that can only be install via Enterprise Policies, which is not supported on Android.  %1$s is the add-on name. -->
+  <string name="mozac_feature_addons_admin_install_only">%1$s قورولا بیلمه‌دی، چونکی یالنیز قوروم سیاستلریندن ایستیفاده ائده‌ن بیر قوروم طرفیندن قورولا بیلر و بو پلاتفورمادا دستکله‌نمیر.</string>
+  <!-- Text shown when attempting to install an add-on that is soft-blocked. %1$s is the add-on name. %2$s is the app name. -->
+  <string name="mozac_feature_addons_soft_blocked_2">%1$s محدودلاشدیریلیب و %2$s اۆزرینده قورولا بیلمیر.</string>
   <!-- Text shown after failed to enable an add-on. %1$s is the add-on name. -->
   <string name="mozac_feature_addons_failed_to_enable">%1$s گوجلندیرمه‌سی قیریلدی</string>
   <!-- Text shown after failed to disable an add-on. %1$s is the add-on name. -->
-  <string name="mozac_feature_addons_failed_to_disable">%1$s گوجدن سالماسی قیریلدی</string>
+  <string name="mozac_feature_addons_failed_to_disable">%1$s گوجدن سالماسیْ قیریلدیْ</string>
   <!-- Text shown after failed to uninstall an add-on. %1$s is the add-on name. -->
-  <string name="mozac_feature_addons_failed_to_uninstall">%1$s ایشدن سالماسی قیریلدی</string>
+  <string name="mozac_feature_addons_failed_to_uninstall">%1$s ایشدن سالماسیْ قیریلدیْ</string>
   <!-- Text shown after successfully removed an add-on. %1$s is the add-on name. -->
-  <string name="mozac_feature_addons_successfully_removed" tools:ignore="UnusedResources">%1$s باشاریلی قالدیریلدی</string>
+  <string name="mozac_feature_addons_successfully_removed" tools:ignore="UnusedResources">%1$s باشاریلیْ قالدیریلدیْ</string>
   <!-- Text shown after failed to remove an add-on. %1$s is the add-on name. -->
-  <string name="mozac_feature_addons_failed_to_remove" tools:ignore="UnusedResources">%1$s قالدیریلماسی قیریلدی</string>
+  <string name="mozac_feature_addons_failed_to_remove" tools:ignore="UnusedResources">%1$s قالدیریلماسیْ قیریلدیْ</string>
   <!-- Label shown to indicate that the add-on was migrated from a previous version of the app. %1$s is the app name most of the case it will be Firefox. -->
-  <string name="mozac_feature_addons_migrated_from_a_previous_version_label" tools:ignore="UnusedResources">بو تاخیلان %1$s -ین اؤنجه‌کی بیر یازیمیندان داشیندی.</string>
+  <string name="mozac_feature_addons_migrated_from_a_previous_version_label" tools:ignore="UnusedResources">بو تاخیلان %1$s -ین قاباخکیْ بیر یازیمیندان داشیندیْ.</string>
+  <!-- Text shown in not yet supported add-ons section. -->
+  <string name="mozac_feature_addons_unsupported_caption_2">۱ اوزانتیْ</string>
+  <!-- Text shown in not yet supported add-ons section - plural. %1$s is the number of unsupported extensions. -->
+  <string name="mozac_feature_addons_unsupported_caption_plural_2">%1$s اوزانتیْ</string>
   <!-- Text link to a sumo page for learning more about unsupported add-ons. -->
   <string name="mozac_feature_addons_unsupported_learn_more">آرتیق بیلین</string>
   <!-- Displayed in the "Status" field for the updater when an add-on has been correctly updated. -->
-  <string name="mozac_feature_addons_updater_status_successfully_updated">باشاریلی گونجللندی.</string>
+  <string name="mozac_feature_addons_updater_status_successfully_updated">باشاریلیْ گونجللندی.</string>
   <!-- Displayed in the "Status" field for the updater when an add-on has no updates available. -->
-  <string name="mozac_feature_addons_updater_status_no_update_available">هئچ گونجللمه یوخ</string>
+  <string name="mozac_feature_addons_updater_status_no_update_available">هئچ گونجللمه یوْخ</string>
   <!-- Displayed in the "Status" field for the updater when there was an error during the add-on update. -->
   <string name="mozac_feature_addons_updater_status_error">خطا</string>
   <!-- Text shown in a dialog that displays information about the last attempt to update an add-on. This is the title of the dialog. -->
   <string name="mozac_feature_addons_updater_dialog_title">گونجل‌لییجی بیلگی‌لری</string>
   <!-- Label in the dialog displaying information for the last attempt to update add-ons. It's followed by the date of the last attempt. -->
-  <string name="mozac_feature_addons_updater_dialog_last_attempt">سون چالیشما:</string>
+  <string name="mozac_feature_addons_updater_dialog_last_attempt">سوْن چالیشما:</string>
   <!-- Displayed in the "Status" field for the updater when an add-on has been correctly updated -->
   <string name="mozac_feature_addons_updater_dialog_status">دوروم:</string>
+  <!-- Text shown in the dialog when add-on installation is completed. %1$s is the add-on name. -->
+  <string name="mozac_feature_addons_installed_dialog_title_2">%1$s آرتیریلدیْ</string>
+  <!-- Used as text for the link in the description of the post-installation dialog. -->
+  <string name="mozac_feature_addons_installed_dialog_description_link_text">اوزانتیْ تنظیم‌لری</string>
+  <!-- Text shown in the dialog when add-on installation is completed. %1$s is replaced by an active link, using mozac_feature_addons_installed_dialog_description_link_text as text ("extension settings"). -->
+  <string name="mozac_feature_addons_installed_dialog_description_3">اجازه‌لری و دیتا ترجیحلرینی هر زمان %1$s-ده گونجلله‌یین.</string>
+  <!-- Confirmation button text for the dialog when add-on installation is completed. -->
+  <string name="mozac_feature_addons_installed_dialog_okay_button_2">باش اۆسته</string>
   <!-- "Learn more" link displayed below an add-on status message. -->
   <string name="mozac_feature_addons_status_learn_more">آرتیق بیلین</string>
+  <!-- "See details" link displayed below an add-on status message. -->
+  <string name="mozac_feature_addons_status_see_details">آیرینتی‌ْلارا باخ</string>
+  <!-- Status message below an add-on in the add-ons manager when this add-on has been blocklisted. %1$s is the add-on name. -->
+  <string name="mozac_feature_addons_status_blocklisted_1" tools:ignore="BrandUsage">بو اوزانتیْ موزیلانین سیاستلرینی پوزدوغونا گؤره بلاک ائدیلیب و گوجدن سالینیب.</string>
+  <!-- Status message below an add-on in the add-ons manager when this add-on has been soft-blocked. -->
+  <string name="mozac_feature_addons_status_softblocked_2">بو اوزانتیْ محدودلاشدیریلیب و گوجدن سالینیب. اونو فعال ائده بیلرسینیز، اما بو ریسکلی اولا بیلر.</string>
+  <!-- Status message below an add-on in the add-ons manager when this add-on has been soft-blocked but the user re-enabled it. -->
+  <string name="mozac_feature_addons_status_softblocked_re_enabled_2">بو اوزانتیْ محدودلاشدیریلیب. ایستیفاده‌سی ریسکلی اولا بیلر.</string>
   <!-- Status message below an add-on in the add-ons manager when this add-on hasn't been signed correctly. %1$s is the add-on name. -->
-  <string name="mozac_feature_addons_status_unsigned">%1$s -نین گوونلی اولدوغو دوغورلانمادی و گوجدن سالیندی.</string>
+  <string name="mozac_feature_addons_status_unsigned">%1$s -نین امن اوْلدوغو دوغرولانمادیْ و گوجدن سالیندیْ.</string>
   <!-- Status message below an add-on in the add-ons manager when this add-on isn't compatible with the application version. %1$s is the add-on name, %2$s is the app name and %3$s is the app version. -->
   <string name="mozac_feature_addons_status_incompatible">%1$s سیزین %2$s یازیمیزا (%3$s یازیمی) اویغون دئییل.</string>
 </resources>

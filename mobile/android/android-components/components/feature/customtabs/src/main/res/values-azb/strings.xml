@@ -9,4 +9,8 @@
 <resources>
   <string name="mozac_feature_customtabs_exit_button">اؤنجه‌کی اَپَه دؤن</string>
   <string name="mozac_feature_customtabs_share_link">باغلانتی‌نی پایلاش</string>
+  <!-- Content description (not visible, for screen readers etc.): Description of the refresh button in the Custom Tabs toolbar -->
+  <string name="mozac_feature_customtabs_refresh_button">رفرش</string>
+  <!-- Content description (not visible, for screen readers etc.): Description of the menu button in the Custom Tabs toolbar. -->
+  <string name="mozac_feature_customtabs_menu_button">داها چوخ سئچه‌نک</string>
 </resources>

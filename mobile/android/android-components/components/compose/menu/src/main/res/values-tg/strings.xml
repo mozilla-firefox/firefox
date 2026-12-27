@@ -37,8 +37,14 @@
   <string name="mozac_menu_customize_section_hidden">Бахши «%1$s» тоза карда шуд</string>
   <!-- Announcement (not visible, for screen readers etc.) once the user showed a hidden menu section in the menu again in the customize menu screen. %1$s is the name of the section, or the names of its items separated by commas if it has none, for example "Page controls", "VPN" or "Back, Forward". -->
   <string name="mozac_menu_customize_section_shown">Бахши «%1$s» ба меню илова карда шуд</string>
+  <!-- Header text for the section containing menu items the user removed from the menu -->
+  <string name="mozac_menu_customize_hidden_items">Унсурҳои пинҳоншуда</string>
   <!-- Customize menu items screen: Name of the action for showing the items inside a collapsed menu item (e.g. "More"). Offered to screen readers as an action of a menu item. -->
   <string name="mozac_menu_customize_expand">Баркушодан</string>
   <!-- Customize menu items screen: Name of the action for hiding the items inside an expanded menu item (e.g. "More"). Offered to screen readers as an action of a menu item. -->
   <string name="mozac_menu_customize_collapse">Печондан</string>
+  <!-- Customize menu items screen: Name of the action for removing a menu item from the menu (moving it to the "Hidden items" area). Offered to screen readers as an action of a menu item. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu item. -->
+  <string name="mozac_menu_customize_hide_item">Пинҳон кардани унсур</string>
+  <!-- Customize menu items screen: Name of the action for displaying a menu item that was hidden (moving it out of the "Hidden items" area). Offered to screen readers as an action of a menu item. It is also shown in the list of actions displayed when the user long-presses the drag handle of a menu item. -->
+  <string name="mozac_menu_customize_unhide_item">Нишон додани унсур</string>
 </resources>

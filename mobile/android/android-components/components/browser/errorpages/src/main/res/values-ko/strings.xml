@@ -80,11 +80,11 @@
   <!-- The document title and heading of the error page shown when the browser gets stuck in an infinite loop when loading a website. -->
   <string name="mozac_browser_errorpages_redirect_loop_title">페이지 리다이렉션 오류</string>
   <!-- The error message shown when the browser gets stuck in an infinite loop when loading a website. -->
-  <string name="mozac_browser_errorpages_redirect_loop_message"><![CDATA[<p>브라우저가 요청하신 항목을 불러오려는 시도를 중단했습니다. 사이트가 해당 요청을 결코 끝날 수 없는 방식으로 리다이렉트하고 있습니다.</p>\n<ul>\n<li>이 사이트가 요구하는 쿠키를 비활성화하거나 차단했습니까?</li>\n<li>사이트의 쿠키를 승인해도 문제가 해결되지 않는다면 컴퓨터의 문제가 아니라 서버 설정 문제일 가능성이 큽니다.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_redirect_loop_message"><![CDATA[<p>브라우저가 요청하신 항목을 불러오려는 시도를 중단했습니다. 사이트가 해당 요청을 결코 끝날 수 없는 방식으로 리다이렉트하고 있습니다.</p>\n<ul>\n<li>이 사이트가 요구하는 쿠키를 비활성화하거나 차단했습니까?</li>\n<li>사이트의 쿠키를 승인해도 문제가 해결되지 않는다면 기기의 문제가 아니라 서버 설정 문제일 가능성이 큽니다.</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when a website cannot be loaded because the browser is in offline mode. -->
   <string name="mozac_browser_errorpages_offline_title">오프라인 모드</string>
   <!-- The error message shown when a website cannot be loaded because the browser is in offline mode. -->
-  <string name="mozac_browser_errorpages_offline_message"><![CDATA[<p>브라우저가 오프라인 모드로 작동하고 있고 요청하신 항목에 연결할 수 없습니다.</p>\n<ul>\n<li>활성화된 상태의 네트워크에 컴퓨터가 연결되어 있습니까?</li>\n<li>‘다시 시도하기’를 눌러 온라인 모드로 전환한 다음 페이지를 다시 로딩하십시오.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_offline_message"><![CDATA[<p>브라우저가 오프라인 모드로 작동하고 있고 요청하신 항목에 연결할 수 없습니다.</p>\n<ul>\n<li>활성화된 상태의 네트워크에 기기가 연결되어 있습니까?</li>\n<li>‘다시 시도하기’를 눌러 온라인 모드로 전환한 다음 페이지를 다시 로딩하십시오.</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when the browser prevents loading a website on a restricted port. -->
   <string name="mozac_browser_errorpages_port_blocked_title">보안상 이유로 제한된 포트</string>
   <!-- The error message shown when the browser prevents loading a website on a restricted port. -->
@@ -140,7 +140,7 @@
   <string name="mozac_browser_errorpages_proxy_connection_refused_message"><![CDATA[<p>브라우저가 프록시 서버를 사용하도록 설정되어 있지만 프록시가 연결을 거부했습니다.</p>\n<ul>\n<li>브라우저의 프록시 설정이 올바르게 되어 있습니까? 설정을 확인한 다음 다시 시도해보십시오.</li>\n<li>프록시 서비스가 이 네트워크를 통한 연결을 허용합니까?</li>\n<li>여전히 문제가 있습니까? 네트워크 관리자 또는 인터넷 서비스 제공자에게 지원을 요청하십시오.</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_unknown_proxy_host_title">프록시 서버를 찾을 수 없습니다</string>
-  <string name="mozac_browser_errorpages_unknown_proxy_host_message"><![CDATA[<p>브라우저가 프록시 서버를 사용하도록 설정되어 있지만 프록시를 찾을 수 없습니다.</p>\n<ul>\n<li>브라우저의 프록시 설정이 올바르게 되어 있습니까? 설정을 확인한 다음 다시 시도해보십시오.</li>\n<li>컴퓨터가 활성화된 네트워크에 연결되어 있습니까?</li>\n<li>여전히 문제가 있습니까? 네트워크 관리자 또는 인터넷 서비스 제공자에게 지원을 요청하십시오.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_unknown_proxy_host_message"><![CDATA[<p>브라우저가 프록시 서버를 사용하도록 설정되어 있지만 프록시를 찾을 수 없습니다.</p>\n<ul>\n<li>브라우저의 프록시 설정이 올바르게 되어 있습니까? 설정을 확인한 다음 다시 시도해보십시오.</li>\n<li>기기가 활성화된 네트워크에 연결되어 있습니까?</li>\n<li>여전히 문제가 있습니까? 네트워크 관리자 또는 인터넷 서비스 제공자에게 지원을 요청하십시오.</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_safe_browsing_malware_uri_title">악성 코드 사이트 문제</string>
   <!-- The %1$s will be replaced by the malicious website URL -->

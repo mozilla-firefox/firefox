@@ -26,7 +26,7 @@
   <!-- Description for the button to share the highlighted awesomebar element (URL, search query, etc.) -->
   <string name="mozac_browser_awesomebar_share_website_details">Бөлісу</string>
   <!-- Description for the button to copy the highlighted awesomebar element (URL, search query, etc.) -->
-  <string name="mozac_browser_awesomebar_copy_website_details">Көшіріп алу</string>
+  <string name="mozac_browser_awesomebar_copy_website_details">Көшіру</string>
   <!-- Description for the button to edit the highlighted awesomebar element (URL, search query, etc.) -->
   <string name="mozac_browser_awesomebar_edit_website_details">URL адресін түзету</string>
   <!--

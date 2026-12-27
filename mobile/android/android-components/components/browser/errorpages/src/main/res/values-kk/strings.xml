@@ -22,7 +22,7 @@
   -->
   <string name="mozac_browser_errorpages_archive_wayback_machine">Wayback машинасы</string>
   <!-- The label shown on the archive button while the archived copy is being looked up. -->
-  <string name="mozac_browser_errorpages_archive_checking">Архивті тексеру</string>
+  <string name="mozac_browser_errorpages_archive_checking">Архив тексерілуде</string>
   <!-- The message shown when no archived copy of the unreachable page could be found. -->
   <string name="mozac_browser_errorpages_archive_not_found">Архивтелген нұсқасы табылмады.</string>
   <!-- A link, shown after no archived copy was found, that searches the web for the page instead. -->
@@ -34,19 +34,19 @@
   <!-- The document title and heading of an error page shown when a website cannot be loaded for an unknown reason. -->
   <string name="mozac_browser_errorpages_generic_title">Сұранымды аяқтау мүмкін емес</string>
   <!-- The error message shown when a website cannot be loaded for an unknown reason. -->
-  <string name="mozac_browser_errorpages_generic_message"><![CDATA[<p>Бұл қате жөнінде қосымша ақпарат қазір қолжетерсіз.</p>]]></string>
+  <string name="mozac_browser_errorpages_generic_message"><![CDATA[<p>Бұл мәселе немесе қате жөнінде қосымша ақпарат қазір қолжетімсіз.</p>]]></string>
   <!-- The document title and heading of the error page shown when a website sends back unusual and incorrect credentials for an SSL certificate. -->
-  <string name="mozac_browser_errorpages_security_ssl_title">Қорғалған байланысты орнату сәтсіз аяқталды</string>
+  <string name="mozac_browser_errorpages_security_ssl_title">Қауіпсіз қосылым орнату сәтсіз аяқталды</string>
   <!-- The error message shown when a website sends back unusual and incorrect credentials for an SSL certificate. -->
-  <string name="mozac_browser_errorpages_security_ssl_message"><![CDATA[<ul>\n<li>Сіз сұраған парақ көрсетілмейді, өйткені алынған мәліметтер шынайылығын тексеру мүмкін емес.</li>\n<li>Сайт иесіне осы мәселе жөнінде хабарлаңыз.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_security_ssl_message"><![CDATA[<ul>\n<li>Сұралған бетті көрсету мүмкін емес, өйткені алынған деректердің шынайылығын тексеру мүмкін емес.</li>\n<li>Сайт иесіне осы мәселе жөнінде хабарлаңыз.</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when a website sends has an invalid or expired SSL certificate. -->
-  <string name="mozac_browser_errorpages_security_bad_cert_title">Қорғалған байланысты орнату сәтсіз аяқталды</string>
+  <string name="mozac_browser_errorpages_security_bad_cert_title">Қауіпсіз қосылым орнату сәтсіз аяқталды</string>
   <!-- The error message shown when a website sends has an invalid or expired SSL certificate. -->
-  <string name="mozac_browser_errorpages_security_bad_cert_message"><![CDATA[<ul>\n<li>Бұл сервердің қатесі болуы мүмкін, немесе біреу сізге керек серверді басқасымен ауыстырғысы келеді.</li>\n<li>Осыған дейін осы серверге сәтті қосылған болсаңыз, осы қате уақытша болуы мүмкін. Біраздан кейін қайталап көріңіз.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_security_bad_cert_message"><![CDATA[<ul>\n<li>Бұл сервер баптауларының қатесі болуы мүмкін немесе біреу өзін осы сервер ретінде таныстыруға тырысып жатқан болуы мүмкін.</li>\n<li>Осыған дейін осы серверге сәтті қосылған болсаңыз, бұл қате уақытша болуы мүмкін. Біраздан кейін қайталап көріңіз.</li>\n</ul>]]></string>
   <!-- The text shown inside the advanced button used to expand the advanced options. It's only shown when a website has an invalid SSL certificate. -->
   <string name="mozac_browser_errorpages_security_bad_cert_advanced">Кеңейтілген…</string>
   <!-- The advanced certificate information shown when a website sends has an invalid SSL certificate. The %1$s will be replaced by the app name and %2$s will be replaced by website URL. It's only shown when a website has an invalid SSL certificate. -->
-  <string name="mozac_browser_errorpages_security_bad_cert_techInfo"><![CDATA[<label>Біреу бұл сайтты еліктеу талабын жасап жатқаны мүмкін, сондықтан жалғастырмауыңыз керек.</label> <br><br>\n<label>Веб-сайттар өз шынайылығын сертификаттар арқылы көрсетеді. %1$s қолданбасы <b>%2$s</b> адресіне сенбейді, өйткені сертификат шығарушысы белгісіз, сертификат қолтаңбасы өздігінен қойылған, немесе сервер аралық сертификаттарды жібермеген.</label>]]></string>
+  <string name="mozac_browser_errorpages_security_bad_cert_techInfo"><![CDATA[<label>Біреу бұл сайттың атын жамылуға тырысуы мүмкін, сондықтан жалғастырмаған жөн.</label> <br><br>\n<label>Веб-сайттар өз шынайылығын сертификаттар арқылы дәлелдейді. %1$s қолданбасы <b>%2$s</b> адресіне сенбейді, өйткені сертификат шығарушысы белгісіз, сертификатқа өзіндік қол қойылған немесе сервер дұрыс аралық сертификаттарды жібермейді.</label>]]></string>
   <!-- The text shown inside the advanced options button used to go back. It's only shown if the user has expanded the advanced options. -->
   <string name="mozac_browser_errorpages_security_bad_cert_back">Артқа оралу (ұсынылады)</string>
   <!-- The text shown inside the advanced options button used to bypass the invalid SSL certificate. It's only shown if the user has expanded the advanced options. -->
@@ -56,115 +56,115 @@
   <!-- The error message shown when a website uses HSTS. -->
   <string name="mozac_browser_errorpages_security_bad_hsts_cert_message"><![CDATA[<ul>\n<li>Сіз көргіңіз келетін бетті көрсету мүмкін емес, себебі бұл веб-сайт қауіпсіз байланысты талап етеді.</li>\n<li>Мәселе веб-сайтта болуы мүмкін және оны шешу үшін ештеңе істей алмайсыз.</li>\n<li>Веб-сайттың әкімшісіне мәселе туралы хабарлауға болады.</li>\n</ul>]]></string>
   <!-- The text shown inside the advanced button used to expand the advanced options. It's only shown when a website uses HSTS. -->
-  <string name="mozac_browser_errorpages_security_bad_hsts_cert_advanced">Қосымша…</string>
+  <string name="mozac_browser_errorpages_security_bad_hsts_cert_advanced">Кеңейтілген…</string>
   <!-- The advanced certificate information shown when a website uses HSTS. The %1$s will be replaced by the website URL and %2$s will be replaced by the app name. It's only shown when a website uses HSTS. -->
-  <string name="mozac_browser_errorpages_security_bad_hsts_cert_techInfo2"><![CDATA[<label> <b>%1$s</b> сайтының HTTP Strict Transport Security (HSTS) деп аталатын қауіпсіздік саясаты бар, бұл дегеніміз, <b>%2$s</b> оған тек қауіпсіз түрде байланыса алады. Бұл веб-сайт үшін ережеден тыс жағдайды қоса алмайсыз.</label>]]></string>
+  <string name="mozac_browser_errorpages_security_bad_hsts_cert_techInfo2"><![CDATA[<label> <b>%1$s</b> сайтының HTTP Strict Transport Security (HSTS) деп аталатын қауіпсіздік саясаты бар, яғни <b>%2$s</b> оған тек қауіпсіз байланыс арқылы қосыла алады. Бұл веб-сайт үшін ерекшелік қоса алмайсыз.</label>]]></string>
   <!-- The text shown inside the advanced options button used to go back. It's only shown if the user has expanded the advanced options. -->
   <string name="mozac_browser_errorpages_security_bad_hsts_cert_back">Артқа</string>
   <!-- The document title and heading of the error page shown when the user's network connection is interrupted while connecting to a website. -->
-  <string name="mozac_browser_errorpages_net_interrupt_title">Байланыс үзілген</string>
+  <string name="mozac_browser_errorpages_net_interrupt_title">Қосылым үзілді</string>
   <!-- The error message shown when the user's network connection is interrupted while connecting to a website. -->
-  <string name="mozac_browser_errorpages_net_interrupt_message"><![CDATA[<p>Браузер сәтті байланысқан, бірақ, байланыс ақпаратты тасымалдау кезінде үзілген. Қайталап көріңіз.</p>\n<ul>\n<li>Сайт уақытша қолжетімсіз немесе сұранымдарға толы шығар. Біраздан кейін қайталап көріңіз.</li>\n<li>Егер бірде-бір парақ жүктелмесе, құрылғының деректер немесе Wi-Fi байланысын тексеріңіз.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_net_interrupt_message"><![CDATA[<p>Браузер сәтті қосылды, бірақ деректерді тасымалдау кезінде қосылым үзілді. Қайталап көріңіз.</p>\n<ul>\n<li>Сайт уақытша қолжетімсіз немесе сұранымдарға толы шығар. Біраздан кейін қайталап көріңіз.</li>\n<li>Бірде-бір бет жүктелмесе, құрылғының мобильді Интернетке немесе Wi-Fi желісіне қосылғанын тексеріңіз.</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when a website takes too long to load. -->
-  <string name="mozac_browser_errorpages_net_timeout_title">Байланысты күту уақыты аяқталды</string>
+  <string name="mozac_browser_errorpages_net_timeout_title">Қосылымды күту уақыты аяқталды</string>
   <!-- The error message shown when a website took long to load. -->
-  <string name="mozac_browser_errorpages_net_timeout_message"><![CDATA[<p>Көрсетілген сайтпен байланыс орнату сұранымына жауап бермеді және браузердің күту уақыты бітті.</p>\n<ul>\n<li>Сайт сервері тым жүктелген немесе уақытша жұмыстан тыс болуы мүмкін бе? Біраз уақыт күтіп, қайталап көріңіз.</li>\n<li>Егер сіз басқа да сайттарды аша алмасаңыз, компьютеріңіздің желімен байланысын тексеріңіз.</li>\n<li>Егер құрылғыңыз желіаралық экран немесе прокси-сервермен қорғалса, олардың баптауларын тексеріңіз.</li>\n<li>Егер басқа да мәселелер пайда болса, жүйелік администраторыңызға не Интернет-провайдеріңізге хабарласыңыз.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_net_timeout_message"><![CDATA[<p>Көрсетілген сайт байланыс орнату сұранымына жауап бермеді және браузердің күту уақыты бітті.</p>\n<ul>\n<li>Сайт сервері тым жүктелген немесе уақытша жұмыстан тыс болуы мүмкін бе? Біраз уақыт күтіп, қайталап көріңіз.</li>\n<li>Егер басқа да сайттарды аша алмасаңыз, құрылғыңыздың желімен байланысын тексеріңіз.</li>\n<li>Құрылғыңыз немесе желіңіз желіаралық экранмен не прокси-сервермен қорғалған ба? Қате баптаулар веб-сайттарды ашуға кедергі келтіруі мүмкін.</li>\n<li>Егер басқа да мәселелер пайда болса, желі әкімшісіне не Интернет-провайдеріңізге хабарласыңыз.</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when a website could not be reached. -->
   <string name="mozac_browser_errorpages_connection_failure_title">Байланысты орнату мүмкін емес</string>
   <!-- The error message shown when a website could not be reached. -->
-  <string name="mozac_browser_errorpages_connection_failure_message"><![CDATA[<ul>\n<li>Сайт уақытша қолжетімсіз, немесе сұранымдарға толы шығар. Кейінірек қайталап көріңіз.</li>\n<li>Бірде-бір сайт ашылмаса, мобильді құрылғыңыздың деректер не Wi-Fi байланысын тексеріңіз.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_connection_failure_message"><![CDATA[<ul>\n<li>Сайт уақытша қолжетімсіз немесе сұранымдарға толы шығар. Кейінірек қайталап көріңіз.</li>\n<li>Бірде-бір сайт ашылмаса, мобильді құрылғыңыздың деректер не Wi-Fi байланысын тексеріңіз.</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when a website responds in an unexpected way and the browser cannot continue. -->
-  <string name="mozac_browser_errorpages_unknown_socket_type_title">Сервердің жауабы күтпеген түрде</string>
+  <string name="mozac_browser_errorpages_unknown_socket_type_title">Сервер күтпеген жауап қайтарды</string>
   <!-- The error message shown when a website responds in an unexpected way and the browser cannot continue. -->
   <string name="mozac_browser_errorpages_unknown_socket_type_message"><![CDATA[<p>Сайт сұранымға күтпеген түрде жауап берді, браузер өз жұмысын жалғастыра алмайды.</p>]]></string>
   <!-- The document title and heading of the error page shown when the browser gets stuck in an infinite loop when loading a website. -->
-  <string name="mozac_browser_errorpages_redirect_loop_title">Парақтағы қайта бағдарлау дұрыс емес</string>
+  <string name="mozac_browser_errorpages_redirect_loop_title">Бет дұрыс қайта бағытталмай тұр</string>
   <!-- The error message shown when the browser gets stuck in an infinite loop when loading a website. -->
-  <string name="mozac_browser_errorpages_redirect_loop_message"><![CDATA[<p>Браузер парақтың жүктелуін тоқтатты, өйткені сайт сұранымды ешқашан аяқталмайтындықтай бағдарлайтыны анықталды.</p>\n<ul>\n<li>Бұл сайт сұраған cookies өшірген немесе бұғаттаған жоқсыз ба?</li>\n<li>Егер сайттан cookies қабылдау мүмкіндігін қосу арқылы мәселе шешілмесе, онда бұл қате серверден кеткен шығар.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_redirect_loop_message"><![CDATA[<p>Браузер бетті жүктеуді тоқтатты. Сайт сұранымды қайта-қайта бағыттап жатыр, сондықтан ол аяқталмайды.</p>\n<ul>\n<li>Бұл сайт сұраған cookie файлдарын сөндірген немесе бұғаттаған жоқсыз ба?</li>\n<li>Егер сайттан cookie файлдарын қабылдау мүмкіндігін қосу арқылы мәселе шешілмесе, мәселе құрылғыда емес, сервер баптауларында болуы ықтимал.</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when a website cannot be loaded because the browser is in offline mode. -->
   <string name="mozac_browser_errorpages_offline_title">Дербес жұмыс режимі</string>
   <!-- The error message shown when a website cannot be loaded because the browser is in offline mode. -->
-  <string name="mozac_browser_errorpages_offline_message"><![CDATA[<p>Браузер қазір дербес жұмыс істеу режимінде, сол үшін сұранған нәрсеге байланыс орната алмайды.</p>\n<ul>\n<li>Бұл құрылғы белсенді желіге қосулы тұр ма?</li>\n<li>Онлайн режиміне ауысып, парақты жаңарту үшін, \"Қайталап көру\" басыңыз.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_offline_message"><![CDATA[<p>Браузер дербес жұмыс режимінде, сондықтан сұралған бетті аша алмайды.</p>\n<ul>\n<li>Бұл құрылғы белсенді желіге қосулы тұр ма?</li>\n<li>Онлайн режиміне ауысып, бетті қайта жүктеу үшін «Қайталап көру» батырмасын басыңыз.</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when the browser prevents loading a website on a restricted port. -->
   <string name="mozac_browser_errorpages_port_blocked_title">Порт қауіпсіздік мақсатында шектелген</string>
   <!-- The error message shown when the browser prevents loading a website on a restricted port. -->
-  <string name="mozac_browser_errorpages_port_blocked_message"><![CDATA[<p>Сұранған байланыс үшін көрсетілген порт (мысалы: <q>mozilla.org:80</q> бұл mozilla.org сайтындағы 80 порт) әдетте веб-сайттармен байланысу үшін <em>қолданылмайды</em>. Қауіпсіздік мақсатында браузер бұл байланысты үзді.</p>]]></string>
+  <string name="mozac_browser_errorpages_port_blocked_message"><![CDATA[<p>Сұралған адрес үшін көрсетілген порт (мысалы: <q>mozilla.org:80</q> mozilla.org сайтының 80-порты) әдетте веб-сайттармен байланысу үшін <em>қолданылмайды</em>. Қауіпсіздік мақсатында браузер сұранымды тоқтатты.</p>]]></string>
   <!-- The document title and heading of the error page shown when the Internet connection is disrupted while loading a website. -->
-  <string name="mozac_browser_errorpages_net_reset_title">Байланыс үзілген</string>
+  <string name="mozac_browser_errorpages_net_reset_title">Қосылым мәжбүрлі түрде үзілді</string>
   <!-- The error message shown when the Internet connection is disrupted while loading a website. -->
-  <string name="mozac_browser_errorpages_net_reset_message"><![CDATA[<p>Байланысты орнату кезінде желілік байланыс үзілді. Қайталап көріңіз.</p>\n<ul>\n<li>Сайт уақытша қолжетімсіз немесе сұранымдарға толы шығар. Біраздан кейін қайталап көріңіз.</li>\n<li>Егер бірде-бір парақ жүктелмесе, құрылғының деректер немесе Wi-Fi байланысын тексеріңіз.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_net_reset_message"><![CDATA[<p>Қосылым орнатылып жатқанда желі үзілді. Қайталап көріңіз.</p>\n<ul>\n<li>Сайт уақытша қолжетімсіз немесе сұранымдарға толы шығар. Біраздан кейін қайталап көріңіз.</li>\n<li>Бірде-бір бет жүктелмесе, құрылғының мобильді Интернетке немесе Wi-Fi желісіне қосылғанын тексеріңіз.</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when the browser refuses to load a type of file that is considered unsafe. -->
-  <string name="mozac_browser_errorpages_unsafe_content_type_title">Қауіпсіз емес файл түрі</string>
+  <string name="mozac_browser_errorpages_unsafe_content_type_title">Қауіпті файл түрі</string>
   <!-- The error message shown when the browser refuses to load a type of file that is considered unsafe. -->
-  <string name="mozac_browser_errorpages_unsafe_content_type_message"><![CDATA[<ul>\n<li>Веб сайт иелеріне осы мәселе жөнінде хабарлаңыз.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_unsafe_content_type_message"><![CDATA[<ul>\n<li>Веб-сайт иелеріне осы мәселе жөнінде хабарлаңыз.</li>\n</ul>]]></string>
   <!-- The document title and heading of the error page shown when a file cannot be loaded because of a detected data corruption. -->
-  <string name="mozac_browser_errorpages_corrupted_content_title">Зақымдалған құрама қатесі</string>
+  <string name="mozac_browser_errorpages_corrupted_content_title">Мазмұн зақымдалған</string>
   <!-- The error message shown when shown when a file cannot be loaded because of a detected data corruption. -->
-  <string name="mozac_browser_errorpages_corrupted_content_message"><![CDATA[<p>Сіз қараймын деген парақ көрсетілмейді, өйткені мәліметтер тасымалданған кезде қате анықталды.</p>\n<ul>\n<li>Веб сайт иелеріне осы мәселе жөнінде хабарлаңыз.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_corrupted_content_message"><![CDATA[<p>Деректерді тасымалдау кезінде қате анықталғандықтан, бетті көрсету мүмкін емес.</p>\n<ul>\n<li>Веб-сайт иелеріне осы мәселе жөнінде хабарлаңыз.</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
-  <string name="mozac_browser_errorpages_content_crashed_title">Құрамасы бұзылды</string>
-  <string name="mozac_browser_errorpages_content_crashed_message"><![CDATA[<p>Сіз қараймын деген парақ көрсетілмейді, өйткені мәліметтер тасымалданған кезде қате анықталды.</p>\n<ul>\n<li>Веб сайт иелеріне осы мәселе жөнінде хабарлаңыз.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_content_crashed_title">Мазмұнды көрсету тоқтап қалды</string>
+  <string name="mozac_browser_errorpages_content_crashed_message"><![CDATA[<p>Деректерді тасымалдау кезінде қате анықталғандықтан, бетті көрсету мүмкін емес.</p>\n<ul>\n<li>Веб-сайт иелеріне осы мәселе жөнінде хабарлаңыз.</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
-  <string name="mozac_browser_errorpages_invalid_content_encoding_title">Құраманы декодтау кезінде қате кетті</string>
-  <string name="mozac_browser_errorpages_invalid_content_encoding_message"><![CDATA[<p>Сіз сұраған бет көрсетілмейді, өйткені оның сығуы қате немесе браузер оны қолдамайды.</p>\n<ul>\n<li>Веб-сайттың иесімен осы мәселе жайында хабарласыңыз.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_invalid_content_encoding_title">Мазмұнды кодтау қатесі</string>
+  <string name="mozac_browser_errorpages_invalid_content_encoding_message"><![CDATA[<p>Сіз сұраған бет көрсетілмейді, өйткені бет жарамсыз немесе браузер қолдамайтын сығу пішімін қолданады.</p>\n<ul>\n<li>Бұл мәселе туралы веб-сайт иелеріне хабарлаңыз.</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_unknown_host_title">Адрес табылмады</string>
   <!-- In the example, the two URLs in markup do not need to be translated. -->
-  <string name="mozac_browser_errorpages_unknown_host_message"><![CDATA[<p>Браузер көрсетілген адрес үшін хост атын таба алмады.</p>\n<ul>\n<li>Адресті теру қателеріне тексеріңіз, мысалы <strong>www</strong>.example.com орнына <strong>ww</strong>.example.com.</li>\n<li>Бірде-бір парақ жүктелмесе, құрылғының деректер немесе Wi-Fi байланысын тексеріңіз.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_unknown_host_message"><![CDATA[<p>Браузер көрсетілген адреске сәйкес серверді таба алмады.</p>\n<ul>\n<li>Адресте теру қатесі жоқ па, тексеріңіз. Мысалы, <strong>www</strong>.example.com орнына <strong>ww</strong>.example.com деп теріп қоюыңыз мүмкін.</li>\n<li>Бірде-бір бет жүктелмесе, құрылғының мобильді Интернетке немесе Wi-Fi желісіне қосылғанын тексеріңіз.</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
-  <string name="mozac_browser_errorpages_no_internet_title_2">Интернет байланысыңызда мәселе бар сияқты</string>
+  <string name="mozac_browser_errorpages_no_internet_title_2">Интернет қосылымыңызда мәселе бар сияқты</string>
   <!-- The main body text of this error page. It will be shown beneath the title -->
-  <string name="mozac_browser_errorpages_no_internet_message_2">Басқа құрылғыда байланысып көріңіз. Модемді немесе маршрутизаторды тексеріңіз. Wi-Fi желісіне байланысты ажыратып, оған қайта қосылыңыз.</string>
+  <string name="mozac_browser_errorpages_no_internet_message_2">Басқа құрылғыдан қосылып көріңіз. Модемді немесе маршрутизаторды тексеріңіз. Wi-Fi желісінен ажырап, қайта қосылыңыз.</string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_no_internet_error_code">Қате коды: NS_ERROR_OFFLINE</string>
   <!-- Text that will show up on the button at the bottom of the error page -->
   <string name="mozac_browser_errorpages_no_internet_refresh_button">Қайта жүктеу</string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_malformed_uri_title">Адрес пішімі қате</string>
-  <string name="mozac_browser_errorpages_malformed_uri_message"><![CDATA[<p>Енгізілген адрестің пішімі қате. Оның енгізілуін тексеріп, қайта көріңіз.</p>]]></string>
+  <string name="mozac_browser_errorpages_malformed_uri_message"><![CDATA[<p>Енгізілген адрестің пішімі қате. Адрес жолағында қате бар-жоғын тексеріп, қайталап көріңіз.</p>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_malformed_uri_title_alternative">Адрес пішімі қате</string>
   <!-- This string contains markup. The URL should not be localized. -->
-  <string name="mozac_browser_errorpages_malformed_uri_message_alternative"><![CDATA[<ul>\n<li>Веб адрестері әдетте келесідей жазылады - <strong>http://www.example.com/</strong></li>\n<li>Қалыпты слэштер қолданатыңызға көз жеткізіңіз (мыс. <strong>/</strong>).</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_malformed_uri_message_alternative"><![CDATA[<ul>\n<li>Веб-адрестер әдетте келесідей жазылады: <strong>http://www.example.com/</strong></li>\n<li>Оңға көлбеу сызықтарды қолданатыныңызға көз жеткізіңіз (мыс. <strong>/</strong>).</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_unknown_protocol_title">Белгісіз хаттама</string>
-  <string name="mozac_browser_errorpages_unknown_protocol_message"><![CDATA[<p>Көрсетілген адрес браузерге белгсіз хаттамадан (<q>wxyz://</q> сияқты) басталады, сондықтан браузер сайтпен байланыс орната алмайды.</p>\n<ul>\n<li>Егер сіз мультимедиа немесе басқа да мәтіндік емес сервистері бар сайтпен байланыс орнатсаңыз, сайттың бағдарламалық қамтамаға қойылатын талаптарын тексеріңіз.</li>\n<li>Браузер кейбір хаттамаларды қолдана алу үшін сыртқы бағдарламалық қамтаманы немесе плагиндерді орнату керек.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_unknown_protocol_message"><![CDATA[<p>Көрсетілген адрес браузерге белгісіз хаттамадан (<q>wxyz://</q> сияқты) басталады, сондықтан браузер сайтпен байланыс орната алмайды.</p>\n<ul>\n<li>Мультимедиаға немесе басқа мәтіндік емес қызметтерге қол жеткізгіңіз келе ме? Сайттың қосымша талаптарын тексеріңіз.</li>\n<li>Кейбір хаттамаларды тану үшін браузерге үшінші тарап бағдарламалары немесе плагиндер қажет болуы мүмкін.</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_file_not_found_title">Файл табылмады</string>
-  <string name="mozac_browser_errorpages_file_not_found_message"><![CDATA[<ul>\n<li>Ол нәрсенің аты ауысқан, ол өшірілген не орны ауысқан болуы мүмкін бе?</li>\n<li>Адрес ішінде айтылу не жазылу қателері не басқа қателер жоқ па?</li>\n<li>Сұранған нәрсеге сізде керек рұқсаттар бар ма?</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_file_not_found_message"><![CDATA[<ul>\n<li>Ол нәрсенің аты ауысқан, ол өшірілген не орны ауысқан болуы мүмкін бе?</li>\n<li>Адрес жазылуында, әріп регистрінде немесе терілуінде қате бар ма?</li>\n<li>Сұралған файлға қол жеткізуге рұқсатыңыз жеткілікті ме?</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
-  <string name="mozac_browser_errorpages_file_access_denied_title">Файлға қатынау құқығы жоқ</string>
-  <string name="mozac_browser_errorpages_file_access_denied_message"><![CDATA[<ul>\n<li>Ол өшірілген, жылжытылған немесе файл рұқсаттары қатынауға жол бермеуі мүмкін.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_file_access_denied_title">Файлға қол жеткізуге рұқсат берілмеді</string>
+  <string name="mozac_browser_errorpages_file_access_denied_message"><![CDATA[<ul>\n<li>Ол өшірілген, жылжытылған немесе файл рұқсаттары қол жеткізуге жол бермеуі мүмкін.</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
-  <string name="mozac_browser_errorpages_proxy_connection_refused_title">Прокси-сервер сұранымды үзген</string>
-  <string name="mozac_browser_errorpages_proxy_connection_refused_message"><![CDATA[<p>Браузер прокси-сервер қолдануға бапталған, бірақ прокси-сервер байланыс орнатуға рұқсат бермейді.</p>\n<ul>\n<li>Браузердегі прокси-сервер баптаулары дұрыс па? Оларды тексеріп, қайталап көріңіз.</li>\n<li>Прокси-сервер осы желіден байланыс орнатуға рұқсат бере ме?</li>\n<li>Әлі де мәселелер бар ма? Жүйелік администраторыңызбен, не Интернет-провайдеріңізбен хабарласыңыз.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_proxy_connection_refused_title">Прокси-сервер байланыс орнатудан бас тартты</string>
+  <string name="mozac_browser_errorpages_proxy_connection_refused_message"><![CDATA[<p>Браузер прокси-сервер қолдануға бапталған, бірақ прокси-сервер байланыс орнатуға рұқсат бермейді.</p>\n<ul>\n<li>Браузердегі прокси-сервер баптаулары дұрыс па? Оларды тексеріп, қайталап көріңіз.</li>\n<li>Прокси-сервер осы желіден байланыс орнатуға рұқсат бере ме?</li>\n<li>Әлі де мәселелер бар ма? Желі әкімшісіне не Интернет-провайдеріңізге хабарласыңыз.</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_unknown_proxy_host_title">Прокси-сервер табылмады</string>
-  <string name="mozac_browser_errorpages_unknown_proxy_host_message"><![CDATA[<p>Браузер прокси-серверді қолдануға бапталған, бірақ прокси-серверді табу мүмкін емес.</p>\n<ul>\n<li>Браузердің прокси-сервер баптаулары дұрыс па? Оларды тексеріп, қайталап көріңіз.</li>\n<li>Құрылғы белсенді желіге байланысып тұр ма?</li>\n<li>Әлі де мәселелер бар ма? Жүйелік администраторыңызбен, не Интернет-провайдеріңізбен хабарласыңыз.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_unknown_proxy_host_message"><![CDATA[<p>Браузер прокси-серверді қолдануға бапталған, бірақ прокси-сервер табылмады.</p>\n<ul>\n<li>Браузердің прокси-сервер баптаулары дұрыс па? Оларды тексеріп, қайталап көріңіз.</li>\n<li>Құрылғы белсенді желіге байланысып тұр ма?</li>\n<li>Әлі де мәселелер бар ма? Желі әкімшісіне не Интернет-провайдеріңізге хабарласыңыз.</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_safe_browsing_malware_uri_title">Зиянкес бағдарлама сайты</string>
   <!-- The %1$s will be replaced by the malicious website URL -->
-  <string name="mozac_browser_errorpages_safe_browsing_malware_uri_message"><![CDATA[<p>%1$s сайты пайдаланушыларға шабуыл жасау үшін қолданылытыны туралы ақпарат бар, сондықтан қауіпсіздік баптауларыңызға сәйкес ол бұғатталды.</p>]]></string>
+  <string name="mozac_browser_errorpages_safe_browsing_malware_uri_message"><![CDATA[<p>%1$s сайты пайдаланушыларға шабуыл жасау үшін қолданылатыны туралы ақпарат бар, сондықтан қауіпсіздік баптауларыңызға сәйкес ол бұғатталды.</p>]]></string>
   <!-- The document title and heading of an error page. -->
-  <string name="mozac_browser_errorpages_safe_browsing_unwanted_uri_title">Зиянкес бағдарлама сайты</string>
+  <string name="mozac_browser_errorpages_safe_browsing_unwanted_uri_title">Ұнамсыз сайт мәселесі</string>
   <!-- The %1$s will be replaced by the malicious website URL -->
   <string name="mozac_browser_errorpages_safe_browsing_unwanted_uri_message"><![CDATA[<p>%1$s сайты ұнамсыз бағдарламалық қамтаманы тарататыны туралы ақпарат бар, сондықтан қауіпсіздік баптауларыңызға сәйкес ол бұғатталды.</p>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_safe_harmful_uri_title">Зиянкес сайт мәселесі</string>
   <!-- The %1$s will be replaced by the malicious website URL -->
-  <string name="mozac_browser_errorpages_safe_harmful_uri_message"><![CDATA[<p>%1$s сайты зиянкес болу мүмкіншілігі туралы ақпарат бар, сондықтан қауіпсіздік баптауларыңызға сәйкес ол бұғатталды..</p>]]></string>
+  <string name="mozac_browser_errorpages_safe_harmful_uri_message"><![CDATA[<p>%1$s сайтының зиянкес болуы мүмкін екені туралы ақпарат бар, сондықтан қауіпсіздік баптауларыңызға сәйкес ол бұғатталды.</p>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_safe_phishing_uri_title">Жалған сайт мәселесі</string>
   <!-- The %1$s will be replaced by the malicious website URL -->
   <string name="mozac_browser_errorpages_safe_phishing_uri_message"><![CDATA[<p>%1$s сайты жалған сайт екені туралы ақпарат бар, сондықтан қауіпсіздік баптауларыңызға сәйкес ол бұғатталды.</p>]]></string>
   <!-- The document title and heading of an error page. -->
-  <string name="mozac_browser_errorpages_harmful_addon_uri_title">Бұл сайт сіздің қауіпсіздігіңіз үшін бұғатталған</string>
+  <string name="mozac_browser_errorpages_harmful_addon_uri_title">Бұл сайт қауіпсіздігіңіз үшін бұғатталған</string>
   <!-- The %1$s will be replaced by the malicious website URL -->
   <string name="mozac_browser_errorpages_harmful_addon_uri_message"><![CDATA[<p>%1$s веб-беті бұғатталған, себебі сіздің қосымшаларыңыздың бірі оны ашуға тырысты. Бұл сайт парольдер немесе несие карталарының нөмірлері сияқты ақпаратыңызды ұрлау үшін пайдаланылуы мүмкін.</p>]]></string>
   <!-- The title of the error page for websites that do not support HTTPS when HTTPS-Only is turned on -->
-  <string name="mozac_browser_errorpages_httpsonly_title">Қауіпсіз сайт қолжетімді емес</string>
+  <string name="mozac_browser_errorpages_httpsonly_title">Сайттың қауіпсіз нұсқасы қолжетімсіз</string>
   <!-- The text of the error page for websites that do not support HTTPS when HTTPS-Only is turned on. %1$s will be replaced with the URL of the website. -->
-  <string name="mozac_browser_errorpages_httpsonly_message"><![CDATA[Сіз жақсартылған қауіпсіздік үшін тек-HTTPS режимін іске қосқансыз, бірақ, <em>%1$s</em> адресінің HTTPS нұсқасы қолжетімсіз.]]></string>
+  <string name="mozac_browser_errorpages_httpsonly_message"><![CDATA[Сіз жақсартылған қауіпсіздік үшін тек-HTTPS режимін іске қосқансыз, бірақ <em>%1$s</em> адресінің HTTPS нұсқасы қолжетімсіз.]]></string>
   <!-- Button on error page for websites that do not support HTTPS when HTTPS-Only is turned on. Clicking the button allows the user to nevertheless load the website using HTTP. -->
   <string name="mozac_browser_errorpages_httpsonly_button">HTTP сайтына өту</string>
   <!-- Button on error page for websites that do not support HTTPS when HTTPS-Only is turned on.  Clicking the button allows the user to go back. -->

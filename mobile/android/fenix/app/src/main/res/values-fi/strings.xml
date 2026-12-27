@@ -143,6 +143,8 @@
   <string name="home_screen_shortcut_open_new_private_tab_2">Uusi yksityinen välilehti</string>
   <!-- Shortcut action to open Passwords screen -->
   <string name="home_screen_shortcut_passwords">Salasanat</string>
+  <!-- Shortcut action to open the app icon selection screen -->
+  <string name="home_screen_shortcut_app_icon">Sovelluskuvake</string>
   <!-- Shortcut action to open uninstall survey -->
   <string name="home_screen_shortcut_uninstall_survey">Poistatko, miksi?</string>
   <!--
@@ -186,6 +188,8 @@
   <string name="customize_menu">Mukauta valikkoa</string>
   <!-- Alert message shown in the "Customize menu" screen when the user tries to hide a menu section which cannot be hidden. -->
   <string name="customize_menu_cannot_hide_section">Tätä osiota ei voi piilottaa</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide an item of the browser menu which cannot be hidden. -->
+  <string name="edit_menu_items_item_cannot_be_hidden">Tätä valikkopainiketta ei voi piilottaa</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">Sivun säätimet</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -287,6 +291,10 @@
   <string name="browser_menu_syncing_paused_caption">Synkronointi keskeytetty</string>
   <!-- Browser menu caption label for an authenticated user -->
   <string name="browser_menu_signed_in_caption">Valitse varmuuskopioitavat ja synkronoitavat asiat</string>
+  <!-- Browser menu: status label for an authenticated user who has turned on sync on this device -->
+  <string name="browser_menu_sync_on_caption">Synkronointi on päällä</string>
+  <!-- Browser menu: status label for an authenticated user who has turned off sync on this device -->
+  <string name="browser_menu_sync_off_caption">Synkronointi on pois päältä</string>
   <!-- Browser menu label that navigates to the Password screen -->
   <string name="browser_menu_passwords">Salasanat</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
@@ -333,6 +341,12 @@
   <string name="browser_menu_default_banner_title">Aseta %1$s oletukseksi</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">Nopea, yksityinen ja sinua varten tehty.</string>
+  <!-- Button in the banner prompting the user to set Firefox as their default browser (tapping it sets the app as default browser on the device) -->
+  <string name="browser_menu_default_banner_button">Aseta oletukseksi</string>
+  <!-- Title text in a banner displayed within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_title">Sinulle soveltuva valikko</string>
+  <!-- Label of the button in a banner within the menu to promote the customize menu feature. Tapping it opens the screen where the user can customize the menu. -->
+  <string name="browser_menu_customize_banner_button">Mukauta valikkoa</string>
   <!--
     Extensions management fragment
 
@@ -1167,6 +1181,14 @@
   <string name="preferences_manage_account_summary">Vaihda salasanasi, hallitse tiedonkeruuta tai poista tilisi</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">Synkronoi nyt</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails -->
+  <string name="account_sync_error_title">Tietoja ei voitu synkronoida</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails because the user needs to re-authenticate -->
+  <string name="account_error_title">Tilivirhe. Kirjaudu uudelleen sisään jatkaaksesi synkronointia.</string>
+  <!-- Sync preferences - Body of the sync error message. %1$s is the date of the last successful sync. -->
+  <string name="account_error_last_sync">Viimeisin synkronointi: %1$s</string>
+  <!-- Sync preferences - Body of the sync error message. Displayed after "Last sync:" (account_error_last_sync) instead of a date, when the account has never successfully synced in the past. -->
+  <string name="account_error_never_synced">ei koskaan</string>
   <!-- Preference category for sync -->
   <string name="preferences_sync_category">Valitse mitä synkronoidaan</string>
   <!-- Preference category for sync controls -->
@@ -1175,6 +1197,10 @@
   <string name="preferences_enable_sync_title">Synkronoi tämä laite</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
   <string name="preferences_enable_sync_summary_sync_enabled">Tietosi on varmuuskopioitu, ja ne ovat käytettävissä synkronoiduilla laitteilla.</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">Poistetaanko synkronointi käytöstä tällä laitteella?</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">Poista synkronointi käytöstä</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Hallitse mitä kaikille yhdistetyille laitteillesi synkronoidaan</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -1684,6 +1710,8 @@
   <string name="create_tab_group_form_default_name">Ryhmä %d</string>
   <!-- Label for the tab group name field in the bottom sheet to create or edit a tab group. -->
   <string name="create_tab_group_name_label">Nimi</string>
+  <!-- Create or edit tab group: Accessibility label for the set of color options that the user can pick from to assign to the tab group. -->
+  <string name="create_tab_group_color_label">Väri</string>
   <!-- Title for adding more tabs to a tab group. -->
   <string name="add_to_tab_group_title">Lisää ryhmään</string>
   <!-- Content Description for closing the "Add to Tab Group" panel. -->
@@ -3048,6 +3076,8 @@
   <string name="saved_login_hide_password">Piilota salasana</string>
   <!-- Message displayed in biometric prompt displayed for authentication before allowing users to view their passwords -->
   <string name="logins_biometric_prompt_message_2">Avaa lukitus nähdäksesi tallennetut salasanat</string>
+  <!-- Message displayed in the authentication prompt shown, asking the user to unlock the device in order to use autofill with saved passwords. -->
+  <string name="logins_biometric_prompt_autofill_message">Avaa lukitus käyttääksesi tallennettuja salasanoja</string>
   <!-- Button for unlocking logins on the biometric lock screen -->
   <string name="logins_biometric_unlock_button">Avaa</string>
   <!-- Button for leaving logins on the biometric lock screen -->
@@ -3116,6 +3146,14 @@
   <string name="ip_protection_data_limit_label">Kuukausittainen dataraja</string>
   <!-- Accessibility description for the button that closes promotional banners or messages on the VPN settings screen (without triggering any effect) -->
   <string name="ip_protection_settings_message_dismiss">Hylkää</string>
+  <!-- Action label for the VPN sign-in upsell message. -->
+  <string name="ip_protection_settings_message_gpi_upsell_action">Kirjaudu sisään</string>
+  <!--
+    Data usage shown on the browser VPN settings screen.
+    %1$.1f is the data remaining in GB (for example "8.3"). The remaining amount and its unit are shown in bold; keep the <b> and </b> tags around them
+    %2$.1f is the total monthly allowance in GB (for example "50.0").
+  -->
+  <string name="ip_protection_data_limit_value_styled"><![CDATA[<b>%1$.1f Gt</b> / %2$.1f Gt jäljellä]]></string>
   <!--
     Data usage shown on the browser VPN settings screen.
     %1$.1f is the data remaining in GB (for example "8.3").
@@ -3141,6 +3179,8 @@
   <string name="ip_protection_menu_paused">Keskeytetty</string>
   <!-- Badge label shown in the menu item when the browser VPN has an error -->
   <string name="ip_protection_menu_error">Virhe</string>
+  <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it. Tapping the badge opens the VPN settings screen. -->
+  <string name="ip_protection_menu_try_vpn_cta_2">Kokeile</string>
   <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it -->
   <string name="ip_protection_menu_try_vpn_cta">Kokeile ilmaiseksi</string>
   <!-- Content description for the chevron button that opens the browser VPN settings screen -->
@@ -3549,6 +3589,8 @@
   <string name="homepage_shortcuts_popular_sites">Suositut sivustot</string>
   <!-- Label for the preference to show the shortcuts for the most visited top sites on the homepage -->
   <string name="top_sites_toggle_top_recent_sites_4">Pikavalinnat</string>
+  <!-- Label for the preference to show frequently visited sites as shortcuts on the browser homepage -->
+  <string name="top_sites_toggle_frequently_visited_sites">Usein vieraillut sivustot</string>
   <!-- Title text displayed in the rename top site dialog. -->
   <string name="top_sites_rename_dialog_title">Nimi</string>
   <!-- Hint for renaming title of a shortcut -->
@@ -4534,6 +4576,8 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">Lisätietoja on saatavilla %1$s.</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">täältä</string>
+  <!-- Label for the button in the Wrexham sports widget. -->
+  <string name="wrex_widget_get_started">Aloitetaan</string>
   <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">SUORA</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
@@ -4546,6 +4590,8 @@
   <string name="wrex_widget_match_canceled">Peruttu</string>
   <!-- Sports widget action label to refresh match data after an error. -->
   <string name="wrex_widget_error_refresh">Päivitä</string>
+  <!-- Sports widget menu item that opens the team's matches and results page. -->
+  <string name="wrex_widget_matches_and_results">Ottelut ja tulokset</string>
   <!-- Sports widget menu item to view the team's match results. -->
   <string name="wrex_widget_results">Tulokset</string>
   <!-- Sports widget menu item to view the league standings table. -->
@@ -4667,6 +4713,10 @@
   <string name="lens_opt_out_description">Valitse kuva tai käytä kameraasi saadaksesi tuloksia Google Lensillä.</string>
   <!-- Text of the link in the first-run Google Lens bottom sheet that opens the Search settings page -->
   <string name="lens_opt_out_settings_link">Google Lensin asetukset</string>
+  <!-- Button in Google Lens panel (first run). Tapping it confirms the user wants to proceed with Google Lens, which closes the panel and opens the camera app on the device. -->
+  <string name="lens_opt_out_try_google_lens_button">Kokeile Google Lensiä</string>
+  <!-- Button in the Google Lens panel (first run). Tapping it dismisses the Google Lens panel and opens the QR code scanner instead. -->
+  <string name="lens_opt_out_scan_qr_code_button">Skannaa QR-koodi</string>
   <!-- Button in the first-run Google Lens bottom sheet that dismisses it and starts the camera -->
   <string name="lens_opt_out_try_it_now_button">Kokeile nyt</string>
   <!-- Button in the first-run Google Lens bottom sheet that leaves Google Lens without using it -->

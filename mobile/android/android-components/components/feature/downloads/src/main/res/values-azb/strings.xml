@@ -6,19 +6,56 @@
   file, You can obtain one at http://mozilla.org/MPL/2.0/.
 -->
 
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
   <!-- Name of the "notification channel" used for displaying download notification. See https://developer.android.com/training/notify-user/channels -->
-  <string name="mozac_feature_downloads_notification_channel">یئندیریلن‌لر</string>
+  <string name="mozac_feature_downloads_notification_channel">ایندیریلن‌لر</string>
+  <!--
+    Summary text shown on an in progress download notification.
+    %1$s will be replaced with the estimated time remaining to complete the download.
+  -->
+  <string name="mozac_feature_downloads_time_remaining">%1$s ایچینده</string>
+  <!-- Summary text shown on an in progress download notification when the estimated time remaining is unknown. -->
+  <string name="mozac_feature_downloads_time_remaining_unknown">بیلینمین وقتده</string>
   <!-- Text shown on the second row of a paused download notification. -->
-  <string name="mozac_feature_downloads_paused_notification_text">یئندیرمه دایاندیریلدی</string>
+  <string name="mozac_feature_downloads_paused_notification_text">ایندیرمه دایاندیریلدیْ</string>
   <!-- Text shown on the second row of an completed download notification. The filename is shown on the first row. -->
-  <string name="mozac_feature_downloads_completed_notification_text2">یئندیرمه کامیل اولدو</string>
+  <string name="mozac_feature_downloads_completed_notification_text2">ایندیرمه کامل اوْلدو</string>
   <!-- Text shown on the second row of an failed download notification. The filename is shown on the first row. -->
-  <string name="mozac_feature_downloads_failed_notification_text2">یئندیرمه باشاریسیز</string>
+  <string name="mozac_feature_downloads_failed_notification_text2">ایندیرمه باشاریسیز</string>
+  <!--
+    Alert dialog confirmation before downloading a previously downloaded file, this is the title.
+    %1$s will be replaced with the size of the file.
+  -->
+  <string name="mozac_feature_downloads_again_dialog_title">فایل گئنه ایندیریلسین؟ (%1$s)</string>
+  <!--
+    Alert dialog confirmation before downloading a file, this is the title.
+    %1$s will be replaced with the size of the file.
+  -->
+  <string name="mozac_feature_downloads_dialog_title_3">فایل ایندیریلسین (%1$s)</string>
+  <!-- This string is used as the title for the download confirmation dialog when the size of the file is not known. -->
+  <string name="mozac_feature_downloads_dialog_title_with_unknown_size">فایل ایندیریلسین؟</string>
+  <!-- Alert dialog confirmation before downloading a previously downloaded file, this is the title when the size of the file is not known. -->
+  <string name="mozac_feature_downloads_again_dialog_title_with_unknown_size">گئنه فایل ایندیریلسین؟</string>
   <!-- Alert dialog confirmation before download a file, this is the positive action. -->
-  <string name="mozac_feature_downloads_dialog_download">یئندیر</string>
+  <string name="mozac_feature_downloads_dialog_download">ایندیر</string>
+  <!-- Alert dialog confirmation before downloading a file again, this is the positive action. -->
+  <string name="mozac_feature_downloads_dialog_download_again">گئنه ایندیر</string>
   <!-- Alert dialog confirmation before download a file, this is the negative action. -->
   <string name="mozac_feature_downloads_dialog_cancel">لغو</string>
+  <!--
+    Alert dialog confirmation before downloading a previously downloaded file, this is the description.
+    %1$s will be replaced with the name of the file.
+  -->
+  <string name="mozac_feature_downloads_already_exists_dialog_title">%1$s قاباخدان وار.</string>
+  <!-- Alert dialog confirmation before downloading a previously downloaded file, this is the neutral action that proposes to open the file instead. -->
+  <string name="mozac_feature_downloads_open_existing_file">اوْلان فایلیْ آچ</string>
+  <!--
+    Alert dialog confirmation before downloading a file without network connection, this is the description.
+    %1$s will be replaced with the name of the file.
+  -->
+  <string name="mozac_feature_downloads_file_failure_no_connection" tools:ignore="UnusedResources">%1$s ایندیریلنمه‌دی.</string>
+  <!-- Alert dialog confirmation before downloading a file without network connection, this is the description. -->
+  <string name="mozac_feature_downloads_file_check_connection" tools:ignore="UnusedResources">باغلانتینیزی یوْخلایین و گئنه چالیشین.</string>
   <!-- Error shown when the user is trying to download a invalid file. %1$s will be replaced with the name of the app. -->
   <string name="mozac_feature_downloads_file_not_supported2">%1$s بو فایل نوعونو یئندیره بیلمیر</string>
   <!-- Message that appears when the downloaded file could not be opened. -->
@@ -50,5 +87,5 @@
   <!-- Alert dialog confirmation before cancelling downloads, this is the positive action. -->
   <string name="mozac_feature_downloads_cancel_active_downloads_accept">یئندیرمه‌لری لغو ائله</string>
   <!-- Alert dialog confirmation before cancelling downloads, this is the negative action. Leaves user in Private browsing -->
-  <string name="mozac_feature_downloads_cancel_active_private_downloads_deny">گیزلی موروچودا قالین</string>
+  <string name="mozac_feature_downloads_cancel_active_private_downloads_deny">گیزلی مرورگرده قالین</string>
 </resources>

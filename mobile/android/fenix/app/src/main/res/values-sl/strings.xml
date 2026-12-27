@@ -327,6 +327,8 @@
   <string name="browser_menu_default_banner_title">Nastavite %1$s za privzeti brskalnik</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">Hiter, zaseben in ustvarjen za vas.</string>
+  <!-- Label of the button in a banner within the menu to promote the customize menu feature. Tapping it opens the screen where the user can customize the menu. -->
+  <string name="browser_menu_customize_banner_button">Prilagodi meni</string>
   <!--
     Extensions management fragment
 
@@ -339,6 +341,10 @@
     Content description for the translate page toolbar button that opens the translations dialog when no translation has occurred.
   -->
   <string name="browser_toolbar_translate">Prevedi stran</string>
+  <!-- Accessibility description for the toolbar button displayed when the page the user is on has a video that can be opened in a picture-in-picture window -->
+  <string name="browser_toolbar_picture_in_picture">Slika v sliki</string>
+  <!-- Accessibility description for the toolbar button displayed while the current page's video is playing in a picture-in-picture window. Tapping the button closes that window. -->
+  <string name="browser_toolbar_picture_in_picture_close">Zapri sliko v sliki</string>
   <!-- CFR description for the browser toolbar describing the "Shake to summarize feature" -->
   <string name="browser_toolbar_summarize_cfr_description">Stresite napravo in povzemite stran v nekaj sekundah. ⚡️</string>
   <!--
@@ -1149,6 +1155,12 @@
   <string name="preferences_manage_account_summary">Spremenite geslo, upravljajte zbiranje podatkov ali izbrišite račun</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">Sinhroniziraj zdaj</string>
+  <!-- Sync preferences - Body of the sync error message. %1$s is the date of the last successful sync. -->
+  <string name="account_error_last_sync">Zadnja sinhronizacija: %1$s</string>
+  <!-- Sync preferences - Body of the sync error message. Displayed after "Last sync:" (account_error_last_sync) instead of a date, when the account has never successfully synced in the past. -->
+  <string name="account_error_never_synced">nikoli</string>
+  <!-- Sync preferences - Link button in the sync error message. Clicking it retries syncing. -->
+  <string name="account_sync_error_retry">Poskusi znova</string>
   <!-- Preference category for sync -->
   <string name="preferences_sync_category">Izberite, kaj želite sinhronizirati</string>
   <!-- Preference category for sync controls -->
@@ -1658,6 +1670,8 @@
   <string name="create_tab_group_form_default_name">Skupina %d</string>
   <!-- Label for the tab group name field in the bottom sheet to create or edit a tab group. -->
   <string name="create_tab_group_name_label">Ime</string>
+  <!-- Create or edit tab group: Accessibility label for the set of color options that the user can pick from to assign to the tab group. -->
+  <string name="create_tab_group_color_label">Barva</string>
   <!-- Title for adding more tabs to a tab group. -->
   <string name="add_to_tab_group_title">Dodaj v</string>
   <!-- Content Description for closing the "Add to Tab Group" panel. -->
@@ -1666,6 +1680,8 @@
   <string name="add_to_new_tab_group_content_description">Dodaj novi skupini zavihkov</string>
   <!-- Label for adding to a new tab group. -->
   <string name="add_to_new_tab_group_title">Nova skupina zavihkov</string>
+  <!-- Label to add a link in a new tab inside a tab group. -->
+  <string name="contextmenu_open_in_tab_group">Odpri v skupini zavihkov</string>
   <plurals name="tab_group_tabs_count_subtitle">
     <!--
       Subtitle for the number of tabs in a tab group.
@@ -1714,6 +1730,10 @@
   <string name="close_tab_and_delete_group_confirmation_dialog_confirm">Izbriši skupino</string>
   <!-- Text shown on the cancel button in the Close last tab and delete tab group confirmation dialog. -->
   <string name="close_tab_and_delete_group_confirmation_dialog_cancel">Prekliči</string>
+  <!-- Text shown on the confirm button for the confirmation dialog shown when moving the last tab out of a group will delete the group. -->
+  <string name="move_last_tab_and_delete_group_confirmation_dialog_confirm">Premakni zavihek</string>
+  <!-- Text shown on the cancel button for the confirmation dialog shown when moving the last tab out of a group will delete the group. -->
+  <string name="move_last_tab_and_delete_group_confirmation_dialog_cancel">Prekliči</string>
   <!-- Content description for the three dot button next to a tab group" -->
   <string name="tab_group_three_dot_button_content_description">Več možnosti</string>
   <!--
@@ -3252,6 +3272,8 @@
   <string name="credit_cards_expiration_date_year">Leto izteka veljavnosti</string>
   <!-- The header for the name on the credit card -->
   <string name="credit_cards_name_on_card">Ime na kartici</string>
+  <!-- The header for the optional security code of a credit card. CVV is the abbreviation of the card security code. -->
+  <string name="credit_cards_cvv_optional">CVV (neobvezno)</string>
   <!-- The text for the "Delete card" menu item for deleting a credit card -->
   <string name="credit_cards_menu_delete_card">Izbriši kartico</string>
   <!-- The text for the "Delete card" button for deleting a credit card -->

@@ -104,7 +104,7 @@
   <!-- Title of the time picker dialog. -->
   <string name="mozac_feature_prompts_set_time">Nastavit čas</string>
   <!-- Option in expanded select password prompt that links to password settings -->
-  <string name="mozac_feature_prompts_manage_logins_2">Správa přihlašovacích údajů</string>
+  <string name="mozac_feature_prompts_manage_logins_2">Správa hesel</string>
   <!-- Content description for expanding the saved passwords options in the select password prompt -->
   <string name="mozac_feature_prompts_expand_logins_content_description_2">Rozbalit uložená hesla</string>
   <!-- Content description for collapsing the saved passwords options in the select password prompt -->
@@ -154,6 +154,8 @@
   <string name="mozac_feature_prompts_collapse_credit_cards_content_description_2">Sbalit uložené karty</string>
   <!-- Option in the expanded select card prompt that links to cards settings. -->
   <string name="mozac_feature_prompts_manage_credit_cards_2">Spravovat karty</string>
+  <!-- Text in the select credit card prompt that indicates the security code for a credit card was saved. -->
+  <string name="mozac_feature_prompts_credit_card_security_code_saved">CVV uloženo</string>
   <!-- Text for the title of a save credit card dialog. -->
   <string name="mozac_feature_prompts_save_credit_card_prompt_title">Bezpečně uložit tuto kartu?</string>
   <!-- Text for the title of an update credit card dialog. -->

@@ -13,7 +13,7 @@
     Title shown when no trackers have been blocked yet
     %1$s will be replaced by the app name (e.g. Firefox Focus)
   -->
-  <string name="mozac_protections_dashboard_empty_title">%1$s сіз шолу жасаған кезде трекерлерді бұғаттайды.</string>
+  <string name="mozac_protections_dashboard_empty_title">%1$s сайттарды шолу кезінде трекерлерді бұғаттайды.</string>
   <!-- Subtitle shown when no trackers have been blocked yet -->
   <string name="mozac_protections_dashboard_empty_subtitle">Оларды осы жерден көресіз.</string>
   <plurals name="mozac_protections_dashboard_total_blocked_since_2">
@@ -24,5 +24,17 @@
     -->
     <item quantity="one">%2$s бастап, %1$d трекер бұғатталды</item>
     <item quantity="other">%2$s бастап, %1$d трекер бұғатталды</item>
+  </plurals>
+  <!-- Title shown in the protection dashboard header under the 30-day blocked tracker count -->
+  <string name="mozac_protections_dashboard_trackers_blocked_last_30_days_title">Соңғы 30 күнде бұғатталған трекерлер</string>
+  <!-- Headline shown in the protection dashboard header when no trackers were blocked in the last 30 days -->
+  <string name="mozac_protections_dashboard_empty_30_day_title">30 күн ішіндегі трекерлер санын көру үшін Интернетті шолыңыз</string>
+  <plurals name="mozac_protections_dashboard_trackers_blocked_in_total">
+    <!--
+      Subtitle line shown in the dashboard header summarizing the all-time total trackers blocked.
+      %1$s is the locale-formatted count number (e.g. "5,305").
+    -->
+    <item quantity="one">Барлығы %1$s трекер бұғатталды</item>
+    <item quantity="other">Барлығы %1$s трекер бұғатталды</item>
   </plurals>
 </resources>
