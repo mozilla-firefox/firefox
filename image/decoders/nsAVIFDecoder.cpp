@@ -356,7 +356,7 @@ Mp4parseStatus AVIFParser::Init(ByteStream* aBuffer) {
     } else if (
         !StaticPrefs::
             image_avif_sequence_animate_avif_major_branded_images_AtStartup() &&
-        !!memcmp(mInfo.major_brand, "avis", sizeof(mInfo.major_brand))) {
+        !memcmp(mInfo.major_brand, "avif", sizeof(mInfo.major_brand))) {
       useSequence = false;
       MOZ_LOG(sAVIFLog, LogLevel::Debug,
               ("[this=%p] AVIF prefers still image", this));
