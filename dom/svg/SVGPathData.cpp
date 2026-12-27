@@ -405,18 +405,14 @@ already_AddRefed<Path> SVGPathData::BuildPath(
                            aBasis, aOffset, aZoomFactor);
 }
 
-static double AngleOfVector(const Point& aVector) {
-  // C99 says about atan2 "A domain error may occur if both arguments are
-  // zero" and "On a domain error, the function returns an implementation-
-  // defined value". In the case of atan2 the implementation-defined value
-  // seems to commonly be zero, but it could just as easily be a NaN value.
-  // We specifically want zero in this case, hence the check:
-
-  return (aVector != Point(0.0, 0.0)) ? atan2(aVector.y, aVector.x) : 0.0;
+static double AngleOfVector(const Point& aVector, double aDefaultAngle = 0.0) {
+  return aVector != Point(0.0, 0.0) ? atan2(aVector.y, aVector.x)
+                                    : aDefaultAngle;
 }
 
-static float AngleOfVector(const Point& cp1, const Point& cp2) {
-  return static_cast<float>(AngleOfVector(cp1 - cp2));
+static float AngleOfVector(const Point& cp1, const Point& cp2,
+                           float aDefaultAngle) {
+  return static_cast<float>(AngleOfVector(cp1 - cp2, aDefaultAngle));
 }
 
 // This implements F.6.5 and F.6.6 of
@@ -527,13 +523,14 @@ void SVGPathData::GetMarkerPositioningData(Span<const StylePathCommand> aPath,
   for (const StylePathCommand& cmd : aPath) {
     Point& segStart = prevSegEnd;
     Point segEnd;
-    float segStartAngle, segEndAngle;
+    float segStartAngle = 0.0f, segEndAngle = 0.0f;
 
     switch (cmd.tag)  // to find segStartAngle, segEnd and segEndAngle
     {
       case StylePathCommand::Tag::Close:
         segEnd = pathStart;
-        segStartAngle = segEndAngle = AngleOfVector(segEnd, segStart);
+        segStartAngle = segEndAngle =
+            AngleOfVector(segEnd, segStart, prevSegEndAngle);
         break;
 
       case StylePathCommand::Tag::Move: {
@@ -542,13 +539,15 @@ void SVGPathData::GetMarkerPositioningData(Span<const StylePathCommand> aPath,
         pathStartIndex = aMarks->Length();
         // If authors are going to specify multiple consecutive moveto commands
         // with markers, me might as well make the angle do something useful:
-        segStartAngle = segEndAngle = AngleOfVector(segEnd, segStart);
+        segStartAngle = segEndAngle =
+            AngleOfVector(segEnd, segStart, prevSegEndAngle);
         break;
       }
       case StylePathCommand::Tag::Line: {
         const Point& p = cmd.line.point.ToGfxPoint() * aZoom;
         segEnd = cmd.line.point.IsToPosition() ? p : segStart + p;
-        segStartAngle = segEndAngle = AngleOfVector(segEnd, segStart);
+        segStartAngle = segEndAngle =
+            AngleOfVector(segEnd, segStart, prevSegEndAngle);
         break;
       }
       case StylePathCommand::Tag::CubicCurve: {
@@ -561,10 +560,12 @@ void SVGPathData::GetMarkerPositioningData(Span<const StylePathCommand> aPath,
             cmd.cubic_curve.control2.ToGfxPoint(segStart, segEnd) * aZoom;
 
         prevCP = cp2;
-        segStartAngle = AngleOfVector(
-            cp1 == segStart ? (cp1 == cp2 ? segEnd : cp2) : cp1, segStart);
+        segStartAngle =
+            AngleOfVector(cp1 == segStart ? (cp1 == cp2 ? segEnd : cp2) : cp1,
+                          segStart, prevSegEndAngle);
         segEndAngle = AngleOfVector(
-            segEnd, cp2 == segEnd ? (cp1 == cp2 ? segStart : cp1) : cp2);
+            segEnd, cp2 == segEnd ? (cp1 == cp2 ? segStart : cp1) : cp2,
+            prevSegEndAngle);
         break;
       }
       case StylePathCommand::Tag::QuadCurve: {
@@ -576,8 +577,10 @@ void SVGPathData::GetMarkerPositioningData(Span<const StylePathCommand> aPath,
             cmd.quad_curve.control1.ToGfxPoint(segStart, segEnd) * aZoom;
 
         prevCP = cp1;
-        segStartAngle = AngleOfVector(cp1 == segStart ? segEnd : cp1, segStart);
-        segEndAngle = AngleOfVector(segEnd, cp1 == segEnd ? segStart : cp1);
+        segStartAngle = AngleOfVector(cp1 == segStart ? segEnd : cp1, segStart,
+                                      prevSegEndAngle);
+        segEndAngle = AngleOfVector(segEnd, cp1 == segEnd ? segStart : cp1,
+                                    prevSegEndAngle);
         break;
       }
       case StylePathCommand::Tag::Arc: {
@@ -614,7 +617,8 @@ void SVGPathData::GetMarkerPositioningData(Span<const StylePathCommand> aPath,
 
         if (rx == 0.0 || ry == 0.0) {
           // F.6.6 step 1 - straight line or coincidental points
-          segStartAngle = segEndAngle = AngleOfVector(segEnd, segStart);
+          segStartAngle = segEndAngle =
+              AngleOfVector(segEnd, segStart, prevSegEndAngle);
           break;
         }
 
@@ -630,7 +634,8 @@ void SVGPathData::GetMarkerPositioningData(Span<const StylePathCommand> aPath,
         } else {
           segEnd = segStart + Point(x, 0.0f) * aZoom;
         }
-        segStartAngle = segEndAngle = AngleOfVector(segEnd, segStart);
+        segStartAngle = segEndAngle =
+            AngleOfVector(segEnd, segStart, prevSegEndAngle);
         break;
       }
       case StylePathCommand::Tag::VLine: {
@@ -640,7 +645,8 @@ void SVGPathData::GetMarkerPositioningData(Span<const StylePathCommand> aPath,
         } else {
           segEnd = segStart + Point(0.0f, y) * aZoom;
         }
-        segStartAngle = segEndAngle = AngleOfVector(segEnd, segStart);
+        segStartAngle = segEndAngle =
+            AngleOfVector(segEnd, segStart, prevSegEndAngle);
         break;
       }
       case StylePathCommand::Tag::SmoothCubic: {
@@ -654,10 +660,12 @@ void SVGPathData::GetMarkerPositioningData(Span<const StylePathCommand> aPath,
             cmd.smooth_cubic.control2.ToGfxPoint(segStart, segEnd) * aZoom;
 
         prevCP = cp2;
-        segStartAngle = AngleOfVector(
-            cp1 == segStart ? (cp1 == cp2 ? segEnd : cp2) : cp1, segStart);
+        segStartAngle =
+            AngleOfVector(cp1 == segStart ? (cp1 == cp2 ? segEnd : cp2) : cp1,
+                          segStart, prevSegEndAngle);
         segEndAngle = AngleOfVector(
-            segEnd, cp2 == segEnd ? (cp1 == cp2 ? segStart : cp1) : cp2);
+            segEnd, cp2 == segEnd ? (cp1 == cp2 ? segStart : cp1) : cp2,
+            prevSegEndAngle);
         break;
       }
       case StylePathCommand::Tag::SmoothQuad: {
@@ -669,8 +677,10 @@ void SVGPathData::GetMarkerPositioningData(Span<const StylePathCommand> aPath,
                      : segStart + cmd.smooth_quad.point.ToGfxPoint() * aZoom;
 
         prevCP = cp1;
-        segStartAngle = AngleOfVector(cp1 == segStart ? segEnd : cp1, segStart);
-        segEndAngle = AngleOfVector(segEnd, cp1 == segEnd ? segStart : cp1);
+        segStartAngle = AngleOfVector(cp1 == segStart ? segEnd : cp1, segStart,
+                                      prevSegEndAngle);
+        segEndAngle = AngleOfVector(segEnd, cp1 == segEnd ? segStart : cp1,
+                                    prevSegEndAngle);
         break;
       }
     }
