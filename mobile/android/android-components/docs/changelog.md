@@ -24,6 +24,11 @@ permalink: /changelog/
 * **compose-settings**
   * 🆕 Added an optional `itemToScrollTo` parameter to `AccessibilitySettings` that scrolls the given `AccessibilitySettingsItem` into view when the screen is first shown. [Bug 2102968](https://bugzilla.mozilla.org/show_bug.cgi?id=2102968)
   * ⚠️ **Behavior change**: Switching off automatic font sizing in `AccessibilitySettings` no longer calls `AccessibilitySettingChanged.onFontSizeFactorChanged`. The factor is unchanged, so consumers that reload the page on both callbacks now reload once. [Bug 2102968](https://bugzilla.mozilla.org/show_bug.cgi?id=2102968)
+* **feature-awesomebar**
+  * 🆕 Added `ShortcutsSuggestion`, a suggestion holding a list of shortcuts. [Bug 2104343](https://bugzilla.mozilla.org/show_bug.cgi?id=2104343)
+  * ⚠️ **Breaking change**: `TopSitesSuggestionProvider.onInputChanged` now returns a `List<SuggestionItem>` holding one `ShortcutsSuggestion` instead of one `Suggestion` per top site. Each shortcut's id and description are its URL, and shortcuts no longer carry `Flag.HISTORY`, so apps that record history telemetry from that flag no longer do so for top sites. `DEFAULT_TOP_SITE_LIMIT` goes from 2 to 16. The `engine` constructor parameter is removed, and the provider no longer calls `Engine.speculativeConnect` for the first top site. [Bug 2104343](https://bugzilla.mozilla.org/show_bug.cgi?id=2104343)
+* **compose-awesomebar**
+  * 🆕 `AwesomeBar` shows a `ShortcutsSuggestion` as a carousel of shortcuts. [Bug 2104343](https://bugzilla.mozilla.org/show_bug.cgi?id=2104343)
 * **compose-base**
   * 🆕 Added `TopAppBar`, a top app bar with an up navigation button, a single line heading title, trailing actions, window insets that default to none and a multi-select mode that shows a selection title in the primary colors, and `TopAppBarIconButton` for its actions. [Bug 2104766](https://bugzilla.mozilla.org/show_bug.cgi?id=2104766)
   * 🆕 Added an `AcornTheme` overload that takes a `Theme` and applies its colors, color scheme and gradients. [Bug 2101359](https://bugzilla.mozilla.org/show_bug.cgi?id=2101359)

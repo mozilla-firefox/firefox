@@ -11,6 +11,9 @@ object AwesomeBarTestTags {
     /** Test tag of each individual suggestion shown in the AwesomeBar. */
     const val SUGGESTION = "$TAG.suggestion"
 
+    /** Test tag of each shortcut in the carousel of a shortcut suggestion shown in the AwesomeBar. */
+    const val SHORTCUT = "$TAG.shortcut"
+
     /** Test tag for the list of all suggestions shown in the AwesomeBar. */
     const val SUGGESTIONS = "$TAG.suggestions"
 

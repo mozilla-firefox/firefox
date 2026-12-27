@@ -9,15 +9,15 @@ import java.util.UUID
 import mozilla.components.browser.icons.BrowserIcons
 import mozilla.components.browser.icons.IconRequest
 import mozilla.components.concept.awesomebar.AwesomeBar
-import mozilla.components.concept.engine.Engine
 import mozilla.components.feature.awesomebar.facts.emitTopSiteSuggestionClickedFact
 import mozilla.components.feature.awesomebar.facts.emitTopSiteSuggestionsDisplayedFact
+import mozilla.components.feature.awesomebar.optimizedsuggestions.ShortcutsSuggestion
 import mozilla.components.feature.session.SessionUseCases
 import mozilla.components.feature.top.sites.DefaultTopSitesStorage
 import mozilla.components.feature.top.sites.TopSite
 
-/** Return 2 top sites by default. */
-const val DEFAULT_TOP_SITE_LIMIT = 2
+/** Return 16 top sites by default. */
+const val DEFAULT_TOP_SITE_LIMIT = 16
 
 /**
  * A [AwesomeBar.SuggestionProvider] implementation that provides suggestions from [DefaultTopSitesStorage].
@@ -25,7 +25,6 @@ const val DEFAULT_TOP_SITE_LIMIT = 2
  * @param topSitesStorage An instance of [DefaultTopSitesStorage] used to query top sites.
  * @param loadUrlUseCase The use case invoked to load the url when the user clicks on the suggestion.
  * @param icons Optional instance of [BrowserIcons] to load favicons for top site URLs.
- * @param engine Optional [Engine] instance to call [Engine.speculativeConnect] for the first suggestion URL.
  * @param maxNumberOfSuggestions Optional parameter to specify the maximum number of returned suggestions, defaults to
  *   [DEFAULT_TOP_SITE_LIMIT].
  * @param suggestionsHeader Optional parameter to specify if the suggestion should have a header.
@@ -35,7 +34,6 @@ class TopSitesSuggestionProvider(
     private val topSitesStorage: DefaultTopSitesStorage,
     private val loadUrlUseCase: SessionUseCases.LoadUrlUseCase,
     private val icons: BrowserIcons? = null,
-    internal val engine: Engine? = null,
     private val maxNumberOfSuggestions: Int = DEFAULT_TOP_SITE_LIMIT,
     private val suggestionsHeader: String? = null,
     private val topSitesFilter: (List<TopSite>) -> List<TopSite> = { topSites ->
@@ -48,20 +46,26 @@ class TopSitesSuggestionProvider(
         return suggestionsHeader
     }
 
-    override suspend fun onInputChanged(text: String): List<AwesomeBar.Suggestion> {
+    override suspend fun onInputChanged(text: String): List<AwesomeBar.SuggestionItem> {
         if (text.isNotEmpty()) {
             return emptyList()
         }
 
-        val suggestions = topSitesFilter(topSitesStorage.cachedTopSites).take(maxNumberOfSuggestions)
-
-        suggestions.firstOrNull()?.url?.let { url -> engine?.speculativeConnect(url) }
-
-        if (suggestions.isNotEmpty()) {
-            emitTopSiteSuggestionsDisplayedFact(suggestions.size)
+        val topSites = topSitesFilter(topSitesStorage.cachedTopSites).distinctBy { it.url }.take(maxNumberOfSuggestions)
+        if (topSites.isEmpty()) {
+            return emptyList()
         }
 
-        return suggestions.toAwesomebarSuggestions(this, icons, loadUrlUseCase)
+        emitTopSiteSuggestionsDisplayedFact(topSites.size)
+
+        return listOf(
+            ShortcutsSuggestion(
+                provider = this,
+                id = id,
+                score = MAX_VALUE,
+                shortcuts = topSites.toAwesomebarSuggestions(this, icons, loadUrlUseCase),
+            )
+        )
     }
 }
 
@@ -74,9 +78,10 @@ internal suspend fun Iterable<TopSite>.toAwesomebarSuggestions(
     return this.withIndex().zip(iconRequests) { (index, result), icon ->
         AwesomeBar.Suggestion(
             provider = provider,
+            id = result.url,
             icon = icon?.await()?.bitmap,
-            flags = setOf(AwesomeBar.Suggestion.Flag.HISTORY),
             title = result.title,
+            description = result.url,
             editSuggestion = null,
             onSuggestionClicked = {
                 loadUrlUseCase(result.url)

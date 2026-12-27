@@ -6,9 +6,10 @@ package mozilla.components.feature.awesomebar.provider
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.test.runTest
-import mozilla.components.concept.engine.Engine
+import mozilla.components.concept.awesomebar.AwesomeBar
 import mozilla.components.concept.storage.TopFrecentSiteInfo
 import mozilla.components.feature.awesomebar.facts.AwesomeBarFacts
+import mozilla.components.feature.awesomebar.optimizedsuggestions.ShortcutsSuggestion
 import mozilla.components.feature.top.sites.DefaultTopSitesStorage
 import mozilla.components.feature.top.sites.TopSite
 import mozilla.components.support.base.Component
@@ -20,11 +21,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mockito.doReturn
-import org.mockito.Mockito.never
-import org.mockito.Mockito.times
-import org.mockito.Mockito.verify
 
 @RunWith(AndroidJUnit4::class)
 class TopSitesSuggestionProviderTest {
@@ -60,6 +57,9 @@ class TopSitesSuggestionProviderTest {
             ),
         )
 
+    private suspend fun TopSitesSuggestionProvider.shortcuts(): List<AwesomeBar.Suggestion> =
+        (onInputChanged("").single() as ShortcutsSuggestion).shortcuts
+
     @Test
     fun `GIVEN text is not empty WHEN input is changed THEN provider returns an empty list`() = runTest {
         val provider = TopSitesSuggestionProvider(mock(), mock())
@@ -69,21 +69,37 @@ class TopSitesSuggestionProviderTest {
     }
 
     @Test
-    fun `GIVEN text is empty WHEN input is changed THEN provider returns suggestions for only pinned and frecent sites from top sites storage by default`() =
+    fun `GIVEN text is empty WHEN input is changed THEN provider returns one shortcut suggestion with a stable id`() =
         runTest {
             val storage: DefaultTopSitesStorage = mock()
 
             whenever(storage.cachedTopSites).thenReturn(topSites)
 
             val provider = TopSitesSuggestionProvider(storage, mock())
-            val suggestions = provider.onInputChanged("")
-            assertEquals(2, suggestions.size)
-            assertEquals(topSites[0].title, suggestions[0].title)
-            assertEquals(topSites[1].title, suggestions[1].title)
+            val suggestion = provider.onInputChanged("").single() as ShortcutsSuggestion
+            assertEquals(provider, suggestion.provider)
+            assertEquals(provider.id, suggestion.id)
         }
 
     @Test
-    fun `GIVEN custom top sites filter WHEN input is changed THEN provider returns suggestions from top sites storage using the filter`() =
+    fun `GIVEN text is empty WHEN input is changed THEN provider returns shortcuts for only pinned and frecent sites from top sites storage by default`() =
+        runTest {
+            val storage: DefaultTopSitesStorage = mock()
+
+            whenever(storage.cachedTopSites).thenReturn(topSites)
+
+            val shortcuts = TopSitesSuggestionProvider(storage, mock()).shortcuts()
+            assertEquals(2, shortcuts.size)
+            assertEquals(topSites[0].title, shortcuts[0].title)
+            assertEquals(topSites[0].url, shortcuts[0].id)
+            assertEquals(topSites[0].url, shortcuts[0].description)
+            assertEquals(topSites[1].title, shortcuts[1].title)
+            assertEquals(topSites[1].url, shortcuts[1].id)
+            assertEquals(topSites[1].url, shortcuts[1].description)
+        }
+
+    @Test
+    fun `GIVEN custom top sites filter WHEN input is changed THEN provider returns shortcuts from top sites storage using the filter`() =
         runTest {
             val storage: DefaultTopSitesStorage = mock()
 
@@ -96,13 +112,25 @@ class TopSitesSuggestionProviderTest {
                     topSitesFilter = { it.filterIsInstance<TopSite.Default>() },
                 )
 
-            val suggestions = provider.onInputChanged("")
-            assertEquals(1, suggestions.size)
-            assertEquals(topSites[2].title, suggestions[0].title)
+            val shortcuts = provider.shortcuts()
+            assertEquals(1, shortcuts.size)
+            assertEquals(topSites[2].title, shortcuts[0].title)
         }
 
     @Test
-    fun `GIVEN limit that is less than total number of results WHEN input is changed THEN provider returns suggestions within the limit`() =
+    fun `GIVEN top sites with the same URL WHEN input is changed THEN provider returns one shortcut per URL`() =
+        runTest {
+            val storage: DefaultTopSitesStorage = mock()
+            val duplicate = TopSite.Pinned(id = 4, title = "duplicate", url = topSites[0].url, createdAt = 0)
+
+            whenever(storage.cachedTopSites).thenReturn(topSites + duplicate)
+
+            val shortcuts = TopSitesSuggestionProvider(storage, mock()).shortcuts()
+            assertEquals(listOf(topSites[0].url, topSites[1].url), shortcuts.map { it.id })
+        }
+
+    @Test
+    fun `GIVEN limit that is less than total number of results WHEN input is changed THEN provider returns shortcuts within the limit`() =
         runTest {
             val storage: DefaultTopSitesStorage = mock()
 
@@ -115,8 +143,7 @@ class TopSitesSuggestionProviderTest {
                     maxNumberOfSuggestions = 1,
                 )
 
-            val suggestions = provider.onInputChanged("")
-            assertEquals(1, suggestions.size)
+            assertEquals(1, provider.shortcuts().size)
         }
 
     @Test
@@ -134,42 +161,16 @@ class TopSitesSuggestionProviderTest {
     }
 
     @Test
-    fun `WHEN input is changed THEN provider calls speculativeConnect for URL of highest scored suggestion`() =
-        runTest {
-            val storage: DefaultTopSitesStorage = mock()
-            val engine: Engine = mock()
-            val provider = TopSitesSuggestionProvider(storage, mock(), engine = engine)
-
-            var suggestions = provider.onInputChanged("")
-            assertTrue(suggestions.isEmpty())
-            verify(engine, never()).speculativeConnect(anyString())
-
-            whenever(storage.cachedTopSites).thenReturn(topSites)
-
-            suggestions = provider.onInputChanged("")
-            assertEquals(2, suggestions.size)
-            verify(engine, times(1)).speculativeConnect(topSites[0].url)
-        }
-
-    @Test
     fun `GIVEN top site suggestion is clicked THEN suggestion clicked fact is emitted`() {
         runTest {
             val storage: DefaultTopSitesStorage = mock()
-            val engine: Engine = mock()
-            val provider = TopSitesSuggestionProvider(storage, mock(), engine = engine)
-
-            var suggestions = provider.onInputChanged("")
-            assertTrue(suggestions.isEmpty())
-            verify(engine, never()).speculativeConnect(anyString())
-
             whenever(storage.cachedTopSites).thenReturn(topSites)
+            val provider = TopSitesSuggestionProvider(storage, mock())
 
-            suggestions = provider.onInputChanged("")
-            assertEquals(2, suggestions.size)
-            verify(engine, times(1)).speculativeConnect(topSites[0].url)
+            val shortcuts = provider.shortcuts()
 
             CollectionProcessor.withFactCollection { facts ->
-                suggestions[1].onSuggestionClicked!!.invoke()
+                shortcuts[1].onSuggestionClicked!!.invoke()
 
                 assertEquals(1, facts.size)
                 facts[0].apply {

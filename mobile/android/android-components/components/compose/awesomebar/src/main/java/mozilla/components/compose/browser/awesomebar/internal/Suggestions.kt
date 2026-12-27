@@ -26,10 +26,12 @@ import mozilla.components.compose.browser.awesomebar.AwesomeBarColors
 import mozilla.components.compose.browser.awesomebar.AwesomeBarOrientation
 import mozilla.components.compose.browser.awesomebar.AwesomeBarTestTags
 import mozilla.components.compose.browser.awesomebar.internal.optimizedsuggestions.FlightSuggestion
+import mozilla.components.compose.browser.awesomebar.internal.optimizedsuggestions.ShortcutsSuggestion
 import mozilla.components.compose.browser.awesomebar.internal.optimizedsuggestions.SportSuggestion
 import mozilla.components.compose.browser.awesomebar.internal.optimizedsuggestions.StockSuggestion
 import mozilla.components.concept.awesomebar.AwesomeBar
 import mozilla.components.feature.awesomebar.optimizedsuggestions.FlightSuggestion
+import mozilla.components.feature.awesomebar.optimizedsuggestions.ShortcutsSuggestion
 import mozilla.components.feature.awesomebar.optimizedsuggestions.SportSuggestion
 import mozilla.components.feature.awesomebar.optimizedsuggestions.SportSuggestionState
 import mozilla.components.feature.awesomebar.optimizedsuggestions.StockSuggestion
@@ -178,6 +180,13 @@ private fun SuggestionItem(
                 progress = suggestion.progress,
                 departureFlightData = suggestion.departureFlightData,
                 arrivalFlightData = suggestion.arrivalFlightData,
+            )
+        }
+
+        is ShortcutsSuggestion -> {
+            ShortcutsSuggestion(
+                shortcuts = suggestion.shortcuts,
+                onShortcutClicked = { shortcut -> onSuggestionClicked(group, shortcut) },
             )
         }
     }

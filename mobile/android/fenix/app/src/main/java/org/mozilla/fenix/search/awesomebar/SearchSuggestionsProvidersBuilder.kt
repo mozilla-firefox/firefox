@@ -123,7 +123,6 @@ class SearchSuggestionsProvidersBuilder(
                 topSitesStorage = components.core.topSitesStorage,
                 loadUrlUseCase = loadUrlUseCase,
                 icons = components.core.icons,
-                engine = engineForSpeculativeConnects,
             )
 
         defaultTrendingSearchProvider =
