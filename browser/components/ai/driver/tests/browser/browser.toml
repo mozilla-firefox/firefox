@@ -9,3 +9,5 @@ prefs = [
 ["browser_aidriver_chatturn.js"]
 
 ["browser_aidriver_pageextractor.js"]
+
+["browser_aidriver_profiler.js"]
