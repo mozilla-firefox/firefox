@@ -30,6 +30,8 @@ support-files = [
 
 ["browser_chat_shortcuts.js"]
 
+["browser_chat_shortcuts_a11y.js"]
+
 ["browser_chat_shortcuts_callout.js"]
 
 ["browser_chat_shortcuts_copy.js"]
