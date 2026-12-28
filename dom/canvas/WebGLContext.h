@@ -521,7 +521,6 @@ class WebGLContext : public VRefCounted, public SupportsWeakPtr {
 
   std::optional<dom::PredefinedColorSpace> mDrawingBufferColorSpace;
   std::optional<dom::PredefinedColorSpace> mUnpackColorSpace;
-  std::optional<color::ColorProfileDesc> mDisplayProfile;
 
   void SetDrawingBufferColorSpace(const dom::PredefinedColorSpace val) {
     mDrawingBufferColorSpace = val;
@@ -906,7 +905,6 @@ class WebGLContext : public VRefCounted, public SupportsWeakPtr {
   bool mLoseContextOnMemoryPressure = false;
   bool mShouldPresent = false;
   bool mDisableFragHighP = false;
-  bool mForceResizeOnPresent = false;
   bool mVRReady = false;
 
   GLuint mActiveTexture = 0;
@@ -1182,7 +1180,6 @@ class WebGLContext : public VRefCounted, public SupportsWeakPtr {
   GLuint mStencilWriteMaskFront = 0;
   GLuint mStencilWriteMaskBack = 0;
   std::array<uint8_t, webgl::kMaxDrawBuffers> mColorWriteMasks;  // bitmasks
-  mutable uint8_t mDriverColorMask0 = 0xf;
   bool mDepthWriteMask = true;
   GLfloat mColorClearValue[4] = {0, 0, 0, 0};
   GLint mStencilClearValue = 0;

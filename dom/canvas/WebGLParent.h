@@ -125,9 +125,6 @@ class WebGLParent : public PWebGLParent, public SupportsWeakPtr {
                                          layers::RemoteTextureTxnId aTxnId);
 
   std::unique_ptr<HostWebGLContext> mHost;
-
-  // Runnable that repeatedly processes our WebGL command queue
-  RefPtr<Runnable> mRunCommandsRunnable;
 };
 
 }  // namespace dom
