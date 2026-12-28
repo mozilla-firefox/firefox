@@ -27,8 +27,7 @@ import {
 
 const lazy = XPCOMUtils.declareLazy({
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
-  ChatConversation:
-    "moz-src:///browser/components/aiwindow/ui/modules/ChatConversation.sys.mjs",
+  MODEL_FEATURES: "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs",
   setTokenOverrideForAutomation:
     "moz-src:///browser/components/aiwindow/models/auth/FxaAuthProviderImpl.sys.mjs",
   AIWindowUI:
@@ -81,6 +80,13 @@ const ASSISTANT_COUNT_BEFORE_TURN = "assistantCountBeforeTurn";
  */
 const RENDER_TIMEOUT_MS = 10000;
 const RENDER_POLL_MS = 50;
+
+/**
+ * JSON blob of per-feature system prompt overrides, keyed by MODEL_FEATURES
+ * value. Read by PromptLoader's loadPrompt() before any Remote Settings or
+ * model-specific assembly runs.
+ */
+const CUSTOM_PROMPTS_PREF = "browser.smartwindow.customPrompts";
 
 /**
  * Mirrors ContentTaskUtils.waitForMutationCondition, bounded by a timeout.
@@ -147,18 +153,32 @@ async function ensureSidebarOpen() {
 }
 
 /**
+ * Resolve the live `<ai-window>` element for the already-open sidebar, or
+ * null if the sidebar is not open.
+ *
+ * @returns {Promise<any>}
+ */
+async function getAIWindowElementIfOpen() {
+  const window = lazy.BrowserWindowTracker.getTopWindow();
+  const aiBrowser =
+    window && window.document.getElementById(lazy.AIWindowUI.BROWSER_ID);
+  if (!aiBrowser || !lazy.AIWindowUI.isSidebarOpen(window)) {
+    return null;
+  }
+  return lazy.AIWindowUI.waitForAiWindow(aiBrowser);
+}
+
+/**
  * Resolve the live `<ai-window>` element for the already-open sidebar.
  *
  * @returns {Promise<any>}
  */
 async function getOpenAIWindowElement() {
-  const window = lazy.BrowserWindowTracker.getTopWindow();
-  const aiBrowser =
-    window && window.document.getElementById(lazy.AIWindowUI.BROWSER_ID);
-  if (!aiBrowser || !lazy.AIWindowUI.isSidebarOpen(window)) {
+  const aiWindowElement = await getAIWindowElementIfOpen();
+  if (!aiWindowElement) {
     throw new Error("The AI Window sidebar is not open.");
   }
-  return lazy.AIWindowUI.waitForAiWindow(aiBrowser);
+  return aiWindowElement;
 }
 
 /**
@@ -505,6 +525,52 @@ export const commands = {
     const messages = conversation.getMessagesInChatCompletionsFormat();
     const systemMessage = messages.find(message => message.role === "system");
     return { systemPrompt: systemMessage ? systemMessage.content : null };
+  },
+
+  /**
+   * Override the chat system prompt sent on every subsequent model request,
+   * via the same `browser.smartwindow.customPrompts` pref PromptLoader
+   * already honors, so it applies browser-wide, not just to the active
+   * conversation. Must be called before the active conversation's first
+   * `submit_chat_turn`; throws if that conversation has already started a
+   * turn, since Firefox reloads the system prompt before each request and
+   * would otherwise silently change an in-progress conversation's prompt
+   * out from under it.
+   *
+   * @param {DriverContext} _ctx
+   * @param {string | null} text - Override text, or null to restore.
+   * @returns {Promise<{}>}
+   */
+  async set_system_prompt_override(_ctx, text) {
+    const aiWindowElement = await getAIWindowElementIfOpen();
+    const hasStartedATurn = aiWindowElement?.conversation
+      ?.getMessagesInChatCompletionsFormat()
+      .some(message => message.role === "user");
+    if (hasStartedATurn) {
+      throw new Error(
+        "set_system_prompt_override must be called before the active " +
+          "conversation's first submit_chat_turn, but this conversation has " +
+          "already started a turn."
+      );
+    }
+
+    const raw = Services.prefs.getStringPref(CUSTOM_PROMPTS_PREF, "");
+    const overrides = raw ? JSON.parse(raw) : {};
+    if (text == null) {
+      delete overrides[lazy.MODEL_FEATURES.CHAT];
+    } else {
+      overrides[lazy.MODEL_FEATURES.CHAT] = text;
+    }
+
+    if (Object.keys(overrides).length) {
+      Services.prefs.setStringPref(
+        CUSTOM_PROMPTS_PREF,
+        JSON.stringify(overrides)
+      );
+    } else {
+      Services.prefs.clearUserPref(CUSTOM_PROMPTS_PREF);
+    }
+    return {};
   },
 
   /**
