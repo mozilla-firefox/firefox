@@ -32,11 +32,13 @@ import mozilla.components.compose.browser.toolbar.concept.Action.SearchSelectorA
 import mozilla.components.compose.browser.toolbar.concept.Action.SearchSelectorAction.ContentDescription.StringResContentDescription
 import mozilla.components.compose.browser.toolbar.concept.Action.SearchSelectorAction.Icon.DrawableIcon
 import mozilla.components.compose.browser.toolbar.concept.Action.SearchSelectorAction.Icon.DrawableResIcon
+import mozilla.components.compose.browser.toolbar.concept.Action.ShieldCheckRevealAction
 import mozilla.components.compose.browser.toolbar.concept.Action.TabCounterAction
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarInteraction.BrowserToolbarEvent
 import mozilla.components.compose.browser.toolbar.ui.ActionButton as ActionButtonComposable
 import mozilla.components.compose.browser.toolbar.ui.AnimatedPillButton
 import mozilla.components.compose.browser.toolbar.ui.SearchSelector
+import mozilla.components.compose.browser.toolbar.ui.ShieldCheckReveal
 import mozilla.components.compose.browser.toolbar.ui.TabCounter
 import mozilla.components.ui.icons.R as iconsR
 
@@ -68,6 +70,8 @@ fun ActionContainer(
                 is TabCounterAction -> TabCounterItem(action, onInteraction)
                 is AnimatedPillActionRes -> AnimatedPillItem(action, onInteraction)
                 is AnimatedPillAction -> AnimatedPillItem(action, onInteraction)
+                is ShieldCheckRevealAction ->
+                    key(action.contentDescription) { ShieldCheckReveal(action, onInteraction) }
             }
         }
     }

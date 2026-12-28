@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
@@ -100,9 +101,7 @@ internal fun AnimatedPillButton(
 
     LaunchedEffect(Unit) {
         if (animated) {
-            withTimeoutOrNull(WINDOW_FOCUS_TIMEOUT_MILLIS) {
-                snapshotFlow { windowInfo.isWindowFocused }.first { it }
-            }
+            windowInfo.awaitFocus()
             expansion.animateTo(1f, tween(durationMillis = RESIZE_DURATION_MILLIS))
             delay(delayMillis)
             expansion.animateTo(0f, tween(durationMillis = RESIZE_DURATION_MILLIS))
@@ -154,6 +153,11 @@ internal fun AnimatedPillButton(
             )
         }
     }
+}
+
+/** Suspends until the window has focus, for at most [WINDOW_FOCUS_TIMEOUT_MILLIS]. */
+internal suspend fun WindowInfo.awaitFocus() {
+    withTimeoutOrNull(WINDOW_FOCUS_TIMEOUT_MILLIS) { snapshotFlow { isWindowFocused }.first { it } }
 }
 
 private val COLLAPSED_WIDTH = 40.dp

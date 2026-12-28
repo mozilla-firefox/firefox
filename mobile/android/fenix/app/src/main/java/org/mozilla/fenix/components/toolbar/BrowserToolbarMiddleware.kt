@@ -328,6 +328,7 @@ class BrowserToolbarMiddleware(
     private data class PendingTrackersBlockedAnimation(
         val tabId: String,
         val count: Int,
+        val type: TrackersBlockedAnimationType,
     )
 
     // All of these are only accessed on the main thread.
@@ -1346,13 +1347,12 @@ class BrowserToolbarMiddleware(
 
         val generation = loadGeneration
         scope.launch {
-            val type = withContext(ioDispatcher) { trackersBlockedAnimationPolicy.resolve() }
-            if (type != TrackersBlockedAnimationType.PILL) return@launch
+            val type = withContext(ioDispatcher) { trackersBlockedAnimationPolicy.resolve() } ?: return@launch
 
             trackingProtectionUseCases.fetchTrackingLogs(
                 tab.id,
                 onSuccess = { logs ->
-                    scope.launch { showTrackersBlockedAnimation(store, tab.id, generation, logs) }
+                    scope.launch { showTrackersBlockedAnimation(store, tab.id, generation, type, logs) }
                 },
                 onError = {},
             )
@@ -1363,6 +1363,7 @@ class BrowserToolbarMiddleware(
         store: Store<BrowserToolbarState, BrowserToolbarAction>,
         tabId: String,
         generation: Int,
+        type: TrackersBlockedAnimationType,
         logs: List<TrackerLog>,
     ) {
         val count = TrackerBuckets().apply { updateIfNeeded(logs) }.numberOfTrackersBlocked()
@@ -1371,7 +1372,7 @@ class BrowserToolbarMiddleware(
 
         if (count > 0 && isSameLoad && canShowTrackersBlockedAnimation(store, tab)) {
             trackersBlockedAnimationPolicy.onAnimationShown()
-            pendingTrackersBlockedAnimation = PendingTrackersBlockedAnimation(tabId, count)
+            pendingTrackersBlockedAnimation = PendingTrackersBlockedAnimation(tabId, count, type)
             updateStartPageActions(store)
         }
     }
@@ -1726,21 +1727,35 @@ class BrowserToolbarMiddleware(
     private fun buildTrackersBlockedAction(
         animation: PendingTrackersBlockedAnimation,
         highlighted: Boolean,
-    ) =
-        Action.AnimatedPillAction(
-            iconResId = iconsR.drawable.mozac_ic_shield_checkmark_24,
-            text =
-                uiContext.resources.getQuantityString(
-                    R.plurals.trackers_blocked_count_2,
-                    animation.count,
-                    animation.count,
-                ),
-            delayMillis = TRACKERS_BLOCKED_PILL_DELAY_MILLIS,
-            highlighted = highlighted,
-            onClick = StartPageActions.SiteInfoClicked,
-            testTag = SITE_INFO_SECURE,
-            onAnimationFinished = StartPageActions.TrackersBlockedAnimationFinished,
-        )
+    ): Action {
+        val label =
+            uiContext.resources.getQuantityString(
+                R.plurals.trackers_blocked_count_2,
+                animation.count,
+                animation.count,
+            )
+
+        return when (animation.type) {
+            TrackersBlockedAnimationType.PILL ->
+                Action.AnimatedPillAction(
+                    iconResId = iconsR.drawable.mozac_ic_shield_checkmark_24,
+                    text = label,
+                    delayMillis = TRACKERS_BLOCKED_PILL_DELAY_MILLIS,
+                    highlighted = highlighted,
+                    onClick = StartPageActions.SiteInfoClicked,
+                    testTag = SITE_INFO_SECURE,
+                    onAnimationFinished = StartPageActions.TrackersBlockedAnimationFinished,
+                )
+            TrackersBlockedAnimationType.CHECK ->
+                Action.ShieldCheckRevealAction(
+                    contentDescription = label,
+                    highlighted = highlighted,
+                    onClick = StartPageActions.SiteInfoClicked,
+                    testTag = SITE_INFO_SECURE,
+                    onAnimationFinished = StartPageActions.TrackersBlockedAnimationFinished,
+                )
+        }
+    }
 
     private fun buildSiteInfoAction(
         drawableResId: Int,

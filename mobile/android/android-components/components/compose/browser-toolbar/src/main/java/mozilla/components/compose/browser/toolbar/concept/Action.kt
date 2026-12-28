@@ -189,4 +189,22 @@ sealed class Action {
         val testTag: String? = null,
         val onAnimationFinished: BrowserToolbarEvent,
     ) : Action()
+
+    /**
+     * A one-shot animation of the secure shield: it scales up, turns into the accent color, gets its check mark drawn
+     * and returns to the static icon.
+     *
+     * @property contentDescription The content description for this button.
+     * @property highlighted Whether to highlight this button.
+     * @property onClick [BrowserToolbarEvent] dispatched when the button is tapped.
+     * @property testTag Optional test tag for this button.
+     * @property onAnimationFinished [BrowserToolbarEvent] dispatched once the animation ends.
+     */
+    data class ShieldCheckRevealAction(
+        val contentDescription: String,
+        val highlighted: Boolean = false,
+        val onClick: BrowserToolbarEvent,
+        val testTag: String? = null,
+        val onAnimationFinished: BrowserToolbarEvent,
+    ) : Action()
 }

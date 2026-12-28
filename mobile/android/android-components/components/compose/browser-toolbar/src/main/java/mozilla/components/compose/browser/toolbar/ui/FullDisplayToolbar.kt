@@ -41,6 +41,7 @@ import mozilla.components.compose.browser.toolbar.R
 import mozilla.components.compose.browser.toolbar.browserChromebarHorizontalPadding
 import mozilla.components.compose.browser.toolbar.concept.Action
 import mozilla.components.compose.browser.toolbar.concept.Action.AnimatedPillAction
+import mozilla.components.compose.browser.toolbar.concept.Action.ShieldCheckRevealAction
 import mozilla.components.compose.browser.toolbar.concept.BrowserToolbarTestTags.ADDRESSBAR_HORIZONTAL_DIVIDER
 import mozilla.components.compose.browser.toolbar.concept.BrowserToolbarTestTags.ADDRESSBAR_PROGRESSBAR
 import mozilla.components.compose.browser.toolbar.concept.BrowserToolbarTestTags.ADDRESSBAR_URL_BOX
@@ -209,7 +210,16 @@ internal fun FullDisplayToolbar(
             }
 
             // Always composed, as screen readers only announce changes of a live region which is already there.
-            val announcement = pageActionsStart.firstNotNullOfOrNull { (it as? AnimatedPillAction)?.text }.orEmpty()
+            val announcement =
+                pageActionsStart
+                    .firstNotNullOfOrNull { action ->
+                        when (action) {
+                            is AnimatedPillAction -> action.text
+                            is ShieldCheckRevealAction -> action.contentDescription
+                            else -> null
+                        }
+                    }
+                    .orEmpty()
             Box(
                 modifier =
                     Modifier.size(1.dp).clearAndSetSemantics {

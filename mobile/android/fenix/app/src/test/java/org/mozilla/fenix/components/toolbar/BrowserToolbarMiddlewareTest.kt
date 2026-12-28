@@ -4799,12 +4799,51 @@ class BrowserToolbarMiddlewareTest {
         }
 
     @Test
-    fun `GIVEN only the shield animation applies WHEN a page with blocked trackers finishes loading THEN the static shield stays`() =
+    fun `GIVEN only the shield animation applies WHEN a page with blocked trackers finishes loading THEN the shield animates and says how many were blocked`() =
         runTest(testDispatcher) {
             val browserStore = browserStoreWithTabs(protectedTab())
             val toolbarStore = buildAnimationStore(browserStore, policy = animationPolicy(isFullAnimationOver = true))
 
             loadPage(browserStore)
+
+            assertEquals(expectedTrackersCheck(count = 2), toolbarStore.siteInfo())
+        }
+
+    @Test
+    fun `GIVEN the shield animation is shown WHEN it finishes THEN the static shield returns`() =
+        runTest(testDispatcher) {
+            val browserStore = browserStoreWithTabs(protectedTab())
+            val toolbarStore = buildAnimationStore(browserStore, policy = animationPolicy(isFullAnimationOver = true))
+            loadPage(browserStore)
+            val check = toolbarStore.siteInfo() as Action.ShieldCheckRevealAction
+
+            toolbarStore.dispatch(check.onAnimationFinished)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertStaticShield(toolbarStore)
+        }
+
+    @Test
+    fun `GIVEN the shield animation is shown WHEN the page starts loading again THEN the static shield returns`() =
+        runTest(testDispatcher) {
+            val browserStore = browserStoreWithTabs(protectedTab())
+            val toolbarStore = buildAnimationStore(browserStore, policy = animationPolicy(isFullAnimationOver = true))
+            loadPage(browserStore)
+
+            setLoading(browserStore, true)
+
+            assertStaticShield(toolbarStore)
+        }
+
+    @Test
+    fun `GIVEN the shield animation is shown WHEN entering edit mode THEN the animation is dropped`() =
+        runTest(testDispatcher) {
+            val browserStore = browserStoreWithTabs(protectedTab())
+            val toolbarStore = buildAnimationStore(browserStore, policy = animationPolicy(isFullAnimationOver = true))
+            loadPage(browserStore)
+
+            toolbarStore.dispatch(BrowserToolbarAction.EnterEditMode(isPrivate = false))
+            testDispatcher.scheduler.advanceUntilIdle()
 
             assertStaticShield(toolbarStore)
         }
@@ -4995,6 +5034,17 @@ class BrowserToolbarMiddlewareTest {
     fun `GIVEN the VPN is being switched off WHEN a page finishes loading THEN the VPN animates first and the trackers after it`() =
         runTest(testDispatcher) {
             assertVpnAnimatesFirst(IPProtectionState(proxyActivation = ProxyActivation.TurningOff))
+        }
+
+    @Test
+    fun `GIVEN only the shield animation applies and the VPN is being switched on WHEN a page finishes loading THEN the VPN animates first and the shield after it`() =
+        runTest(testDispatcher) {
+            assertVpnAnimatesFirst(
+                vpnState =
+                    IPProtectionState(proxyStatus = Authorized.Active, proxyActivation = ProxyActivation.TurningOn),
+                policy = animationPolicy(isFullAnimationOver = true),
+                expectedAnimation = expectedTrackersCheck(count = 2),
+            )
         }
 
     @Test
@@ -5435,6 +5485,15 @@ class BrowserToolbarMiddlewareTest {
             onAnimationFinished = StartPageActions.TrackersBlockedAnimationFinished,
         )
 
+    private fun expectedTrackersCheck(count: Int) =
+        Action.ShieldCheckRevealAction(
+            contentDescription =
+                testContext.resources.getQuantityString(R.plurals.trackers_blocked_count_2, count, count),
+            onClick = StartPageActions.SiteInfoClicked,
+            testTag = SITE_INFO_SECURE,
+            onAnimationFinished = StartPageActions.TrackersBlockedAnimationFinished,
+        )
+
     private fun assertStaticShield(toolbarStore: BrowserToolbarStore) =
         assertEquals(
             ActionButtonRes(
@@ -5446,17 +5505,21 @@ class BrowserToolbarMiddlewareTest {
             toolbarStore.siteInfo(),
         )
 
-    private fun assertVpnAnimatesFirst(vpnState: IPProtectionState) {
+    private fun assertVpnAnimatesFirst(
+        vpnState: IPProtectionState,
+        policy: TrackersBlockedAnimationPolicy = animationPolicy(),
+        expectedAnimation: Action = expectedTrackersPill(count = 2),
+    ) {
         val ipProtectionStore = IPProtectionStore(initialState = vpnState)
         val browserStore = browserStoreWithTabs(protectedTab())
-        val toolbarStore = buildAnimationStore(browserStore, ipProtectionStore = ipProtectionStore)
+        val toolbarStore = buildAnimationStore(browserStore, policy = policy, ipProtectionStore = ipProtectionStore)
         loadPage(browserStore)
         val vpnPill = toolbarStore.siteInfo() as AnimatedPillActionRes
 
         toolbarStore.dispatch(requireNotNull(vpnPill.onAnimationFinished))
         testDispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals(expectedTrackersPill(count = 2), toolbarStore.siteInfo())
+        assertEquals(expectedAnimation, toolbarStore.siteInfo())
     }
 
     private fun buildMiddleware(
