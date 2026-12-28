@@ -17,6 +17,7 @@ import org.mozilla.focus.helpers.TestHelper.mDevice
 import org.mozilla.focus.helpers.TestHelper.packageName
 import org.mozilla.focus.helpers.TestHelper.progressBar
 import org.mozilla.focus.helpers.TestHelper.waitingTime
+import org.mozilla.focus.open.OpenWithTestTags
 
 private const val ANCESTORS_SEARCHED_FOR_SIBLINGS = 2
 
@@ -190,4 +191,4 @@ private fun UiObject2.hasSibling(selector: BySelector): Boolean {
 
 private val openInDialogTitle = mDevice.findObject(UiSelector().text("Open in…"))
 
-private val openWithList = mDevice.findObject(UiSelector().resourceId("$packageName:id/apps"))
+private val openWithList = mDevice.findObject(UiSelector().resourceId(OpenWithTestTags.APPS))

@@ -4,22 +4,23 @@
 
 package org.mozilla.focus.open
 
-import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.view.ContextThemeWrapper
-import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.LayoutRes
 import androidx.appcompat.app.AppCompatDialogFragment
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.unit.Density
+import androidx.core.graphics.drawable.toBitmap
 import androidx.core.net.toUri
 import androidx.fragment.app.commit
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import mozilla.components.browser.state.selector.findTabOrCustomTab
@@ -30,12 +31,13 @@ import mozilla.components.support.utils.ext.getParcelableCompat
 import org.mozilla.focus.GleanMetrics.OpenWith.ListItemTappedExtra
 import org.mozilla.focus.GleanMetrics.OpenWith.listItemTapped
 import org.mozilla.focus.R
+import org.mozilla.focus.activity.FirefoxInstallationHelper
 import org.mozilla.focus.ext.components
 import org.mozilla.focus.ext.isTablet
-import org.mozilla.focus.open.AppAdapter.OnAppSelectedListener
+import org.mozilla.focus.ui.theme.FocusTheme
 
 /** [AppCompatDialogFragment] used to display open in app options. */
-class OpenWithFragment : AppCompatDialogFragment(), OnAppSelectedListener {
+class OpenWithFragment : AppCompatDialogFragment() {
     override fun onPause() {
         requireActivity().supportFragmentManager.commit(allowStateLoss = true) {
             remove(this@OpenWithFragment)
@@ -45,30 +47,42 @@ class OpenWithFragment : AppCompatDialogFragment(), OnAppSelectedListener {
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val wrapper = ContextThemeWrapper(context, android.R.style.Theme_Material_Light)
-
-        @SuppressLint("InflateParams") // This View will have it's params ignored anyway:
-        val view = LayoutInflater.from(wrapper).inflate(R.layout.fragment_open_with, null)
+        val state = buildUiState(wrapper)
+        val view =
+            ComposeView(wrapper).apply {
+                setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+                setContent {
+                    FocusTheme {
+                        OpenWithContent(
+                            state = state,
+                            onAppClick = ::onAppSelected,
+                            onInstallFirefoxClick = { FirefoxInstallationHelper.open(context) },
+                        )
+                    }
+                }
+            }
         val dialog: Dialog = CustomWidthBottomSheetDialog(wrapper)
         dialog.setContentView(view)
-        val appList = view.findViewById<RecyclerView>(R.id.apps)
-        appList.layoutManager =
-            LinearLayoutManager(
-                wrapper,
-                RecyclerView.VERTICAL,
-                false,
-            )
-        val adapter =
-            requireArguments().getParcelableArrayCompat(ARGUMENT_KEY_APPS, ActivityInfo::class.java)?.let { infoArray ->
-                AppAdapter(
-                    wrapper,
-                    infoArray,
-                    requireArguments().getParcelableCompat(ARGUMENT_STORE, ActivityInfo::class.java),
-                )
-            }
-
-        adapter?.setOnAppSelectedListener(this)
-        appList.adapter = adapter
         return dialog
+    }
+
+    private fun buildUiState(context: Context): OpenWithUiState {
+        val infoArray =
+            requireArguments().getParcelableArrayCompat(ARGUMENT_KEY_APPS, ActivityInfo::class.java)
+                ?: return OpenWithUiState(apps = emptyList(), store = null)
+        val iconSize = with(Density(context)) { OpenWithIconSize.roundToPx() }
+        val toApp = { info: ActivityInfo ->
+            OpenWithApp(
+                packageName = info.packageName,
+                activityName = info.name,
+                label = info.loadLabel(context.packageManager).toString(),
+                icon = info.loadIcon(context.packageManager).toBitmap(iconSize, iconSize).asImageBitmap(),
+            )
+        }
+        return OpenWithUiState(
+            apps = infoArray.map(toApp).sortedWith { app1, app2 -> app1.label.compareTo(app2.label) },
+            store = requireArguments().getParcelableCompat(ARGUMENT_STORE, ActivityInfo::class.java)?.let(toApp),
+        )
     }
 
     internal class CustomWidthBottomSheetDialog(context: Context) : BottomSheetDialog(context) {
@@ -109,7 +123,7 @@ class OpenWithFragment : AppCompatDialogFragment(), OnAppSelectedListener {
         }
     }
 
-    override fun onAppSelected(app: AppAdapter.App) {
+    private fun onAppSelected(app: OpenWithApp) {
         val url =
             requireArguments().getString(ARGUMENT_TAB_ID)?.let {
                 requireContext().components.store.state.findTabOrCustomTab(it)?.content?.url
