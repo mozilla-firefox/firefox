@@ -61,13 +61,14 @@ add_task(async function test_spinner_visible() {
   // Now switch back to the original tab and set up our hang.
   await BrowserTestUtils.switchTab(gBrowser, origTab);
 
-  let tabHangPromise = hangContentProcess(hangBrowser, delayTime);
+  // The reset can block for most of the hang, so it has to come first.
   Services.fog.testResetFOG();
+  let tabHangPromise = hangContentProcess(hangBrowser, delayTime);
   let hangTabSwitch = BrowserTestUtils.switchTab(gBrowser, hangTab);
   await tabHangPromise;
   await hangTabSwitch;
 
-  Assert.greater(Glean.browserTabswitch.spinnerVisible.testGetValue().sum, 0);
-
   BrowserTestUtils.removeTab(hangTab);
+
+  Assert.greater(Glean.browserTabswitch.spinnerVisible.testGetValue().sum, 0);
 });
