@@ -6,9 +6,11 @@
  * for live app locale switching.
  */
 
-add_task(function cleanup() {
+add_setup(function () {
+  CustomizableUI.addWidgetToArea("sidebar-button", "nav-bar");
   registerCleanupFunction(() => {
     SidebarController.hide();
+    CustomizableUI.reset();
   });
 });
 
@@ -41,6 +43,10 @@ async function testLiveReloading(sidebarName) {
     childrenBefore,
     getTreeChildren(),
     "The tree's contents are re-computed."
+  );
+  ok(
+    document.getElementById("sidebar-button").checked,
+    "The toolbar button is still checked."
   );
 
   info("Hiding the sidebar");

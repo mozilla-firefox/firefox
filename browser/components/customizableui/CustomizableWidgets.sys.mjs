@@ -353,20 +353,13 @@ export const CustomizableWidgets = [
       }
     },
     onCreated(aNode) {
+      const { SidebarController } = aNode.documentGlobal;
+      SidebarController.updateToolbarButton(aNode);
       if (lazy.sidebarRevampEnabled) {
-        const { SidebarController } = aNode.documentGlobal;
-        SidebarController.updateToolbarButton(aNode);
         aNode.setAttribute("overflows", "false");
         // Show the toolbar button badge by setting the badged attribute.
         // This activates badge styling by adding feature-callout class to the toolbarbutton-badge element.
         aNode.setAttribute("badged", true);
-      } else {
-        // Add an observer so the button is checked while the sidebar is open
-        let doc = aNode.ownerDocument;
-        let obChecked = doc.createXULElement("observes");
-        obChecked.setAttribute("element", "sidebar-box");
-        obChecked.setAttribute("attribute", "checked");
-        aNode.appendChild(obChecked);
       }
     },
   },
