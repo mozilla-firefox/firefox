@@ -45,9 +45,9 @@ const lazy = XPCOMUtils.declareLazy({
  * Work performed by a successfully completed chat turn.
  *
  * @typedef {object} ChatTurnResult
- * @property {number | null} outputTokens - Backend completion tokens across chat
- *   model responses, excluding direct tool answer streams, or null if any chat
- *   model response omitted usage.
+ * @property {number | null} loopOutputTokens - Count the output tokens during the agentic
+ *   loop. This misses the token counts for re-entries into the agentic loop for things
+ *   like search handoff.
  * @property {number} toolCallCount - Model-requested tool executions attempted,
  *   including execution failures but excluding calls rejected before execution.
  * @property {number | null} accumulatedTimeToFirstChunk - Sum of request times
@@ -129,6 +129,8 @@ Object.assign(Chat, {
    * @param {Promise<string|null>} [options.tokenPromise] - A token
    *   fetch the caller already started, so a cold or expired token resolves
    *   alongside prompt construction rather than after it. Omit to fetch here.
+   * @param {boolean} [options.continuesTurn=false] - Marks a re-entry into the agentic
+   *   loop for an existing turn.
    * @returns {Promise<ChatTurnResult | null>} Completed-turn work counts, or null
    *   if the turn was stopped early or handed off to another surface.
    */
@@ -139,6 +141,7 @@ Object.assign(Chat, {
     signal,
     turnAttemptId,
     tokenPromise,
+    continuesTurn = false,
   }) {
     if (!browsingContext && !Cu.isInAutomation) {
       const err = new Error(
@@ -160,7 +163,7 @@ Object.assign(Chat, {
     let fullResponseText = "";
     /** @type {ChatTurnResult} */
     const turnResult = {
-      outputTokens: 0,
+      loopOutputTokens: 0,
       toolCallCount: 0,
       accumulatedTimeToFirstChunk: 0,
       modelRequestCount: 0,
@@ -202,6 +205,12 @@ Object.assign(Chat, {
       return stream;
     };
 
+    if (!continuesTurn) {
+      conversation.turnUsage = null;
+      conversation.lastTurnTools = null;
+      conversation.reportedTurnTokens = 0;
+    }
+
     while (true) {
       // The broker tools offered in this request, and the only ones its tool
       // calls can run.
@@ -217,7 +226,6 @@ Object.assign(Chat, {
       const requestStartTime = ChromeUtils.now();
 
       try {
-        this.lastUsage = null;
         const response = await conversation.receiveResponse(
           streamModelResponse(tools),
           { signal, turnAttemptId, requestStartTime }
@@ -226,10 +234,10 @@ Object.assign(Chat, {
         fullResponseText = response.fullResponseText;
         pendingToolCalls = response.pendingToolCalls;
         turnResult.modelRequestCount++;
-        turnResult.outputTokens =
-          turnResult.outputTokens !== null &&
+        turnResult.loopOutputTokens =
+          turnResult.loopOutputTokens !== null &&
           response.usage?.completion_tokens != null
-            ? turnResult.outputTokens + response.usage.completion_tokens
+            ? turnResult.loopOutputTokens + response.usage.completion_tokens
             : null;
         turnResult.accumulatedTimeToFirstChunk =
           turnResult.accumulatedTimeToFirstChunk !== null &&
@@ -244,8 +252,23 @@ Object.assign(Chat, {
           toolCalls: pendingToolCalls,
         });
 
-        if (response.usage) {
-          this.lastUsage = response.usage;
+        const { usage } = response;
+        if (usage) {
+          if (!conversation.turnUsage) {
+            conversation.turnUsage = {
+              prompt_tokens: 0,
+              completion_tokens: 0,
+              total_tokens: 0,
+              prompt_tokens_details: { cached_tokens: 0 },
+            };
+          }
+
+          conversation.turnUsage.prompt_tokens += usage.prompt_tokens ?? 0;
+          conversation.turnUsage.completion_tokens +=
+            usage.completion_tokens ?? 0;
+          conversation.turnUsage.total_tokens += usage.total_tokens ?? 0;
+          conversation.turnUsage.prompt_tokens_details.cached_tokens +=
+            usage.prompt_tokens_details?.cached_tokens ?? 0;
         }
       } catch (err) {
         console.error("fetchWithHistory streaming error:", err);

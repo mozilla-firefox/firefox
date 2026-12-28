@@ -88,19 +88,22 @@ describe("Chat over HTTP", () => {
           "No tool calls for plain response"
         );
 
-        Assert.ok(Chat.lastUsage, "Usage should be captured from stream");
+        Assert.ok(
+          conversation.turnUsage,
+          "Usage should be captured from stream"
+        );
         Assert.equal(
-          Chat.lastUsage.prompt_tokens,
+          conversation.turnUsage.prompt_tokens,
           10,
           "prompt_tokens should be 10"
         );
         Assert.equal(
-          Chat.lastUsage.completion_tokens,
+          conversation.turnUsage.completion_tokens,
           5,
           "completion_tokens should be 5"
         );
         Assert.equal(
-          Chat.lastUsage.total_tokens,
+          conversation.turnUsage.total_tokens,
           15,
           "total_tokens should be 15"
         );
