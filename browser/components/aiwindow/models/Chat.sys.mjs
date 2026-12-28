@@ -113,8 +113,6 @@ function logConversationStream(turn, action, data = null, extraText = "") {
 }
 
 Object.assign(Chat, {
-  lastUsage: null,
-
   /* eslint-disable complexity -- TODO Bug 2075083 - complexity 58/54 over limit */
   /**
    * Stream assistant output with tool-call support.
@@ -176,12 +174,14 @@ Object.assign(Chat, {
 
     const streamModelResponse = tools => {
       const snapshot = conversation.compactChatCompletions();
+      const toolDefinitions = tools.map(tool => tool.definition);
+      conversation.lastTurnTools = toolDefinitions;
 
       const stream = conversation.runWithGenerator({
         streamOptions: { enabled: true },
         token,
         chatId: conversation.id,
-        tools: tools.map(tool => tool.definition),
+        tools: toolDefinitions,
         args: snapshot,
         inferenceParams: { tool_choice: mustAnswer ? "none" : "auto" },
         signal,
