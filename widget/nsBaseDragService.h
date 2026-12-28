@@ -281,7 +281,6 @@ class nsBaseDragSession : public nsIDragSession {
 
   bool mDragEventDispatchedToChildProcess = false;
 
-  bool mIsDraggingTextInTextControl = false;
   bool mSessionIsSynthesizedForTests = false;
   // True if this session was started by a synthesized (test) event that was
   // dispatched asynchronously through WebDriver.  Such a session has no native

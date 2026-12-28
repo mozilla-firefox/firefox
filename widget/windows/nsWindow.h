@@ -780,12 +780,10 @@ class nsWindow final : public nsIWidget {
   InputContext mInputContext;
 
   nsIntSize mLastSize = nsIntSize(0, 0);
-  nsIntPoint mLastPoint;
   HWND mWnd = nullptr;
   HWND mTransitionWnd = nullptr;
   mozilla::Maybe<WNDPROC> mPrevWndProc;
   IMEContext mDefaultIMC;
-  HDEVNOTIFY mDeviceNotifyHandle = nullptr;
   bool mInDtor = false;
   bool mIsVisible = false;
   bool mIsCloaked = false;
