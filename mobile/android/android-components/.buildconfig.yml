@@ -3089,11 +3089,7 @@ projects:
     upstream_dependencies:
     - components:compose-base
     - components:concept-base
-    - components:concept-engine
     - components:concept-fetch
-    - components:concept-storage
-    - components:concept-storage-bookmarks
-    - components:concept-toolbar
     - components:lib-publicsuffixlist
     - components:support-base
     - components:support-ktx
@@ -3101,7 +3097,6 @@ projects:
     - components:tooling-lint
     - components:ui-colors
     - components:ui-icons
-    - components:ui-widgets
   components:support-locale:
     description: A component to allow apps to change the system defined language by
       their custom one

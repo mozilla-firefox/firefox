@@ -37,8 +37,4 @@ private fun parseLibraryLine(licensesData: ByteArray, line: String): LibraryItem
     return LibraryItem(name, licenseText)
 }
 
-internal class LibraryItem(val name: String, val license: String) {
-    override fun toString(): String {
-        return name
-    }
-}
+internal class LibraryItem(val name: String, val license: String)

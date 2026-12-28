@@ -33,27 +33,15 @@ apply plugin: 'com.google.android.gms.oss-licenses-plugin'
 
 ### Display licenses
 
-Extend the abstract `LibrariesListFragment` and provide the resource location to the licenses and the metadata:
+Use the `LibrariesList` composable and provide the resource location to the licenses and the metadata:
 
 ```kotlin
-class MyLicense : LibrariesListFragment() {
-    override val licenseData = LicenseData(
+LibrariesList(
+    licenseData = LicenseData(
         licenses = R.raw.third_party_licenses,
         metadata = R.raw.third_party_license_metadata,
-    )
-}
-```
-
-Optionally, add more fragment decorations as desired. For example:
-
-```kotlin
-class MyLicense : LibrariesListFragment() {
-    override fun onResume() {
-        super.onResume()
-
-        showToolbar("Licenses we use")
-    }
-}
+    ),
+)
 ```
 
 ## License
