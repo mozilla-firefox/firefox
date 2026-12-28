@@ -5,6 +5,8 @@ permalink: /changelog/
 ---
 
 # 164.0 (In Development)
+* **support-license**
+  * 🆕 Added `LibrariesList`, a composable that lists the libraries used by the app and shows the license of a library in a dialog when it is clicked. [Bug 2102570](https://bugzilla.mozilla.org/show_bug.cgi?id=2102570)
 * **browser-domains**
   * The domain autocomplete providers now skip saved custom URLs that can't be parsed into a domain, such as `https://` or `www.`, instead of throwing an `IllegalStateException`. [Bug 2108890](https://bugzilla.mozilla.org/show_bug.cgi?id=2108890)
 * **support-ktx**

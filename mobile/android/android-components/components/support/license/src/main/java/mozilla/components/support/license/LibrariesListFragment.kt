@@ -12,10 +12,8 @@ import android.widget.ArrayAdapter
 import android.widget.ListView
 import android.widget.TextView
 import androidx.annotation.RawRes
-import androidx.annotation.VisibleForTesting
 import androidx.fragment.app.Fragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import java.util.Locale
 import mozilla.components.support.license.databinding.FragmentLibrariesListBinding
 import mozilla.components.ui.widgets.withCenterAlignedButtons
 
@@ -85,43 +83,5 @@ abstract class LibrariesListFragment : Fragment(R.layout.fragment_libraries_list
 
     companion object {
         private const val LICENSE_TEXT_SIZE = 10F
-    }
-}
-
-/**
- * Parses the "oss-licenses-plugin" raw resources into a sorted, de-duplicated list of libraries.
- *
- * [licensesData] is the binary concatenation of every license text; [metadataLines] holds one entry per line formatted
- * "[start_offset]:[length] [name]" pointing into that blob. Lines that don't match this format or point out of bounds
- * are skipped rather than throwing.
- *
- * See https://github.com/google/play-services-plugins/tree/main/oss-licenses-plugin
- */
-@VisibleForTesting
-internal fun parseLibraries(
-    licensesData: ByteArray,
-    metadataLines: List<String>,
-): List<LibraryItem> =
-    metadataLines
-        .mapNotNull { line -> parseLibraryLine(licensesData, line) }
-        .distinctBy { it.name.lowercase(Locale.ROOT) }
-        .sortedBy { it.name.lowercase(Locale.ROOT) }
-
-private fun parseLibraryLine(licensesData: ByteArray, line: String): LibraryItem? {
-    val (section, name) = line.split(" ", limit = 2).takeIf { it.size == 2 } ?: return null
-    if (name.isBlank()) return null
-    val (startText, lengthText) = section.split(":", limit = 2).takeIf { it.size == 2 } ?: return null
-    val startOffset = startText.toIntOrNull() ?: return null
-    val length = lengthText.toIntOrNull() ?: return null
-    if (startOffset < 0 || length < 0 || startOffset.toLong() + length > licensesData.size) {
-        return null
-    }
-    val licenseText = licensesData.sliceArray(startOffset until startOffset + length).toString(Charsets.UTF_8)
-    return LibraryItem(name, licenseText)
-}
-
-internal class LibraryItem(val name: String, val license: String) {
-    override fun toString(): String {
-        return name
     }
 }

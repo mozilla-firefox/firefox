@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Test
 
-class LibrariesListFragmentTest {
+class LibrariesParserTest {
 
     @Test
     fun `parseLibraries maps each metadata offset to the correct slice of the license blob`() {

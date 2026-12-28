@@ -5,10 +5,12 @@
 plugins {
     id 'com.android.library'
     alias(libs.plugins.dependency.analysis)
+    alias(libs.plugins.kotlin.compose)
 }
 
 android {
     buildFeatures {
+        compose = true
         viewBinding = true
     }
 
@@ -17,15 +19,31 @@ android {
 
 dependencies {
     api libs.androidx.fragment
+    implementation platform(libs.androidx.compose.bom)
     implementation libs.androidx.annotation
     implementation libs.androidx.appcompat
+    implementation libs.androidx.compose.foundation
+    implementation libs.androidx.compose.material3
+    implementation libs.androidx.compose.ui
+    implementation libs.androidx.compose.ui.tooling.preview
     implementation libs.androidx.core
     implementation libs.kotlinx.coroutines
     implementation libs.google.material
+    implementation project(':components:compose-base')
     implementation project(':components:ui-widgets')
 
+    debugImplementation libs.androidx.compose.ui.tooling
+    testImplementation libs.androidx.compose.ui.test.manifest
+
+    testImplementation platform(libs.junit.bom)
+    testImplementation libs.androidx.activity
+    testImplementation libs.androidx.compose.ui.test
     testImplementation libs.androidx.test.junit
+    testImplementation libs.junit4
     testImplementation libs.kotlin.test
+    testImplementation libs.robolectric
+    testRuntimeOnly libs.junit.platform.launcher
+    testRuntimeOnly libs.junit.vintage
 }
 
 apply from: '../../../common-config.gradle'
