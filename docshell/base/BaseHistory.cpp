@@ -119,17 +119,21 @@ void BaseHistory::RegisterVisitedCallback(nsIURI* aURI, Link* aLink) {
         MOZ_DIAGNOSTIC_ASSERT(!entry || !entry->mLinks.IsEmpty(),
                               "An empty key was kept around in our hashtable!");
 
-        if (!entry) {
-          // If the URI has userpass, skip the visit query scheduling, because
-          // these URIs are not stored by history, and their status is only
-          // updated at the time of a visit.
-          bool hasUserPass;
-          if (NS_FAILED(aURI->GetHasUserPass(&hasUserPass)) || !hasUserPass) {
-            ScheduleVisitedQuery(aURI, nullptr);
-          }
+        if (entry) {
+          return &entry.Data();
         }
 
-        return &entry.OrInsertWith([] { return ObservingLinks{}; });
+        ObservingLinks links;
+        // If the URI has userpass, skip the visit query scheduling, because
+        // these URIs are not stored by history, and their status is only
+        // updated at the time of a visit. They're unvisited until then.
+        bool hasUserPass;
+        if (NS_FAILED(aURI->GetHasUserPass(&hasUserPass)) || !hasUserPass) {
+          ScheduleVisitedQuery(aURI, nullptr);
+        } else {
+          links.mStatus = VisitedStatus::Unvisited;
+        }
+        return &entry.Insert(std::move(links));
       });
 
   if (!links) {

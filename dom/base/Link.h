@@ -86,7 +86,9 @@ class Link : public nsISupports {
   Focusable IsLinkFocusableWithoutStyle(IsFocusableFlags aFlags) const;
 
   /**
-   * Invalidates any link caching, and resets the state to the default.
+   * Invalidates any link caching, and resets the state to the default. If
+   * we're notifying and remain a link, the visited state is preserved until we
+   * know about the new URI.
    *
    * @param aNotify
    *        true if ResetLinkState should notify the owning document about style
@@ -129,7 +131,8 @@ class Link : public nsISupports {
    * notifications about changes to visitedness.
    */
   void Unregister();
-  void SetLinkState(State, bool aNotify);
+  void SetLinkStateWithoutRestyling(State, bool aNotify);
+  void UpdateLinkState(State);
   void SetHrefAttribute(nsIURI* aURI);
 
   // Keeps the owning document's set of speculation rules link candidates in

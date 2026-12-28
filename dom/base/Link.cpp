@@ -60,7 +60,7 @@ bool Link::ElementHasHref() const {
   return false;
 }
 
-void Link::SetLinkState(State aState, bool aNotify) {
+void Link::SetLinkStateWithoutRestyling(State aState, bool aNotify) {
   Element::AutoStateChangeNotifier notifier(*mElement, aNotify);
   switch (aState) {
     case State::Visited:
@@ -88,9 +88,6 @@ void Link::TriggerLinkUpdate(bool aNotify) {
 
   nsCOMPtr<nsIURI> hrefURI = GetURI();
 
-  // Assume that we are not visited until we are told otherwise.
-  SetLinkState(State::Unvisited, aNotify);
-
   // Make sure the href attribute has a valid link (bug 23209).
   // If we have a good href, register with History if available.
   if (mHistory && hrefURI) {
@@ -99,15 +96,23 @@ void Link::TriggerLinkUpdate(bool aNotify) {
       history->RegisterVisitedCallback(hrefURI, this);
       // And make sure we are in the document's link map.
       mElement->GetComposedDoc()->AddStyleRelevantLink(this);
+      return;
     }
+  }
+
+  // History won't tell us about this link, so it's just unvisited.
+  if (aNotify) {
+    UpdateLinkState(State::Unvisited);
   }
 }
 
 void Link::VisitedQueryFinished(bool aVisited) {
   MOZ_ASSERT(mRegistered, "Setting the link state of an unregistered Link!");
+  UpdateLinkState(aVisited ? State::Visited : State::Unvisited);
+}
 
-  SetLinkState(aVisited ? State::Visited : State::Unvisited,
-               /* aNotify = */ true);
+void Link::UpdateLinkState(State aState) {
+  SetLinkStateWithoutRestyling(aState, /* aNotify = */ true);
   // Even if the state didn't actually change, we need to repaint in order for
   // the visited state not to be observable.
   nsLayoutUtils::PostRestyleEvent(GetElement(), RestyleHint::RestyleSubtree(),
@@ -436,9 +441,14 @@ void Link::ResetLinkState(bool aNotify, bool aHasHref) {
   Unregister();
   mCachedURI = nullptr;
 
-  // Update our state back to the default; the default state for links with an
-  // href is unvisited.
-  SetLinkState(aHasHref ? State::Unvisited : State::NotLink, aNotify);
+  const State newState = aHasHref ? State::Unvisited : State::NotLink;
+  if (!aNotify) {
+    SetLinkStateWithoutRestyling(newState, aNotify);
+  } else if (mElement->IsLink() != aHasHref) {
+    UpdateLinkState(newState);
+  }
+  // Otherwise, if we remain a link, keep the current state until we know
+  // whether the new URI is visited.
   TriggerLinkUpdate(aNotify);
 
   UpdateSpeculationRulesLink(aHasHref);

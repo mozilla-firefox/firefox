@@ -3495,13 +3495,12 @@ void RestyleManager::ElementStateChanged(Element* aElement,
   }
 #endif  // NIGHTLY_BUILD
 
-  // We'll restyle when the relevant visited query finishes, regardless of the
-  // style (see Link::VisitedQueryFinished). So there's no need to do anything
-  // as a result of this state change just yet.
+  // Changes between visited and unvisited don't affect selector-matching, and
+  // Link::UpdateLinkState restyles unconditionally. Avoid doing any extra work
+  // here, since it'd only happen if the visited state actually changed.
   //
-  // Note that this check checks for _both_ bits: This is only true when visited
-  // changes to unvisited or vice-versa, but not when we start or stop being a
-  // link itself.
+  // Note that this checks for _both_ bits: we still need to handle starting or
+  // stopping being a link.
   if (aChangedBits.HasAllStates(kVisitedAndUnvisited)) {
     aChangedBits &= ~kVisitedAndUnvisited;
     if (aChangedBits.IsEmpty()) {
