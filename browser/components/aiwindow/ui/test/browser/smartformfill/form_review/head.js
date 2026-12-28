@@ -247,9 +247,10 @@ async function openTabAndWaitForTabList(win, url) {
  * form tab ready for a review test, and a mocked engine. Restores mocks,
  * closes the AI Window, and restores the original region after the test.
  *
+ * @param {string} [formUrl] - Test form to open.
  * @returns {FormReviewTestContext} The running test's context.
  */
-function useFormReviewTest() {
+function useFormReviewTest(formUrl = FORM_URL) {
   useHomeRegion("US");
 
   beforeEach(() => {
@@ -278,7 +279,7 @@ function useFormReviewTest() {
 
   beforeEach(async () => {
     await openTabAndWaitForTabList(page.win, SOURCE_URL);
-    await openTabAndWaitForTabList(page.win, FORM_URL);
+    await openTabAndWaitForTabList(page.win, formUrl);
 
     const sidebarBrowser = await waitForChange(
       page.win.document.documentElement,
@@ -578,13 +579,14 @@ async function typeInFormField(browser, selector, value) {
  * Opens the review dialog through the Smart Form Fill autocomplete action.
  *
  * @param {FormReviewTestContext} context - Initialized test context.
+ * @param {string} [selector] - Field that opens the review.
  * @returns {Promise<{dialog: SubDialog, reviewBrowser: MozBrowser}>} Open
  *   dialog and its isolated review browser.
  */
-async function openFormReview(context) {
+async function openFormReview(context, selector = "#email") {
   const { browser, item } = await getFormReviewAutocomplete(
     context.win,
-    "#email",
+    selector,
     context.engine
   );
   const dialogManager = context.win.gBrowser

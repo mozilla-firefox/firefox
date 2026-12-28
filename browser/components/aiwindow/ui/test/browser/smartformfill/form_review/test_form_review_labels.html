@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Smart Form Fill form labels</title>
+  </head>
+  <body>
+    <form>
+      <section>
+        <label>City / Town / Village<span aria-hidden="true"> *</span></label>
+        <div>
+          <input id="city" name="city" placeholder="New York" />
+          <fieldset aria-hidden="true"><legend></legend></fieldset>
+        </div>
+      </section>
+      <section>
+        <span><label>State / Province</label></span>
+        <div><input name="province" placeholder="NY" /></div>
+      </section>
+      <section>
+        <div><label>Postal code</label><span>Help</span></div>
+        <div><input name="postalCode" placeholder="ZIP" /></div>
+      </section>
+      <section>
+        <label>Nearby label</label>
+        <div><input name="street" aria-label="Street address" /></div>
+      </section>
+      <section>
+        <span aria-hidden="true"><label>Hidden label</label></span>
+        <div><input name="country" placeholder="Country" /></div>
+      </section>
+      <section>
+        <label for="first-name">First name<span aria-hidden="true"> *</span></label>
+        <input id="first-name" name="firstName" />
+      </section>
+    </form>
+  </body>
+</html>

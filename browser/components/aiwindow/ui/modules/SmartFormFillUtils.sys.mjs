@@ -2,6 +2,14 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
+/** @typedef {import("moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillDocument.sys.mjs").SmartFormFillField} SmartFormFillField */
+
+/**
+ * @typedef {object} FieldLabels
+ * @property {HTMLLabelElement[]} associated Labels associated by the browser.
+ * @property {HTMLLabelElement | null} inferred The nearby label, if found.
+ */
+
 /**
  * Utility methods for finding nearby text around form controls.
  */
@@ -92,6 +100,54 @@ export class SmartFormFillUtils {
       "script",
       "style",
     ].includes(element.localName);
+  }
+
+  /**
+   * Fills in nearby HTML labels for fields without an associated label.
+   *
+   * @param {Set<Document | ShadowRoot>} roots
+   * @param {Map<SmartFormFillField, FieldLabels>} labelsByField
+   */
+  inferLabels(roots, labelsByField) {
+    for (const root of roots) {
+      for (const label of root.querySelectorAll("label")) {
+        if (
+          label.hasAttribute("for") ||
+          label.control !== null ||
+          label.closest('[aria-hidden="true"]')
+        ) {
+          continue;
+        }
+
+        const field = this.#findAdjacentControl(label, labelsByField);
+        if (field) {
+          labelsByField.get(field).inferred = label;
+        }
+      }
+    }
+  }
+
+  /**
+   * Prefers a sibling field, then the next eligible field in document order.
+   *
+   * @param {HTMLLabelElement} label
+   * @param {Map<SmartFormFillField, FieldLabels>} labelsByField
+   * @returns {SmartFormFillField | null}
+   */
+  #findAdjacentControl(label, labelsByField) {
+    const findUnlabeledField = node => {
+      const labels = labelsByField.get(node);
+      return labels && !labels.associated.length && !labels.inferred
+        ? node
+        : false;
+    };
+    const after = this.iterateNodes(label, false, findUnlabeledField);
+    if (after?.parentNode === label.parentNode) {
+      return after;
+    }
+
+    const before = this.iterateNodes(label, true, findUnlabeledField);
+    return before?.parentNode === label.parentNode ? before : after;
   }
 
   /**
