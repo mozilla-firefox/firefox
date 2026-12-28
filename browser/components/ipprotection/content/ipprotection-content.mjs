@@ -678,14 +678,13 @@ export default class IPProtectionContentElement extends MozLitElement {
 
   autoStartPromptTemplate() {
     if (this.state.autoStartPrompt === "success") {
-      return html`<moz-promo
+      return html`<moz-message-bar
         id="auto-start-prompt"
-        class="vpn-prompt"
-        type="vibrant"
+        type="success"
         data-l10n-id="ip-protection-auto-on-promo-success"
         dismissable
-        @promo:user-dismissed=${this.handleDismissAutoStartPrompt}
-      ></moz-promo>`;
+        @message-bar:user-dismissed=${this.handleDismissAutoStartPrompt}
+      ></moz-message-bar>`;
     }
 
     if (this.state.autoStartPrompt === "promo") {
