@@ -17,7 +17,7 @@ async function runTestInIframe() {
 
   // Log to test that JS::SetWarningReporter() setup is done for bug 1898684.
   await SpecialPowers.pushPrefEnv(
-    {"set": [["javascript.options.wasm_verbose", true]]});
+    {"set": [["javascript.options.wasm_trace_api", true]]});
 
   ok(window.isSecureContext, "Test should run in secure context");
   var audioContext = new AudioContext();
