@@ -10,3 +10,13 @@ index f3da0203..2ae75fef 100644
          # Enable the following 3 macros to turn off assembly for specified CPU.
          # 'LIBYUV_DISABLE_X86',
          # 'LIBYUV_DISABLE_NEON',
+@@ -220,6 +220,9 @@
+           ],
+         }],
+      ], #conditions
++      'defines': [
++        'LIBYUV_DISABLE_SME',
++      ],
+       'include_dirs': [
+         'include',
+         '.',

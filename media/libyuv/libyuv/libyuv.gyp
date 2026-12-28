@@ -220,6 +220,9 @@
           ],
         }],
      ], #conditions
+      'defines': [
+        'LIBYUV_DISABLE_SME',
+      ],
       'include_dirs': [
         'include',
         '.',
