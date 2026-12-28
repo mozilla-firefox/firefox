@@ -660,6 +660,11 @@ static bool ZeroTextureData(const WebGLContext* webgl, GLuint tex,
   return !error;
 }
 
+static constexpr GLint ClampMipmapLevelForDriver(uint32_t level) {
+  return static_cast<GLint>(
+      std::clamp(level, 0u, (uint32_t)WebGLTexture::kMaxLevelCount));
+}
+
 void WebGLTexture::ClampLevelBaseAndMax() {
   if (!mImmutable) return;
 
@@ -675,13 +680,18 @@ void WebGLTexture::ClampLevelBaseAndMax() {
       std::clamp(mBaseMipmapLevel, 0u, mImmutableLevelCount - 1u);
   mMaxMipmapLevel =
       std::clamp(mMaxMipmapLevel, mBaseMipmapLevel, mImmutableLevelCount - 1u);
+
+  gl::GLContext* const gl = mContext->gl;
   if (oldBase != mBaseMipmapLevel &&
       mBaseMipmapLevelState != MIPMAP_LEVEL_DEFAULT) {
-    mBaseMipmapLevelState = MIPMAP_LEVEL_DIRTY;
+    gl->fTexParameteri(mTarget.get(), LOCAL_GL_TEXTURE_BASE_LEVEL,
+                       ClampMipmapLevelForDriver(mBaseMipmapLevel));
   }
+
   if (oldMax != mMaxMipmapLevel &&
       mMaxMipmapLevelState != MIPMAP_LEVEL_DEFAULT) {
-    mMaxMipmapLevelState = MIPMAP_LEVEL_DIRTY;
+    gl->fTexParameteri(mTarget.get(), LOCAL_GL_TEXTURE_MAX_LEVEL,
+                       ClampMipmapLevelForDriver(mMaxMipmapLevel));
   }
 
   // Note: This means that immutable textures are *always* texture-complete!
@@ -721,11 +731,6 @@ bool WebGLTexture::BindTexture(TexTarget texTarget) {
   }
 
   return true;
-}
-
-static constexpr GLint ClampMipmapLevelForDriver(uint32_t level) {
-  return static_cast<GLint>(
-      std::clamp(level, 0u, (uint32_t)WebGLTexture::kMaxLevelCount));
 }
 
 void WebGLTexture::GenerateMipmap() {
