@@ -1360,6 +1360,16 @@ class Settings(
             default = true,
         )
 
+    /**
+     * When a trackers blocked animation was first shown in the toolbar, in milliseconds since epoch, or `-1` if none
+     * has been shown yet.
+     */
+    var trackersBlockedAnimationStartTime by
+        longPreference(
+            key = appContext.getPreferenceKey(R.string.pref_key_trackers_blocked_animation_start_time),
+            default = -1L,
+        )
+
     var shouldEnableGlobalPrivacyControl by
         booleanPreference(
             appContext.getPreferenceKey(R.string.pref_key_privacy_enable_global_privacy_control),

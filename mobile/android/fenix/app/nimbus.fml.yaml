@@ -1633,6 +1633,21 @@ features:
         type: String
         default: "default-untranslated"
 
+  trackers-blocked-animation:
+    no-lint: [MISSING_CONTACTS]
+    description: >
+      The animation shown in the toolbar after a page with blocked trackers finishes loading.
+    variables:
+      mode:
+        description: >
+          Which animation is shown. The full animation is only shown for 48 hours from the first time it plays.
+        type: TrackersBlockedAnimationMode
+        default: control
+    defaults:
+      - channel: developer
+        value:
+          mode: full-then-subtle
+
 types:
   objects:
     GleanServerKnobsConfiguration:
@@ -1729,3 +1744,13 @@ types:
         homepage-four-hours:
           description:
             Uses the homepage after four hours of inactivity as the opening screen.
+
+    TrackersBlockedAnimationMode:
+      description: The experiment branches for the trackers blocked animation in the toolbar.
+      variants:
+        control:
+          description: No animation is shown.
+        full-then-none:
+          description: The full animation for 48 hours from the first time it plays, then no animation.
+        full-then-subtle:
+          description: The full animation for 48 hours from the first time it plays, then the subtle shield animation.
