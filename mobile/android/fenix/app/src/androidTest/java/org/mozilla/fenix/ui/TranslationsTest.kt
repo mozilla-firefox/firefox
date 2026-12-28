@@ -235,7 +235,7 @@ class TranslationsTest {
         }
     }
 
-    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2443276
+    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3105335
     @SmokeTest
     @Test
     fun verifyTheTranslationIsDisplayedAutomaticallyTest() {
