@@ -29,10 +29,13 @@ const lazy = XPCOMUtils.declareLazy({
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   ChatConversation:
     "moz-src:///browser/components/aiwindow/ui/modules/ChatConversation.sys.mjs",
+  setTokenOverrideForAutomation:
+    "moz-src:///browser/components/aiwindow/models/auth/FxaAuthProviderImpl.sys.mjs",
   AIWindowUI:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindowUI.sys.mjs",
   AIWindow:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
+  getFxAccountsSingleton: "resource://gre/modules/FxAccounts.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
@@ -232,6 +235,14 @@ async function waitForRenderedAssistantMessage(priorAssistantCount, timeoutMs) {
 }
 
 /**
+ * Avoids needlessly destroying and recreating the FxA session server-side
+ * when login_fxa is called again with the same credentials.
+ *
+ * @type {?{ uid: string, sessionToken: string }}
+ */
+let lastLoggedIn = null;
+
+/**
  * The toolkit commands plus the ones that need `browser/`.
  *
  * @type {Record<string, (ctx: DriverContext, ...args: any[]) => any>}
@@ -265,6 +276,42 @@ export const commands = {
     const conversation = new lazy.ChatConversation(/** @type {any} */ ({}));
     ctx.sessions.set(CURRENT_CONVERSATION, conversation);
     return { ok: true, conversationId: conversation.id };
+  },
+
+  /**
+   * Sign in to an existing Mozilla account using an already-obtained FxA session.
+   *
+   * @param {DriverContext} _ctx
+   * @param {string} email
+   * @param {string} uid
+   * @param {string} sessionToken
+   */
+  async login_fxa(_ctx, email, uid, sessionToken) {
+    if (!email || !uid || !sessionToken) {
+      throw new Error(
+        "login_fxa requires a non-empty email, uid, and sessionToken."
+      );
+    }
+    const fxa = lazy.getFxAccountsSingleton();
+
+    if (
+      lastLoggedIn?.uid !== uid ||
+      lastLoggedIn?.sessionToken !== sessionToken
+    ) {
+      await fxa._internal.setSignedInUser({
+        email,
+        uid,
+        sessionToken,
+        verified: true,
+      });
+      lastLoggedIn = { uid, sessionToken };
+    }
+
+    lazy.setTokenOverrideForAutomation(
+      Services.prefs.getStringPref("browser.smartwindow.apiKey", "")
+    );
+
+    return { ok: true };
   },
 
   /**
