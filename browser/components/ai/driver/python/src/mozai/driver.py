@@ -217,6 +217,14 @@ class AIDriver:
         yet or the response omitted usage."""
         return self._send("get_last_turn_usage")
 
+    def get_last_turn_messages(self) -> list[dict[str, Any]]:
+        """Return the most recent chat turn in OpenAI chat-completions format:
+        the user message plus everything the assistant did in response to it
+        (text, tool_calls, and tool results), or [] if no turn has started yet.
+        If a turn is still in flight, this returns only what has streamed in
+        so far. Call wait_for_turn_complete() first to get the full turn."""
+        return self._send("get_last_turn_messages")["messages"]
+
     def is_profiler_active(self) -> bool:
         """Whether the Gecko Profiler is currently recording."""
         return bool(self._send("is_profiler_active")["active"])

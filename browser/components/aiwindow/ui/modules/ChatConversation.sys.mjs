@@ -1176,7 +1176,46 @@ export class ChatConversation extends Conversation {
    * @param {boolean} [opts.applyUrlTokens=true]
    * @returns {object[]}
    */
-  getMessagesInChatCompletionsFormat({ applyUrlTokens = true } = {}) {
+  getMessagesInChatCompletionsFormat(opts) {
+    return this.#buildMessagesWithTurnIndex(opts).map(
+      ({ turnIndex: _turnIndex, ...wireMessage }) => wireMessage
+    );
+  }
+
+  /**
+   * Like getMessagesInChatCompletionsFormat(), limited to the most recent
+   * turn's messages.
+   *
+   * These messages are uncompacted. Chat sends the model the result of
+   * compactChatCompletions(), which replaces a `get_page_content` payload with
+   * a placeholder once a later read of the same URL supersedes it, so a turn
+   * inspected here can carry page text the model never received.
+   *
+   * @param {object} [opts]
+   * @param {boolean} [opts.applyUrlTokens=true]
+   * @returns {object[]}
+   */
+  getLastTurnMessagesInChatCompletionsFormat(opts) {
+    const lastTurnIndex = this.currentTurnIndex();
+    return this.#buildMessagesWithTurnIndex(opts)
+      .filter(
+        // The system message also carries turnIndex 0, same as the first turn.
+        message =>
+          message.turnIndex === lastTurnIndex && message.role !== "system"
+      )
+      .map(({ turnIndex: _turnIndex, ...wireMessage }) => wireMessage);
+  }
+
+  /**
+   * Shared body behind getMessagesInChatCompletionsFormat() and
+   * getLastTurnMessagesInChatCompletionsFormat(). Strip `turnIndex` before
+   * sending a result over the wire.
+   *
+   * @param {object} [opts]
+   * @param {boolean} [opts.applyUrlTokens=true]
+   * @returns {object[]}
+   */
+  #buildMessagesWithTurnIndex({ applyUrlTokens = true } = {}) {
     const isWireFiltered = m =>
       // Empty-body assistant placeholders, added pre-stream to receive the
       // response body. Drop until the stream fills them in.
@@ -1233,9 +1272,9 @@ export class ChatConversation extends Conversation {
       msg => msg.role == MESSAGE_ROLE.USER
     );
     return wireMessages.flatMap((message, messageIdx) => {
-      const { role, content } = sourceMessages[messageIdx];
+      const { role, content, turnIndex } = sourceMessages[messageIdx];
       if (role != MESSAGE_ROLE.USER || !content.userContext) {
-        return [message];
+        return [{ ...message, turnIndex }];
       }
       const contextMessages = Object.entries(content.userContext)
         .filter(
@@ -1245,8 +1284,9 @@ export class ChatConversation extends Conversation {
         .map(([, contextMessage]) => ({
           role: getRoleLabel(MESSAGE_ROLE.USER).toLowerCase(),
           content: contextMessage,
+          turnIndex,
         }));
-      return [...contextMessages, message];
+      return [...contextMessages, { ...message, turnIndex }];
     });
   }
 

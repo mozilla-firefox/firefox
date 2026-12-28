@@ -18,6 +18,20 @@ const { PURPOSES } = ChromeUtils.importESModule(
 const { AIWindowUI } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/AIWindowUI.sys.mjs"
 );
+const { RunSearch } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/search/RunSearch.sys.mjs"
+);
+const { SEARCH_QUERY_ENDPOINT_PREF, SEARCH_QUERY_APIKEY_PREF } =
+  ChromeUtils.importESModule(
+    "moz-src:///browser/components/aiwindow/models/search/SearchProviders.sys.mjs"
+  );
+const { SEARCH_THE_WEB_FAST_PREF } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/search/SearchWorkflow.sys.mjs"
+);
+const { GetOpenTabsTool } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/models/tools/GetOpenTabsTool.sys.mjs"
+);
+const GET_OPEN_TABS = GetOpenTabsTool.name;
 const { IntentClassifier } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/IntentClassifier.sys.mjs"
 );
@@ -385,6 +399,261 @@ add_task(async function test_submit_chat_turn_sends_current_tab_context() {
       respond({ text: "Done.", tokens: null, isPrompt: false });
       await handleMessage("wait_for_turn_complete");
     });
+  } finally {
+    await mockEngineManager.cleanupMocks();
+    signInStub.restore();
+    AIWindowUI.closeSidebar(win);
+  }
+});
+
+add_task(async function test_get_last_turn_messages_includes_tool_calls() {
+  const signInStub = sinon.stub(AuthProvider, "maybeSignIn").resolves(true);
+  const mockEngineManager = new MockEngineManager();
+
+  try {
+    await handleMessage("open_sidebar");
+    await handleMessage("submit_chat_turn", "What tabs do I have open?");
+
+    const toolCallId = await mockEngineManager.respondToWithToolCall({
+      toolName: GET_OPEN_TABS,
+      toolParams: {},
+    });
+    await mockEngineManager.respondTo({
+      purpose: PURPOSES.CHAT,
+      response: "You have 0 tabs open.",
+    });
+    await handleMessage("wait_for_turn_complete");
+
+    const { messages } = await handleMessage("get_last_turn_messages");
+
+    is(messages[0]?.role, "user", "The turn starts with a user message.");
+    ok(
+      messages.some(
+        message =>
+          message.role === "user" &&
+          message.content === "What tabs do I have open?"
+      ),
+      "The user message matches what was submitted."
+    );
+
+    const toolCallMessage = messages.find(
+      message => message.role === "assistant" && message.tool_calls
+    );
+    ok(toolCallMessage, "An assistant message requested a tool call.");
+    is(
+      toolCallMessage.tool_calls[0].function.name,
+      GET_OPEN_TABS,
+      "The tool call names the tool the mocked model asked for."
+    );
+    is(
+      toolCallMessage.tool_calls[0].id,
+      toolCallId,
+      "The tool call id matches the one the mock assigned."
+    );
+
+    const toolResultMessage = messages.find(message => message.role === "tool");
+    ok(toolResultMessage, "The tool's result is included as a tool message.");
+    is(
+      toolResultMessage.tool_call_id,
+      toolCallId,
+      "The tool result is linked back to its tool call by id."
+    );
+    is(
+      toolResultMessage.name,
+      GET_OPEN_TABS,
+      "The tool result names the tool that produced it."
+    );
+
+    const finalMessage = messages[messages.length - 1];
+    is(finalMessage.role, "assistant", "The turn ends with the assistant.");
+    ok(
+      finalMessage.content.includes("0 tabs"),
+      "The final assistant message contains the mocked follow-up response."
+    );
+  } finally {
+    await mockEngineManager.cleanupMocks();
+    signInStub.restore();
+    AIWindowUI.closeSidebar(win);
+  }
+});
+
+add_task(async function test_get_last_turn_messages_excludes_earlier_turns() {
+  const signInStub = sinon.stub(AuthProvider, "maybeSignIn").resolves(true);
+  const mockEngineManager = new MockEngineManager();
+
+  try {
+    await handleMessage("open_sidebar");
+
+    // Send in 2 turns.
+    await handleMessage("submit_chat_turn", "Who is Firefox's mascot?");
+    await mockEngineManager.respondTo({
+      purpose: PURPOSES.CHAT,
+      response: "Kit.",
+    });
+    await handleMessage("wait_for_turn_complete");
+
+    await handleMessage("submit_chat_turn", "What tabs do I have open?");
+    const toolCallId = await mockEngineManager.respondToWithToolCall({
+      toolName: GET_OPEN_TABS,
+      toolParams: {},
+    });
+    await mockEngineManager.respondTo({
+      purpose: PURPOSES.CHAT,
+      response: "You have 0 tabs open.",
+    });
+    await handleMessage("wait_for_turn_complete");
+
+    const { messages } = await handleMessage("get_last_turn_messages");
+
+    // Assert only the last turn is returned.
+    is(
+      messages[0]?.role,
+      "user",
+      "The returned turn starts with the follow-up turn's user message."
+    );
+    is(
+      messages[0]?.content,
+      "What tabs do I have open?",
+      "The first turn's user message is excluded, leaving only the " +
+        "follow-up turn's."
+    );
+    ok(
+      !messages.some(
+        message =>
+          typeof message.content === "string" &&
+          message.content.includes("mascot")
+      ),
+      "The first turn's user message does not appear anywhere in the result."
+    );
+    ok(
+      !messages.some(
+        message =>
+          typeof message.content === "string" &&
+          message.content.includes("Kit.")
+      ),
+      "The first turn's assistant response does not appear anywhere in " +
+        "the result."
+    );
+
+    const toolCallMessage = messages.find(
+      message => message.role === "assistant" && message.tool_calls
+    );
+    ok(toolCallMessage, "The follow-up turn's tool call is still included.");
+    is(
+      toolCallMessage.tool_calls[0].id,
+      toolCallId,
+      "The tool call id matches the follow-up turn's mocked tool call."
+    );
+  } finally {
+    await mockEngineManager.cleanupMocks();
+    signInStub.restore();
+    AIWindowUI.closeSidebar(win);
+  }
+});
+
+add_task(
+  async function test_get_last_turn_messages_includes_injected_context() {
+    const signInStub = sinon.stub(AuthProvider, "maybeSignIn").resolves(true);
+    const mockEngineManager = new MockEngineManager();
+    const testUrl =
+      "data:text/html,<title>Driver Test Page</title>Hello from the driver test page";
+
+    try {
+      await BrowserTestUtils.withNewTab(testUrl, async () => {
+        await handleMessage("open_sidebar");
+        await handleMessage("submit_chat_turn", "What does this page say?");
+        await mockEngineManager.respondTo({
+          purpose: PURPOSES.CHAT,
+          response: "It's a test page.",
+        });
+        await handleMessage("wait_for_turn_complete");
+
+        const { messages } = await handleMessage("get_last_turn_messages");
+
+        const contextIndex = messages.findIndex(
+          message =>
+            message.role === "user" && message.content?.includes(testUrl)
+        );
+        Assert.notStrictEqual(
+          contextIndex,
+          -1,
+          "The current tab's URL context is included in the turn's messages."
+        );
+
+        const questionIndex = messages.findIndex(
+          message =>
+            message.role === "user" &&
+            message.content === "What does this page say?"
+        );
+        Assert.notStrictEqual(
+          questionIndex,
+          -1,
+          "The user's question is also included."
+        );
+        Assert.less(
+          contextIndex,
+          questionIndex,
+          "The injected context comes before the user's question, matching " +
+            "the order ChatConversation sends to the model."
+        );
+      });
+    } finally {
+      await mockEngineManager.cleanupMocks();
+      signInStub.restore();
+      AIWindowUI.closeSidebar(win);
+    }
+  }
+);
+
+add_task(async function test_get_last_turn_messages_matches_the_wire_format() {
+  const signInStub = sinon.stub(AuthProvider, "maybeSignIn").resolves(true);
+  const mockEngineManager = new MockEngineManager();
+
+  try {
+    await handleMessage("open_sidebar");
+
+    await handleMessage("submit_chat_turn", "Who is Firefox's mascot?");
+    await mockEngineManager.respondTo({
+      purpose: PURPOSES.CHAT,
+      response: "Kit.",
+    });
+    await handleMessage("wait_for_turn_complete");
+
+    await handleMessage("submit_chat_turn", "What tabs do I have open?");
+    const { respond: respondToTool } = await mockEngineManager.captureRequest({
+      purpose: PURPOSES.CHAT,
+    });
+    respondToTool({
+      text: "",
+      tokens: null,
+      isPrompt: false,
+      toolCalls: [
+        {
+          id: "tool-call-1",
+          function: { name: GET_OPEN_TABS, arguments: "{}" },
+        },
+      ],
+    });
+
+    const { request: finalRequest, respond: respondFinal } =
+      await mockEngineManager.captureRequest({ purpose: PURPOSES.CHAT });
+    respondFinal({
+      text: "You have 0 tabs open.",
+      tokens: null,
+      isPrompt: false,
+    });
+
+    await handleMessage("wait_for_turn_complete");
+    const { messages } = await handleMessage("get_last_turn_messages");
+
+    // The final request is everything sent to the model for this turn
+    // except the reply, which hadn't been generated yet when it was sent.
+    const sentPortion = messages.slice(0, -1);
+    Assert.deepEqual(
+      finalRequest.args.slice(finalRequest.args.length - sentPortion.length),
+      sentPortion,
+      "get_last_turn_messages() matches exactly what was sent to the model."
+    );
   } finally {
     await mockEngineManager.cleanupMocks();
     signInStub.restore();

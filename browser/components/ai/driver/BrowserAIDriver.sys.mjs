@@ -456,6 +456,27 @@ export const commands = {
   },
 
   /**
+   * Return the most recent chat turn in OpenAI chat-completions format, or an
+   * empty list if the sidebar is open but no turn has happened yet. Includes
+   * any injected context messages (e.g. the current tab's URL) that
+   * ChatConversation places just before the user's question. The sidebar
+   * must already be open.
+   *
+   * @param {DriverContext} _ctx
+   * @returns {Promise<{ messages: object[] }>}
+   */
+  async get_last_turn_messages(_ctx) {
+    const aiWindowElement = await getOpenAIWindowElement();
+    const conversation = aiWindowElement.conversation;
+    if (!conversation) {
+      throw new Error("No conversation is active for the sidebar.");
+    }
+    return {
+      messages: conversation.getLastTurnMessagesInChatCompletionsFormat(),
+    };
+  },
+
+  /**
    * Whether the Gecko Profiler is currently recording.
    *
    * @param {DriverContext} _ctx
