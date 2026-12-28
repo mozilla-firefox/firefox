@@ -259,7 +259,6 @@ class TimeoutManager final {
   mozilla::TimeDuration mExecutionBudget;
 
   bool mThrottleTimeouts;
-  bool mThrottleTrackingTimeouts;
   bool mBudgetThrottleTimeouts;
 
   bool mIsLoading;

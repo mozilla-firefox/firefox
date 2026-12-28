@@ -429,7 +429,6 @@ TimeoutManager::TimeoutManager(nsIGlobalObject& aHandle,
       mLastBudgetUpdate(TimeStamp::Now()),
       mExecutionBudget(GetMaxBudget(mGlobalObject.IsBackgroundInternal())),
       mThrottleTimeouts(false),
-      mThrottleTrackingTimeouts(false),
       mBudgetThrottleTimeouts(false),
       mIsLoading(false),
       mEventTarget(aEventTarget),
@@ -1379,7 +1378,6 @@ void TimeoutManager::StartThrottlingTimeouts() {
 
   MOZ_DIAGNOSTIC_ASSERT(!mThrottleTimeouts);
   mThrottleTimeouts = true;
-  mThrottleTrackingTimeouts = true;
   mBudgetThrottleTimeouts =
       StaticPrefs::dom_timeout_enable_budget_timer_throttling();
   mThrottleTimeoutsTimer = nullptr;

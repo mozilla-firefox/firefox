@@ -115,7 +115,6 @@ nsHTMLDocument::nsHTMLDocument(mozilla::dom::LoadedAsData aLoadedAsData)
       mContentListHolder(nullptr),
       mNumForms(0),
       mLoadFlags(0),
-      mWarnedWidthHeight(false),
       mIsPlainText(false),
       mViewSource(false) {
   mType = eHTML;

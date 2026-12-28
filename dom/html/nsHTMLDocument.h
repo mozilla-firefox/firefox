@@ -155,8 +155,6 @@ class nsHTMLDocument : public mozilla::dom::Document {
   // Load flags of the document's channel
   uint32_t mLoadFlags;
 
-  bool mWarnedWidthHeight;
-
   /**
    * Set to true once we know that we are loading plain text content.
    */

@@ -1068,7 +1068,6 @@ class nsGlobalWindowOuter final : public mozilla::dom::EventTarget,
 #ifdef DEBUG
   uint32_t mSerial;
 
-  bool mSetOpenerWindowCalled;
   nsCOMPtr<nsIURI> mLastOpenedURI;
 #endif
 

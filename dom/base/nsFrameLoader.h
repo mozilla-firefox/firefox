@@ -569,8 +569,6 @@ class nsFrameLoader final : public nsStubMutationObserver,
   // but for a different process, after it is destroyed.
   bool mWillChangeProcess : 1;
   bool mObservingOwnerContent : 1;
-  // Whether we had a (possibly dead now) mDetachedSubdocFrame.
-  bool mHadDetachedFrame : 1;
 
   // When an out-of-process nsFrameLoader crashes, an event is fired on the
   // frame. To ensure this is only fired once, this bit is checked.

@@ -446,15 +446,8 @@ class nsObjectLoadingContent : public nsIStreamListener,
   // it may lose the flag.
   bool mNetworkCreated : 1;
 
-  // Protects DoStopPlugin from reentry (bug 724781).
-  bool mIsStopping : 1;
-
   // Protects LoadObject from re-entry
   bool mIsLoading : 1;
-
-  // For plugin stand-in types (click-to-play) tracks whether content js has
-  // tried to access the plugin script object.
-  bool mScriptRequested : 1;
 
   // True if object represents an object/embed tag pointing to a flash embed
   // for a youtube video. When possible (see IsRewritableYoutubeEmbed function

@@ -345,7 +345,6 @@ nsWebBrowserPersist::nsWebBrowserPersist()
       mCancel(false),
       mEndCalled(false),
       mCompleted(false),
-      mStartSaving(false),
       mReplaceExisting(true),
       mSerializingOutput(false),
       mIsPrivate(false),
@@ -702,7 +701,6 @@ void nsWebBrowserPersist::SerializeNextFile() {
   }
 
   // There are no URIs to save, so just save the next document.
-  mStartSaving = true;
   mozilla::UniquePtr<DocData> docData(mDocList.ElementAt(0));
   mDocList.RemoveElementAt(0);  // O(n^2) but probably doesn't matter.
   MOZ_ASSERT(docData);

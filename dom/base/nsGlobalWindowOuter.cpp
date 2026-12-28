@@ -1339,7 +1339,6 @@ nsGlobalWindowOuter::nsGlobalWindowOuter(uint64_t aWindowID)
       mShouldDelayPrintUntilAfterLoad(false),
 #ifdef DEBUG
       mSerial(0),
-      mSetOpenerWindowCalled(false),
 #endif
       mCleanedUp(false),
       mCanSkipCCGeneration(0),

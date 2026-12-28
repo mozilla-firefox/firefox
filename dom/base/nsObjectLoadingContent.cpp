@@ -227,9 +227,7 @@ nsObjectLoadingContent::nsObjectLoadingContent()
     : mType(ObjectType::Loading),
       mChannelLoaded(false),
       mNetworkCreated(true),
-      mIsStopping(false),
       mIsLoading(false),
-      mScriptRequested(false),
       mRewrittenYoutubeEmbed(false) {}
 
 nsObjectLoadingContent::~nsObjectLoadingContent() {
@@ -1625,10 +1623,6 @@ void nsObjectLoadingContent::UnloadObject(bool aResetState) {
     mContentType.Truncate();
     mOriginalContentType.Truncate();
   }
-
-  mScriptRequested = false;
-
-  mIsStopping = false;
 
   mSubdocumentIntrinsicSize.reset();
   mSubdocumentIntrinsicRatio.reset();

@@ -5495,8 +5495,6 @@ class Document : public nsINode,
   // counters so that we only report them once for the document.
   bool mReportedDocumentUseCounters : 1;
 
-  bool mHasReportedShadowDOMUsage : 1;
-
   // The HTML spec has a "iframe load in progress" flag, but that doesn't seem
   // to have the right semantics.  See
   // <https://github.com/whatwg/html/issues/4292>. What we have instead is a
