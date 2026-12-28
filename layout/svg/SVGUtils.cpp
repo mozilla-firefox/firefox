@@ -1583,7 +1583,6 @@ gfxMatrix SVGUtils::GetTransformMatrixInUserSpace(const nsIFrame* aFrame) {
       properties.mToTransformOrigin.y - CSSPixel::FromAppUnits(refBox.Y()),
       properties.mToTransformOrigin.z};
 
-  Matrix svgTransform;
   Matrix4x4 trans;
   if (properties.HasTransform()) {
     trans = nsStyleTransformMatrix::ReadTransforms(

@@ -694,7 +694,6 @@ bool SVGIntegrationUtils::PaintMask(const PaintFramesParams& aParams,
     matSR.SetContext(&ctx);
 
     MoveContextOriginToUserSpace(firstFrame, aParams);
-    Matrix clipMaskTransform;
     gfxMatrix cssPxToDevPxMatrix = SVGUtils::GetCSSPxToDevPxMatrix(frame);
 
     SVGClipPathFrame* clipPathFrame;

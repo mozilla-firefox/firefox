@@ -108,8 +108,6 @@ void nsMathMLmmultiscriptsFrame::PlaceMultiScript(
     tag = nsGkAtoms::msubsup;
   }
 
-  nsBoundingMetrics bmFrame;
-
   nscoord minShiftFromXHeight, subDrop, supDrop;
 
   ////////////////////////////////////////
