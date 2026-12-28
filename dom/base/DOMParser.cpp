@@ -244,6 +244,11 @@ already_AddRefed<Document> DOMParser::ParseFromStream(nsIInputStream* aStream,
     parserChannel->SetContentCharset(NS_ConvertUTF16toUTF8(aCharset));
   }
 
+  // Use the same cookie jar settings as a document parsed from text/html, so
+  // that the document inherits the randomization key of its creator.
+  nsCOMPtr<nsILoadInfo> loadInfo = parserChannel->LoadInfo();
+  loadInfo->SetCookieJarSettings(document->CookieJarSettings());
+
   // Tell the document to start loading
   nsCOMPtr<nsIStreamListener> listener;
 

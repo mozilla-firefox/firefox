@@ -35,6 +35,17 @@ function createCanvas(doc = document) {
   return canvas;
 }
 
+function createXMLDocumentCanvas() {
+  const doc = new DOMParser().parseFromString(
+    '<html xmlns="http://www.w3.org/1999/xhtml"><body/></html>',
+    "application/xhtml+xml"
+  );
+  const canvas = doc.createElementNS("http://www.w3.org/1999/xhtml", "canvas");
+  canvas.width = CANVAS_SIZE;
+  canvas.height = CANVAS_SIZE;
+  return canvas;
+}
+
 function blobToDataURL(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -94,6 +105,20 @@ async function extract(kind) {
     case "windowless-2d-toDataURL": {
       const doc = document.implementation.createHTMLDocument("");
       const canvas = createCanvas(doc);
+      drawPattern2D(canvas.getContext("2d"));
+      return { dataURL: canvas.toDataURL("image/png") };
+    }
+    case "windowless-xml-2d-getImageData": {
+      const ctx = createXMLDocumentCanvas().getContext("2d");
+      drawPattern2D(ctx);
+      return {
+        result: classifyPixels(
+          ctx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE).data
+        ),
+      };
+    }
+    case "windowless-xml-2d-toDataURL": {
+      const canvas = createXMLDocumentCanvas();
       drawPattern2D(canvas.getContext("2d"));
       return { dataURL: canvas.toDataURL("image/png") };
     }
