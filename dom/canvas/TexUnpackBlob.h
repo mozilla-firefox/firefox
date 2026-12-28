@@ -121,6 +121,8 @@ class TexUnpackSurface final : public TexUnpackBlob {
                              GLint yOffset, GLint zOffset,
                              const webgl::PackingInfo& dstPI,
                              GLenum* const out_error) const override;
+
+ private:
   bool AllowBlitSd(WebGLContext* const webgl, const GLenum target,
                    const int32_t level, const ivec3& offset,
                    const GLenum internalFormat, const webgl::PackingInfo& pi,
@@ -130,7 +132,7 @@ class TexUnpackSurface final : public TexUnpackBlob {
               bool needsRespec, WebGLTexture* tex, GLint level,
               const webgl::DriverUnpackInfo* dui, GLint xOffset, GLint yOffset,
               GLint zOffset, const webgl::PackingInfo& dstPI,
-              GLenum* const out_error, bool allowFallback = false) const;
+              GLenum* const out_error, bool allowFallback) const;
 };
 
 }  // namespace webgl

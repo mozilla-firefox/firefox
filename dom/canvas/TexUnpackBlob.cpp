@@ -978,19 +978,17 @@ bool TexUnpackSurface::BlitSd(
 
       const auto err = errorScope.GetError();
       if (err) {
-        if (allowFallback) {
-          return false;
-        }
-        MOZ_DIAGNOSTIC_CRASH("BlitSd failed attaching texture to framebuffer");
+        gfxCriticalNote
+            << "BlitSd failed attaching texture to framebuffer, error: " << err;
+        return false;
       }
     }
 
     const GLenum status = gl->fCheckFramebufferStatus(LOCAL_GL_FRAMEBUFFER);
     if (status != LOCAL_GL_FRAMEBUFFER_COMPLETE) {
-      if (allowFallback) {
-        return false;
-      }
-      MOZ_DIAGNOSTIC_CRASH("BlitSd framebuffer is not complete");
+      gfxCriticalNote << "BlitSd framebuffer is not complete, status: "
+                      << status;
+      return false;
     }
 
     const auto dstOrigin =
@@ -1212,7 +1210,7 @@ bool TexUnpackSurface::TexOrSubImage(bool isSubImage, bool needsRespec,
       }
 
       if (!BlitSd(hostSd, isSubImage, needsRespec, tex, level, dui, xOffset,
-                  yOffset, zOffset, dstPI, out_error)) {
+                  yOffset, zOffset, dstPI, out_error, false)) {
         MOZ_ASSERT_UNREACHABLE("unexpected to be called");
         return false;
       }
@@ -1223,7 +1221,7 @@ bool TexUnpackSurface::TexOrSubImage(bool isSubImage, bool needsRespec,
                            {xOffset, yOffset, zOffset}, dui->internalFormat,
                            dstPI, false, true, true, true) &&
                BlitSd(sd, isSubImage, needsRespec, tex, level, dui, xOffset,
-                      yOffset, zOffset, dstPI, out_error)) {
+                      yOffset, zOffset, dstPI, out_error, false)) {
       // The SD wasn't an RGBA shmem, but were able to blit the SD directly to
       // the texture.
       return true;
