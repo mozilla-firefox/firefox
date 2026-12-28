@@ -38,6 +38,7 @@ const lazy = XPCOMUtils.declareLazy({
   getFxAccountsSingleton: "resource://gre/modules/FxAccounts.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
+  presets: "resource://devtools/shared/performance-new/prefs-presets.sys.mjs",
 });
 
 /**
@@ -452,6 +453,114 @@ export const commands = {
   async get_last_turn_usage(_ctx) {
     const aiWindowElement = await getOpenAIWindowElement();
     return { usage: aiWindowElement.conversation?.turnUsage ?? null };
+  },
+
+  /**
+   * Whether the Gecko Profiler is currently recording.
+   *
+   * @param {DriverContext} _ctx
+   * @returns {{ active: boolean }}
+   */
+  is_profiler_active(_ctx) {
+    return { active: Services.profiler.IsActive() };
+  },
+
+  /**
+   * Start the Gecko Profiler.
+   *
+   * @param {DriverContext} _ctx
+   * @param {{ preset?: string, entries?: number, interval?: number, features?: string[], threads?: string[] }} [options]
+   *     Either `preset` (see prefs-presets.sys.mjs) or the explicit fields,
+   *     not both.
+   */
+  async start_profiler(_ctx, options = {}) {
+    if (Services.profiler.IsActive()) {
+      throw new Error(
+        "The profiler is already running. Call stop_and_capture_profile first."
+      );
+    }
+
+    const { preset } = options;
+    let entries, interval, features, threads;
+    if (preset !== undefined) {
+      const overlapping = ["entries", "interval", "features", "threads"].filter(
+        key => options[key] !== undefined
+      );
+      if (overlapping.length) {
+        throw new Error(
+          `"preset" cannot be combined with explicit options: ${overlapping.join(", ")}`
+        );
+      }
+      if (!Object.hasOwn(lazy.presets, preset)) {
+        throw new Error(
+          `Unknown preset "${preset}". Valid presets are: ${Object.keys(lazy.presets).join(", ")}`
+        );
+      }
+      ({ entries, interval, features, threads } = lazy.presets[preset]);
+    } else {
+      ({
+        entries = 128 * 1024 * 1024,
+        interval = 1,
+        features = ["js", "stackwalk", "screenshots", "memory"],
+        threads = ["GeckoMain", "Compositor", "Renderer", "DOM Worker"],
+      } = options);
+    }
+
+    await Services.profiler.StartProfiler(
+      entries,
+      interval,
+      features,
+      threads,
+      0,
+      0
+    );
+    return { ok: true };
+  },
+
+  /**
+   * Add a marker to the running profile.
+   *
+   * @param {DriverContext} _ctx
+   * @param {string} name
+   * @param {Record<string, unknown>} [data]
+   */
+  add_profiler_marker(_ctx, name, data) {
+    if (typeof name !== "string" || !name) {
+      throw new Error("Expected a non-empty marker name string.");
+    }
+    ChromeUtils.addProfilerMarker(name, {}, data ?? undefined);
+    return { ok: true };
+  },
+
+  /**
+   * Stop the Gecko Profiler and dump the recorded profile to disk.
+   *
+   * @param {DriverContext} _ctx
+   * @param {string} filePath
+   *     Absolute path to write the profile JSON to. Its parent directory is
+   *     created if missing.
+   * @returns {Promise<{ path: string }>}
+   */
+  async stop_and_capture_profile(_ctx, filePath) {
+    if (typeof filePath !== "string" || !filePath) {
+      throw new Error("Expected a non-empty file path string.");
+    }
+    if (!PathUtils.isAbsolute(filePath)) {
+      throw new Error(`Expected an absolute file path, got "${filePath}".`);
+    }
+    if (!Services.profiler.IsActive()) {
+      throw new Error("The profiler is not running.");
+    }
+    await Services.profiler.Pause();
+    try {
+      await IOUtils.makeDirectory(PathUtils.parent(filePath), {
+        ignoreExisting: true,
+      });
+      await Services.profiler.dumpProfileToFileAsync(filePath);
+    } finally {
+      await Services.profiler.StopProfiler();
+    }
+    return { path: filePath };
   },
 };
 

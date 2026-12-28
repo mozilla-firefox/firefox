@@ -217,6 +217,54 @@ class AIDriver:
         yet or the response omitted usage."""
         return self._send("get_last_turn_usage")
 
+    def is_profiler_active(self) -> bool:
+        """Whether the Gecko Profiler is currently recording."""
+        return bool(self._send("is_profiler_active")["active"])
+
+    def start_profiler(
+        self,
+        entries: int | None = None,
+        interval_ms: float | None = None,
+        features: list[str] | None = None,
+        threads: list[str] | None = None,
+        preset: str | None = None,
+    ) -> None:
+        """Start the Gecko Profiler. Pass `preset` (see prefs-presets.sys.mjs,
+        e.g. "web-developer") instead of the other args to use a built-in preset."""
+        if preset is not None:
+            if any(
+                value is not None for value in (entries, interval_ms, features, threads)
+            ):
+                raise ValueError(
+                    "preset cannot be combined with entries/interval_ms/features/threads"
+                )
+            self._send("start_profiler", {"preset": preset})
+            return
+        options = {
+            "entries": entries,
+            "interval": interval_ms,
+            "features": features,
+            "threads": threads,
+        }
+        self._send(
+            "start_profiler",
+            {key: value for key, value in options.items() if value is not None},
+        )
+
+    def add_profiler_marker(
+        self, name: str, data: dict[str, Any] | None = None
+    ) -> None:
+        """Add an instant marker to the running profile, e.g. to tag the start of
+        one eval row's work within a profile spanning the whole run."""
+        self._send("add_profiler_marker", name, data)
+
+    def stop_and_capture_profile(self, file_path: str | Path) -> Path:
+        """Stop the profiler and dump the recorded profile to ``file_path``.
+        A relative path is resolved against this process's working directory."""
+        absolute_path = Path(file_path).resolve()
+        result = self._send("stop_and_capture_profile", str(absolute_path))
+        return Path(result["path"])
+
     def quit(self) -> None:
         """Exit Firefox at the end of a session."""
         self.driver.quit()
