@@ -175,6 +175,45 @@ has-custom-attr =
         ok(!el.hasAttribute("aria-label"), "aria-label was removed");
       });
 
+      add_task(async function testUpdateErrorNamesElement() {
+        const { classMap } =
+          await import("chrome://global/content/vendor/lit.all.mjs");
+        class FailingInLit extends MozLitElement {
+          render() {
+            return html`<p class=${classMap(null)}></p>`;
+          }
+        }
+        customElements.define("failing-in-lit", FailingInLit);
+        class FailingOnceUpdated extends MozLitElement {
+          updated() {
+            throw new Error("can't finish");
+          }
+        }
+        customElements.define("failing-once-updated", FailingOnceUpdated);
+        const frozen = Object.freeze(new Error("can't be changed"));
+        class FailingFrozen extends MozLitElement {
+          render() {
+            throw frozen;
+          }
+        }
+        customElements.define("failing-frozen", FailingFrozen);
+
+        let el = await renderTemplate(html`<failing-in-lit></failing-in-lit>`);
+        let error = await el.updateComplete.catch(e => e);
+        ok(error.fileName.endsWith("lit.all.mjs"), "It's thrown inside Lit");
+        is(error.component, "failing-in-lit", "The error names the element");
+
+        el = await renderTemplate(
+          html`<failing-once-updated></failing-once-updated>`
+        );
+        error = await el.updateComplete.catch(e => e);
+        is(error.component, "failing-once-updated", "So does a later step's");
+
+        el = await renderTemplate(html`<failing-frozen></failing-frozen>`);
+        error = await el.updateComplete.catch(e => e);
+        is(error, frozen, "One that can't take a name is thrown as it was");
+      });
+
       function defineSiblingElements() {
         class SiblingBase extends MozLitElement {
           static properties = {

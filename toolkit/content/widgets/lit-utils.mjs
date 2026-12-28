@@ -252,6 +252,19 @@ export class MozLitElement extends LitElement {
     this.dispatchEvent(event);
   }
 
+  performUpdate() {
+    try {
+      super.performUpdate();
+    } catch (error) {
+      // An error thrown inside Lit has no stack frame that says whose update it
+      // was, so reports can read it from here.
+      if (Object.isExtensible(error)) {
+        error.component ??= this.localName;
+      }
+      throw error;
+    }
+  }
+
   update() {
     super.update();
     if (this.#l10n) {
