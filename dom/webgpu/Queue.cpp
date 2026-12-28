@@ -14,6 +14,7 @@
 #include "mozilla/Casting.h"
 #include "mozilla/ErrorResult.h"
 #include "mozilla/dom/BufferSourceBinding.h"
+#include "mozilla/dom/CanvasUtils.h"
 #include "mozilla/dom/HTMLCanvasElement.h"
 #include "mozilla/dom/HTMLImageElement.h"
 #include "mozilla/dom/ImageBitmap.h"
@@ -26,6 +27,7 @@
 #include "mozilla/dom/WebGPUBinding.h"
 #include "mozilla/ipc/SharedMemoryHandle.h"
 #include "mozilla/ipc/SharedMemoryMapping.h"
+#include "nsContentUtils.h"
 #include "nsLayoutUtils.h"
 
 namespace mozilla::webgpu {
@@ -417,6 +419,15 @@ void Queue::CopyExternalImageToTexture(
 
   const uint32_t surfaceFlags = nsLayoutUtils::SFE_ALLOW_NON_PREMULT;
   SurfaceFromElementResult sfeResult;
+
+  // Reading a canvas through a texture is subject to the same protections as
+  // reading it back directly.
+  nsIGlobalObject* global = mParent->GetRelevantGlobal();
+  JSContext* cx = nsContentUtils::GetCurrentJSContext();
+  nsIPrincipal* caller = CanvasUtils::GetExtractionCallerPrincipal(
+      global ? global->PrincipalOrNull() : nullptr);
+  Maybe<CanvasUtils::ImageExtraction> extraction;
+
   switch (aSource.mSource.GetType()) {
     case decltype(aSource.mSource)::Type::eImageBitmap: {
       const auto& bitmap = aSource.mSource.GetAsImageBitmap();
@@ -426,6 +437,10 @@ void Queue::CopyExternalImageToTexture(
       }
 
       sfeResult = nsLayoutUtils::SurfaceFromImageBitmap(bitmap, surfaceFlags);
+      if (bitmap->IsFromCanvas()) {
+        extraction =
+            Some(CanvasUtils::ImageExtractionResult(global, cx, caller));
+      }
       break;
     }
     case decltype(aSource.mSource)::Type::eHTMLImageElement: {
@@ -448,6 +463,7 @@ void Queue::CopyExternalImageToTexture(
       }
 
       sfeResult = nsLayoutUtils::SurfaceFromElement(canvas, surfaceFlags);
+      extraction = Some(CanvasUtils::ImageExtractionResult(canvas, cx, caller));
       break;
     }
     case decltype(aSource.mSource)::Type::eOffscreenCanvas: {
@@ -459,6 +475,7 @@ void Queue::CopyExternalImageToTexture(
 
       sfeResult =
           nsLayoutUtils::SurfaceFromOffscreenCanvas(canvas, surfaceFlags);
+      extraction = Some(CanvasUtils::ImageExtractionResult(canvas, cx, caller));
       break;
     }
   }
@@ -485,6 +502,11 @@ void Queue::CopyExternalImageToTexture(
   }
 
   RefPtr<gfx::DataSourceSurface> dataSurface = surface->GetDataSurface();
+  if (dataSurface && extraction) {
+    dataSurface = CanvasUtils::ApplyImageExtraction(
+        *extraction, dataSurface,
+        CanvasUtils::GetCookieJarSettingsForExtraction(global));
+  }
   if (!dataSurface) {
     aRv.Throw(NS_ERROR_OUT_OF_MEMORY);
     return;

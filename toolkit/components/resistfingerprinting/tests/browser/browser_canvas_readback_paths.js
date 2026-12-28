@@ -166,3 +166,54 @@ add_task(async function test_point_queries() {
     });
   });
 });
+
+add_task(async function test_webgpu_copy_of_canvas() {
+  await withOverrides(PROMPT_OVERRIDES, async () => {
+    await BrowserTestUtils.withNewTab(emptyPage, async browser => {
+      const result = await runInPage(
+        browser,
+        `(async () => {
+          const adapter = navigator.gpu && (await navigator.gpu.requestAdapter());
+          if (!adapter) {
+            return JSON.stringify({ skip: true });
+          }
+          const device = await adapter.requestDevice();
+          async function readThroughTexture(source) {
+            const texture = device.createTexture({
+              size: [W, H],
+              format: "rgba8unorm",
+              usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.COPY_SRC |
+                     GPUTextureUsage.RENDER_ATTACHMENT,
+            });
+            device.queue.copyExternalImageToTexture({ source }, { texture },
+                                                    [W, H]);
+            const bytesPerRow = 256;
+            const buffer = device.createBuffer({
+              size: bytesPerRow * H,
+              usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+            });
+            const encoder = device.createCommandEncoder();
+            encoder.copyTextureToBuffer({ texture }, { buffer, bytesPerRow },
+                                        [W, H]);
+            device.queue.submit([encoder.finish()]);
+            await buffer.mapAsync(GPUMapMode.READ);
+            const data = new Uint8Array(buffer.getMappedRange()).slice();
+            buffer.unmap();
+            return classify(data, false, bytesPerRow);
+          }
+          const canvas = make2dCanvas();
+          return JSON.stringify({
+            canvas: await readThroughTexture(canvas),
+            bitmap: await readThroughTexture(await createImageBitmap(canvas)),
+          });
+        })()`
+      );
+      if (result.skip) {
+        info("No WebGPU adapter is available");
+        return;
+      }
+      is(result.canvas, "placeholder", "WebGPU copy of a canvas");
+      is(result.bitmap, "placeholder", "WebGPU copy of an ImageBitmap of one");
+    });
+  });
+});
