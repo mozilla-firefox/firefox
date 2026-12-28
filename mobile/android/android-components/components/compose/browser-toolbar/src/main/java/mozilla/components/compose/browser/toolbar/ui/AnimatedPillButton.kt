@@ -8,7 +8,6 @@ import android.graphics.drawable.Drawable
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -23,30 +22,28 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -56,20 +53,20 @@ import mozilla.components.compose.browser.toolbar.store.BrowserToolbarInteractio
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarInteraction.BrowserToolbarEvent
 import mozilla.components.ui.icons.R as iconsR
 
-const val FADE_OUT_DURATION_MILLIS = 600
+const val RESIZE_DURATION_MILLIS = 300
 const val ANIMATION_DELAY_MILLIS = 400L
 internal const val WINDOW_FOCUS_TIMEOUT_MILLIS = 10_000L
 
 /**
- * A transient pill-shaped button that displays an [icon] alongside a [text] label, then animates away automatically:
- * once the window has focus, or after [WINDOW_FOCUS_TIMEOUT_MILLIS] without it, and after [ANIMATION_DELAY_MILLIS], the
- * label and pill fade out while the pill shrinks to a circle, causing the parent to reflow its children.
+ * A transient pill-shaped button that grows from a circle around its [icon] to show a [text] label, then after
+ * [ANIMATION_DELAY_MILLIS] shrinks back while the label and pill fade out, causing the parent to reflow its children.
+ * The animation starts once the window has focus, or after [WINDOW_FOCUS_TIMEOUT_MILLIS] without it.
  *
  * @param icon The main icon to display.
  * @param overlayIcon A smaller optional icon overlaid at the bottom-end of [icon].
  * @param text The label text shown initially beside the icon.
  * @param contentDescription Accessibility content description for the button.
- * @param animated Whether to animate the collapsing transition or present in 'post-animation' state.
+ * @param animated Whether to animate the expanding and collapsing or present in 'post-animation' state.
  * @param highlighted Whether a highlight badge should be drawn on top of [icon].
  * @param onClick Interaction dispatched when the button is tapped.
  * @param onInteraction Callback for dispatching [BrowserToolbarEvent]s to the store.
@@ -92,47 +89,34 @@ internal fun AnimatedPillButton(
     onAnimationFinished: BrowserToolbarEvent? = null,
 ) {
     // refactoring planned in https://bugzilla.mozilla.org/show_bug.cgi?id=2030770
-    val density = LocalDensity.current
     val windowInfo = LocalWindowInfo.current
-    var fullWidthPx by remember { mutableIntStateOf(0) }
-    val contractionProgress = remember { Animatable(if (animated) 1f else 0f) }
+    val expansion = remember { Animatable(0f) }
 
     // We use a single background color for both the pill and overlay background so that they match.
-    val containerColor =
-        lerp(
-            MaterialTheme.colorScheme.surfaceContainerHighest,
-            MaterialTheme.colorScheme.surfaceContainerLowest,
-            contractionProgress.value,
-        )
+    val colors = MaterialTheme.colorScheme
+    val containerColor = { lerp(colors.surfaceContainerHighest, colors.surfaceContainerLowest, expansion.value) }
 
-    val isMeasured = fullWidthPx > 0
-
-    LaunchedEffect(isMeasured) {
-        if (!isMeasured) return@LaunchedEffect
+    LaunchedEffect(Unit) {
         if (animated) {
             withTimeoutOrNull(WINDOW_FOCUS_TIMEOUT_MILLIS) {
                 snapshotFlow { windowInfo.isWindowFocused }.first { it }
             }
+            expansion.animateTo(1f, tween(durationMillis = RESIZE_DURATION_MILLIS))
             delay(ANIMATION_DELAY_MILLIS)
-            contractionProgress.animateTo(0f, tween(durationMillis = FADE_OUT_DURATION_MILLIS))
+            expansion.animateTo(0f, tween(durationMillis = RESIZE_DURATION_MILLIS))
         }
 
         onAnimationFinished?.let(onInteraction)
     }
-
-    val animatedWidthDp = animatedWidth(fullWidthPx, COLLAPSED_WIDTH, contractionProgress.value, density)
 
     Box(
         contentAlignment = Alignment.Center,
         modifier =
             Modifier.padding(horizontal = AcornTheme.layout.space.static50)
                 .height(40.dp)
-                .then(if (animatedWidthDp != Dp.Unspecified) Modifier.width(animatedWidthDp) else Modifier)
-                .onSizeChanged { size ->
-                    if (fullWidthPx == 0 && size.width > 0) fullWidthPx = size.width
-                }
+                .expandingWidth { expansion.value }
                 .clip(CircleShape)
-                .background(containerColor)
+                .drawBehind { drawRect(containerColor()) }
                 .clickable {
                     if (onClick is BrowserToolbarEvent) {
                         onInteraction(onClick)
@@ -160,7 +144,7 @@ internal fun AnimatedPillButton(
 
             Text(
                 text = text,
-                modifier = Modifier.alpha(contractionProgress.value),
+                modifier = Modifier.graphicsLayer { alpha = expansion.value },
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.tertiary,
                 maxLines = 1,
@@ -172,18 +156,15 @@ internal fun AnimatedPillButton(
 
 private val COLLAPSED_WIDTH = 40.dp
 
-private fun animatedWidth(
-    fullWidthPx: Int,
-    collapsedWidthDp: Dp,
-    contractionProgress: Float,
-    density: Density,
-) =
-    if (fullWidthPx > 0) {
-        val collapsedPx = with(density) { collapsedWidthDp.toPx() }
-        with(density) { (collapsedPx + (fullWidthPx - collapsedPx) * contractionProgress).toDp() }
-    } else {
-        Dp.Unspecified
-    }
+// Sizing during layout means the full width is never shown before the pill starts growing.
+private fun Modifier.expandingWidth(expansion: () -> Float) = layout { measurable, constraints ->
+    val collapsed = COLLAPSED_WIDTH.roundToPx()
+    val expanded = measurable.maxIntrinsicWidth(constraints.maxHeight).coerceAtMost(constraints.maxWidth)
+    val width = constraints.constrainWidth(collapsed + ((expanded - collapsed) * expansion()).roundToInt())
+    val placeable = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
+
+    layout(width, placeable.height) { placeable.place(0, 0) }
+}
 
 /**
  * Renders an icon with an optional [overlayPainter] icon layered at the bottom-end corner.
@@ -192,7 +173,7 @@ private fun animatedWidth(
  * @param overlayPainter The optional overlay icon layered at the bottom-end corner.
  * @param tint Tint applied to [painter].
  * @param overlayTint Tint applied to [overlayPainter].
- * @param overlayBackground Solid fill drawn behind [overlayPainter] as a circle, used to occlude the base icon.
+ * @param overlayBackground Returns the solid fill drawn behind [overlayPainter] to occlude the base icon.
  * @param isHighlighted Whether to render a highlight badge.
  */
 @Composable
@@ -201,7 +182,7 @@ private fun LayeredIcon(
     overlayPainter: Painter?,
     tint: Color = MaterialTheme.colorScheme.onSurface,
     overlayTint: Color = MaterialTheme.colorScheme.tertiary,
-    overlayBackground: Color = Color.Unspecified,
+    overlayBackground: () -> Color,
     isHighlighted: Boolean = false,
 ) {
     Box {
@@ -216,11 +197,9 @@ private fun LayeredIcon(
                 painter = overlayPainter,
                 contentDescription = null,
                 modifier =
-                    Modifier.align(Alignment.BottomEnd)
-                        .padding(end = 1.dp)
-                        .size(11.dp)
-                        .clip(CircleShape)
-                        .background(overlayBackground),
+                    Modifier.align(Alignment.BottomEnd).padding(end = 1.dp).size(11.dp).clip(CircleShape).drawBehind {
+                        drawRect(overlayBackground())
+                    },
                 tint = overlayTint,
             )
         }

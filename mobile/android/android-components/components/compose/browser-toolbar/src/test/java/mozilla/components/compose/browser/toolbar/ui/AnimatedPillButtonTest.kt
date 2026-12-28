@@ -31,7 +31,7 @@ class AnimatedPillButtonTest {
 
     private val finishedEvent = object : BrowserToolbarEvent {}
     private val dispatched = mutableListOf<BrowserToolbarEvent>()
-    private val animationMillis = ANIMATION_DELAY_MILLIS + FADE_OUT_DURATION_MILLIS
+    private val animationMillis = ANIMATION_DELAY_MILLIS + 2 * RESIZE_DURATION_MILLIS
     private val marginMillis = 100L
 
     private fun setPill(windowInfo: WindowInfo, animated: Boolean = true, isShown: () -> Boolean = { true }) {
