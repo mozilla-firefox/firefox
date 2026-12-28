@@ -11965,7 +11965,7 @@ bool CacheIRCompiler::emitGuardObjectFuseProperty(
 
   // Fast path for the case where no property has been invalidated. This is
   // very common, especially for prototype objects.
-  Label done;
+  NearLabel done;
   if (canUseFastPath) {
     masm.branch32(
         Assembler::Equal,

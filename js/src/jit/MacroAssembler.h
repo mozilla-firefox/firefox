@@ -5945,7 +5945,7 @@ class MacroAssembler : public MacroAssemblerSpecific {
 
   template <typename S>
   void ensureDouble(const S& source, FloatRegister dest, Label* failure) {
-    Label isDouble, done;
+    NearLabel isDouble, done;
     branchTestDouble(Assembler::Equal, source, &isDouble);
     branchTestInt32(Assembler::NotEqual, source, failure);
 

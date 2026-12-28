@@ -809,7 +809,7 @@ void MacroAssembler::branchTestClassIsFunction(Condition cond, Register clasp,
     return;
   }
 
-  Label isClass;
+  NearLabel isClass;
   branchPtr(Assembler::Equal, clasp, ImmPtr(&FunctionClass), &isClass);
   branchPtr(Assembler::NotEqual, clasp, ImmPtr(&ExtendedFunctionClass), label);
   bind(&isClass);
@@ -1141,7 +1141,7 @@ void MacroAssembler::fallibleUnboxBigInt(const T& src, Register dest,
 
 void MacroAssembler::ensureDouble(const ValueOperand& source,
                                   FloatRegister dest, Label* failure) {
-  Label isDouble, done;
+  NearLabel isDouble, done;
 
   {
     ScratchTagScope tag(*this, source);
