@@ -1307,23 +1307,24 @@ bool nsContainerFrame::PushIncompleteChildren(
         // If child's existing NIF is an overflow container, convert it to an
         // actual NIF, since now |child| has non-overflow stuff to give it.
         // Or, if it's further away then our next-in-flow, then pull it up.
-        if (childNIF->HasAnyStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER) ||
-            (parent != this && parent != GetNextInFlow())) {
+        auto* nif = static_cast<nsContainerFrame*>(GetNextInFlow());
+        const bool isInPlace =
+            !childNIF->HasAnyStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER) &&
+            (parent == nif || parent == this);
+        if (!isInPlace) {
           parent->StealFrame(childNIF);
           childNIF->RemoveStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER);
           if (parent == this) {
             incompleteList.AppendFrame(nullptr, childNIF);
-          } else {
+          } else if (parent == nif) {
             // If childNIF already lives on the next fragment, then we
             // don't need to reparent it, since we know it's destined to end
             // up there anyway.  Just move it to its parent's overflow list.
-            if (parent == GetNextInFlow()) {
-              nsFrameList toMove(childNIF, childNIF);
-              parent->MergeSortedOverflow(toMove);
-            } else {
-              ReparentFrame(childNIF, parent, this);
-              incompleteList.AppendFrame(nullptr, childNIF);
-            }
+            nsFrameList toMove(childNIF, childNIF);
+            parent->MergeSortedOverflow(toMove);
+          } else {
+            ReparentFrame(childNIF, parent, this);
+            incompleteList.AppendFrame(nullptr, childNIF);
           }
         }
       }
@@ -1334,13 +1335,19 @@ bool nsContainerFrame::PushIncompleteChildren(
         childNIF->AddStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER);
         overflowIncompleteList.AppendFrame(nullptr, childNIF);
       } else {
-        DebugOnly<nsContainerFrame*> lastParent = this;
         auto* nif = static_cast<nsContainerFrame*>(GetNextInFlow());
         // If child has any non-overflow-container NIFs, convert them to
         // overflow containers, since that's all |child| needs now.
-        while (childNIF &&
-               !childNIF->HasAnyStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER)) {
+        // Also, if its first NIF is further away than our next-in-flow, then
+        // pull it up.
+        for (; childNIF; childNIF = childNIF->GetNextInFlow()) {
           auto* parent = childNIF->GetParent();
+          const bool isInPlace =
+              childNIF->HasAnyStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER) &&
+              (!nif || parent == nif || parent == this);
+          if (isInPlace) {
+            break;
+          }
           parent->StealFrame(childNIF);
           childNIF->AddStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER);
           if (parent == this) {
@@ -1358,8 +1365,6 @@ bool nsContainerFrame::PushIncompleteChildren(
             // its parent is our NIF).
             nif = nullptr;
           }
-          lastParent = parent;
-          childNIF = childNIF->GetNextInFlow();
         }
       }
     }
@@ -1378,8 +1383,7 @@ bool nsContainerFrame::PushIncompleteChildren(
     // overflowIncompleteList into that list. Otherwise, merge it into our
     // excess overflow containers list, to be drained by our next-in-flow.
     auto* nif = static_cast<nsContainerFrame*>(GetNextInFlow());
-    nsFrameList* oc = nif ? nif->GetOverflowContainers() : nullptr;
-    if (oc) {
+    if (nsFrameList* oc = nif ? nif->GetOverflowContainers() : nullptr) {
       ReparentFrames(overflowIncompleteList, this, nif);
       MergeSortedFrameLists(*oc, overflowIncompleteList, GetContent());
     } else {
