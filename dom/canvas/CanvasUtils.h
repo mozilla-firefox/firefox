@@ -12,9 +12,15 @@
 #include "mozilla/CheckedInt.h"
 #include "mozilla/dom/ToJSValue.h"
 
+class nsICookieJarSettings;
+class nsIGlobalObject;
 class nsIPrincipal;
 
 namespace mozilla {
+
+namespace gfx {
+class DataSourceSurface;
+}  // namespace gfx
 
 namespace dom {
 class Document;
@@ -92,6 +98,22 @@ ImageExtraction ImageExtractionResult(dom::HTMLCanvasElement* aCanvasElement,
                                       JSContext* aCx, nsIPrincipal* aPrincipal);
 ImageExtraction ImageExtractionResult(dom::OffscreenCanvas* aOffscreenCanvas,
                                       JSContext* aCx, nsIPrincipal* aPrincipal);
+
+// For canvas pixels that reach script through another API of aGlobal, such as
+// an ImageBitmap of a canvas uploaded to WebGPU or wrapped in a VideoFrame.
+ImageExtraction ImageExtractionResult(nsIGlobalObject* aGlobal, JSContext* aCx,
+                                      nsIPrincipal* aPrincipal);
+
+// The cookie jar settings holding the randomization key for aGlobal.
+nsICookieJarSettings* GetCookieJarSettingsForExtraction(
+    nsIGlobalObject* aGlobal);
+
+// Applies aExtraction to the pixels of aSurface as a canvas readback does.
+// Returns aSurface itself if nothing changes, otherwise a placeholder or
+// randomized copy, or null on failure.
+already_AddRefed<gfx::DataSourceSurface> ApplyImageExtraction(
+    ImageExtraction aExtraction, gfx::DataSourceSurface* aSurface,
+    nsICookieJarSettings* aCookieJarSettings);
 
 // Make a double out of |v|, treating undefined values as 0.0 (for
 // the sake of sparse arrays).  Return true iff coercion

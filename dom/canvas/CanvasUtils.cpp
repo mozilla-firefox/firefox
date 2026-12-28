@@ -18,6 +18,7 @@
 #include "mozilla/dom/BrowserChild.h"
 #include "mozilla/dom/ContentList.h"
 #include "mozilla/dom/Document.h"
+#include "mozilla/dom/GeneratePlaceholderCanvasData.h"
 #include "mozilla/dom/HTMLCanvasElement.h"
 #include "mozilla/dom/OffscreenCanvas.h"
 #include "mozilla/dom/UserActivation.h"
@@ -26,6 +27,7 @@
 #include "mozilla/dom/WorkerPrivate.h"
 #include "mozilla/dom/WorkerRef.h"
 #include "mozilla/dom/WorkerRunnable.h"
+#include "mozilla/gfx/2D.h"
 #include "mozilla/gfx/Matrix.h"
 #include "mozilla/gfx/gfxVars.h"
 #include "mozilla/webgpu/Instance.h"
@@ -38,6 +40,7 @@
 #include "nsIScriptError.h"
 #include "nsIScriptObjectPrincipal.h"
 #include "nsPrintfCString.h"
+#include "nsRFPService.h"
 #include "nsTArray.h"
 #include "nsUnicharUtils.h"
 
@@ -124,14 +127,9 @@ uint32_t GetCanvasExtractDataPermission(dom::Document* aDocument) {
   return permission;
 }
 
-static dom::Document* GetOffscreenCanvasDocumentOnMainThread(
-    dom::OffscreenCanvas* aOffscreenCanvas) {
+static dom::Document* GetGlobalDocumentOnMainThread(nsIGlobalObject* aGlobal) {
   MOZ_ASSERT(NS_IsMainThread());
-  nsCOMPtr<nsIGlobalObject> global = aOffscreenCanvas->GetRelevantGlobal();
-  if (!global) {
-    return nullptr;
-  }
-  nsPIDOMWindowInner* window = global->GetAsInnerWindow();
+  nsPIDOMWindowInner* window = aGlobal ? aGlobal->GetAsInnerWindow() : nullptr;
   return window ? window->GetExtantDoc() : nullptr;
 }
 
@@ -167,15 +165,10 @@ class OffscreenCanvasPermissionRunnable final
   uint32_t mResult = nsIPermissionManager::UNKNOWN_ACTION;
 };
 
-uint32_t GetCanvasExtractDataPermission(dom::OffscreenCanvas* aOffscreenCanvas,
-                                        nsIPrincipal* aPrincipal) {
-  if (!aOffscreenCanvas) {
-    return nsIPermissionManager::UNKNOWN_ACTION;
-  }
-
+static uint32_t GetCanvasExtractDataPermissionForGlobal(
+    nsIGlobalObject* aGlobal, nsIPrincipal* aPrincipal) {
   if (NS_IsMainThread()) {
-    if (dom::Document* doc =
-            GetOffscreenCanvasDocumentOnMainThread(aOffscreenCanvas)) {
+    if (dom::Document* doc = GetGlobalDocumentOnMainThread(aGlobal)) {
       return GetCanvasExtractDataPermission(doc);
     }
     return GetCanvasExtractDataPermissionForPrincipal(aPrincipal);
@@ -192,6 +185,15 @@ uint32_t GetCanvasExtractDataPermission(dom::OffscreenCanvas* aOffscreenCanvas,
     return runnable->GetResult();
   }
   return nsIPermissionManager::UNKNOWN_ACTION;
+}
+
+uint32_t GetCanvasExtractDataPermission(dom::OffscreenCanvas* aOffscreenCanvas,
+                                        nsIPrincipal* aPrincipal) {
+  if (!aOffscreenCanvas) {
+    return nsIPermissionManager::UNKNOWN_ACTION;
+  }
+  return GetCanvasExtractDataPermissionForGlobal(
+      aOffscreenCanvas->GetRelevantGlobal(), aPrincipal);
 }
 
 /*
@@ -448,15 +450,13 @@ bool IsImageExtractionAllowed(dom::Document* aDocument, JSContext* aCx,
       getIsThirdPartyWindow, getPermission, reportToConsole, prompt);
 }
 
-ImageExtraction ImageExtractionResult(dom::HTMLCanvasElement* aCanvasElement,
-                                      JSContext* aCx,
-                                      nsIPrincipal* aPrincipal) {
+static ImageExtraction ImageExtractionResultForDocument(
+    dom::Document* aDocument, JSContext* aCx, nsIPrincipal* aPrincipal) {
   if (IsUnrestrictedPrincipal(aPrincipal)) {
     return ImageExtraction::Unrestricted;
   }
 
-  nsCOMPtr<dom::Document> ownerDoc =
-      GetDocumentForExtractionChecks(aCanvasElement->OwnerDoc());
+  nsCOMPtr<dom::Document> ownerDoc = GetDocumentForExtractionChecks(aDocument);
   if (!IsImageExtractionAllowed(ownerDoc, aCx, aPrincipal)) {
     return ImageExtraction::Placeholder;
   }
@@ -477,21 +477,40 @@ ImageExtraction ImageExtractionResult(dom::HTMLCanvasElement* aCanvasElement,
   return ImageExtraction::Unrestricted;
 }
 
-bool IsImageExtractionAllowed(dom::OffscreenCanvas* aOffscreenCanvas,
-                              JSContext* aCx, nsIPrincipal* aPrincipal) {
-  if (!aOffscreenCanvas) {
-    return false;
-  }
+ImageExtraction ImageExtractionResult(dom::HTMLCanvasElement* aCanvasElement,
+                                      JSContext* aCx,
+                                      nsIPrincipal* aPrincipal) {
+  return ImageExtractionResultForDocument(aCanvasElement->OwnerDoc(), aCx,
+                                          aPrincipal);
+}
 
-  bool canvasImageExtractionPrompt =
-      aOffscreenCanvas->ShouldResistFingerprinting(
-          RFPTarget::CanvasImageExtractionPrompt);
+static Maybe<uint64_t> GetGlobalWindowID(nsIGlobalObject* aGlobal) {
+  if (NS_IsMainThread()) {
+    if (auto* window = aGlobal ? aGlobal->GetAsInnerWindow() : nullptr) {
+      return Some(window->WindowID());
+    }
+  } else if (auto* workerPrivate = dom::GetCurrentThreadWorkerPrivate()) {
+    // Workers with no window return UINT64_MAX as their window ID.
+    if (workerPrivate->WindowID() != UINT64_MAX) {
+      return Some(workerPrivate->WindowID());
+    }
+  }
+  return Nothing();
+}
+
+// The checks for an OffscreenCanvas, or for a worker global, which only depend
+// on the global the extraction happens in.
+static bool IsImageExtractionAllowedForGlobal(nsIGlobalObject* aGlobal,
+                                              JSContext* aCx,
+                                              nsIPrincipal* aPrincipal) {
+  bool canvasImageExtractionPrompt = nsContentUtils::ShouldResistFingerprinting(
+      aGlobal, RFPTarget::CanvasImageExtractionPrompt);
   bool canvasExtractionBeforeUserInputIsBlocked =
-      aOffscreenCanvas->ShouldResistFingerprinting(
-          RFPTarget::CanvasExtractionBeforeUserInputIsBlocked);
+      nsContentUtils::ShouldResistFingerprinting(
+          aGlobal, RFPTarget::CanvasExtractionBeforeUserInputIsBlocked);
   bool canvasExtractionFromThirdPartiesIsBlocked =
-      aOffscreenCanvas->ShouldResistFingerprinting(
-          RFPTarget::CanvasExtractionFromThirdPartiesIsBlocked);
+      nsContentUtils::ShouldResistFingerprinting(
+          aGlobal, RFPTarget::CanvasExtractionFromThirdPartiesIsBlocked);
 
   // This part is duplicate but it helps us return faster
   // before we create bunch of lambdas
@@ -501,11 +520,7 @@ bool IsImageExtractionAllowed(dom::OffscreenCanvas* aOffscreenCanvas,
     return true;
   }
 
-  Maybe<uint64_t> winId = aOffscreenCanvas->GetWindowID();
-  if (winId.isSome() && *winId == UINT64_MAX) {
-    // Workers with no window return UINT64_MAX as their window ID.
-    winId = Nothing();
-  }
+  Maybe<uint64_t> winId = GetGlobalWindowID(aGlobal);
 
   auto getIsThirdPartyWindow = [&]() {
     if (winId.isNothing()) {
@@ -533,10 +548,10 @@ bool IsImageExtractionAllowed(dom::OffscreenCanvas* aOffscreenCanvas,
         message, nsIScriptError::warningFlag, "Security"_ns, *winId);
   };
 
-  RefPtr<dom::OffscreenCanvas> canvasRef = aOffscreenCanvas;
+  nsCOMPtr<nsIGlobalObject> global = aGlobal;
   nsCOMPtr<nsIPrincipal> principal = aPrincipal;
   auto getPermission = [=]() {
-    return GetCanvasExtractDataPermission(canvasRef, principal);
+    return GetCanvasExtractDataPermissionForGlobal(global, principal);
   };
 
   auto prompt = [=](bool hidePermissionDoorhanger) {
@@ -549,9 +564,7 @@ bool IsImageExtractionAllowed(dom::OffscreenCanvas* aOffscreenCanvas,
     }
 
     if (NS_IsMainThread()) {
-      nsCOMPtr<nsIGlobalObject> global = canvasRef->GetRelevantGlobal();
       NS_ENSURE_TRUE_VOID(global);
-
       SendCanvasPermissionPrompt(global->GetAsInnerWindow(),
                                  hidePermissionDoorhanger);
       return;
@@ -596,33 +609,128 @@ bool IsImageExtractionAllowed(dom::OffscreenCanvas* aOffscreenCanvas,
       getIsThirdPartyWindow, getPermission, reportToConsole, prompt);
 }
 
-ImageExtraction ImageExtractionResult(dom::OffscreenCanvas* aOffscreenCanvas,
-                                      JSContext* aCx,
-                                      nsIPrincipal* aPrincipal) {
+bool IsImageExtractionAllowed(dom::OffscreenCanvas* aOffscreenCanvas,
+                              JSContext* aCx, nsIPrincipal* aPrincipal) {
+  if (!aOffscreenCanvas) {
+    return false;
+  }
+  return IsImageExtractionAllowedForGlobal(
+      aOffscreenCanvas->GetRelevantGlobal(), aCx, aPrincipal);
+}
+
+static ImageExtraction ImageExtractionResultForGlobal(
+    nsIGlobalObject* aGlobal, JSContext* aCx, nsIPrincipal* aPrincipal) {
   if (IsUnrestrictedPrincipal(aPrincipal)) {
     return ImageExtraction::Unrestricted;
   }
 
-  if (!IsImageExtractionAllowed(aOffscreenCanvas, aCx, aPrincipal)) {
+  if (!IsImageExtractionAllowedForGlobal(aGlobal, aCx, aPrincipal)) {
     return ImageExtraction::Placeholder;
   }
 
-  if (GetCanvasExtractDataPermission(aOffscreenCanvas, aPrincipal) ==
+  if (GetCanvasExtractDataPermissionForGlobal(aGlobal, aPrincipal) ==
       nsIPermissionManager::ALLOW_ACTION) {
     return ImageExtraction::Unrestricted;
   }
 
-  if (aOffscreenCanvas->ShouldResistFingerprinting(
-          RFPTarget::EfficientCanvasRandomization)) {
+  if (nsContentUtils::ShouldResistFingerprinting(
+          aGlobal, RFPTarget::EfficientCanvasRandomization)) {
     return ImageExtraction::EfficientRandomize;
   }
 
-  if (aOffscreenCanvas->ShouldResistFingerprinting(
-          RFPTarget::CanvasRandomization)) {
+  if (nsContentUtils::ShouldResistFingerprinting(
+          aGlobal, RFPTarget::CanvasRandomization)) {
     return ImageExtraction::Randomize;
   }
 
   return ImageExtraction::Unrestricted;
+}
+
+ImageExtraction ImageExtractionResult(dom::OffscreenCanvas* aOffscreenCanvas,
+                                      JSContext* aCx,
+                                      nsIPrincipal* aPrincipal) {
+  return ImageExtractionResultForGlobal(aOffscreenCanvas->GetRelevantGlobal(),
+                                        aCx, aPrincipal);
+}
+
+ImageExtraction ImageExtractionResult(nsIGlobalObject* aGlobal, JSContext* aCx,
+                                      nsIPrincipal* aPrincipal) {
+  if (NS_IsMainThread()) {
+    if (dom::Document* doc = GetGlobalDocumentOnMainThread(aGlobal)) {
+      return ImageExtractionResultForDocument(doc, aCx, aPrincipal);
+    }
+  }
+  return ImageExtractionResultForGlobal(aGlobal, aCx, aPrincipal);
+}
+
+nsICookieJarSettings* GetCookieJarSettingsForExtraction(
+    nsIGlobalObject* aGlobal) {
+  if (NS_IsMainThread()) {
+    if (dom::Document* doc = GetGlobalDocumentOnMainThread(aGlobal)) {
+      return GetDocumentForExtractionChecks(doc)->CookieJarSettings();
+    }
+    return nullptr;
+  }
+  if (auto* workerPrivate = dom::GetCurrentThreadWorkerPrivate()) {
+    return workerPrivate->CookieJarSettings();
+  }
+  return nullptr;
+}
+
+already_AddRefed<DataSourceSurface> ApplyImageExtraction(
+    ImageExtraction aExtraction, DataSourceSurface* aSurface,
+    nsICookieJarSettings* aCookieJarSettings) {
+  RefPtr<DataSourceSurface> surface = aSurface;
+  // Like other readbacks of raw pixels, efficient randomization only applies
+  // to encoded images.
+  if (!surface || aExtraction == ImageExtraction::Unrestricted ||
+      aExtraction == ImageExtraction::EfficientRandomize) {
+    return surface.forget();
+  }
+
+  DataSourceSurface::ScopedMap read(surface, DataSourceSurface::READ);
+  if (!read.IsMapped()) {
+    return nullptr;
+  }
+  const IntSize size = surface->GetSize();
+  RefPtr<DataSourceSurface> copy = Factory::CreateDataSourceSurfaceWithStride(
+      size, surface->GetFormat(), read.GetStride());
+  if (!copy) {
+    return nullptr;
+  }
+  DataSourceSurface::ScopedMap write(copy, DataSourceSurface::WRITE);
+  if (!write.IsMapped()) {
+    return nullptr;
+  }
+
+  const uint32_t length = write.GetStride() * size.height;
+  if (aExtraction == ImageExtraction::Placeholder) {
+    dom::GeneratePlaceholderCanvasData(length, write.GetData());
+    return copy.forget();
+  }
+
+  memcpy(write.GetData(), read.GetData(), length);
+  switch (surface->GetFormat()) {
+    case SurfaceFormat::A8R8G8B8:
+    case SurfaceFormat::X8R8G8B8:
+      nsRFPService::RandomizePixels(aCookieJarSettings, write.GetData(),
+                                    size.width, size.height, length,
+                                    SurfaceFormat::A8R8G8B8);
+      break;
+    case SurfaceFormat::B8G8R8A8:
+    case SurfaceFormat::B8G8R8X8:
+    case SurfaceFormat::R8G8B8A8:
+    case SurfaceFormat::R8G8B8X8:
+      nsRFPService::RandomizePixels(aCookieJarSettings, write.GetData(),
+                                    size.width, size.height, length,
+                                    SurfaceFormat::B8G8R8A8);
+      break;
+    default:
+      nsRFPService::RandomizeElements(aCookieJarSettings, write.GetData(),
+                                      length, 1, 1, 0, false);
+      break;
+  }
+  return copy.forget();
 }
 
 nsIPrincipal* GetExtractionCallerPrincipal(nsIPrincipal* aFallback) {
