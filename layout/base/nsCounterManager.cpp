@@ -19,6 +19,7 @@
 #include "nsIContent.h"
 #include "nsIContentInlines.h"
 #include "nsIFrame.h"
+#include "nsLayoutUtils.h"
 #include "nsTArray.h"
 
 using namespace mozilla;
@@ -209,7 +210,13 @@ void nsCounterList::SetScope(nsCounterNode* aNode) {
   if (mCounterName == nsGkAtoms::list_item &&
       aNode->mType != nsCounterNode::USE &&
       StaticPrefs::layout_css_counter_ancestor_scope_enabled()) {
+    MOZ_ASSERT(nsLayoutUtils::IsFirstContinuationOrIBSplitSibling(
+        aNode->mPseudoFrame));
     for (auto* p = aNode->mPseudoFrame; p; p = p->GetParent()) {
+      // Continuations and the other frames of an {ib} split have no counter
+      // nodes, and the blocks of an {ib} split aren't children of the inline
+      // that has them.
+      p = nsLayoutUtils::FirstContinuationOrIBSplitSibling(p);
       // This relies on the fact that a RESET node is always the first
       // CounterNode for a frame if it has any.
       auto* counter = GetFirstNodeFor(p);
