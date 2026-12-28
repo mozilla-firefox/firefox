@@ -21,6 +21,9 @@ import org.mozilla.fenix.helpers.TestAssetHelper.enhancedTrackingProtectionAsset
 import org.mozilla.fenix.helpers.TestAssetHelper.getGenericAsset
 import org.mozilla.fenix.helpers.TestHelper.appContext
 import org.mozilla.fenix.helpers.perf.DetectMemoryLeaksRule
+import org.mozilla.fenix.nimbus.FxNimbus
+import org.mozilla.fenix.nimbus.TrackersBlockedAnimation
+import org.mozilla.fenix.nimbus.TrackersBlockedAnimationMode
 import org.mozilla.fenix.ui.robots.browserScreen
 import org.mozilla.fenix.ui.robots.customTabScreen
 import org.mozilla.fenix.ui.robots.navigationToolbar
@@ -47,6 +50,10 @@ class UnifiedTrustPanelTest {
     @Test
     fun verifySecurePageConnectionFromQuickSettingsWithTrackersTest() {
         appContext.components.settings.setStrictETP()
+        // The animation replaces the "Site information" button while it plays.
+        FxNimbus.features.trackersBlockedAnimation.withInitializer { _ ->
+            TrackersBlockedAnimation(mode = TrackersBlockedAnimationMode.CONTROL)
+        }
         val genericPage = mockWebServer.getGenericAsset(1)
         val trackingProtectionPage = "https://senglehardt.com/test/trackingprotection/test_pages/tracking_protection"
 

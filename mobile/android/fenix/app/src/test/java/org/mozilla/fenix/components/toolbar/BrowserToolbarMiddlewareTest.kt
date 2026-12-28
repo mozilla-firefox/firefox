@@ -21,6 +21,7 @@ import io.mockk.spyk
 import io.mockk.verify
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -38,6 +39,7 @@ import mozilla.components.browser.state.action.PictureInPictureAction
 import mozilla.components.browser.state.action.ShareResourceAction
 import mozilla.components.browser.state.action.TabListAction.AddTabAction
 import mozilla.components.browser.state.action.TabListAction.RemoveTabAction
+import mozilla.components.browser.state.action.TabListAction.SelectTabAction
 import mozilla.components.browser.state.action.TrackingProtectionAction
 import mozilla.components.browser.state.action.TranslationsAction.SetEngineSupportedAction
 import mozilla.components.browser.state.engine.EngineMiddleware
@@ -87,6 +89,8 @@ import mozilla.components.compose.browser.toolbar.store.ProgressBarConfig
 import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.EngineSession.LoadUrlFlags
+import mozilla.components.concept.engine.EngineSession.TrackingProtectionPolicy.TrackingCategory
+import mozilla.components.concept.engine.content.blocking.TrackerLog
 import mozilla.components.concept.engine.ipprotection.ProxyState
 import mozilla.components.concept.engine.ipprotection.ServiceState
 import mozilla.components.concept.engine.media.PictureInPictureVideoDetails
@@ -112,6 +116,7 @@ import mozilla.components.support.ktx.util.UrlStringUtils
 import mozilla.components.support.test.middleware.CaptureActionsMiddleware
 import mozilla.components.support.test.robolectric.testContext
 import mozilla.components.support.utils.ClipboardHandler
+import mozilla.components.support.utils.FakeDateTimeProvider
 import mozilla.components.support.utils.INTENT_TYPE_PDF
 import mozilla.components.ui.icons.R as iconsR
 import mozilla.components.ui.tabcounter.R as tabcounterR
@@ -143,6 +148,7 @@ import org.mozilla.fenix.browser.store.BrowserScreenAction
 import org.mozilla.fenix.browser.store.BrowserScreenAction.ClosingLastPrivateTab
 import org.mozilla.fenix.browser.store.BrowserScreenAction.PageTranslationStatusUpdated
 import org.mozilla.fenix.browser.store.BrowserScreenAction.ReaderModeStatusUpdated
+import org.mozilla.fenix.browser.store.BrowserScreenAction.TabReloadCoverVisibilityUpdated
 import org.mozilla.fenix.browser.store.BrowserScreenState
 import org.mozilla.fenix.browser.store.BrowserScreenStore
 import org.mozilla.fenix.components.AppStore
@@ -204,6 +210,7 @@ import org.mozilla.fenix.components.usecases.FenixBrowserUseCases
 import org.mozilla.fenix.components.usecases.ShareUseCases
 import org.mozilla.fenix.ext.directionsEq
 import org.mozilla.fenix.helpers.FenixGleanTestRule
+import org.mozilla.fenix.nimbus.TrackersBlockedAnimationMode
 import org.mozilla.fenix.settings.ShortcutType
 import org.mozilla.fenix.summarization.SummarizationNavigator
 import org.mozilla.fenix.summarization.onboarding.SummarizationFeatureDiscoveryConfiguration
@@ -4769,6 +4776,302 @@ class BrowserToolbarMiddlewareTest {
             assertEquals(ToolbarAction.NewTab, translate)
         }
 
+    @Test
+    fun `GIVEN the full animation applies WHEN a page with blocked trackers finishes loading THEN the pill shows how many were blocked`() =
+        runTest(testDispatcher) {
+            val browserStore = browserStoreWithTabs(protectedTab())
+            val toolbarStore = buildAnimationStore(browserStore)
+
+            loadPage(browserStore)
+
+            assertEquals(expectedTrackersPill(count = 2), toolbarStore.siteInfo())
+        }
+
+    @Test
+    fun `GIVEN no animation was shown before WHEN a page with blocked trackers finishes loading THEN the 48 hours start`() =
+        runTest(testDispatcher) {
+            val browserStore = browserStoreWithTabs(protectedTab())
+            buildAnimationStore(browserStore)
+
+            loadPage(browserStore)
+
+            assertEquals(3.days.inWholeMilliseconds, settings.trackersBlockedAnimationStartTime)
+        }
+
+    @Test
+    fun `GIVEN only the shield animation applies WHEN a page with blocked trackers finishes loading THEN the static shield stays`() =
+        runTest(testDispatcher) {
+            val browserStore = browserStoreWithTabs(protectedTab())
+            val toolbarStore = buildAnimationStore(browserStore, policy = animationPolicy(isFullAnimationOver = true))
+
+            loadPage(browserStore)
+
+            assertStaticShield(toolbarStore)
+        }
+
+    @Test
+    fun `GIVEN the control branch WHEN a page with blocked trackers finishes loading THEN the static shield stays and the 48 hours do not start`() =
+        runTest(testDispatcher) {
+            val browserStore = browserStoreWithTabs(protectedTab())
+            val toolbarStore =
+                buildAnimationStore(browserStore, policy = animationPolicy(TrackersBlockedAnimationMode.CONTROL))
+
+            loadPage(browserStore)
+
+            assertStaticShield(toolbarStore)
+            assertEquals(-1L, settings.trackersBlockedAnimationStartTime)
+        }
+
+    @Test
+    fun `GIVEN no tracker was blocked WHEN a page finishes loading THEN the static shield stays and the 48 hours do not start`() =
+        runTest(testDispatcher) {
+            val browserStore = browserStoreWithTabs(protectedTab())
+            val loadedOnly =
+                TrackerLog("https://allowed.example", loadedCategories = listOf(TrackingCategory.FINGERPRINTING))
+            val toolbarStore =
+                buildAnimationStore(
+                    browserStore,
+                    trackingProtectionUseCases = trackingUseCases { it(listOf(loadedOnly)) },
+                )
+
+            loadPage(browserStore)
+
+            assertStaticShield(toolbarStore)
+            assertEquals(-1L, settings.trackersBlockedAnimationStartTime)
+        }
+
+    @Test
+    fun `GIVEN the trackers pill was shown WHEN the page is reloaded THEN a new animation is shown`() =
+        runTest(testDispatcher) {
+            val browserStore = browserStoreWithTabs(protectedTab())
+            val toolbarStore = buildAnimationStore(browserStore)
+
+            loadPage(browserStore)
+            assertEquals(expectedTrackersPill(count = 2), toolbarStore.siteInfo())
+
+            setLoading(browserStore, true)
+            assertStaticShield(toolbarStore)
+
+            setLoading(browserStore, false)
+            assertEquals(expectedTrackersPill(count = 2), toolbarStore.siteInfo())
+        }
+
+    @Test
+    fun `GIVEN the trackers pill is shown WHEN its animation finishes THEN the static shield returns`() =
+        runTest(testDispatcher) {
+            val browserStore = browserStoreWithTabs(protectedTab())
+            val toolbarStore = buildAnimationStore(browserStore)
+            loadPage(browserStore)
+            val pill = toolbarStore.siteInfo() as Action.AnimatedPillAction
+
+            toolbarStore.dispatch(pill.onAnimationFinished)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertStaticShield(toolbarStore)
+        }
+
+    @Test
+    fun `GIVEN two loaded tabs WHEN switching between them THEN nothing is animated`() =
+        runTest(testDispatcher) {
+            val browserStore = browserStoreWithTabs(protectedTab(), protectedTab(id = "other"))
+            val toolbarStore = buildAnimationStore(browserStore)
+
+            selectTab(browserStore, "other")
+            assertStaticShield(toolbarStore)
+
+            selectTab(browserStore, tabId)
+            assertStaticShield(toolbarStore)
+        }
+
+    @Test
+    fun `GIVEN a tab finished loading in the background WHEN it is selected again THEN nothing is animated`() =
+        runTest(testDispatcher) {
+            val browserStore = browserStoreWithTabs(protectedTab(), protectedTab(id = "other"))
+            val toolbarStore = buildAnimationStore(browserStore)
+            setLoading(browserStore, true)
+            selectTab(browserStore, "other")
+            setLoading(browserStore, false)
+
+            selectTab(browserStore, tabId)
+
+            assertStaticShield(toolbarStore)
+        }
+
+    @Test
+    fun `GIVEN another load started before the blocked trackers arrived WHEN they arrive THEN only the last load is animated`() =
+        runTest(testDispatcher) {
+            val browserStore = browserStoreWithTabs(protectedTab())
+            val requests = mutableListOf<(List<TrackerLog>) -> Unit>()
+            val toolbarStore =
+                buildAnimationStore(browserStore, trackingProtectionUseCases = trackingUseCases { requests.add(it) })
+            loadPage(browserStore)
+            loadPage(browserStore)
+
+            requests[0](blockedTrackers(3))
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertStaticShield(toolbarStore)
+
+            requests[1](blockedTrackers(2))
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertEquals(expectedTrackersPill(count = 2), toolbarStore.siteInfo())
+        }
+
+    @Test
+    fun `GIVEN reader mode is entered before the blocked trackers arrive WHEN they arrive THEN nothing is animated, also after leaving it`() =
+        runTest(testDispatcher) {
+            val browserStore = browserStoreWithTabs(protectedTab())
+            val browserScreenStore = buildBrowserScreenStore()
+            val requests = mutableListOf<(List<TrackerLog>) -> Unit>()
+            val toolbarStore =
+                buildAnimationStore(
+                    browserStore,
+                    browserScreenStore = browserScreenStore,
+                    trackingProtectionUseCases = trackingUseCases { requests.add(it) },
+                )
+            loadPage(browserStore)
+
+            browserScreenStore.dispatch(ReaderModeStatusUpdated(ReaderModeStatus(isAvailable = true, isActive = true)))
+            testDispatcher.scheduler.advanceUntilIdle()
+            requests.single()(blockedTrackers(2))
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertEquals(emptyList<Action>(), toolbarStore.state.displayState.pageActionsStart)
+
+            browserScreenStore.dispatch(ReaderModeStatusUpdated(ReaderModeStatus(isAvailable = true, isActive = false)))
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertStaticShield(toolbarStore)
+        }
+
+    @Test
+    fun `GIVEN the toolbar is in edit mode WHEN a page finishes loading THEN nothing is animated`() =
+        runTest(testDispatcher) {
+            val browserStore = browserStoreWithTabs(protectedTab())
+            val toolbarStore = buildAnimationStore(browserStore)
+            toolbarStore.dispatch(BrowserToolbarAction.EnterEditMode(isPrivate = false))
+
+            loadPage(browserStore)
+            toolbarStore.dispatch(BrowserToolbarAction.ExitEditMode)
+
+            assertStaticShield(toolbarStore)
+        }
+
+    @Test
+    fun `GIVEN the trackers pill is shown WHEN entering edit mode THEN the animation is dropped`() =
+        runTest(testDispatcher) {
+            val browserStore = browserStoreWithTabs(protectedTab())
+            val toolbarStore = buildAnimationStore(browserStore)
+            loadPage(browserStore)
+
+            toolbarStore.dispatch(BrowserToolbarAction.EnterEditMode(isPrivate = false))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertStaticShield(toolbarStore)
+        }
+
+    @Test
+    fun `GIVEN the VPN is on WHEN a page with blocked trackers finishes loading THEN the same pill is shown`() =
+        runTest(testDispatcher) {
+            val browserStore = browserStoreWithTabs(protectedTab())
+            val toolbarStore =
+                buildAnimationStore(
+                    browserStore,
+                    ipProtectionStore =
+                        IPProtectionStore(initialState = IPProtectionState(proxyStatus = Authorized.Active)),
+                )
+
+            loadPage(browserStore)
+
+            assertEquals(expectedTrackersPill(count = 2), toolbarStore.siteInfo())
+        }
+
+    @Test
+    fun `GIVEN the VPN is being switched on WHEN a page finishes loading THEN the VPN animates first and the trackers after it`() =
+        runTest(testDispatcher) {
+            assertVpnAnimatesFirst(
+                IPProtectionState(proxyStatus = Authorized.Active, proxyActivation = ProxyActivation.TurningOn)
+            )
+        }
+
+    @Test
+    fun `GIVEN the VPN is being switched off WHEN a page finishes loading THEN the VPN animates first and the trackers after it`() =
+        runTest(testDispatcher) {
+            assertVpnAnimatesFirst(IPProtectionState(proxyActivation = ProxyActivation.TurningOff))
+        }
+
+    @Test
+    fun `GIVEN tracking protection is off for the site WHEN a page finishes loading THEN nothing is animated`() =
+        runTest(testDispatcher) {
+            val tab = protectedTab(ignoredOnTrackingProtection = true)
+            val browserStore = browserStoreWithTabs(tab)
+            val toolbarStore = buildAnimationStore(browserStore)
+
+            loadPage(browserStore)
+
+            val siteInfo = toolbarStore.siteInfo() as ActionButtonRes
+            assertEquals(SITE_INFO_TRACKING_PROTECTION_OFF, siteInfo.testTag)
+        }
+
+    @Test
+    fun `GIVEN an insecure connection WHEN a page finishes loading THEN nothing is animated`() =
+        runTest(testDispatcher) {
+            val browserStore = browserStoreWithTabs(protectedTab(securityInfo = SecurityInfo.Insecure()))
+            val toolbarStore = buildAnimationStore(browserStore)
+
+            loadPage(browserStore)
+
+            val siteInfo = toolbarStore.siteInfo() as ActionButtonRes
+            assertEquals(SITE_INFO_INSECURE_CONNECTION, siteInfo.testTag)
+        }
+
+    @Test
+    fun `GIVEN a cached thumbnail covers the page WHEN it finishes loading THEN nothing is animated`() =
+        runTest(testDispatcher) {
+            val browserStore = browserStoreWithTabs(protectedTab())
+            val browserScreenStore = buildBrowserScreenStore()
+            val toolbarStore = buildAnimationStore(browserStore, browserScreenStore = browserScreenStore)
+            browserScreenStore.dispatch(TabReloadCoverVisibilityUpdated(isVisible = true))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            loadPage(browserStore)
+            browserScreenStore.dispatch(TabReloadCoverVisibilityUpdated(isVisible = false))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertStaticShield(toolbarStore)
+        }
+
+    @Test
+    fun `GIVEN the trackers pill is shown WHEN the toolbar actions are updated THEN the same animation continues`() =
+        runTest(testDispatcher) {
+            var blockedCount = 2
+            val browserStore = browserStoreWithTabs(protectedTab())
+            val toolbarStore =
+                buildAnimationStore(
+                    browserStore,
+                    trackingProtectionUseCases = trackingUseCases { it(blockedTrackers(blockedCount)) },
+                )
+            loadPage(browserStore)
+
+            blockedCount = 5
+            browserStore.dispatch(UpdateSecurityInfoAction(tabId, SecurityInfo.Secure(host = "mozilla.org")))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(expectedTrackersPill(count = 2), toolbarStore.siteInfo())
+        }
+
+    @Test
+    fun `GIVEN the trackers pill is shown WHEN the connection stops being secure and becomes secure again THEN the animation is dropped`() =
+        runTest(testDispatcher) {
+            val browserStore = browserStoreWithTabs(protectedTab())
+            val toolbarStore = buildAnimationStore(browserStore)
+            loadPage(browserStore)
+
+            browserStore.dispatch(UpdateSecurityInfoAction(tabId, SecurityInfo.Insecure()))
+            testDispatcher.scheduler.advanceUntilIdle()
+            browserStore.dispatch(UpdateSecurityInfoAction(tabId, SecurityInfo.Secure()))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertStaticShield(toolbarStore)
+        }
+
     private fun assertEqualsTabCounterButton(expected: TabCounterAction, actual: TabCounterAction) {
         assertEquals(expected.count, actual.count)
         assertEquals(expected.contentDescription, actual.contentDescription)
@@ -5039,6 +5342,123 @@ class BrowserToolbarMiddlewareTest {
             onClick = SummarizeClicked(source),
         )
 
+    private fun protectedTab(
+        id: String = tabId,
+        ignoredOnTrackingProtection: Boolean = false,
+        securityInfo: SecurityInfo = SecurityInfo.Secure(),
+    ) =
+        createTab(
+            url = "https://www.mozilla.org",
+            id = id,
+            trackingProtection =
+                TrackingProtectionState(enabled = true, ignoredOnTrackingProtection = ignoredOnTrackingProtection),
+            securityInfo = securityInfo,
+        )
+
+    private fun browserStoreWithTabs(vararg tabs: TabSessionState) =
+        BrowserStore(BrowserState(tabs = tabs.toList(), selectedTabId = tabs.first().id))
+
+    private fun blockedTrackers(count: Int) =
+        List(count) {
+            TrackerLog("https://tracker$it.example", blockedCategories = listOf(TrackingCategory.FINGERPRINTING))
+        }
+
+    private fun trackingUseCases(
+        onFetch: ((List<TrackerLog>) -> Unit) -> Unit = { it(blockedTrackers(2)) }
+    ): TrackingProtectionUseCases {
+        val fetchTrackingLogs: TrackingProtectionUseCases.FetchTrackingLogUserCase = mockk {
+            every { this@mockk.invoke(any(), any(), any()) } answers { onFetch(secondArg()) }
+        }
+        return mockk { every { this@mockk.fetchTrackingLogs } returns fetchTrackingLogs }
+    }
+
+    private fun animationPolicy(
+        mode: TrackersBlockedAnimationMode = TrackersBlockedAnimationMode.FULL_THEN_SUBTLE,
+        isFullAnimationOver: Boolean = false,
+    ): TrackersBlockedAnimationPolicy {
+        settings.trackersBlockedAnimationStartTime = if (isFullAnimationOver) 0L else -1L
+        return TrackersBlockedAnimationPolicy(
+            mode = { mode },
+            settings = settings,
+            dateTimeProvider = FakeDateTimeProvider(currentTime = 3.days.inWholeMilliseconds),
+        )
+    }
+
+    private fun buildAnimationStore(
+        browserStore: BrowserStore,
+        policy: TrackersBlockedAnimationPolicy = animationPolicy(),
+        trackingProtectionUseCases: TrackingProtectionUseCases = trackingUseCases(),
+        browserScreenStore: BrowserScreenStore = this.browserScreenStore,
+        ipProtectionStore: IPProtectionStore = this.ipProtectionStore,
+    ) =
+        buildStore(
+            buildMiddleware(
+                browserStore = browserStore,
+                browserScreenStore = browserScreenStore,
+                ipProtectionStore = ipProtectionStore,
+                trackingProtectionUseCases = trackingProtectionUseCases,
+                trackersBlockedAnimationPolicy = policy,
+            )
+        )
+
+    private fun setLoading(
+        browserStore: BrowserStore,
+        isLoading: Boolean,
+        id: String = tabId,
+    ) {
+        browserStore.dispatch(UpdateLoadingStateAction(id, isLoading))
+        testDispatcher.scheduler.advanceUntilIdle()
+    }
+
+    private fun loadPage(browserStore: BrowserStore) {
+        setLoading(browserStore, true)
+        setLoading(browserStore, false)
+    }
+
+    private fun selectTab(
+        browserStore: BrowserStore,
+        id: String,
+    ) {
+        browserStore.dispatch(SelectTabAction(id))
+        testDispatcher.scheduler.advanceUntilIdle()
+    }
+
+    private fun BrowserToolbarStore.siteInfo() = state.displayState.pageActionsStart.single()
+
+    private fun expectedTrackersPill(count: Int) =
+        Action.AnimatedPillAction(
+            iconResId = iconsR.drawable.mozac_ic_shield_checkmark_24,
+            text = testContext.resources.getQuantityString(R.plurals.trackers_blocked_count_2, count, count),
+            delayMillis = 2_000L,
+            onClick = StartPageActions.SiteInfoClicked,
+            testTag = SITE_INFO_SECURE,
+            onAnimationFinished = StartPageActions.TrackersBlockedAnimationFinished,
+        )
+
+    private fun assertStaticShield(toolbarStore: BrowserToolbarStore) =
+        assertEquals(
+            ActionButtonRes(
+                drawableResId = iconsR.drawable.mozac_ic_shield_checkmark_24,
+                contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
+                onClick = StartPageActions.SiteInfoClicked,
+                testTag = SITE_INFO_SECURE,
+            ),
+            toolbarStore.siteInfo(),
+        )
+
+    private fun assertVpnAnimatesFirst(vpnState: IPProtectionState) {
+        val ipProtectionStore = IPProtectionStore(initialState = vpnState)
+        val browserStore = browserStoreWithTabs(protectedTab())
+        val toolbarStore = buildAnimationStore(browserStore, ipProtectionStore = ipProtectionStore)
+        loadPage(browserStore)
+        val vpnPill = toolbarStore.siteInfo() as AnimatedPillActionRes
+
+        toolbarStore.dispatch(requireNotNull(vpnPill.onAnimationFinished))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(expectedTrackersPill(count = 2), toolbarStore.siteInfo())
+    }
+
     private fun buildMiddleware(
         appStore: AppStore = this.appStore,
         browserScreenStore: BrowserScreenStore = this.browserScreenStore,
@@ -5067,6 +5487,8 @@ class BrowserToolbarMiddlewareTest {
         isWideScreen: () -> Boolean = { false },
         isTallScreen: () -> Boolean = { true },
         scope: CoroutineScope = testScope,
+        trackersBlockedAnimationPolicy: TrackersBlockedAnimationPolicy =
+            animationPolicy(TrackersBlockedAnimationMode.CONTROL),
     ) =
         BrowserToolbarMiddleware(
             uiContext = testContext,
@@ -5077,6 +5499,7 @@ class BrowserToolbarMiddlewareTest {
             permissionsStorage = permissionsStorage,
             bookmarksStorage = bookmarksStorage,
             trackingProtectionUseCases = trackingProtectionUseCases,
+            trackersBlockedAnimationPolicy = trackersBlockedAnimationPolicy,
             useCases = useCases,
             sessionUseCases = sessionUseCases,
             pictureInPictureUseCases = pictureInPictureUseCases,

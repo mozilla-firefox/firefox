@@ -59,13 +59,14 @@ internal const val WINDOW_FOCUS_TIMEOUT_MILLIS = 10_000L
 
 /**
  * A transient pill-shaped button that grows from a circle around its [icon] to show a [text] label, then after
- * [ANIMATION_DELAY_MILLIS] shrinks back while the label and pill fade out, causing the parent to reflow its children.
- * The animation starts once the window has focus, or after [WINDOW_FOCUS_TIMEOUT_MILLIS] without it.
+ * [delayMillis] shrinks back while the label and pill fade out, causing the parent to reflow its children. The
+ * animation starts once the window has focus, or after [WINDOW_FOCUS_TIMEOUT_MILLIS] without it.
  *
  * @param icon The main icon to display.
  * @param overlayIcon A smaller optional icon overlaid at the bottom-end of [icon].
  * @param text The label text shown initially beside the icon.
  * @param contentDescription Accessibility content description for the button.
+ * @param delayMillis How long the pill stays expanded before collapsing, in milliseconds.
  * @param animated Whether to animate the expanding and collapsing or present in 'post-animation' state.
  * @param highlighted Whether a highlight badge should be drawn on top of [icon].
  * @param onClick Interaction dispatched when the button is tapped.
@@ -81,6 +82,7 @@ internal fun AnimatedPillButton(
     overlayIcon: Drawable? = null,
     text: String,
     contentDescription: String,
+    delayMillis: Long = ANIMATION_DELAY_MILLIS,
     animated: Boolean = true,
     highlighted: Boolean = false,
     onClick: BrowserToolbarInteraction,
@@ -102,7 +104,7 @@ internal fun AnimatedPillButton(
                 snapshotFlow { windowInfo.isWindowFocused }.first { it }
             }
             expansion.animateTo(1f, tween(durationMillis = RESIZE_DURATION_MILLIS))
-            delay(ANIMATION_DELAY_MILLIS)
+            delay(delayMillis)
             expansion.animateTo(0f, tween(durationMillis = RESIZE_DURATION_MILLIS))
         }
 

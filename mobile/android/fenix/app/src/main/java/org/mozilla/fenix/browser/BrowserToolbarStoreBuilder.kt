@@ -28,9 +28,11 @@ import org.mozilla.fenix.components.Components
 import org.mozilla.fenix.components.toolbar.BrowserToolbarMiddleware
 import org.mozilla.fenix.components.toolbar.BrowserToolbarTelemetryMiddleware
 import org.mozilla.fenix.components.toolbar.CustomTabBrowserToolbarMiddleware
+import org.mozilla.fenix.components.toolbar.TrackersBlockedAnimationPolicy
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.isTallWindow
 import org.mozilla.fenix.ext.isWideWindow
+import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.search.BrowserToolbarSearchMiddleware
 import org.mozilla.fenix.search.BrowserToolbarSearchStatusSyncMiddleware
 import org.mozilla.fenix.summarization.SummarizationNavigator
@@ -101,6 +103,11 @@ object BrowserToolbarStoreBuilder {
                                     permissionsStorage = components.core.geckoSitePermissionsStorage,
                                     bookmarksStorage = activity.components.core.bookmarksStorage,
                                     trackingProtectionUseCases = components.useCases.trackingProtectionUseCases,
+                                    trackersBlockedAnimationPolicy =
+                                        TrackersBlockedAnimationPolicy(
+                                            mode = { FxNimbus.features.trackersBlockedAnimation.value().mode },
+                                            settings = components.settings,
+                                        ),
                                     useCases = components.useCases,
                                     nimbusComponents = components.nimbus,
                                     clipboard = activity.components.clipboardHandler,

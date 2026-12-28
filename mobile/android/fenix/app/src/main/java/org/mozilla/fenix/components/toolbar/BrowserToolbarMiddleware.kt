@@ -29,6 +29,7 @@ import mozilla.components.browser.state.selector.getNormalOrPrivateTabs
 import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.SecurityInfo
+import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.browser.state.state.selectedOrDefaultSearchEngine
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.browser.thumbnails.BrowserThumbnails
@@ -53,6 +54,7 @@ import mozilla.components.compose.browser.toolbar.store.BrowserDisplayToolbarAct
 import mozilla.components.compose.browser.toolbar.store.BrowserDisplayToolbarAction.UpdateProgressBarConfig
 import mozilla.components.compose.browser.toolbar.store.BrowserEditToolbarAction.SearchQueryUpdated
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarAction
+import mozilla.components.compose.browser.toolbar.store.BrowserToolbarAction.EnterEditMode
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarAction.Init
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarInteraction
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarInteraction.BrowserToolbarEvent
@@ -67,6 +69,7 @@ import mozilla.components.compose.browser.toolbar.store.BrowserToolbarState
 import mozilla.components.compose.browser.toolbar.store.ProgressBarConfig
 import mozilla.components.compose.browser.toolbar.ui.BrowserToolbarQuery
 import mozilla.components.concept.engine.EngineSession.LoadUrlFlags
+import mozilla.components.concept.engine.content.blocking.TrackerLog
 import mozilla.components.concept.engine.permission.SitePermissions
 import mozilla.components.concept.engine.permission.SitePermissionsStorage
 import mozilla.components.concept.engine.prompt.ShareData
@@ -170,6 +173,7 @@ import org.mozilla.fenix.summarization.SummarizationNavigator
 import org.mozilla.fenix.summarization.onboarding.SummarizationFeatureDiscoveryConfiguration
 import org.mozilla.fenix.tabstray.ext.isActiveDownload
 import org.mozilla.fenix.tabstray.redux.state.Page
+import org.mozilla.fenix.trackingprotection.TrackerBuckets
 import org.mozilla.fenix.translations.TranslationsEnabledSettings
 import org.mozilla.fenix.utils.Settings
 import org.mozilla.fenix.utils.Stories.hasUrlOfAHomeScreenStory
@@ -213,6 +217,8 @@ internal sealed class StartPageActions(override val source: Source) : BrowserToo
     data object SiteInfoClicked : StartPageActions(Source.AddressBar.PageStart)
 
     data object ProxyActivationAnimationFinished : StartPageActions(Source.AddressBar.PageStart)
+
+    data object TrackersBlockedAnimationFinished : StartPageActions(Source.AddressBar.PageStart)
 }
 
 @VisibleForTesting
@@ -248,6 +254,8 @@ internal object BrowserToolbarTestTags {
     const val SITE_INFO_TRACKING_PROTECTION_OFF = "browser.toolbar.site.info.tracking.protection.off"
 }
 
+private const val TRACKERS_BLOCKED_PILL_DELAY_MILLIS = 2_000L
+
 /**
  * [Middleware] responsible for configuring and handling interactions with the composable toolbar.
  *
@@ -260,6 +268,8 @@ internal object BrowserToolbarTestTags {
  * @param bookmarksStorage [BookmarksStorage] to read and write bookmark data related to the current site.
  * @param trackingProtectionUseCases [TrackingProtectionUseCases] allowing to query tracking protection data of the
  *   current tab.
+ * @param trackersBlockedAnimationPolicy [TrackersBlockedAnimationPolicy] deciding which animation to show for the
+ *   trackers blocked on a page.
  * @param useCases [UseCases] helping this integrate with other features of the applications.
  * @param sessionUseCases [SessionUseCases] for interacting with the current session.
  * @param pictureInPictureUseCases [PictureInPictureUseCases] for opening and closing the picture-in-picture window.
@@ -292,6 +302,7 @@ class BrowserToolbarMiddleware(
     private val permissionsStorage: SitePermissionsStorage,
     private val bookmarksStorage: BookmarksStorage,
     private val trackingProtectionUseCases: TrackingProtectionUseCases,
+    private val trackersBlockedAnimationPolicy: TrackersBlockedAnimationPolicy,
     private val useCases: UseCases,
     private val sessionUseCases: SessionUseCases = SessionUseCases(browserStore),
     private val pictureInPictureUseCases: PictureInPictureUseCases,
@@ -314,6 +325,17 @@ class BrowserToolbarMiddleware(
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : Middleware<BrowserToolbarState, BrowserToolbarAction> {
+    private data class PendingTrackersBlockedAnimation(
+        val tabId: String,
+        val count: Int,
+    )
+
+    // All of these are only accessed on the main thread.
+    private var pendingTrackersBlockedAnimation: PendingTrackersBlockedAnimation? = null
+    private var loadGeneration = 0
+    private var observedTabId: String? = null
+    private var loadingTabId: String? = null
+
     @Suppress("LongMethod", "CyclomaticComplexMethod", "NestedBlockDepth", "ReturnCount", "CognitiveComplexMethod")
     override fun invoke(
         store: Store<BrowserToolbarState, BrowserToolbarAction>,
@@ -356,6 +378,17 @@ class BrowserToolbarMiddleware(
                 observeIPProtectionUpdates(store)
                 observeTabReloadCoverUpdates(store)
                 observeListenToPageUpdates(store)
+                observeTrackersBlockedAnimation(store)
+            }
+
+            is EnterEditMode -> {
+                clearPendingTrackersBlockedAnimation(store)
+                next(action)
+            }
+
+            is StartPageActions.TrackersBlockedAnimationFinished -> {
+                clearPendingTrackersBlockedAnimation(store)
+                next(action)
             }
 
             is StartPageActions.SiteInfoClicked -> {
@@ -783,8 +816,14 @@ class BrowserToolbarMiddleware(
     private fun updateStartBrowserActions(store: Store<BrowserToolbarState, BrowserToolbarAction>) =
         store.dispatch(BrowserActionsStartUpdated(buildStartBrowserActions()))
 
-    private fun updateStartPageActions(store: Store<BrowserToolbarState, BrowserToolbarAction>) =
+    private fun updateStartPageActions(store: Store<BrowserToolbarState, BrowserToolbarAction>) {
+        // Only the shield of a protected page can animate, any other state drops a pending animation.
+        if (browserStore.state.selectedTab?.let { canShowTrackersBlockedAnimation(store, it) } != true) {
+            pendingTrackersBlockedAnimation = null
+        }
+
         store.dispatch(BrowserDisplayToolbarAction.PageActionsStartUpdated(buildStartPageActions()))
+    }
 
     private suspend fun updateEndBrowserActions(store: Store<BrowserToolbarState, BrowserToolbarAction>) {
         store.dispatch(BrowserActionsEndUpdated(buildEndBrowserActions()))
@@ -1277,6 +1316,84 @@ class BrowserToolbarMiddleware(
         }
     }
 
+    private fun observeTrackersBlockedAnimation(store: Store<BrowserToolbarState, BrowserToolbarAction>) {
+        browserStore.observeWhileActive {
+            distinctUntilChangedBy { state -> state.selectedTab?.let { it.id to it.content.loading } }
+                .collect { state ->
+                    val tab = state.selectedTab
+                    if (tab == null || tab.id != observedTabId) {
+                        observedTabId = tab?.id
+                        loadingTabId = tab?.takeIf { it.content.loading }?.id
+                        loadGeneration++
+                        clearPendingTrackersBlockedAnimation(store)
+                    } else if (tab.content.loading) {
+                        loadingTabId = tab.id
+                        loadGeneration++
+                        clearPendingTrackersBlockedAnimation(store)
+                    } else if (loadingTabId == tab.id) {
+                        loadingTabId = null
+                        onPageLoadFinished(store, tab)
+                    }
+                }
+        }
+    }
+
+    private fun onPageLoadFinished(
+        store: Store<BrowserToolbarState, BrowserToolbarAction>,
+        tab: TabSessionState,
+    ) {
+        if (!canShowTrackersBlockedAnimation(store, tab)) return
+
+        val generation = loadGeneration
+        scope.launch {
+            val type = withContext(ioDispatcher) { trackersBlockedAnimationPolicy.resolve() }
+            if (type != TrackersBlockedAnimationType.PILL) return@launch
+
+            trackingProtectionUseCases.fetchTrackingLogs(
+                tab.id,
+                onSuccess = { logs ->
+                    scope.launch { showTrackersBlockedAnimation(store, tab.id, generation, logs) }
+                },
+                onError = {},
+            )
+        }
+    }
+
+    private fun showTrackersBlockedAnimation(
+        store: Store<BrowserToolbarState, BrowserToolbarAction>,
+        tabId: String,
+        generation: Int,
+        logs: List<TrackerLog>,
+    ) {
+        val count = TrackerBuckets().apply { updateIfNeeded(logs) }.numberOfTrackersBlocked()
+        val tab = browserStore.state.selectedTab ?: return
+        val isSameLoad = generation == loadGeneration && tab.id == tabId && !tab.content.loading
+
+        if (count > 0 && isSameLoad && canShowTrackersBlockedAnimation(store, tab)) {
+            trackersBlockedAnimationPolicy.onAnimationShown()
+            pendingTrackersBlockedAnimation = PendingTrackersBlockedAnimation(tabId, count)
+            updateStartPageActions(store)
+        }
+    }
+
+    private fun canShowTrackersBlockedAnimation(
+        store: Store<BrowserToolbarState, BrowserToolbarAction>,
+        tab: TabSessionState,
+    ) =
+        !store.state.isEditMode() &&
+            !browserScreenStore.state.readerModeStatus.isActive &&
+            !browserScreenStore.state.isShowingTabReloadCover &&
+            tab.trackingProtection.enabled &&
+            !tab.trackingProtection.ignoredOnTrackingProtection &&
+            tab.content.securityInfo.isSecure
+
+    private fun clearPendingTrackersBlockedAnimation(store: Store<BrowserToolbarState, BrowserToolbarAction>) {
+        if (pendingTrackersBlockedAnimation != null) {
+            pendingTrackersBlockedAnimation = null
+            updateStartPageActions(store)
+        }
+    }
+
     private inline fun <S : State, A : MVIAction> Store<S, A>.observeWhileActive(
         crossinline observe: suspend (Flow<S>.() -> Unit)
     ): Job = scope.launch { flow().observe() }
@@ -1530,13 +1647,21 @@ class BrowserToolbarMiddleware(
                     selectedTab.trackingProtection.enabled &&
                         !selectedTab.trackingProtection.ignoredOnTrackingProtection
                 ) {
-                    buildSiteInfoAction(
-                        drawableResId = iconsR.drawable.mozac_ic_shield_checkmark_24,
-                        contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
-                        highlighted = highlight,
-                        onClick = StartPageActions.SiteInfoClicked,
-                        testTag = SITE_INFO_SECURE,
-                    )
+                    val pendingAnimation = pendingTrackersBlockedAnimation
+                    val proxyActivation = ipProtectionStore.state.proxyActivation
+                    val isVpnAnimating =
+                        proxyActivation == ProxyActivation.TurningOn || proxyActivation == ProxyActivation.TurningOff
+                    if (pendingAnimation?.tabId == selectedTab.id && !isVpnAnimating) {
+                        buildTrackersBlockedAction(pendingAnimation, highlight)
+                    } else {
+                        buildSiteInfoAction(
+                            drawableResId = iconsR.drawable.mozac_ic_shield_checkmark_24,
+                            contentDescription = toolbarR.string.mozac_browser_toolbar_content_description_site_info,
+                            highlighted = highlight,
+                            onClick = StartPageActions.SiteInfoClicked,
+                            testTag = SITE_INFO_SECURE,
+                        )
+                    }
                 } else {
                     buildSiteInfoAction(
                         drawableResId = iconsR.drawable.mozac_ic_shield_cross_24,
@@ -1597,6 +1722,25 @@ class BrowserToolbarMiddleware(
                 else -> this
             }
         }
+
+    private fun buildTrackersBlockedAction(
+        animation: PendingTrackersBlockedAnimation,
+        highlighted: Boolean,
+    ) =
+        Action.AnimatedPillAction(
+            iconResId = iconsR.drawable.mozac_ic_shield_checkmark_24,
+            text =
+                uiContext.resources.getQuantityString(
+                    R.plurals.trackers_blocked_count_2,
+                    animation.count,
+                    animation.count,
+                ),
+            delayMillis = TRACKERS_BLOCKED_PILL_DELAY_MILLIS,
+            highlighted = highlighted,
+            onClick = StartPageActions.SiteInfoClicked,
+            testTag = SITE_INFO_SECURE,
+            onAnimationFinished = StartPageActions.TrackersBlockedAnimationFinished,
+        )
 
     private fun buildSiteInfoAction(
         drawableResId: Int,

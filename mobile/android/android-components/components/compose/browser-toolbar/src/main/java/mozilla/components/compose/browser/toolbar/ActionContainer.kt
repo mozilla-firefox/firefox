@@ -5,6 +5,7 @@
 package mozilla.components.compose.browser.toolbar
 
 import android.graphics.drawable.Drawable
+import androidx.annotation.DrawableRes
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +25,7 @@ import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.compose.browser.toolbar.concept.Action
 import mozilla.components.compose.browser.toolbar.concept.Action.ActionButton
 import mozilla.components.compose.browser.toolbar.concept.Action.ActionButtonRes
+import mozilla.components.compose.browser.toolbar.concept.Action.AnimatedPillAction
 import mozilla.components.compose.browser.toolbar.concept.Action.AnimatedPillActionRes
 import mozilla.components.compose.browser.toolbar.concept.Action.SearchSelectorAction
 import mozilla.components.compose.browser.toolbar.concept.Action.SearchSelectorAction.ContentDescription.StringContentDescription
@@ -65,6 +67,7 @@ fun ActionContainer(
                 is SearchSelectorAction -> SearchSelectorItem(action, onInteraction)
                 is TabCounterAction -> TabCounterItem(action, onInteraction)
                 is AnimatedPillActionRes -> AnimatedPillItem(action, onInteraction)
+                is AnimatedPillAction -> AnimatedPillItem(action, onInteraction)
             }
         }
     }
@@ -145,7 +148,7 @@ private fun AnimatedPillItem(
     // Recreates the composable when switching pills (e.g., "VPN on" -> "VPN off").
     // Without `key`, Compose reuses the previous pill's state, skipping the new animation.
     key(action.textResId) {
-        action.iconDrawable()?.let {
+        pillIconDrawable(action.iconResId)?.let {
             AnimatedPillButton(
                 icon = it,
                 overlayIcon = action.overlayDrawable(),
@@ -153,6 +156,28 @@ private fun AnimatedPillItem(
                 contentDescription = stringResource(action.contentDescriptionResId),
                 highlighted = action.highlighted,
                 animated = action.animated,
+                onClick = action.onClick,
+                onInteraction = onInteraction,
+                testTag = action.testTag,
+                onAnimationFinished = action.onAnimationFinished,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AnimatedPillItem(
+    action: AnimatedPillAction,
+    onInteraction: (BrowserToolbarEvent) -> Unit,
+) {
+    key(action.text) {
+        pillIconDrawable(action.iconResId)?.let {
+            AnimatedPillButton(
+                icon = it,
+                text = action.text,
+                contentDescription = action.text,
+                delayMillis = action.delayMillis,
+                highlighted = action.highlighted,
                 onClick = action.onClick,
                 onInteraction = onInteraction,
                 testTag = action.testTag,
@@ -173,7 +198,7 @@ private fun ActionButtonRes.iconDrawable(): Drawable? {
 }
 
 @Composable
-private fun AnimatedPillActionRes.iconDrawable(): Drawable? {
+private fun pillIconDrawable(@DrawableRes iconResId: Int): Drawable? {
     val context = LocalContext.current
     return remember(iconResId, context) {
         AppCompatResources.getDrawable(context, iconResId)
