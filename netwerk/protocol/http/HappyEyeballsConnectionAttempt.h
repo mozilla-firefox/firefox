@@ -338,7 +338,6 @@ class HappyEyeballsConnectionAttempt final : public ConnectionAttempt,
   // Winning establisher's per-attempt transaction; used to read its
   // collected handshake timings before we dispatch the real transaction.
   RefPtr<HappyEyeballsTransaction> mOutputTrans;
-  uint64_t mOutputConnId{0};
   uint16_t mAddrFamily{0};
 
   // IDs of the still-outstanding A/AAAA lookups issued for mHost (the origin /

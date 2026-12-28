@@ -6771,7 +6771,6 @@ nsresult nsHttpChannel::DoInstallCacheListener(bool aSaveDecompressed,
   if (NS_FAILED(rv)) return rv;
   mListener = tee;
 
-  mWritingToCache = true;
   // If this is Use-As-Dictionary we need to be able to read it quickly for
   // dictionary use, OR if it's encoded in dcb or dcz (using a dictionary),
   // we must decompress it before storing since we won't have the dictionary
@@ -10824,7 +10823,6 @@ nsresult nsHttpChannel::ContinueOnStopRequest(nsresult aStatus, bool aIsFromNet,
   }
 
   CloseCacheEntry(!aContentComplete);
-  mWritingToCache = false;
 
   if (mLoadGroup) {
     mLoadGroup->RemoveRequest(this, nullptr, aStatus);

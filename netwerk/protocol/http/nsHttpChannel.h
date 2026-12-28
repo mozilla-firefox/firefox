@@ -931,7 +931,6 @@ class nsHttpChannel final : public HttpBaseChannel,
   // CancelSuspendOrResumeAfterExamineResponse() can now be reached both from
   // the classification callback and from CancelInternal.
   Atomic<bool> mSuspendedForExamineResponse{false};
-  bool mWritingToCache = false;
   bool mWaitingForProxy = false;
   bool mStaleRevalidation = false;
   // Set if this is dictionary-compressed

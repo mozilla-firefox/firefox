@@ -996,7 +996,6 @@ void HappyEyeballsConnectionAttempt::HandleConnectionResult(
 
   mOutputConn = aResult.unwrap();
   mOutputTrans = establisher->Transaction();
-  mOutputConnId = aId;
   mAddrFamily = addr.raw.family;
   // The winner is the first connection to fully succeed.
   mFirstConnectEnd = TimeStamp::Now();
