@@ -414,7 +414,7 @@ void BaseCompiler::prepareMemoryAccess(MemoryAccessDesc* access,
   if (access->isAtomic() && !check->omitAlignmentCheck) {
     MOZ_ASSERT(check->onlyPointerAlignment);
     // We only care about the low pointer bits here.
-    Label ok;
+    NearLabel ok;
     branchTestLowZero(ptr, Imm32(access->byteSize() - 1), &ok);
     trap(Trap::UnalignedAccess);
     masm.bind(&ok);

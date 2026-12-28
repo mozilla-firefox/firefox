@@ -288,7 +288,7 @@ bool BaseCompiler::addInterruptCheck() {
   ScratchI32 tmp(*this);
   fr.loadInstancePtr(tmp);
 #endif
-  Label ok;
+  NearLabel ok;
   masm.branch32(Assembler::Equal,
                 Address(tmp, wasm::Instance::offsetOfInterrupt()), Imm32(0),
                 &ok);
@@ -305,14 +305,14 @@ bool BaseCompiler::addInterruptCheck() {
 }
 
 void BaseCompiler::checkDivideByZero(RegI32 rhs) {
-  Label nonZero;
+  NearLabel nonZero;
   masm.branchTest32(Assembler::NonZero, rhs, rhs, &nonZero);
   trap(Trap::IntegerDivideByZero);
   masm.bind(&nonZero);
 }
 
 void BaseCompiler::checkDivideByZero(RegI64 r) {
-  Label nonZero;
+  NearLabel nonZero;
   ScratchI32 scratch(*this);
   masm.branchTest64(Assembler::NonZero, r, r, scratch, &nonZero);
   trap(Trap::IntegerDivideByZero);
@@ -321,7 +321,7 @@ void BaseCompiler::checkDivideByZero(RegI64 r) {
 
 void BaseCompiler::checkDivideSignedOverflow(RegI32 rhs, RegI32 srcDest,
                                              Label* done, bool zeroOnOverflow) {
-  Label notMin;
+  NearLabel notMin;
   masm.branch32(Assembler::NotEqual, srcDest, Imm32(INT32_MIN), &notMin);
   if (zeroOnOverflow) {
     masm.branch32(Assembler::NotEqual, rhs, Imm32(-1), &notMin);
@@ -336,7 +336,7 @@ void BaseCompiler::checkDivideSignedOverflow(RegI32 rhs, RegI32 srcDest,
 
 void BaseCompiler::checkDivideSignedOverflow(RegI64 rhs, RegI64 srcDest,
                                              Label* done, bool zeroOnOverflow) {
-  Label notmin;
+  NearLabel notmin;
   masm.branch64(Assembler::NotEqual, srcDest, Imm64(INT64_MIN), &notmin);
   masm.branch64(Assembler::NotEqual, rhs, Imm64(-1), &notmin);
   if (zeroOnOverflow) {
@@ -6620,7 +6620,7 @@ bool BaseCompiler::emitSelect(bool typed) {
 
   // I32 condition on top, then false, then true.
 
-  Label done;
+  NearLabel done;
   BranchState b(&done);
   emitBranchSetup(&b);
 
@@ -6793,7 +6793,7 @@ void BaseCompiler::emitCompareF32(Assembler::DoubleCondition compareOp,
     return;
   }
 
-  Label across;
+  NearLabel across;
   RegF32 rs0, rs1;
   pop2xF32(&rs0, &rs1);
   RegI32 rd = needI32();
@@ -6814,7 +6814,7 @@ void BaseCompiler::emitCompareF64(Assembler::DoubleCondition compareOp,
     return;
   }
 
-  Label across;
+  NearLabel across;
   RegF64 rs0, rs1;
   pop2xF64(&rs0, &rs1);
   RegI32 rd = needI32();
@@ -6979,7 +6979,7 @@ bool BaseCompiler::emitRefAsNonNull() {
   }
 
   RegRef rp = popRef();
-  Label ok;
+  NearLabel ok;
   masm.branchWasmAnyRefIsNull(false, rp, &ok);
   trap(Trap::NullPointerDereference);
   masm.bind(&ok);
@@ -7727,7 +7727,7 @@ bool BaseCompiler::emitDataOrElemDrop(bool isData) {
 // General object support.
 
 void BaseCompiler::emitPreBarrier(RegPtr valueAddr) {
-  Label skipBarrier;
+  NearLabel skipBarrier;
   ScratchPtr scratch(*this);
 
 #ifdef RABALDR_PIN_INSTANCE
@@ -7961,7 +7961,7 @@ RegPtr BaseCompiler::loadSuperTypeVector(uint32_t typeIndex) {
 
 /* static */
 void BaseCompiler::SignalNullCheck::emitNullCheck(BaseCompiler* bc, RegRef rp) {
-  Label ok;
+  NearLabel ok;
   MacroAssembler& masm = bc->masm;
   masm.branchTestPtr(Assembler::NonZero, rp, rp, &ok);
   bc->trap(Trap::NullPointerDereference);
@@ -8022,7 +8022,7 @@ RegI32 BaseCompiler::emitGcArrayGetNumElements(RegRef rp) {
 }
 
 void BaseCompiler::emitGcArrayBoundsCheck(RegI32 index, RegI32 numElements) {
-  Label inBounds;
+  NearLabel inBounds;
   masm.branch32(Assembler::Below, index, numElements, &inBounds);
   trap(Trap::OutOfBounds);
   masm.bind(&inBounds);
@@ -9508,7 +9508,7 @@ bool BaseCompiler::emitRefTest(bool nullable) {
   }
 
   Label success;
-  Label join;
+  NearLabel join;
   RegRef ref = popRef();
   RegI32 result = needI32();
 
