@@ -760,6 +760,11 @@ nsresult SheetLoadData::VerifySheetReadyToParse(nsresult aStatus,
     if (mParentData && !mParentData->mSheet->IsOriginClean()) {
       return false;
     }
+    if (IsPrivilegedURI(mURI)) {
+      // We share privileged uris across origins (see SheetLoadDataHashKey), so
+      // never consider them origin-clean for the purposes of CSSOM.
+      return false;
+    }
     if (mSheet->GetCORSMode() != CORS_NONE) {
       return true;
     }
