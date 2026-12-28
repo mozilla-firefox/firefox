@@ -176,6 +176,188 @@ add_task(async function test_wait_for_turn_complete_waits_for_its_own_reply() {
   }
 });
 
+add_task(
+  async function test_get_conversation_id_returns_the_sidebars_conversation_id() {
+    await handleMessage("open_sidebar");
+    try {
+      const { conversationId } = await handleMessage("get_conversation_id");
+      ok(
+        conversationId,
+        "A conversation id is returned once the sidebar is open."
+      );
+    } finally {
+      AIWindowUI.closeSidebar(win);
+    }
+  }
+);
+
+add_task(
+  async function test_get_conversation_id_throws_before_the_sidebar_opens() {
+    AIWindowUI.closeSidebar(win);
+    await Assert.rejects(
+      handleMessage("get_conversation_id"),
+      /The AI Window sidebar is not open/,
+      "Asking before the sidebar has opened throws."
+    );
+  }
+);
+
+add_task(
+  async function test_get_last_turn_usage_is_null_for_a_fresh_conversation() {
+    const firstSignInStub = sinon
+      .stub(AuthProvider, "maybeSignIn")
+      .resolves(true);
+    const mockEngineManager = new MockEngineManager();
+    try {
+      await handleMessage("open_sidebar");
+      await handleMessage("submit_chat_turn", "Who is Firefox's mascot?");
+      await mockEngineManager.respondTo({
+        purpose: PURPOSES.CHAT,
+        response: {
+          text: "Kit.",
+          tokens: null,
+          isPrompt: false,
+          usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
+        },
+      });
+      await handleMessage("wait_for_turn_complete");
+
+      const populated = await handleMessage("get_last_turn_usage");
+      ok(populated.usage, "Usage was captured for the first conversation.");
+    } finally {
+      await mockEngineManager.cleanupMocks();
+      firstSignInStub.restore();
+      AIWindowUI.closeSidebar(win);
+    }
+
+    // Closing and reopening starts a brand new conversation. Usage must live
+    // on that conversation, not on a Chat-wide singleton the new
+    // conversation would otherwise inherit stale data from.
+    const secondSignInStub = sinon
+      .stub(AuthProvider, "maybeSignIn")
+      .resolves(true);
+    try {
+      await handleMessage("open_sidebar");
+      const fresh = await handleMessage("get_last_turn_usage");
+      is(
+        fresh.usage,
+        null,
+        "A fresh conversation reports no usage yet, not the previous " +
+          "conversation's."
+      );
+    } finally {
+      secondSignInStub.restore();
+      AIWindowUI.closeSidebar(win);
+    }
+  }
+);
+
+add_task(
+  async function test_get_last_turn_usage_returns_the_turns_token_counts() {
+    const signInStub = sinon.stub(AuthProvider, "maybeSignIn").resolves(true);
+    const mockEngineManager = new MockEngineManager();
+
+    try {
+      await handleMessage("open_sidebar");
+      await handleMessage("submit_chat_turn", "Who is Firefox's mascot?");
+      await mockEngineManager.respondTo({
+        purpose: PURPOSES.CHAT,
+        response: {
+          text: "Kit.",
+          tokens: null,
+          isPrompt: false,
+          usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
+        },
+      });
+      await handleMessage("wait_for_turn_complete");
+
+      const { usage } = await handleMessage("get_last_turn_usage");
+      is(usage.prompt_tokens, 10);
+      is(usage.completion_tokens, 5);
+      is(usage.total_tokens, 15);
+    } finally {
+      await mockEngineManager.cleanupMocks();
+      signInStub.restore();
+      AIWindowUI.closeSidebar(win);
+    }
+  }
+);
+
+add_task(
+  async function test_get_last_turn_usage_sums_tokens_across_tool_call_requests() {
+    const signInStub = sinon.stub(AuthProvider, "maybeSignIn").resolves(true);
+    const mockEngineManager = new MockEngineManager();
+
+    try {
+      await handleMessage("open_sidebar");
+      await handleMessage("submit_chat_turn", "What tabs do I have open?");
+
+      await mockEngineManager.respondTo({
+        purpose: PURPOSES.CHAT,
+        response: {
+          text: "",
+          tokens: null,
+          isPrompt: false,
+          toolCalls: [
+            {
+              id: "test-tool-call-1",
+              function: { name: GET_OPEN_TABS, arguments: "{}" },
+            },
+          ],
+          usage: {
+            prompt_tokens: 20,
+            completion_tokens: 8,
+            total_tokens: 28,
+            prompt_tokens_details: { cached_tokens: 12 },
+          },
+        },
+      });
+      await mockEngineManager.respondTo({
+        purpose: PURPOSES.CHAT,
+        response: {
+          text: "You have 0 tabs open.",
+          tokens: null,
+          isPrompt: false,
+          usage: {
+            prompt_tokens: 10,
+            completion_tokens: 5,
+            total_tokens: 15,
+            prompt_tokens_details: { cached_tokens: 3 },
+          },
+        },
+      });
+      await handleMessage("wait_for_turn_complete");
+
+      const { usage } = await handleMessage("get_last_turn_usage");
+      is(
+        usage.prompt_tokens,
+        30,
+        "Prompt tokens are summed across both requests the turn made, " +
+          "not just the final one."
+      );
+      is(
+        usage.completion_tokens,
+        13,
+        "Completion tokens are summed across both requests the turn made."
+      );
+      is(
+        usage.total_tokens,
+        43,
+        "Total tokens are summed across both requests the turn made."
+      );
+      is(
+        usage.prompt_tokens_details.cached_tokens,
+        15,
+        "Cached tokens are summed across both requests the turn made."
+      );
+    } finally {
+      await mockEngineManager.cleanupMocks();
+      signInStub.restore();
+      AIWindowUI.closeSidebar(win);
+    }
+  }
+);
+
 add_task(async function test_submit_chat_turn_sends_current_tab_context() {
   const signInStub = sinon.stub(AuthProvider, "maybeSignIn").resolves(true);
   const mockEngineManager = new MockEngineManager();
