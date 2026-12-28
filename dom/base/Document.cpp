@@ -21916,6 +21916,27 @@ nsICookieJarSettings* Document::CookieJarSettings() {
     RefPtr<BrowsingContext> opener =
         GetBrowsingContext() ? GetBrowsingContext()->GetOpener() : nullptr;
 
+    // A document without a window, such as one from DOMImplementation or
+    // DOMParser, belongs to the window that created it.
+    RefPtr<Document> creator;
+    if (!GetInnerWindow()) {
+      nsIGlobalObject* global = GetScopeObject();
+      nsPIDOMWindowInner* window =
+          global ? global->GetAsInnerWindow() : nullptr;
+      creator = window ? window->GetExtantDoc() : nullptr;
+    }
+
+    auto inheritRandomizationKeyFrom = [this](Document* aDoc) {
+      nsTArray<uint8_t> randomKey;
+      nsresult rv =
+          aDoc->CookieJarSettings()->GetFingerprintingRandomizationKey(
+              randomKey);
+      if (NS_SUCCEEDED(rv)) {
+        net::CookieJarSettings::Cast(mCookieJarSettings)
+            ->SetFingerprintingRandomizationKey(randomKey);
+      }
+    };
+
     if (inProcessParent) {
       mCookieJarSettings = net::CookieJarSettings::Create(
           inProcessParent->CookieJarSettings()->GetCookieBehavior(),
@@ -21945,16 +21966,10 @@ nsICookieJarSettings* Document::CookieJarSettings() {
                   ->GetTopLevelWindowContextId());
     } else if (opener && shouldInheritFrom(opener->GetDocument())) {
       mCookieJarSettings = net::CookieJarSettings::Create(NodePrincipal());
-
-      nsTArray<uint8_t> randomKey;
-      nsresult rv = opener->GetDocument()
-                        ->CookieJarSettings()
-                        ->GetFingerprintingRandomizationKey(randomKey);
-
-      if (NS_SUCCEEDED(rv)) {
-        net::CookieJarSettings::Cast(mCookieJarSettings)
-            ->SetFingerprintingRandomizationKey(randomKey);
-      }
+      inheritRandomizationKeyFrom(opener->GetDocument());
+    } else if (shouldInheritFrom(creator)) {
+      mCookieJarSettings = net::CookieJarSettings::Create(NodePrincipal());
+      inheritRandomizationKeyFrom(creator);
     } else {
       mCookieJarSettings = net::CookieJarSettings::Create(NodePrincipal());
 
