@@ -7712,6 +7712,10 @@ void nsLayoutUtils::AssertTreeOnlyEmptyNextInFlows(nsIFrame* aSubtreeRoot) {
 
   MOZ_ASSERT(aSubtreeRoot->GetPrevInFlow(),
              "frame tree not empty, but caller reported complete status");
+  MOZ_ASSERT(aSubtreeRoot->GetPrevInFlow()
+                 ->GetChildList(FrameChildListID::Overflow)
+                 .IsEmpty(),
+             "deleting a next-in-flow that still has overflow to drain");
 
   // Also assert that text frames map no text.
   auto [start, end] = aSubtreeRoot->GetOffsets();

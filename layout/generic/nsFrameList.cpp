@@ -138,6 +138,7 @@ nsFrameList::Slice nsFrameList::InsertFrames(nsContainerFrame* aParent,
   nsIFrame* lastNewFrame = aFrameList.LastChild();
   lastNewFrame->SetNextSibling(nextSibling);
   if (!nextSibling) {
+    MOZ_ASSERT(aPrevSibling == mLastChild, "prev sibling is not on this list");
     mLastChild = lastNewFrame;
   }
 
