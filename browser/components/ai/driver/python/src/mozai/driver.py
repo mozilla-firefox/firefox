@@ -236,6 +236,14 @@ class AIDriver:
         no system message yet."""
         return self._send("get_system_prompt")["systemPrompt"]
 
+    def set_system_prompt_override(self, text: str | None) -> None:
+        """Override the chat system prompt sent on every subsequent model
+        request. Applies browser-wide, not just to the active conversation.
+        Must be called before the active conversation's first
+        submit_chat_turn; raises if that conversation has already started a
+        turn. Pass None to restore the real prompt."""
+        self._send("set_system_prompt_override", text)
+
     def is_profiler_active(self) -> bool:
         """Whether the Gecko Profiler is currently recording."""
         return bool(self._send("is_profiler_active")["active"])
