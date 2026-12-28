@@ -432,12 +432,15 @@ void nsXPLookAndFeel::Shutdown() {
 }
 
 static void IntPrefChanged(const nsACString& aPref) {
-  // Most Int prefs can't change our system colors or fonts, but
-  // ui.systemUsesDarkTheme can, since it affects the effective color-scheme
-  // (affecting system colors).
-  auto changeKind = aPref.EqualsLiteral("ui.systemUsesDarkTheme")
-                        ? widget::ThemeChangeKind::Style
-                        : widget::ThemeChangeKind::MediaQueriesOnly;
+  auto changeKind = widget::ThemeChangeKind::MediaQueriesOnly;
+  if (aPref.EqualsLiteral("ui.useOverlayScrollbars")) {
+    changeKind = widget::ThemeChangeKind::StyleAndLayout;
+  } else if (aPref.EqualsLiteral("ui.allowOverlayScrollbarsOverlap")) {
+    changeKind = widget::ThemeChangeKind::Layout;
+  } else if (aPref.EqualsLiteral("ui.systemUsesDarkTheme")) {
+    // Changing the effective color-scheme affects system colors.
+    changeKind = widget::ThemeChangeKind::Style;
+  }
   LookAndFeel::NotifyChangedAllWindows(changeKind);
 }
 
