@@ -688,12 +688,6 @@ void nsTableWrapperFrame::Reflow(nsPresContext* aPresContext,
     }
   }
 
-  if (!CanBreakBefore(aOuterRI)) {
-    // The inner table can't push its content by reporting break-before if we
-    // can't propagate it (e.g., if we're absolutely positioned).
-    innerRI->mFlags.mIsTopOfPage = true;
-  }
-
   // Now we know how much to reduce the block-size for the inner table to
   // account for captions. Reflow the inner table.
   ReflowOutput innerMet(innerRI->GetWritingMode());
