@@ -56,9 +56,6 @@ describe("<WallpaperFeatureHighlight>", () => {
     expect(
       container.querySelector(".wallpaper-feature-highlight-image")
     ).toBeInTheDocument();
-    expect(
-      container.querySelector(".follow-section-button-highlight-image")
-    ).not.toBeInTheDocument();
   });
 
   it("uses the message's l10n ids over the built-in Nova copy", () => {

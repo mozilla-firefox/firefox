@@ -104,7 +104,6 @@ export const DefaultMeta = ({
   mayHaveSectionsCards,
   format,
   icon_src,
-  novaEnabled,
 }) => {
   const shouldShowFooter = format !== "rectangle" && format !== "spoc";
 
@@ -147,7 +146,6 @@ export const DefaultMeta = ({
           source={source}
           dispatch={dispatch}
           mayHaveSectionsCards={mayHaveSectionsCards}
-          novaEnabled={novaEnabled}
         />
       )}
       {/* Sponsored label is normally in the way of any message.
@@ -219,21 +217,6 @@ export class _DSCard extends React.PureComponent {
 
     this.sectionsCardImagesSizes = {
       small: {
-        width: 110,
-        height: 117,
-      },
-      medium: {
-        width: 300,
-        height: 160,
-      },
-      large: {
-        width: 190,
-        height: 250,
-      },
-    };
-
-    this.novaSectionsCardImagesSizes = {
-      small: {
         width: 132,
         height: 108,
       },
@@ -249,13 +232,6 @@ export class _DSCard extends React.PureComponent {
 
     this.sectionsColumnMediaMatcher = {
       1: "default",
-      2: "(min-width: 724px)",
-      3: "(min-width: 1122px)",
-      4: "(min-width: 1390px)",
-    };
-
-    this.novaSectionsColumnMediaMatcher = {
-      1: "default",
       2: "(min-width: 684px)",
       3: "(min-width: 1032px)",
       4: "(min-width: 1380px)",
@@ -263,18 +239,10 @@ export class _DSCard extends React.PureComponent {
   }
 
   getSectionImageSize(column, size) {
-    // @nova-cleanup(remove-conditional): Remove conditional, use nova sizes as default
-    const novaEnabled = true;
-    const imageSizes = novaEnabled
-      ? this.novaSectionsCardImagesSizes
-      : this.sectionsCardImagesSizes;
-    const mediaMatchers = novaEnabled
-      ? this.novaSectionsColumnMediaMatcher
-      : this.sectionsColumnMediaMatcher;
     const cardImageSize = {
-      mediaMatcher: mediaMatchers[column],
-      width: imageSizes[size].width,
-      height: imageSizes[size].height,
+      mediaMatcher: this.sectionsColumnMediaMatcher[column],
+      width: this.sectionsCardImagesSizes[size].width,
+      height: this.sectionsCardImagesSizes[size].height,
     };
     return cardImageSize;
   }
@@ -602,9 +570,6 @@ export class _DSCard extends React.PureComponent {
     } = DiscoveryStream;
 
     const sectionsEnabled = Prefs.values[PREF_SECTIONS_ENABLED];
-    // @nova-cleanup(remove-conditional): Delete this read and the two novaEnabled props
-    // passed to DSContextFooter below; that component drops the prop entirely.
-    const novaEnabled = true;
     // We can ignore hideDescriptions if we are in sections.
     const excerpt =
       !hideDescriptions || sectionsEnabled ? this.props.excerpt : "";
@@ -749,7 +714,6 @@ export class _DSCard extends React.PureComponent {
             format={format}
             icon_src={faviconSrc}
             tabIndex={this.props.tabIndex}
-            novaEnabled={novaEnabled}
           />
         </SafeAnchor>
         <div className="card-stp-button-hover-background">

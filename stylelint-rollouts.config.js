@@ -136,8 +136,6 @@ module.exports = [
       "browser/extensions/newtab/content-src/styles/_mixins.scss",
       "browser/extensions/newtab/content-src/styles/_variables.scss",
       "browser/extensions/newtab/content-src/styles/activity-stream.scss",
-      "browser/extensions/newtab/content-src/styles/nova/_CardSections.scss",
-      "browser/extensions/newtab/content-src/styles/nova/_DSCard.scss",
       "browser/extensions/newtab/content-src/styles/nova/activity-stream.scss",
       "browser/extensions/webcompat/about-compat/aboutCompat.css",
       "browser/themes/osx/places/organizer.css",

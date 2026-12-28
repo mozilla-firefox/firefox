@@ -212,7 +212,6 @@ panel-list:not(:defined) {
 @import "../components/DiscoveryStreamComponents/TopicsWidget/TopicsWidget";
 @import "../components/DiscoveryStreamComponents/FeatureHighlight/FeatureHighlight";
 @import "../components/DiscoveryStreamComponents/FeatureHighlight/DownloadMobilePromoHighlight";
-@import "../components/DiscoveryStreamComponents/FeatureHighlight/FollowSectionButtonHighlight";
 @import "../components/DiscoveryStreamComponents/FeatureHighlight/WallpaperFeatureHighlight";
 @import "../components/DiscoveryStreamComponents/FeatureHighlight/WidgetsRowFeatureHighlight";
 @import "../components/DiscoveryStreamComponents/FeatureHighlight/OMCHighlightBody";
@@ -228,14 +227,8 @@ panel-list:not(:defined) {
 @import "../components/DiscoveryStreamComponents/PersonalizedCard/PersonalizedCard";
 @import "../components/MessageWrapper/MessageWrapper";
 
-// Nova Component Styles
-// @nova-cleanup(merge-styles): Fold CardSections and DSCard into their
-// component SCSS and drop those two imports.
-@import "./nova/CardSections";
-@import "./nova/DSCard";
-
 // @experiment(remove) { bug 2069496 }
-// After nova/CardSections: reuses its nova-section-card-medium mixin, and the
+// After CardSections: reuses its nova-section-card-medium mixin, and the
 // cell overrides have to win over the story card rules.
 @import "../components/Widgets/WidgetsRowAd";
 

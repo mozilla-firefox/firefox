@@ -51,8 +51,7 @@
   }
 }
 
-// @nova-cleanup(remove-conditional): Remove .nova-enabled selector and fold into the rules above.
-.nova-enabled :is(.content, .content-full-width) .ds-card-grid.empty {
+:is(.content, .content-full-width) .ds-card-grid.empty {
   @include nova-centering-grid(4);
 
   .section-empty-state {

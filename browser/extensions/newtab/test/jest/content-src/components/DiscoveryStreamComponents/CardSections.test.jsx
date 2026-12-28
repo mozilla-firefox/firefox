@@ -21,7 +21,6 @@ const DEFAULT_PROPS = {
   type: "CardGrid",
   firstVisibleTimeStamp: null,
   ctaButtonSponsors: [""],
-  anySectionsFollowed: false,
   data: {
     sections: [
       {
@@ -1288,7 +1287,6 @@ describe("<CardSections /> rendering and placeholders", () => {
     type: "CardGrid",
     firstVisibleTimeStamp: null,
     ctaButtonSponsors: [""],
-    anySectionsFollowed: false,
     data: {
       sections: [
         {

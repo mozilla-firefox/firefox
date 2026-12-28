@@ -58,10 +58,6 @@ export const SponsorLabel = ({
   sponsor,
   context,
   newSponsoredLabel,
-  // @nova-cleanup(remove-conditional): Delete this prop and keep only the
-  // source-wrapper branch below; the classic FluentOrText label goes away, along
-  // with the now-unused FluentOrText import and the classList variable.
-  novaEnabled,
 }) => {
   const classList = `story-sponsored-label ${newSponsoredLabel || ""} clamp`;
   // If override is not false or an empty string.
@@ -73,7 +69,8 @@ export const SponsorLabel = ({
     // This is to support the use cases where the sponsored context is displayed elsewhere.
     return null;
   } else if (sponsor) {
-    if (novaEnabled) {
+    // The newSponsoredLabel experiment (set from Nimbus) keeps its own label.
+    if (!newSponsoredLabel) {
       return (
         <div className="source-wrapper">
           <span className="source clamp">{sponsor}</span>
@@ -111,14 +108,12 @@ export class DSContextFooter extends React.PureComponent {
       cta_button_variant,
       source,
       mayHaveSectionsCards,
-      novaEnabled,
     } = this.props;
 
     const sponsorLabel = SponsorLabel({
       sponsored_by_override,
       sponsor,
       context,
-      novaEnabled,
     });
     const dsMessageLabel = DSMessageLabel({
       context,

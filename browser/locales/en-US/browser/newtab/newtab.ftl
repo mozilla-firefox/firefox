@@ -680,9 +680,6 @@ newtab-section-unfollow-button = Unfollow
 #   $topic (string) - Topic that the user is following and can unfollow
 newtab-section-unfollow-button-label =
     .aria-label = Following: Unfollow { $topic }
-# A modal may appear next to the Follow button, directing users to try out the feature
-newtab-section-follow-highlight-title = Fine-tune your feed
-newtab-section-follow-highlight-subtitle = Follow your interests to see more of what you like.
 
 ## Topic navigation
 ## A row of buttons above the stories, each scrolling the page to that topic's section.

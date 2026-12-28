@@ -18,8 +18,6 @@ export function WallpaperFeatureHighlight({
   handleClick,
   handleBlock,
 }) {
-  // @nova-cleanup(remove-conditional): Remove the nova.enabled pref check and keep the Nova copy and image path as the default once Nova ships.
-  const isNova = true;
   // Message content from OMC; drives the copy, feature id, and deep-link category.
   const { messageData } = useSelector(state => state.Messages);
   const onDismiss = useCallback(() => {
@@ -75,36 +73,22 @@ export function WallpaperFeatureHighlight({
         modalClassName="wallpaper-feature-highlight-modal"
         message={
           <div className="wallpaper-feature-highlight-content">
-            <picture
-              className={
-                isNova
-                  ? "wallpaper-feature-highlight-image"
-                  : "follow-section-button-highlight-image"
-              }
-            >
+            <picture className="wallpaper-feature-highlight-image">
               <source
                 srcSet={
                   messageData.content?.darkModeImageURL ||
-                  (isNova
-                    ? "chrome://newtab/content/data/content/assets/highlights/firefox-mascot-prop-paintbucket-rgb.svg"
-                    : "chrome://newtab/content/data/content/assets/highlights/omc-newtab-wallpapers.svg")
+                  "chrome://newtab/content/data/content/assets/highlights/firefox-mascot-prop-paintbucket-rgb.svg"
                 }
                 media="(prefers-color-scheme: dark)"
               />
               <source
                 srcSet={
                   messageData.content?.imageURL ||
-                  (isNova
-                    ? "chrome://newtab/content/data/content/assets/highlights/firefox-mascot-prop-paintbucket-rgb.svg"
-                    : "chrome://newtab/content/data/content/assets/highlights/omc-newtab-wallpapers.svg")
+                  "chrome://newtab/content/data/content/assets/highlights/firefox-mascot-prop-paintbucket-rgb.svg"
                 }
                 media="(prefers-color-scheme: light)"
               />
-              <img
-                width={isNova ? "207" : "320"}
-                height={isNova ? "156" : "195"}
-                alt=""
-              />
+              <img width="207" height="156" alt="" />
             </picture>
             <div className="wallpaper-feature-highlight-copy">
               {messageData.content?.cardTitle ? (
@@ -114,9 +98,7 @@ export function WallpaperFeatureHighlight({
                   className="title"
                   data-l10n-id={
                     messageData.content.title ||
-                    (isNova
-                      ? "newtab-wallpaper-feature-highlight-title"
-                      : "newtab-new-user-custom-wallpaper-title")
+                    "newtab-wallpaper-feature-highlight-title"
                   }
                 />
               )}
@@ -127,9 +109,7 @@ export function WallpaperFeatureHighlight({
                   className="subtitle"
                   data-l10n-id={
                     messageData.content.subtitle ||
-                    (isNova
-                      ? "newtab-wallpaper-feature-highlight-subtitle"
-                      : "newtab-new-user-custom-wallpaper-subtitle")
+                    "newtab-wallpaper-feature-highlight-subtitle"
                   }
                 />
               )}
@@ -137,19 +117,17 @@ export function WallpaperFeatureHighlight({
             <span className="button-wrapper">
               {messageData.content?.cardCta ? (
                 <moz-button
-                  type={isNova ? "primary" : "default"}
+                  type="primary"
                   onClick={() => onToggleClick("open-customize-menu")}
                   label={messageData.content.cardCta}
                 />
               ) : (
                 <moz-button
-                  type={isNova ? "primary" : "default"}
+                  type="primary"
                   onClick={() => onToggleClick("open-customize-menu")}
                   data-l10n-id={
                     messageData.content.cta ||
-                    (isNova
-                      ? "newtab-wallpaper-feature-highlight-cta"
-                      : "newtab-new-user-custom-wallpaper-cta")
+                    "newtab-wallpaper-feature-highlight-cta"
                   }
                 />
               )}

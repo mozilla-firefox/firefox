@@ -353,22 +353,17 @@ export class _CardGrid extends React.PureComponent {
     const isEmpty = data.recommendations.length === 0;
 
     const prefs = this.props.Prefs.values;
-    // @nova-cleanup(remove-conditional): Delete novaEnabled and replace
-    // showNovaHeader with `const showHeader = !sectionsEnabled;`, renaming the
-    // two showNovaHeader uses in the JSX below.
-    const novaEnabled = true;
-    const sectionsEnabled = prefs[PREF_SECTIONS_ENABLED];
-    const showNovaHeader = novaEnabled && !sectionsEnabled;
+    const showHeader = !prefs[PREF_SECTIONS_ENABLED];
 
     return (
       <div className="ds-card-grid-container">
-        {showNovaHeader && (
+        {showHeader && (
           <h2
             className="ds-header"
             data-l10n-id="newtab-section-header-stories"
           />
         )}
-        {!showNovaHeader && this.props.title && (
+        {!showHeader && this.props.title && (
           <div className="ds-header">
             <div className="title">{this.props.title}</div>
             {this.props.context && (

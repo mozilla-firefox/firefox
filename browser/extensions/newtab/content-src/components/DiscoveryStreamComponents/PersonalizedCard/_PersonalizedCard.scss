@@ -119,8 +119,6 @@
 
 .personalized-card-wrapper {
   background-color: var(--newtab-background-card);
-  // @nova-cleanup(merge-styles): Nova removed the border
-  border: 2px solid var(--card-border-color);
   color: var(--text-color);
   border-radius: var(--border-radius-large);
   padding-block-start: var(--space-xxlarge);
@@ -128,6 +126,9 @@
   position: relative;
   display: flex;
   overflow: hidden;
+
+  // 1-column layout
+  @include personalized-card-1-column;
 
   .personalized-card-dismiss {
     position: absolute;
@@ -178,48 +179,18 @@
     }
   }
 
-  // @nova-cleanup(merge-styles): Removed the media based breakpoints
-  &:not(.nova-enabled *) {
-    // 1-column layout
-    @include personalized-card-1-column;
-
-    // 2-column layout
-    @media (min-width: $break-point-layout-variant) {
-      @include personalized-card-2-column;
-    }
-
-    // 3-column layout
-    @media (min-width: $break-point-widest) {
-      @include personalized-card-3-column;
-    }
-
-    // 4-column layout
-    @media (min-width: $break-point-sections-variant) {
-      @include personalized-card-4-column;
-    }
+  // 2-column layout
+  @include at-content-cols(8) {
+    @include personalized-card-2-column;
   }
 
-  // @nova-cleanup(remove-conditional): Nova removed the media breakpoints
-  &:is(.nova-enabled *) {
-    // @nova-cleanup(remove-conditional): Nova removed the border
-    border: none;
+  // 3-column layout
+  @include at-content-cols(12) {
+    @include personalized-card-3-column;
+  }
 
-    // 1-column layout
-    @include personalized-card-1-column;
-
-    // 2-column layout
-    @include at-content-cols(8) {
-      @include personalized-card-2-column;
-    }
-
-    // 3-column layout
-    @include at-content-cols(12) {
-      @include personalized-card-3-column;
-    }
-
-    // 4-column layout
-    @include at-content-cols(16) {
-      @include personalized-card-4-column;
-    }
+  // 4-column layout
+  @include at-content-cols(16) {
+    @include personalized-card-4-column;
   }
 }

@@ -2,6 +2,7 @@ import { render } from "@testing-library/react";
 import {
   DSContextFooter,
   DSMessageFooter,
+  SponsorLabel,
 } from "content-src/components/DiscoveryStreamComponents/DSContextFooter/DSContextFooter";
 import { cardContextTypes } from "content-src/components/Card/types.mjs";
 
@@ -88,14 +89,9 @@ describe("<DSContextFooter>", () => {
       container.querySelector(".story-sponsored-label")
     ).not.toBeInTheDocument();
   });
-  it("should render localized string with sponsor with no sponsored_by_override", () => {
+  it("should render localized string with sponsor for the new sponsored label", () => {
     const { container } = render(
-      <DSContextFooter
-        context_type={bookmarkBadge}
-        context={context}
-        sponsor="Nimoy"
-        engagement={engagement}
-      />
+      <SponsorLabel sponsor="Nimoy" newSponsoredLabel="new-sponsored-label" />
     );
 
     expect(
@@ -104,10 +100,8 @@ describe("<DSContextFooter>", () => {
       )
     ).toBeInTheDocument();
   });
-  it("should render nova sponsor label with source-wrapper when novaEnabled is true", () => {
-    const { container } = render(
-      <DSContextFooter sponsor="Nimoy" novaEnabled={true} />
-    );
+  it("should render the sponsor label with source-wrapper", () => {
+    const { container } = render(<DSContextFooter sponsor="Nimoy" />);
 
     expect(container.querySelector(".source-wrapper")).toBeInTheDocument();
     expect(

@@ -193,7 +193,6 @@ input {
 @import "../../components/DiscoveryStreamComponents/TopicsWidget/TopicsWidget";
 @import "../../components/DiscoveryStreamComponents/FeatureHighlight/FeatureHighlight";
 @import "../../components/DiscoveryStreamComponents/FeatureHighlight/DownloadMobilePromoHighlight";
-@import "../../components/DiscoveryStreamComponents/FeatureHighlight/FollowSectionButtonHighlight";
 @import "../../components/DiscoveryStreamComponents/FeatureHighlight/WallpaperFeatureHighlight";
 @import "../../components/DiscoveryStreamComponents/FeatureHighlight/WidgetsRowFeatureHighlight";
 @import "../../components/DiscoveryStreamComponents/FeatureHighlight/OMCHighlightBody";
@@ -208,9 +207,5 @@ input {
 @import "../../components/DiscoveryStreamComponents/ReportContent/ReportContent";
 @import "../../components/DiscoveryStreamComponents/PersonalizedCard/PersonalizedCard";
 @import "../../components/MessageWrapper/MessageWrapper";
-
-// Nova Component Styles
-@import "CardSections";
-@import "DSCard";
 
 // stylelint-enable no-invalid-position-at-import-rule

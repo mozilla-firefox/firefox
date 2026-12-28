@@ -25,7 +25,6 @@ import { AdBanner } from "../AdBanner/AdBanner.jsx";
 import { CardCarousel } from "../CardCarousel/CardCarousel";
 import { TopicNavigation } from "../TopicNavigation/TopicNavigation";
 import { PersonalizedCard } from "../PersonalizedCard/PersonalizedCard";
-import { FollowSectionButtonHighlight } from "../FeatureHighlight/FollowSectionButtonHighlight";
 import { MessageWrapper } from "content-src/components/MessageWrapper/MessageWrapper";
 import { ErrorBoundary } from "content-src/components/ErrorBoundary/ErrorBoundary";
 import { WIDGET_ROW_COMPONENTS } from "content-src/components/Widgets/WidgetsComponentRegistry.jsx";
@@ -211,18 +210,15 @@ const prefToArray = (pref = "") => {
 };
 
 /**
- * Reads Nova's column count (--sections-col-count, set by CSS container
- * queries) on mount and whenever the sections wrapper resizes. Classic has no
- * --sections-col-count: it uses window.innerWidth, refreshed on focus.
+ * Reads the column count (--sections-col-count, set by CSS container
+ * queries) on mount and whenever the sections wrapper resizes.
  *
- * @param {boolean} novaEnabled
  * @returns {{
  *   activeColumnLayout: string,
- *   setActiveColumnLayout: Function,
  *   wrapperRef: Function,
  * }}
  */
-function useColumnLayout(novaEnabled) {
+function useColumnLayout() {
   const [activeColumnLayout, setActiveColumnLayout] = useState(() =>
     getActiveColumnLayout(window.innerWidth)
   );
@@ -231,7 +227,7 @@ function useColumnLayout(novaEnabled) {
   const [wrapper, setWrapper] = useState(null);
 
   useLayoutEffect(() => {
-    if (!novaEnabled || !wrapper) {
+    if (!wrapper) {
       return undefined;
     }
     const syncLayout = () => {
@@ -253,9 +249,9 @@ function useColumnLayout(novaEnabled) {
     });
     observer.observe(wrapper);
     return () => observer.disconnect();
-  }, [novaEnabled, wrapper]);
+  }, [wrapper]);
 
-  return { activeColumnLayout, setActiveColumnLayout, wrapperRef: setWrapper };
+  return { activeColumnLayout, wrapperRef: setWrapper };
 }
 
 function CardSection({
@@ -265,15 +261,10 @@ function CardSection({
   type,
   ctaButtonVariant,
   ctaButtonSponsors,
-  anySectionsFollowed,
   spocsLoading,
   activeColumnLayout,
-  syncLayoutOnFocus,
 }) {
   const prefs = useSelector(state => state.Prefs.values);
-
-  const Messages = useSelector(state => state.Messages);
-  const { messageData } = Messages;
 
   const { sectionPersonalization } = useSelector(
     state => state.DiscoveryStream
@@ -356,12 +347,8 @@ function CardSection({
 
   const mayHaveSectionsPersonalization =
     prefs[PREF_SECTIONS_PERSONALIZATION_ENABLED];
-  // @nova-cleanup(remove-conditional): Remove novaEnabled, always use Nova layout
-  const novaEnabled = true;
-  // @nova-cleanup(remove-conditional): Drop the novaEnabled check
   const carouselEnabled =
-    (prefs.trainhopConfig?.carousel?.enabled || prefs[PREF_CAROUSEL_ENABLED]) &&
-    novaEnabled;
+    prefs.trainhopConfig?.carousel?.enabled || prefs[PREF_CAROUSEL_ENABLED];
   const carouselSlideCount =
     prefs.trainhopConfig?.carousel?.slideCount ??
     prefs[PREF_CAROUSEL_SLIDE_COUNT];
@@ -549,8 +536,7 @@ function CardSection({
         onFocus={onFocus}
         attribution={rec.attribution}
         isActive={isActive}
-        // @nova-cleanup(remove-conditional): Always pass activeColumnLayout
-        columnLayout={novaEnabled ? activeColumnLayout : undefined}
+        columnLayout={activeColumnLayout}
       />
     );
   }
@@ -714,76 +700,6 @@ function CardSection({
 
   const cards = buildCards();
 
-  const sectionContextWrapper = (
-    <div className="section-context-wrapper">
-      <div
-        className={following ? "section-follow following" : "section-follow"}
-      >
-        {followable !== false &&
-          !anySectionsFollowed &&
-          sectionPosition === 0 &&
-          shouldShowOMCHighlight(Messages, "FollowSectionButtonHighlight") && (
-            <MessageWrapper dispatch={dispatch}>
-              <FollowSectionButtonHighlight
-                verticalPosition="inset-block-center"
-                position="arrow-inline-start"
-                dispatch={dispatch}
-                feature="FEATURE_FOLLOW_SECTION_BUTTON"
-                messageData={messageData}
-              />
-            </MessageWrapper>
-          )}
-        {followable !== false &&
-          !anySectionsFollowed &&
-          sectionPosition === 0 &&
-          shouldShowOMCHighlight(
-            Messages,
-            "FollowSectionButtonAltHighlight"
-          ) && (
-            <MessageWrapper dispatch={dispatch}>
-              <FollowSectionButtonHighlight
-                verticalPosition="inset-block-center"
-                position="arrow-inline-start"
-                dispatch={dispatch}
-                feature="FEATURE_ALT_FOLLOW_SECTION_BUTTON"
-              />
-            </MessageWrapper>
-          )}
-        {followable !== false && (
-          <moz-button
-            onClick={following ? onUnfollowClick : onFollowClick}
-            type="default"
-            index={sectionPosition}
-            section={sectionKey}
-          >
-            <span
-              className="section-button-follow-text"
-              data-l10n-id="newtab-section-follow-button"
-            />
-            <span
-              className="section-button-following-text"
-              data-l10n-id="newtab-section-following-button"
-            />
-            <span
-              className="section-button-unfollow-text"
-              data-l10n-id="newtab-section-unfollow-button"
-            />
-          </moz-button>
-        )}
-      </div>
-      <SectionContextMenu
-        dispatch={dispatch}
-        index={sectionPosition}
-        following={following}
-        sectionPersonalization={sectionPersonalization}
-        sectionKey={sectionKey}
-        title={title}
-        type={type}
-        sectionPosition={sectionPosition}
-        learnMoreUrl={prefs["sectionsLearnMore.url"]}
-      />
-    </div>
-  );
   return (
     <section
       className="ds-section"
@@ -796,39 +712,33 @@ function CardSection({
           <h2 className="section-title" id={sectionTitleId}>
             {title}
           </h2>
-          {mayHaveSectionsPersonalization &&
-            novaEnabled &&
-            followable !== false && (
-              <SectionFollowButton
-                following={following}
-                onFollowClick={onFollowClick}
-                onUnfollowClick={onUnfollowClick}
-                title={title}
-              />
-            )}
+          {mayHaveSectionsPersonalization && followable !== false && (
+            <SectionFollowButton
+              following={following}
+              onFollowClick={onFollowClick}
+              onUnfollowClick={onUnfollowClick}
+              title={title}
+            />
+          )}
           {subtitle && <p className="section-subtitle">{subtitle}</p>}
         </div>
-        {mayHaveSectionsPersonalization &&
-          (novaEnabled ? (
-            <SectionContextMenu
-              dispatch={dispatch}
-              index={sectionPosition}
-              following={following}
-              sectionPersonalization={sectionPersonalization}
-              sectionKey={sectionKey}
-              title={title}
-              type={type}
-              sectionPosition={sectionPosition}
-              buttonType="ghost"
-              learnMoreUrl={prefs["sectionsLearnMore.url"]}
-            />
-          ) : (
-            sectionContextWrapper
-          ))}
+        {mayHaveSectionsPersonalization && (
+          <SectionContextMenu
+            dispatch={dispatch}
+            index={sectionPosition}
+            following={following}
+            sectionPersonalization={sectionPersonalization}
+            sectionKey={sectionKey}
+            title={title}
+            type={type}
+            sectionPosition={sectionPosition}
+            buttonType="ghost"
+            learnMoreUrl={prefs["sectionsLearnMore.url"]}
+          />
+        )}
       </div>
       <div
         className={`ds-section-grid ds-card-grid`}
-        onFocusCapture={syncLayoutOnFocus}
         onKeyDown={handleCardKeyDown}
       >
         {cards}
@@ -873,24 +783,10 @@ function CardSections({
   const { messageData } = Messages;
   const personalizationEnabled = prefs[PREF_SECTIONS_PERSONALIZATION_ENABLED];
   const interestPickerEnabled = prefs[PREF_INTEREST_PICKER_ENABLED];
-  // @nova-cleanup(remove-conditional): Remove novaEnabled check once classic path is gone
-  const novaEnabled = true;
-  // @nova-cleanup(remove-conditional): Drop the novaEnabled check
   const topicNavigationEnabled =
-    (prefs.trainhopConfig?.topicNavigation?.enabled ||
-      prefs[PREF_TOPIC_NAVIGATION_ENABLED]) &&
-    novaEnabled;
-  const { activeColumnLayout, setActiveColumnLayout, wrapperRef } =
-    useColumnLayout(novaEnabled);
-
-  // @nova-cleanup(remove-conditional): Remove along with the classic path; Nova
-  // keeps the layout current from useColumnLayout's observer.
-  const syncLayoutOnFocus = useCallback(() => {
-    const nextLayout = getActiveColumnLayout(window.innerWidth);
-    setActiveColumnLayout(currLayout =>
-      currLayout === nextLayout ? currLayout : nextLayout
-    );
-  }, [setActiveColumnLayout]);
+    prefs.trainhopConfig?.topicNavigation?.enabled ||
+    prefs[PREF_TOPIC_NAVIGATION_ENABLED];
+  const { activeColumnLayout, wrapperRef } = useColumnLayout();
 
   // Handle a render before feed has been fetched by displaying nothing
   if (!data) {
@@ -899,11 +795,6 @@ function CardSections({
 
   const visibleSections = prefToArray(prefs[PREF_VISIBLE_SECTIONS]);
   const { interestPicker } = data;
-
-  // Used to determine if we should show FollowSectionButtonHighlight
-  const anySectionsFollowed =
-    sectionPersonalization &&
-    Object.values(sectionPersonalization).some(section => section?.isFollowed);
 
   let sectionsData = data.sections;
 
@@ -948,11 +839,8 @@ function CardSections({
       type={type}
       ctaButtonVariant={ctaButtonVariant}
       ctaButtonSponsors={ctaButtonSponsors}
-      anySectionsFollowed={anySectionsFollowed}
       spocsLoading={spocsLoading}
       activeColumnLayout={activeColumnLayout}
-      // @nova-cleanup(remove-conditional): Drop syncLayoutOnFocus
-      syncLayoutOnFocus={novaEnabled ? undefined : syncLayoutOnFocus}
     />
   ));
 
@@ -1046,11 +934,7 @@ function CardSections({
       <DSEmptyState status={data.status} dispatch={dispatch} feed={feed} />
     </div>
   ) : (
-    <div
-      className="ds-section-wrapper"
-      // @nova-cleanup(remove-conditional): Always pass wrapperRef
-      ref={novaEnabled ? wrapperRef : undefined}
-    >
+    <div className="ds-section-wrapper" ref={wrapperRef}>
       <SectionsOrderReporter
         sectionKeys={filteredSections.map(s => s.sectionKey).join(",")}
         dispatch={dispatch}

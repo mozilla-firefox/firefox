@@ -328,113 +328,30 @@
   }
 }
 
-.has-sections-grid .ds-outer-wrapper-breakpoint-override {
-  .ds-layout-topsites {
-    position: relative;
-
-    .top-sites-list-wrapper {
-      margin-inline: auto;
-      width: 100%;
-    }
-
-    .hide-for-narrow {
-      display: none;
-
-      @media (min-width: $break-point-large) {
-        display: none;
-      }
-
-      @media (min-width: $break-point-widest) {
-        display: inline-block;
-      }
-    }
-  }
-}
-
-.has-sections-grid {
-  .ds-outer-wrapper-breakpoint-override main {
-    width: auto;
-
-    .ds-card {
-      // card should take up available space in grid
-      width: 100%;
-      height: 100%;
-    }
-
-    .body-wrapper {
-      width: 346px;
-      margin: 0 auto;
-    }
-
-    @media (min-width: $break-point-medium) {
-      width: auto;
-
-      .body-wrapper {
-        width: 346px;
-      }
-    }
-
-    @media (min-width: $break-point-layout-variant) {
-      width: auto;
-
-      .body-wrapper {
-        width: 659px;
-      }
-    }
-
-    @media (min-width: $break-point-widest) {
-      width: auto;
-
-      .body-wrapper {
-        width: 975px;
-      }
-    }
-
-    @media (min-width: $break-point-sections-variant) {
-      width: auto;
-
-      .body-wrapper {
-        display: flex;
-        flex-direction: column;
-        width: 1290px;
-      }
-
-      .ds-highlights .card-outer {
-        min-width: 216px;
-      }
-    }
-  }
-}
-
 .ds-section-wrapper {
   padding-inline: 0;
   position: relative;
 
   .ds-section {
-    padding-block-end: var(--space-medium);
-
-    &:last-child {
-      padding-block-end: 0;
-    }
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
 
     .section-heading {
       display: flex;
       justify-content: space-between;
       align-items: center;
       margin-block: var(--space-small) var(--space-large);
+      grid-column: 1 / -1;
     }
 
     .section-title {
       @include wallpaper-contrast-fix;
 
       font-weight: var(--font-weight-heading);
-      font-size: var(--font-size-xlarge);
+      font-size: var(--font-size-heading-medium);
       color: var(--newtab-contextual-text-primary-color);
       margin-block: 0;
-
-      @media (min-width: $break-point-layout-variant) {
-        font-size: var(--font-size-xxlarge);
-      }
     }
 
     .section-subtitle {
@@ -444,71 +361,17 @@
       margin-block: var(--space-xsmall) 0;
       font-size: var(--font-size-root);
     }
-
-    // @nova-cleanup(remove-conditional): Remove .nova-enabled wrapper, make default
-    .nova-enabled & {
-      display: grid;
-      grid-template-columns: subgrid;
-      grid-column: 1 / -1;
-    }
-  }
-
-  .section-context-wrapper {
-    @include wallpaper-contrast-fix;
-
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    column-gap: var(--space-small);
   }
 
   .section-follow {
     position: relative;
-
-    .section-button-following-text {
-      display: none;
-    }
-
-    .section-button-unfollow-text {
-      display: none;
-    }
-
-    &.following {
-      .section-button-follow-text {
-        display: none;
-      }
-
-      .section-button-following-text {
-        display: block;
-      }
-    }
-
-    &.following:hover {
-      .section-button-following-text {
-        display: none;
-      }
-
-      .section-button-unfollow-text {
-        display: block;
-      }
-    }
   }
 }
 
-// @nova-cleanup(remove-conditional): Remove .nova-enabled wrapper, make default
-.nova-enabled .ds-section-wrapper .ds-section .section-heading {
-  grid-column: 1 / -1;
-
-  .section-title {
-    font-size: var(--font-size-heading-medium);
-  }
-}
-
-// Nova's active column count, set once for all of a CardSections' grids on
+// The active column count, set once for all of a CardSections' grids on
 // their shared wrapper. The grids and cards inherit it, and CardSections reads
 // it from the wrapper (useColumnLayout).
-// @nova-cleanup(remove-conditional): Remove .nova-enabled wrapper, make default
-.nova-enabled .ds-section-wrapper {
+.ds-section-wrapper {
   @include at-content-cols-range(0, 8) {
     --sections-col-count: 1;
   }
@@ -532,7 +395,10 @@
 
 .ds-section-grid.ds-card-grid {
   grid-gap: var(--space-large);
-  grid-template-columns: repeat(1, 300px);
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  row-gap: var(--space-medium);
+  margin-block-end: var(--space-xlarge);
 
   .ds-image {
     &.image-2,
@@ -547,469 +413,503 @@
     }
   }
 
-  @media (max-width: $break-point-layout-variant) {
-    &:not(.nova-enabled *) {
-      @for $i from 0 through 16 {
-        .col-1-position-#{$i} {
-          order: $i;
-        }
+  // Exclusive column-count ranges so that cards with multiple col-N-* classes
+  // (assigned by JS for all breakpoints simultaneously) only activate one set of
+  // mixin styles at a time, avoiding specificity conflicts between mixins.
+  @include at-content-cols-range(0, 8) {
+    @for $i from 0 through 16 {
+      .col-1-position-#{$i} {
+        order: $i;
       }
+    }
 
-      .col-1-hidden {
-        display: none;
-      }
+    .col-1-hidden {
+      display: none;
+    }
 
-      .col-1-small {
-        @include section-card-small;
-      }
+    .col-1-small {
+      @include section-card-small;
+    }
 
-      .col-1-medium {
-        @include section-card-medium;
-      }
+    .col-1-medium {
+      @include section-card-medium;
+    }
 
-      .col-1-large {
-        @include section-card-large;
-      }
+    .col-1-large {
+      @include section-card-medium;
+    }
 
-      .col-1-show-excerpt {
-        .meta .info-wrap .excerpt {
-          display: block;
-        }
-      }
-
-      .col-1-hide-excerpt {
-        .meta .info-wrap .excerpt {
-          display: none;
-        }
-      }
+    .col-1-small,
+    .col-1-medium,
+    .col-1-large {
+      grid-column: span 1;
     }
   }
 
-  @media ($break-point-layout-variant <= width < $break-point-widest) {
-    &:not(.nova-enabled *) {
-      grid-template-columns: repeat(2, 300px);
-
-      @for $i from 0 through 16 {
-        .col-2-position-#{$i} {
-          order: $i;
-        }
+  @include at-content-cols-range(8, 12) {
+    @for $i from 0 through 16 {
+      .col-2-position-#{$i} {
+        order: $i;
       }
+    }
 
-      .col-2-hidden {
-        display: none;
-      }
+    .col-2-hidden {
+      display: none;
+    }
 
-      .col-2-small {
-        @include section-card-small;
-      }
+    .col-2-small {
+      @include section-card-small;
+    }
 
-      .col-2-medium {
-        @include section-card-medium;
-      }
+    .col-2-medium {
+      @include section-card-medium;
+    }
 
-      .col-2-large {
-        @include section-card-large;
-      }
+    .col-2-large {
+      @include section-card-large;
+    }
 
-      .col-2-show-excerpt {
-        .meta .info-wrap .excerpt {
-          display: block;
-        }
-      }
+    .col-2-small,
+    .col-2-medium {
+      grid-column: span 1;
+    }
 
-      .col-2-hide-excerpt {
-        .meta .info-wrap .excerpt {
-          display: none;
-        }
-      }
+    .col-2-large {
+      grid-column: span 2;
+    }
 
-      .ds-image {
-        &.image-1,
-        &.image-3,
-        &.image-4,
-        &.image-5 {
-          display: none;
-        }
+    .ds-image.image-1,
+    .ds-image.image-3,
+    .ds-image.image-4,
+    .ds-image.image-5 {
+      display: none;
+    }
 
-        &.image-2 {
-          display: block;
-        }
-      }
+    .ds-image.image-2 {
+      display: block;
     }
   }
 
-  @media ($break-point-layout-variant <= width < $break-point-widest) {
-    &:not(.nova-enabled *) {
-      .col-2-small {
-        .meta .info-wrap {
-          max-width: 150px;
-        }
-
-        .meta .sections-card-footer {
-          max-width: 150px;
-          min-width: unset;
-        }
+  @include at-content-cols-range(12, 16) {
+    @for $i from 0 through 16 {
+      .col-3-position-#{$i} {
+        order: $i;
       }
+    }
+
+    .col-3-hidden {
+      display: none;
+    }
+
+    .col-3-small {
+      @include section-card-small;
+    }
+
+    .col-3-medium {
+      @include section-card-medium;
+    }
+
+    .col-3-large {
+      @include section-card-large;
+    }
+
+    .col-3-small,
+    .col-3-medium {
+      grid-column: span 1;
+    }
+
+    .col-3-large {
+      grid-column: span 2;
+    }
+
+    .ds-image.image-1,
+    .ds-image.image-2,
+    .ds-image.image-4,
+    .ds-image.image-5 {
+      display: none;
+    }
+
+    .ds-image.image-3 {
+      display: block;
     }
   }
 
-  @media ($break-point-widest <= width < $break-point-sections-variant) {
-    &:not(.nova-enabled *) {
-      grid-template-columns: repeat(3, 300px);
-      gap: var(--space-large);
-
-      @for $i from 0 through 16 {
-        .col-3-position-#{$i} {
-          order: $i;
-        }
+  @include at-content-cols-range(16, 20) {
+    @for $i from 0 through 16 {
+      .col-4-position-#{$i} {
+        order: $i;
       }
+    }
 
-      .col-3-hidden {
-        display: none;
-      }
+    .col-4-hidden {
+      display: none;
+    }
 
-      .col-3-small {
-        @include section-card-small;
-      }
+    .col-4-small {
+      @include section-card-small;
+    }
 
-      .col-3-medium {
-        @include section-card-medium;
-      }
+    .col-4-medium {
+      @include section-card-medium;
+    }
 
-      .col-3-large {
-        @include section-card-large;
-      }
+    .col-4-large {
+      @include section-card-large;
+    }
 
-      .col-3-show-excerpt {
-        .meta .info-wrap .excerpt {
-          display: block;
-        }
-      }
+    .col-4-small,
+    .col-4-medium {
+      grid-column: span 1;
+    }
 
-      .col-3-hide-excerpt {
-        .meta .info-wrap .excerpt {
-          display: none;
-        }
-      }
+    .col-4-large {
+      grid-column: span 2;
+    }
 
-      .ds-image {
-        &.image-1,
-        &.image-2,
-        &.image-4,
-        &.image-5 {
-          display: none;
-        }
+    .ds-image.image-1,
+    .ds-image.image-2,
+    .ds-image.image-3,
+    .ds-image.image-5 {
+      display: none;
+    }
 
-        &.image-3 {
-          display: block;
-        }
-      }
+    .ds-image.image-4 {
+      display: block;
     }
   }
 
-  @media (min-width: $break-point-widest) {
-    &:not(.nova-enabled *) {
-      .col-3-small {
-        .meta .info-wrap {
-          max-width: 150px;
-        }
+  @include at-content-cols(20) {
+    @for $i from 0 through 16 {
+      .col-5-position-#{$i} {
+        order: $i;
       }
+    }
 
-      .col-3-medium {
-        .meta .info-wrap {
-          max-width: unset;
-        }
-      }
+    .col-5-hidden {
+      display: none;
+    }
+
+    .col-5-small {
+      @include section-card-small;
+    }
+
+    .col-5-medium {
+      @include section-card-medium;
+    }
+
+    .col-5-large {
+      @include section-card-large;
+    }
+
+    .col-5-small,
+    .col-5-medium {
+      grid-column: span 1;
+    }
+
+    .col-5-large {
+      grid-column: span 2;
+    }
+
+    .ds-image.image-1,
+    .ds-image.image-2,
+    .ds-image.image-3,
+    .ds-image.image-4 {
+      display: none;
+    }
+
+    .ds-image.image-5 {
+      display: block;
     }
   }
 
-  @media (min-width: $break-point-sections-variant) {
-    &:not(.nova-enabled *) {
-      grid-template-columns: repeat(4, 300px);
-
-      @for $i from 0 through 16 {
-        .col-4-position-#{$i} {
-          order: $i;
-        }
-      }
-
-      .col-4-hidden {
-        display: none;
-      }
-
-      .col-4-small {
-        @include section-card-small;
-      }
-
-      .col-4-medium {
-        @include section-card-medium;
-      }
-
-      .col-4-large {
-        @include section-card-large;
-      }
-
-      .col-4-show-excerpt {
-        .meta .info-wrap .excerpt {
-          display: block;
-        }
-      }
-
-      .col-4-hide-excerpt {
-        .meta .info-wrap .excerpt {
-          display: none;
-        }
-      }
-
-      .ds-image {
-        &.image-1,
-        &.image-2,
-        &.image-3,
-        &.image-5 {
-          display: none;
-        }
-
-        &.image-4 {
-          display: block;
-        }
-      }
-    }
-  }
-
-  @media (min-width: $break-point-sections-variant) {
-    &:not(.nova-enabled *) {
-      .col-4-small {
-        .meta .info-wrap {
-          max-width: 150px;
-        }
-
-        .meta .sections-card-footer {
-          max-width: 150px;
-          min-width: unset;
-        }
-      }
-    }
-  }
-
-  // @nova-cleanup(remove-conditional): Remove .nova-enabled wrapper, make default
-  .nova-enabled & {
-    grid-template-columns: subgrid;
-    grid-column: 1 / -1;
-    row-gap: var(--space-medium);
-    margin-block-end: var(--space-xlarge);
-
-    // Exclusive column-count ranges so that cards with multiple col-N-* classes
-    // (assigned by JS for all breakpoints simultaneously) only activate one set of
-    // mixin styles at a time, avoiding specificity conflicts between mixins.
-    @include at-content-cols-range(0, 8) {
-      @for $i from 0 through 16 {
-        .col-1-position-#{$i} {
-          order: $i;
-        }
-      }
-
-      .col-1-hidden {
-        display: none;
-      }
-
-      .col-1-small {
-        @include section-card-small;
-      }
-
-      .col-1-medium {
-        @include section-card-medium;
-      }
-
-      .col-1-large {
-        @include section-card-medium;
-      }
-
-      .col-1-small,
-      .col-1-medium,
-      .col-1-large {
-        grid-column: span 1;
-      }
-    }
-
-    @include at-content-cols-range(8, 12) {
-      @for $i from 0 through 16 {
-        .col-2-position-#{$i} {
-          order: $i;
-        }
-      }
-
-      .col-2-hidden {
-        display: none;
-      }
-
-      .col-2-small {
-        @include section-card-small;
-      }
-
-      .col-2-medium {
-        @include section-card-medium;
-      }
-
-      .col-2-large {
-        @include section-card-large;
-      }
-
-      .col-2-small,
-      .col-2-medium {
-        grid-column: span 1;
-      }
-
-      .col-2-large {
-        grid-column: span 2;
-      }
-
-      .ds-image.image-1,
-      .ds-image.image-3,
-      .ds-image.image-4,
-      .ds-image.image-5 {
-        display: none;
-      }
-
-      .ds-image.image-2 {
-        display: block;
-      }
-    }
-
-    @include at-content-cols-range(12, 16) {
-      @for $i from 0 through 16 {
-        .col-3-position-#{$i} {
-          order: $i;
-        }
-      }
-
-      .col-3-hidden {
-        display: none;
-      }
-
-      .col-3-small {
-        @include section-card-small;
-      }
-
-      .col-3-medium {
-        @include section-card-medium;
-      }
-
-      .col-3-large {
-        @include section-card-large;
-      }
-
-      .col-3-small,
-      .col-3-medium {
-        grid-column: span 1;
-      }
-
-      .col-3-large {
-        grid-column: span 2;
-      }
-
-      .ds-image.image-1,
-      .ds-image.image-2,
-      .ds-image.image-4,
-      .ds-image.image-5 {
-        display: none;
-      }
-
-      .ds-image.image-3 {
-        display: block;
-      }
-    }
-
-    @include at-content-cols-range(16, 20) {
-      @for $i from 0 through 16 {
-        .col-4-position-#{$i} {
-          order: $i;
-        }
-      }
-
-      .col-4-hidden {
-        display: none;
-      }
-
-      .col-4-small {
-        @include section-card-small;
-      }
-
-      .col-4-medium {
-        @include section-card-medium;
-      }
-
-      .col-4-large {
-        @include section-card-large;
-      }
-
-      .col-4-small,
-      .col-4-medium {
-        grid-column: span 1;
-      }
-
-      .col-4-large {
-        grid-column: span 2;
-      }
-
-      .ds-image.image-1,
-      .ds-image.image-2,
-      .ds-image.image-3,
-      .ds-image.image-5 {
-        display: none;
-      }
-
-      .ds-image.image-4 {
-        display: block;
-      }
-    }
-
-    @include at-content-cols(20) {
-      @for $i from 0 through 16 {
-        .col-5-position-#{$i} {
-          order: $i;
-        }
-      }
-
-      .col-5-hidden {
-        display: none;
-      }
-
-      .col-5-small {
-        @include section-card-small;
-      }
-
-      .col-5-medium {
-        @include section-card-medium;
-      }
-
-      .col-5-large {
-        @include section-card-large;
-      }
-
-      .col-5-small,
-      .col-5-medium {
-        grid-column: span 1;
-      }
-
-      .col-5-large {
-        grid-column: span 2;
-      }
-
-      .ds-image.image-1,
-      .ds-image.image-2,
-      .ds-image.image-3,
-      .ds-image.image-4 {
-        display: none;
-      }
-
-      .ds-image.image-5 {
-        display: block;
-      }
-    }
-  }
-
-  // @nova-cleanup(remove-conditional): Remove .nova-enabled wrapper, make default
-  .nova-enabled .ds-section:last-child & {
+  .ds-section:last-child & {
     margin-block-end: 0;
+  }
+}
+
+.section-title-wrapper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-medium);
+
+  @include at-content-cols(12) {
+    column-gap: var(--space-large);
+  }
+
+  .section-subtitle {
+    flex-basis: 100%;
+  }
+}
+
+.ds-section .section-follow,
+.ds-section .section-context-menu {
+  @include wallpaper-contrast-fix;
+}
+
+.ds-section .section-follow {
+  moz-button::part(button) {
+    transition: background-color 0.2s ease;
+  }
+
+  moz-button::part(moz-button-label) {
+    // CSS can only transition between fixed values;
+    // 30ch accommodates the longest localized string (Georgian: 26ch)
+    max-width: 30ch;
+    transition:
+      max-width 0.2s ease,
+      opacity 0.2s ease;
+
+    @starting-style {
+      max-width: 0;
+      opacity: 0;
+    }
+  }
+}
+
+// Also used by DSCard/_DSCard.scss and Widgets/_WidgetsRowAd.scss
+@mixin nova-card-stp-controls {
+  .card-stp-button-hover-background .card-stp-button-position-wrapper {
+    inset-inline-end: var(--nova-stp-inset);
+    inset-block-end: var(--nova-stp-inset);
+  }
+
+  .context-menu-position-container .context-menu-button {
+    width: var(--size-item-medium);
+    height: var(--size-item-medium);
+    border-radius: var(--border-radius-circle);
+  }
+}
+
+@mixin nova-section-card-small {
+  &.ds-card.sections-card-ui {
+    --nova-small-card-image-width: 132px;
+    --nova-small-card-image-height: 108px;
+
+    &:not(.placeholder) {
+      box-shadow: var(--card-box-shadow);
+    }
+
+    &:hover,
+    &:active,
+    &:focus-within,
+    &.active {
+      box-shadow: var(--card-box-shadow-hover);
+
+      .meta .sections-card-footer {
+        padding-inline-end: var(--space-xlarge);
+      }
+    }
+
+    .ds-card-link {
+      align-items: flex-start;
+      gap: var(--space-small);
+      padding: var(--space-medium);
+    }
+
+    .img-wrapper {
+      width: var(--nova-small-card-image-width);
+      height: var(--nova-small-card-image-height);
+    }
+
+    .img-wrapper > .ds-image.img > img {
+      border-radius: calc(var(--border-radius-small) + var(--space-xxsmall));
+    }
+
+    .meta {
+      // space-xxsmall is used to align small card publisher title with medium card
+      height: calc(var(--nova-small-card-image-height) + var(--space-xxsmall));
+      min-height: 0;
+
+      .info-wrap {
+        margin-block-start: 0;
+        max-width: none;
+      }
+
+      .sections-card-footer {
+        margin-block-end: 0;
+        min-height: var(--size-item-medium);
+        max-width: none;
+      }
+    }
+
+    --nova-stp-inset: var(--space-medium);
+
+    @include nova-card-stp-controls;
+  }
+}
+
+@mixin nova-section-card-medium {
+  &.ds-card.sections-card-ui:not(.ds-spoc-rectangle) {
+    &:not(.placeholder) {
+      box-shadow: var(--card-box-shadow);
+
+      .img-wrapper > .ds-image.img > img {
+        border-radius: var(--border-radius-medium);
+      }
+    }
+
+    &:hover,
+    &:active,
+    &:focus-within,
+    &.active {
+      box-shadow: var(--card-box-shadow-hover);
+    }
+
+    .ds-card-link {
+      gap: var(--space-medium);
+      padding: var(--space-large) var(--space-large) var(--space-medium);
+    }
+
+    .meta {
+      padding: 0;
+      min-height: 79px;
+
+      .info-wrap .title {
+        font-size: var(--font-size-small);
+        margin-block-end: 0;
+      }
+
+      .info-wrap .excerpt {
+        display: none;
+      }
+
+      .sections-card-footer {
+        min-height: var(--size-item-medium);
+      }
+    }
+
+    --nova-stp-inset: var(--space-large);
+
+    @include nova-card-stp-controls;
+  }
+}
+
+@mixin nova-section-card-large {
+  &.ds-card.sections-card-ui {
+    &:not(.placeholder) {
+      box-shadow: var(--card-box-shadow);
+    }
+
+    &:hover,
+    &:active,
+    &:focus-within,
+    &.active {
+      box-shadow: var(--card-box-shadow-hover);
+    }
+
+    --nova-large-card-image-width: 240px;
+    --nova-large-card-image-height: 200px;
+
+    .ds-card-link {
+      flex-wrap: wrap;
+      gap: var(--space-large);
+      padding: var(--space-xlarge) var(--space-xlarge) var(--space-large);
+    }
+
+    .img-wrapper {
+      width: var(--nova-large-card-image-width);
+      height: var(--nova-large-card-image-height);
+    }
+
+    .meta {
+      display: contents;
+
+      .info-wrap {
+        flex: 1;
+        margin-inline-start: var(--space-small);
+      }
+
+      .info-wrap .title {
+        margin-block: 0;
+      }
+
+      .info-wrap .excerpt {
+        display: block;
+        -webkit-line-clamp: 6;
+        margin-block: var(--space-medium) 0;
+        color: var(--newtab-text-primary-color);
+      }
+
+      .sections-card-footer {
+        flex-basis: 100%;
+        margin-block-start: 0;
+        margin-block-end: 0;
+        min-height: var(--size-item-medium);
+      }
+    }
+
+    --nova-stp-inset: var(--space-large);
+
+    @include nova-card-stp-controls;
+  }
+}
+
+.ds-section-grid.ds-card-grid {
+  @include at-content-cols-range(0, 8) {
+    .col-1-small {
+      @include nova-section-card-small;
+    }
+
+    .col-1-medium,
+    .col-1-large {
+      @include nova-section-card-medium;
+    }
+  }
+
+  @include at-content-cols-range(8, 12) {
+    .col-2-small {
+      @include nova-section-card-small;
+    }
+
+    .col-2-medium {
+      @include nova-section-card-medium;
+    }
+
+    .col-2-large {
+      @include nova-section-card-large;
+    }
+  }
+
+  @include at-content-cols-range(12, 16) {
+    .col-3-small {
+      @include nova-section-card-small;
+    }
+
+    .col-3-medium {
+      @include nova-section-card-medium;
+    }
+
+    .col-3-large {
+      @include nova-section-card-large;
+    }
+  }
+
+  @include at-content-cols-range(16, 20) {
+    .col-4-small {
+      @include nova-section-card-small;
+    }
+
+    .col-4-medium {
+      @include nova-section-card-medium;
+    }
+
+    .col-4-large {
+      @include nova-section-card-large;
+    }
+  }
+
+  @include at-content-cols(20) {
+    .col-5-small {
+      @include nova-section-card-small;
+    }
+
+    .col-5-medium {
+      @include nova-section-card-medium;
+    }
+
+    .col-5-large {
+      @include nova-section-card-large;
+    }
   }
 }
