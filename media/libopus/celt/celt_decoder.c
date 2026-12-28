@@ -366,7 +366,7 @@ void deemphasis(celt_sig *in[], opus_res *pcm, int N, int C, int downsample, con
          opus_val16 coef3 = coef[3];
          for (j=0;j<N;j++)
          {
-            celt_sig tmp = SATURATE(x[j] + m + VERY_SMALL, SIG_SAT);
+            celt_sig tmp = SATURATE(x[j] + VERY_SMALL + m, SIG_SAT);
             m = MULT16_32_Q15(coef0, tmp)
                           - MULT16_32_Q15(coef1, x[j]);
             tmp = SHL32(MULT16_32_Q15(coef3, tmp), 2);
@@ -391,7 +391,7 @@ void deemphasis(celt_sig *in[], opus_res *pcm, int N, int C, int downsample, con
          {
             for (j=0;j<N;j++)
             {
-               celt_sig tmp = SATURATE(x[j] + m + VERY_SMALL, SIG_SAT);
+               celt_sig tmp = SATURATE(x[j] + VERY_SMALL + m, SIG_SAT);
                m = MULT16_32_Q15(coef0, tmp);
                y[j*C] = ADD_RES(y[j*C], SIG2RES(tmp));
             }
@@ -661,7 +661,6 @@ static const float sinc_filter[SINC_ORDER+1] = {
 void update_plc_state(LPCNetPLCState *lpcnet, celt_sig *decode_mem[2], float *plc_preemphasis_mem, int CC)
 {
    int i;
-   int tmp_read_post, tmp_fec_skip;
    int offset;
    VARDECL(celt_sig, buf48k);
    VARDECL(opus_int16, buf16k);
@@ -687,13 +686,10 @@ void update_plc_state(LPCNetPLCState *lpcnet, celt_sig *decode_mem[2], float *pl
       }
       buf16k[i] = float2int(MIN32(32767.f, MAX32(-32767.f, sum)));
    }
-   tmp_read_post = lpcnet->fec_read_pos;
-   tmp_fec_skip = lpcnet->fec_skip;
+   lpcnet_plc_reset_state(lpcnet);
    for (i=0;i<PLC_UPDATE_FRAMES;i++) {
       lpcnet_plc_update(lpcnet, &buf16k[FRAME_SIZE*i]);
    }
-   lpcnet->fec_read_pos = tmp_read_post;
-   lpcnet->fec_skip = tmp_fec_skip;
    RESTORE_STACK;
 }
 #endif

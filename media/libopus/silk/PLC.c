@@ -406,7 +406,7 @@ static OPUS_INLINE void silk_PLC_conceal(
     }
 #ifdef ENABLE_DEEP_PLC
     if ( lpcnet != NULL && lpcnet->loaded && psDec->sPLC.fs_kHz == 16 ) {
-        int run_deep_plc = psDec->sPLC.enable_deep_plc || lpcnet->fec_fill_pos != 0;
+        int run_deep_plc = psDec->sPLC.enable_deep_plc || lpcnet->fec_fill_pos > lpcnet->fec_read_pos;
         if( run_deep_plc ) {
             for( k = 0; k < psDec->nb_subfr; k += 2 ) {
                 lpcnet_plc_conceal( lpcnet, frame + k * psDec->subfr_length );

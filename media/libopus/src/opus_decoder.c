@@ -748,12 +748,12 @@ int opus_decode_native(OpusDecoder *st, const unsigned char *data,
 #ifdef ENABLE_DRED
    if (dred != NULL && dred->process_stage != 2)
       return OPUS_BAD_ARG;
+   lpcnet_plc_fec_clear(&st->lpcnet);
    if (dred != NULL && dred->process_stage == 2) {
       int F10;
       int features_per_frame;
       int needed_feature_frames;
       int init_frames;
-      lpcnet_plc_fec_clear(&st->lpcnet);
       F10 = st->Fs/100;
       /* if blend==0, the last PLC call was "update" and we need to feed two extra 10-ms frames. */
       init_frames = (st->lpcnet.blend == 0) ? 2 : 0;
