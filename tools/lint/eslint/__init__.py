@@ -38,8 +38,11 @@ def setup(root, **lintargs):
     return setup_helper.eslint_maybe_setup()
 
 
-def lint(paths, config, binary=None, fix=None, rules=[], setup=None, **lintargs):
+def lint(paths, config, binary=None, fix=None, rules=None, setup=None, **lintargs):
     """Run eslint."""
+    if rules is None:
+        rules = []
+
     log = lintargs["log"]
     setup_helper.set_project_root(lintargs["root"])
     module_path = setup_helper.get_project_root()
