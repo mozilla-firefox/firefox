@@ -61,6 +61,7 @@ struct ImageBitmapCloneData final {
   gfx::IntRect mPictureRect;
   gfxAlphaType mAlphaType;
   bool mWriteOnly;
+  bool mFromCanvas = false;
 };
 
 /*
@@ -146,6 +147,9 @@ class ImageBitmap final : public nsISupports, public nsWrapperCache {
   void OnShutdown();
 
   bool IsWriteOnly() const { return mWriteOnly; }
+  // Whether the pixels were read from a canvas, so that reading them back as
+  // raw data is subject to the canvas extraction protections.
+  bool IsFromCanvas() const { return mFromCanvas; }
   bool IsClosed() const { return !mData; };
 
  protected:
@@ -276,6 +280,8 @@ class ImageBitmap final : public nsISupports, public nsWrapperCache {
    * in the spec.
    */
   bool mWriteOnly;
+
+  bool mFromCanvas = false;
 };
 
 size_t BindingJSObjectMallocBytes(ImageBitmap* aBitmap);
