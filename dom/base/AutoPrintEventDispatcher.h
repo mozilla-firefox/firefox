@@ -60,7 +60,6 @@ class AutoPrintEventDispatcher {
 
   AutoTArray<nsCOMPtr<Document>, 8> mDocuments;
   const nsSize mPageSize;
-  nsRect mVisibleAreaToRestore;
 };
 
 }  // namespace mozilla::dom

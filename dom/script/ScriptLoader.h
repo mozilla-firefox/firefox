@@ -1058,8 +1058,6 @@ class ScriptLoader final : public JS::loader::ScriptLoaderInterface {
   bool mContinueParsingDocumentAfterCurrentScript = false;
   bool mHadFCPDoNotUseDirectly = false;
 
-  TimeDuration mMainThreadParseTime;
-
   nsCOMPtr<nsIConsoleReportCollector> mReporter;
 
   // ShutdownObserver for off thread compilations, and the

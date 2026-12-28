@@ -60,8 +60,6 @@ class InProcessChild final : public nsIDOMProcessChild,
   ~InProcessChild() = default;
 
   static StaticRefPtr<InProcessChild> sSingleton;
-
-  nsRefPtrHashtable<nsCStringHashKey, JSProcessActorChild> mProcessActors;
 };
 
 }  // namespace mozilla::dom

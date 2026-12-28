@@ -188,8 +188,6 @@ class Geolocation final : public nsIGeolocationUpdate,
 
   // owning back pointer.
   RefPtr<GeolocationService> mService;
-  // owning back pointer for service override.
-  RefPtr<GeolocationService> mServiceOverride;
 
   // Watch ID
   uint32_t mLastWatchId;

@@ -6034,7 +6034,6 @@ class Document : public nsINode,
   LayoutDeviceToScreenScale mScaleMinFloat;
   LayoutDeviceToScreenScale mScaleMaxFloat;
   LayoutDeviceToScreenScale mScaleFloat;
-  CSSToLayoutDeviceScale mPixelRatio;
 
   CSSCoord mMinWidth;
   CSSCoord mMaxWidth;
@@ -6110,8 +6109,6 @@ class Document : public nsINode,
   float mSavedResolution;
 
   nsCOMPtr<nsICookieJarSettings> mCookieJarSettings;
-
-  bool mHasStoragePermission;
 
   net::ClassificationFlags mClassificationFlags;
 

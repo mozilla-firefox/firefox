@@ -868,7 +868,6 @@ class BrowserChild final : public nsMessageManagerScriptExecutor,
   RefPtr<nsWebBrowser> mWebBrowser;
   nsCOMPtr<nsIWebNavigation> mWebNav;
   RefPtr<PuppetWidget> mPuppetWidget;
-  nsCOMPtr<nsIURI> mLastURI;
   RefPtr<ContentChild> mManager;
   RefPtr<BrowsingContext> mBrowsingContext;
   RefPtr<nsIDragSession> mDragSession;
@@ -947,13 +946,6 @@ class BrowserChild final : public nsMessageManagerScriptExecutor,
   // keydown/keypress event so that in case event handling takes time, some
   // repeated events can be skipped to not flood child process.
   mozilla::TimeStamp mRepeatedKeyEventTime;
-
-  // Similar to mRepeatedKeyEventTime, store the end time (from parent
-  // process) of handling the last repeated wheel event so that in case
-  // event handling takes time, some repeated events can be skipped to not
-  // flood child process.
-  mozilla::TimeStamp mLastWheelProcessedTimeFromParent;
-  mozilla::TimeDuration mLastWheelProcessingDuration;
 
   // Hash table to track coalesced mousemove events for different pointers.
   nsClassHashtable<nsUint32HashKey, CoalescedMouseData> mCoalescedMouseData;

@@ -4368,11 +4368,6 @@ nsDOMWindowUtils::GetRddProcessPid(int32_t* aPid) {
   return NS_OK;
 }
 
-struct StateTableEntry {
-  const char* mStateString;
-  ElementState mState;
-};
-
 NS_IMETHODIMP
 nsDOMWindowUtils::GetStorageUsage(Storage* aStorage, int64_t* aRetval) {
   if (!aStorage) {

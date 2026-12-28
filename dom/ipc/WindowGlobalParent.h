@@ -572,9 +572,6 @@ class WindowGlobalParent final : public WindowContext,
 
   bool mIsUncommittedInitialDocument;
 
-  // True if this window has a "beforeunload" event listener.
-  bool mHasBeforeUnload;
-
   // The log of all content blocking actions taken on the document related to
   // this WindowGlobalParent. This is only stored on top-level documents and
   // includes the activity log for all of the nested subdocuments as well.
@@ -614,7 +611,6 @@ class WindowGlobalParent final : public WindowContext,
   bool mDocumentHasLoaded;
   bool mDocumentHasUserInteracted;
   bool mMayHaveViewTransitionOptIn = false;
-  bool mDocumentTreeWouldPreloadResources = false;
   bool mBlockAllMixedContent;
   bool mUpgradeInsecureRequests;
   bool mPartitionStoragePrincipal;

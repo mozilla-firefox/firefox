@@ -65,8 +65,6 @@ class InProcessParent final : public nsIDOMProcessParent,
 
   static StaticRefPtr<InProcessParent> sSingleton;
   static bool sShutdown;
-
-  nsRefPtrHashtable<nsCStringHashKey, JSProcessActorParent> mProcessActors;
 };
 
 }  // namespace mozilla::dom

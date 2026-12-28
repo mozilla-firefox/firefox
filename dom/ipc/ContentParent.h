@@ -1545,7 +1545,6 @@ class ContentParent final : public PContentParent,
   // that even content processes that are not responding will get a
   // second chance and a shutdown message.
   nsCOMPtr<nsITimer> mSendShutdownTimer;
-  bool mSentShutdownMessage = false;
 
   // After we initiate shutdown, we also start a timer to ensure
   // that even content processes that are 100% blocked (say from
