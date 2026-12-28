@@ -61,13 +61,13 @@ skip-if(winWidget&&swgl) fuzzy(0-1,0-7200) == ../reftest_video.html?src=color_qu
 == ../reftest_video.html?src=color_quads/720p.png.bt709.bt709.pc.gbrp.av1.mp4 ../reftest_video.html?src=color_quads/720p.png.bt709.bt709.pc.gbrp.av1.webm
 
 # Expect a timeout where H.264 YUV444 decoding is unsupported.
-# Skip timeout test on Linux and Android as it works here
-skip-if(gtkWidget) skip-if(Android) == ../reftest_video.html?src=color_quads/720p.png.bt709.bt709.tv.gbrp.h264.mp4 ../reftest_video.html?src=timeout
-skip-if(gtkWidget) skip-if(Android) == ../reftest_video.html?src=color_quads/720p.png.bt709.bt709.pc.gbrp.h264.mp4 ../reftest_video.html?src=color_quads/720p.png.bt709.bt709.tv.gbrp.h264.mp4
+# Skip timeout test on Linux, Android, and Apple Silicon as it works here
+skip-if(gtkWidget) skip-if(Android) skip-if(appleSilicon) == ../reftest_video.html?src=color_quads/720p.png.bt709.bt709.tv.gbrp.h264.mp4 ../reftest_video.html?src=timeout
+skip-if(gtkWidget) skip-if(Android) skip-if(appleSilicon) == ../reftest_video.html?src=color_quads/720p.png.bt709.bt709.pc.gbrp.h264.mp4 ../reftest_video.html?src=color_quads/720p.png.bt709.bt709.tv.gbrp.h264.mp4
 
-# Compare both decoded H.264 ranges against the PNG on Linux.
-skip-if(!gtkWidget) fuzzy-if(!swgl,0-1,0-3600) == ../reftest_video.html?src=color_quads/720p.png.bt709.bt709.tv.gbrp.h264.mp4 ../reftest_img.html?src=color_quads/720p.png
-skip-if(!gtkWidget) fuzzy(0-1,0-7200) == ../reftest_video.html?src=color_quads/720p.png.bt709.bt709.pc.gbrp.h264.mp4 ../reftest_img.html?src=color_quads/720p.png
+# Compare both decoded H.264 ranges against the PNG on Linux and Apple Silicon.
+skip-if(!gtkWidget&&!appleSilicon) fuzzy-if(gtkWidget&&!swgl,0-1,0-3600) fuzzy-if(appleSilicon,0-63,0-187948) == ../reftest_video.html?src=color_quads/720p.png.bt709.bt709.tv.gbrp.h264.mp4 ../reftest_img.html?src=color_quads/720p.png # Bug 2105704
+skip-if(!gtkWidget&&!appleSilicon) fuzzy-if(gtkWidget,0-1,0-7200) fuzzy-if(appleSilicon,0-63,0-187948) == ../reftest_video.html?src=color_quads/720p.png.bt709.bt709.pc.gbrp.h264.mp4 ../reftest_img.html?src=color_quads/720p.png # Bug 2105704
 
 fuzzy(0-1,0-3600) skip-if(Android&&/34/.test(AndroidVersion)) == ../reftest_video.html?src=color_quads/720p.png.bt709.bt709.pc.gbrp.vp9.webm ../reftest_video.html?src=color_quads/720p.png.bt709.bt709.tv.gbrp.vp9.webm # Bug 1983186
 skip-if(Android&&/34/.test(AndroidVersion)) == ../reftest_video.html?src=color_quads/720p.png.bt709.bt709.tv.gbrp.vp9.mp4 ../reftest_video.html?src=color_quads/720p.png.bt709.bt709.tv.gbrp.vp9.webm # Bug 1983186

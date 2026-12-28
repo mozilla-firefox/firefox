@@ -279,11 +279,16 @@ class SupportChecker {
 #if defined(XP_WIN) || defined(XP_DARWIN)
             if (MP4Decoder::IsH264(mimeType)) {
               SPSData spsdata;
-              // WMF H.264 Video Decoder and Apple ATDecoder
-              // do not support YUV444 format.
+              // WMF H.264 Video Decoder and Apple VTDecoder (using software
+              // decoding) do not support YUV444 format
               if (H264::DecodeSPSFromExtraData(extraData, spsdata) &&
                   (spsdata.profile_idc == 244 /* Hi444PP */ ||
                    spsdata.chroma_format_idc == PDMFactory::kYUV444)) {
+#  if defined(XP_DARWIN) && defined(__aarch64__)
+                if (gfx::gfxVars::CanUseHardwareVideoDecoding()) {
+                  return CheckResult(SupportChecker::Reason::kSupported);
+                }
+#  endif
                 return CheckResult(
                     SupportChecker::Reason::kVideoFormatNotSupported,
                     MediaResult(
