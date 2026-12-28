@@ -27,6 +27,8 @@ support-files = [
 
 ["browser_canvas_randomization_worker.js"]
 
+["browser_canvas_readback_paths.js"]
+
 ["browser_dpr_media_queries.js"]
 
 ["browser_fingerprintingRemoteOverrides.js"]

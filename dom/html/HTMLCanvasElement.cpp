@@ -1071,6 +1071,16 @@ already_AddRefed<CanvasCaptureMediaStream> HTMLCanvasElement::CaptureStream(
   return stream.forget();
 }
 
+nsICookieJarSettings* HTMLCanvasElement::GetCookieJarSettings() const {
+  if (nsICookieJarSettings* settings =
+          CanvasRenderingContextHelper::GetCookieJarSettings()) {
+    return settings;
+  }
+  // A canvas whose control was transferred to an OffscreenCanvas has no
+  // context of its own.
+  return OwnerDoc()->CookieJarSettings();
+}
+
 nsresult HTMLCanvasElement::ExtractData(JSContext* aCx,
                                         nsIPrincipal& aSubjectPrincipal,
                                         nsAString& aType,

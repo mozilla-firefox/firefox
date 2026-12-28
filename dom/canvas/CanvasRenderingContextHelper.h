@@ -109,7 +109,7 @@ class CanvasRenderingContextHelper {
       CanvasUtils::ImageExtraction aExtractionBehavior, int32_t* aOutFormat,
       gfx::IntSize* aOutImageSize);
 
-  nsICookieJarSettings* GetCookieJarSettings() const;
+  virtual nsICookieJarSettings* GetCookieJarSettings() const;
 
   bool GetOrCreateContext(CanvasContextType aContextType,
                           const CanvasRenderingContextOptions& aContextOptions,
