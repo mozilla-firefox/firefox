@@ -52,7 +52,13 @@ const PAGE_MENU_MAX_WIDTH_PX = 600;
 const PAGE_MENU_MAX_HEIGHT_PX = 300;
 const PAGE_MENU_MAX_CANDIDATES = 100;
 const PAGE_MENU_WATCH_AFTER_SHOW_MS = 1000;
-const PAGE_MENU_ATTRIBUTES = ["style", "class", "hidden", "open"];
+const PAGE_MENU_ATTRIBUTES = [
+  "style",
+  "class",
+  "hidden",
+  "open",
+  "aria-hidden",
+];
 
 /**
  * JSWindowActor to detect content page events to send GenAI related data.
@@ -69,10 +75,12 @@ export class GenAIChild extends JSWindowActorChild {
   shownSelection = "";
   #compositionActive = false;
   #menuObserver = null;
+  #toggleListener = null;
   #menuCandidates = new Map();
   #menuWatchTimeout = null;
   #releasePoint = null;
   #releaseTime = 0;
+  #pressedOnCanvas = false;
 
   /**
    * A flag that gets set when this actor is destroyed.
@@ -92,28 +100,9 @@ export class GenAIChild extends JSWindowActorChild {
       for (const record of records) {
         const nodes =
           record.type == "childList" ? record.addedNodes : [record.target];
-        for (const node of nodes) {
-          if (node.nodeType == Node.ELEMENT_NODE) {
-            this.#menuCandidates.delete(node);
-            this.#menuCandidates.set(node, Date.now());
-            if (this.#menuCandidates.size > PAGE_MENU_MAX_CANDIDATES) {
-              this.#menuCandidates.delete(
-                this.#menuCandidates.keys().next().value
-              );
-            }
-          }
-        }
+        nodes.forEach(node => this.#addMenuCandidate(node));
       }
-      if (this.pendingHide) {
-        if (this.#pageShowedMenu()) {
-          this.sendAsyncMessage("GenAI:SuppressedShortcuts", {
-            reason: "page_menu",
-          });
-          this.#stopWatchingPageMenus();
-        } else {
-          this.#menuCandidates.clear();
-        }
-      }
+      this.#hideIfPageShowedMenu();
     });
     this.#menuObserver.observe(root, {
       childList: true,
@@ -121,6 +110,49 @@ export class GenAIChild extends JSWindowActorChild {
       attributes: true,
       attributeFilter: PAGE_MENU_ATTRIBUTES,
     });
+    this.#toggleListener = new AbortController();
+    this.document.addEventListener("toggle", this, {
+      capture: true,
+      signal: this.#toggleListener.signal,
+    });
+  }
+
+  #addMenuCandidate(node) {
+    if (node.nodeType != Node.ELEMENT_NODE) {
+      return;
+    }
+    this.#menuCandidates.delete(node);
+    this.#menuCandidates.set(node, Date.now());
+    if (this.#menuCandidates.size > PAGE_MENU_MAX_CANDIDATES) {
+      this.#menuCandidates.delete(this.#menuCandidates.keys().next().value);
+    }
+  }
+
+  #hideIfPageShowedMenu() {
+    if (!this.pendingHide) {
+      return;
+    }
+    if (this.#pageShowedMenu()) {
+      this.sendAsyncMessage("GenAI:SuppressedShortcuts", {
+        reason: "page_menu",
+      });
+      this.#stopWatchingPageMenus();
+    } else {
+      this.#menuCandidates.clear();
+    }
+  }
+
+  /**
+   * @param {MouseEvent} event a mouse press or release
+   * @returns {boolean} whether it landed on a canvas, where the page draws its
+   *   own selection and menu
+   */
+  #isOnCanvas(event) {
+    return (
+      lazy.featureGate &&
+      lazy.detectPageMenus &&
+      event.composedTarget?.localName == "canvas"
+    );
   }
 
   #isPlainClick(event) {
@@ -136,6 +168,8 @@ export class GenAIChild extends JSWindowActorChild {
   #stopWatchingPageMenus() {
     this.#menuObserver?.disconnect();
     this.#menuObserver = null;
+    this.#toggleListener?.abort();
+    this.#toggleListener = null;
     this.#menuCandidates.clear();
     this.contentWindow?.clearTimeout(this.#menuWatchTimeout);
     this.#menuWatchTimeout = null;
@@ -268,11 +302,18 @@ export class GenAIChild extends JSWindowActorChild {
     };
 
     switch (event.type) {
+      case "toggle":
+        if (event.newState == "open") {
+          this.#addMenuCandidate(event.target);
+          this.#hideIfPageShowedMenu();
+        }
+        break;
       case "mousedown":
         this.downSelection = this.getSelectionInfo().selection;
         this.downTimeStamp = event.timeStamp;
         this.downX = event.pageX;
         this.downY = event.pageY;
+        this.#pressedOnCanvas = this.#isOnCanvas(event);
         if (
           lazy.highlightToSearchFeatureGate &&
           this.pendingHide &&
@@ -323,6 +364,7 @@ export class GenAIChild extends JSWindowActorChild {
             DRAG_THRESHOLD_PX;
         this.#releasePoint = { x: clientX, y: clientY };
         this.#releaseTime = Date.now();
+        const onCanvas = this.#pressedOnCanvas && this.#isOnCanvas(event);
         if (
           this.#isNewSelectionOrLongPress(
             this.getSelectionInfo(),
@@ -349,7 +391,7 @@ export class GenAIChild extends JSWindowActorChild {
           if (
             this.#isNewSelectionOrLongPress(selectionInfo, delay, userSelected)
           ) {
-            const pageMenu = this.#pageShowedMenu();
+            const pageMenu = onCanvas || this.#pageShowedMenu();
             this.showShortcuts(
               selectionInfo,
               delay,
