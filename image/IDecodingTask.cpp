@@ -39,8 +39,8 @@ void IDecodingTask::NotifyProgress(NotNull<RasterImage*> aImage,
 
   // Synchronously notify if we can.
   if (NS_IsMainThread() && !(decoderFlags & DecoderFlags::ASYNC_NOTIFY)) {
-    aImage->NotifyProgress(progress, invalidRect, frameCount, decoderFlags,
-                           surfaceFlags);
+    aImage->NotifyProgress(progress, /* aWasMetadataDecode = */ false,
+                           invalidRect, frameCount, decoderFlags, surfaceFlags);
     return;
   }
 
@@ -56,9 +56,10 @@ void IDecodingTask::NotifyProgress(NotNull<RasterImage*> aImage,
   eventTarget->Dispatch(CreateRenderBlockingRunnable(NS_NewRunnableFunction(
                             "IDecodingTask::NotifyProgress",
                             [=]() -> void {
-                              image->NotifyProgress(progress, invalidRect,
-                                                    frameCount, decoderFlags,
-                                                    surfaceFlags);
+                              image->NotifyProgress(
+                                  progress, /* aWasMetadataDecode = */ false,
+                                  invalidRect, frameCount, decoderFlags,
+                                  surfaceFlags);
                             })),
                         NS_DISPATCH_NORMAL);
 }

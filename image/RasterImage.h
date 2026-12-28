@@ -175,6 +175,8 @@ class RasterImage final : public ImageResource,
    * Main-thread only.
    *
    * @param aProgress    The progress notifications to send.
+   * @param aWasMetadataDecode True if these notifications come from a metadata
+   *                           decode.
    * @param aInvalidRect An invalidation rect to send.
    * @param aFrameCount  If Some(), an updated count of the number of frames of
    *                     animation the decoder has finished decoding so far.
@@ -187,7 +189,7 @@ class RasterImage final : public ImageResource,
    *                      these notifications, or DefaultSurfaceFlags() if the
    *                      notifications don't come from a decoder.
    */
-  void NotifyProgress(Progress aProgress,
+  void NotifyProgress(Progress aProgress, bool aWasMetadataDecode,
                       const OrientedIntRect& aInvalidRect = OrientedIntRect(),
                       const Maybe<uint32_t>& aFrameCount = Nothing(),
                       DecoderFlags aDecoderFlags = DefaultDecoderFlags(),

@@ -160,7 +160,7 @@ RasterImage::RequestRefresh(const TimeStamp& aTime) {
   // more than once).
   if (!res.mDirtyRect.IsEmpty() || res.mFrameAdvanced) {
     auto dirtyRect = OrientedIntRect::FromUnknownRect(res.mDirtyRect);
-    NotifyProgress(NoProgress, dirtyRect);
+    NotifyProgress(NoProgress, /* aWasMetadataDecode = */ false, dirtyRect);
   }
 
   if (res.mAnimationFinished) {
@@ -512,7 +512,7 @@ void RasterImage::OnSurfaceDiscardedInternal(bool aAnimatedFramesDiscarded) {
     IntRect rect = mAnimationState->UpdateState(this, mSize.ToUnknownSize());
 
     auto dirtyRect = OrientedIntRect::FromUnknownRect(rect);
-    NotifyProgress(NoProgress, dirtyRect);
+    NotifyProgress(NoProgress, /* aWasMetadataDecode = */ false, dirtyRect);
   }
 
   if (mProgressTracker) {
@@ -846,7 +846,8 @@ RasterImage::ResetAnimation() {
   mFrameAnimator->ResetAnimation(*mAnimationState);
 
   IntRect area = mAnimationState->FirstFrameRefreshArea();
-  NotifyProgress(NoProgress, OrientedIntRect::FromUnknownRect(area));
+  NotifyProgress(NoProgress, /* aWasMetadataDecode = */ false,
+                 OrientedIntRect::FromUnknownRect(area));
 
   // Start the animation again. It may not have been running before, if
   // mAnimationFinished was true before entering this function.
@@ -946,8 +947,13 @@ void RasterImage::NotifyForLoadEvent(Progress aProgress) {
     aProgress |= FLAG_HAS_ERROR;
   }
 
-  // Notify our listeners, which will fire this image's load event.
-  NotifyProgress(aProgress);
+  // Notify our listeners, which will fire this image's load event. The load
+  // event needs both the metadata decode to be complete and all of the data
+  // from the network, so we send it when the second of those happens. If that
+  // was the network data then this technically didn't come from a metadata
+  // decode, but we treat both cases as if they did for consistency. Mainly,
+  // this doesn't need to go down the full decode path in NotifyProgress.
+  NotifyProgress(aProgress, /* aWasMetadataDecode = */ true);
 }
 
 nsresult RasterImage::OnImageDataAvailable(nsIRequest*,
@@ -1009,7 +1015,7 @@ void RasterImage::Discard() {
     IntRect rect = mAnimationState->UpdateState(this, mSize.ToUnknownSize());
 
     auto dirtyRect = OrientedIntRect::FromUnknownRect(rect);
-    NotifyProgress(NoProgress, dirtyRect);
+    NotifyProgress(NoProgress, /* aWasMetadataDecode = */ false, dirtyRect);
   }
 
   // Notify that we discarded.
@@ -1553,7 +1559,7 @@ void RasterImage::DoError() {
   if (dirtyRect.IsEmpty()) {
     dirtyRect.width = dirtyRect.height = 1;
   }
-  NotifyProgress(NoProgress, dirtyRect);
+  NotifyProgress(NoProgress, /* aWasMetadataDecode = */ false, dirtyRect);
 
   MOZ_LOG(gImgLog, LogLevel::Error,
           ("RasterImage: [this=%p] Error detected for image\n", this));
@@ -1594,7 +1600,7 @@ RasterImage::GetFramesNotified(uint32_t* aFramesNotified) {
 #endif
 
 void RasterImage::NotifyProgress(
-    Progress aProgress,
+    Progress aProgress, bool aWasMetadataDecode,
     const OrientedIntRect& aInvalidRect /* = OrientedIntRect() */,
     const Maybe<uint32_t>& aFrameCount /* = Nothing() */,
     DecoderFlags aDecoderFlags /* = DefaultDecoderFlags() */,
@@ -1606,7 +1612,8 @@ void RasterImage::NotifyProgress(
 
   OrientedIntRect invalidRect = aInvalidRect;
 
-  if (!(aDecoderFlags & DecoderFlags::FIRST_FRAME_ONLY)) {
+  if (!aWasMetadataDecode &&
+      !(aDecoderFlags & DecoderFlags::FIRST_FRAME_ONLY)) {
     // We may have decoded new animation frames; update our animation state.
     MOZ_ASSERT_IF(aFrameCount && *aFrameCount > 1, mAnimationState || mError);
     if (mAnimationState && aFrameCount) {
@@ -1663,10 +1670,11 @@ void RasterImage::NotifyDecodeComplete(
   }
 
   // Send out any final notifications.
-  NotifyProgress(aProgress, aInvalidRect, aFrameCount, aDecoderFlags,
-                 aSurfaceFlags);
+  NotifyProgress(aProgress, aStatus.mWasMetadataDecode, aInvalidRect,
+                 aFrameCount, aDecoderFlags, aSurfaceFlags);
 
-  if (!(aDecoderFlags & DecoderFlags::FIRST_FRAME_ONLY)) {
+  if (!aStatus.mWasMetadataDecode &&
+      !(aDecoderFlags & DecoderFlags::FIRST_FRAME_ONLY)) {
     // We may have decoded new animation frames; update our animation state.
     MOZ_ASSERT_IF(aFrameCount && *aFrameCount > 1, mAnimationState || mError);
     if (mAnimationState && aFrameCount) {
@@ -1691,7 +1699,7 @@ void RasterImage::NotifyDecodeComplete(
 
       if (!rect.IsEmpty()) {
         auto dirtyRect = OrientedIntRect::FromUnknownRect(rect);
-        NotifyProgress(NoProgress, dirtyRect);
+        NotifyProgress(NoProgress, /* aWasMetadataDecode = */ false, dirtyRect);
       }
     }
   }

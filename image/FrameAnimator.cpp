@@ -343,9 +343,11 @@ void FrameAnimator::ResetAnimation(AnimationState& aState) {
   if (!rect.IsEmpty()) {
     nsCOMPtr<nsIEventTarget> eventTarget = do_GetMainThread();
     RefPtr<RasterImage> image = mImage;
-    nsCOMPtr<nsIRunnable> ev = NS_NewRunnableFunction(
-        "FrameAnimator::ResetAnimation",
-        [=]() -> void { image->NotifyProgress(NoProgress, rect); });
+    nsCOMPtr<nsIRunnable> ev =
+        NS_NewRunnableFunction("FrameAnimator::ResetAnimation", [=]() -> void {
+          image->NotifyProgress(NoProgress, /* aWasMetadataDecode = */ false,
+                                rect);
+        });
     eventTarget->Dispatch(ev.forget(), NS_DISPATCH_NORMAL);
   }
 }
@@ -481,8 +483,10 @@ LookupResult FrameAnimator::GetCompositedFrame(AnimationState& aState,
         nsCOMPtr<nsIEventTarget> eventTarget = do_GetMainThread();
         RefPtr<RasterImage> image = mImage;
         nsCOMPtr<nsIRunnable> ev = NS_NewRunnableFunction(
-            "FrameAnimator::GetCompositedFrame",
-            [=]() -> void { image->NotifyProgress(NoProgress, rect); });
+            "FrameAnimator::GetCompositedFrame", [=]() -> void {
+              image->NotifyProgress(NoProgress,
+                                    /* aWasMetadataDecode = */ false, rect);
+            });
         eventTarget->Dispatch(ev.forget(), NS_DISPATCH_NORMAL);
       }
     }
