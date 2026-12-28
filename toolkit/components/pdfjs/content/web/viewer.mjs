@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.514
- * pdfjsBuild = 1086b4080
+ * pdfjsVersion = 7.0.537
+ * pdfjsBuild = 3bba5bd73
  */
 
 ;// ./web/ui_utils.js
@@ -143,9 +143,6 @@ function parseQueryString(query) {
 }
 const InvisibleCharsRegExp = /[\x00-\x1F]/g;
 function removeNullCharacters(str, replaceInvisible = false) {
-  if (!InvisibleCharsRegExp.test(str)) {
-    return str;
-  }
   return replaceInvisible ? str.replaceAll(InvisibleCharsRegExp, m => m === "\x00" ? "" : " ") : str.replaceAll("\x00", "");
 }
 function binarySearchFirstItem(items, condition, start = 0) {
@@ -906,7 +903,7 @@ const {
 } = globalThis.pdfjsLib;
 
 ;// ./web/internal_evt.js
-const INTERNAL_EVT = "f582512a-f619-4d33-885e-779c7f766f4a";
+const INTERNAL_EVT = "52e4c86e-b855-4166-9647-fa3cff917c20";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -1057,9 +1054,9 @@ class PDFLinkService {
       ...options
     });
   }
-  async getAttachmentContent(id) {
+  async getAttachmentContent(ids) {
     try {
-      return await this.pdfDocument?.getAttachmentContent(id);
+      return await this.pdfDocument?.getAttachmentContent(ids);
     } catch (error) {
       if (!(error instanceof PasswordException)) {
         console.warn(`Unable to load attachment content: ${error}`);
@@ -3568,13 +3565,10 @@ class CommentManager {
   #sidebar;
   static #hasForcedColors = null;
   constructor(commentDialog, sidebar, eventBus, linkService, overlayManager, ltr, hasForcedColors, globalAbortSignal) {
-    const dateFormat = new Intl.DateTimeFormat(undefined, {
-      dateStyle: "long"
-    });
     this.dialogElement = commentDialog.dialog;
     this.#dialog = new CommentDialog(commentDialog, overlayManager, eventBus, ltr);
-    this.#popup = new CommentPopup(eventBus, dateFormat, ltr, this.dialogElement);
-    this.#sidebar = new CommentSidebar(sidebar, eventBus, linkService, this.#popup, dateFormat, ltr, globalAbortSignal);
+    this.#popup = new CommentPopup(eventBus, ltr, this.dialogElement);
+    this.#sidebar = new CommentSidebar(sidebar, eventBus, linkService, this.#popup, ltr, globalAbortSignal);
     this.#popup.sidebar = this.#sidebar;
     CommentManager.#hasForcedColors = hasForcedColors;
   }
@@ -3634,7 +3628,6 @@ class CommentSidebar extends Sidebar {
   #closeButton;
   #commentsList;
   #commentCount;
-  #dateFormat;
   #sidebarTitle;
   #learnMoreUrl;
   #linkService;
@@ -3651,7 +3644,7 @@ class CommentSidebar extends Sidebar {
     sidebarTitle,
     closeButton,
     commentToolbarButton
-  }, eventBus, linkService, popup, dateFormat, ltr, globalAbortSignal) {
+  }, eventBus, linkService, popup, ltr, globalAbortSignal) {
     super({
       sidebar,
       resizer: sidebarResizer,
@@ -3664,7 +3657,6 @@ class CommentSidebar extends Sidebar {
     this.#linkService = linkService;
     this.#closeButton = closeButton;
     this.#popup = popup;
-    this.#dateFormat = dateFormat;
     this.#eventBus = eventBus;
     closeButton.addEventListener("click", () => {
       eventBus.dispatch("switchannotationeditormode", {
@@ -3870,9 +3862,14 @@ class CommentSidebar extends Sidebar {
     return commentItem;
   }
   #setDate(element, date) {
-    date = PDFDateString.toDateObject(date);
-    element.dateTime = date.toISOString();
-    element.textContent = this.#dateFormat.format(date);
+    const dateObj = PDFDateString.toDateObject(date);
+    if (dateObj) {
+      element.setAttribute("data-l10n-id", "pdfjs-annotation-date-time-string");
+      element.setAttribute("data-l10n-args", JSON.stringify({
+        dateObj: dateObj.valueOf()
+      }));
+      element.dateTime = dateObj.toISOString();
+    }
   }
   #setText(element, richText, contentsObj) {
     element.replaceChildren();
@@ -4235,7 +4232,6 @@ class CommentPopup {
   #buttonsContainer = null;
   #eventBus;
   #commentDialog;
-  #dateFormat;
   #editor = null;
   #isLTR;
   #container = null;
@@ -4248,9 +4244,8 @@ class CommentPopup {
   #previousFocusedElement = null;
   #selected = false;
   #visible = false;
-  constructor(eventBus, dateFormat, ltr, commentDialog) {
+  constructor(eventBus, ltr, commentDialog) {
     this.#eventBus = eventBus;
-    this.#dateFormat = dateFormat;
     this.#isLTR = ltr;
     this.#commentDialog = commentDialog;
     this.sidebar = null;
@@ -4483,7 +4478,18 @@ class CommentPopup {
         className: "richText"
       }, this.#text);
     }
-    this.#time.textContent = this.#dateFormat.format(PDFDateString.toDateObject(modificationDate || creationDate));
+    const time = this.#time,
+      dateObj = PDFDateString.toDateObject(modificationDate || creationDate);
+    if (dateObj) {
+      time.setAttribute("data-l10n-id", "pdfjs-annotation-date-time-string");
+      time.setAttribute("data-l10n-args", JSON.stringify({
+        dateObj: dateObj.valueOf()
+      }));
+    } else {
+      time.removeAttribute("data-l10n-id");
+      time.removeAttribute("data-l10n-args");
+      time.textContent = "";
+    }
     this.#setPosition(...editor.commentPopupPosition, editor.hasDefaultPopupPosition());
     editor.elementBeforePopup.after(container);
     container.addEventListener("focus", ({
@@ -4902,7 +4908,7 @@ class PDFAttachmentViewer extends BaseTreeViewer {
     });
   }
   _bindLink(element, {
-    attachmentId,
+    attachmentIds,
     content: fallbackContent,
     description,
     filename
@@ -4911,7 +4917,7 @@ class PDFAttachmentViewer extends BaseTreeViewer {
       element.title = description;
     }
     const openAttachment = async () => {
-      const content = attachmentId ? await this.linkService.getAttachmentContent(attachmentId) : fallbackContent;
+      const content = attachmentIds ? await this.linkService.getAttachmentContent(attachmentIds) : fallbackContent;
       if (content) {
         this.downloadManager?.openOrDownloadData(content, filename);
       }
@@ -4944,7 +4950,7 @@ class PDFAttachmentViewer extends BaseTreeViewer {
       li.append(element);
       this._bindLink(element, {
         ...item,
-        attachmentId: item.attachmentId ?? name
+        attachmentIds: item.attachmentIds ?? [name]
       });
       element.textContent = this._normalizeTextContent(item.filename);
       attachmentsCount++;
@@ -7140,8 +7146,9 @@ class PDFOutlineViewer extends BaseTreeViewer {
     url,
     newWindow,
     action,
-    attachmentId,
+    attachmentIds,
     attachment,
+    attachmentDest,
     dest,
     setOCGState
   }) {
@@ -7160,12 +7167,12 @@ class PDFOutlineViewer extends BaseTreeViewer {
       };
       return;
     }
-    if (attachmentId && attachment) {
+    if (attachmentIds && attachment) {
       element.href = linkService.getAnchorUrl("");
       const openAttachment = async () => {
-        const content = await linkService.getAttachmentContent(attachmentId);
+        const content = await linkService.getAttachmentContent(attachmentIds);
         if (content) {
-          this.downloadManager?.openOrDownloadData(content, attachment.filename);
+          this.downloadManager?.openOrDownloadData(content, attachment.filename, attachmentDest);
         }
       };
       element.onclick = () => {
@@ -13851,7 +13858,7 @@ class PDFViewer {
   #savedPageViews = null;
   #deletedPageNumbers = null;
   constructor(options) {
-    const viewerVersion = "7.0.514";
+    const viewerVersion = "7.0.537";
     if (version !== viewerVersion) {
       throw new Error(`The API version "${version}" does not match the Viewer version "${viewerVersion}".`);
     }

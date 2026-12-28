@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.514
- * pdfjsBuild = 1086b4080
+ * pdfjsVersion = 7.0.537
+ * pdfjsBuild = 3bba5bd73
  */
 /******/ var __webpack_modules__ = ({
 
@@ -330,18 +330,15 @@ class FakeUnicodeFont {
     this.fontName = primitives.Name.get(`InvalidPDFjsFont_${fontFamily}_${FakeUnicodeFont.#fontNameId++}`);
   }
   get fontDescriptorRef() {
-    if (!FakeUnicodeFont._fontDescriptorRef) {
-      const fontDescriptor = new primitives.Dict(this.xref);
-      fontDescriptor.setIfName("Type", "FontDescriptor");
-      fontDescriptor.set("FontName", this.fontName);
-      fontDescriptor.set("FontFamily", "MyriadPro Regular");
-      fontDescriptor.set("FontBBox", [0, 0, 0, 0]);
-      fontDescriptor.setIfName("FontStretch", "Normal");
-      fontDescriptor.set("FontWeight", 400);
-      fontDescriptor.set("ItalicAngle", 0);
-      FakeUnicodeFont._fontDescriptorRef = this.xref.getNewPersistentRef(fontDescriptor);
-    }
-    return FakeUnicodeFont._fontDescriptorRef;
+    const fontDescriptor = new primitives.Dict(this.xref);
+    fontDescriptor.setIfName("Type", "FontDescriptor");
+    fontDescriptor.set("FontName", this.fontName);
+    fontDescriptor.set("FontFamily", "MyriadPro Regular");
+    fontDescriptor.set("FontBBox", [0, 0, 0, 0]);
+    fontDescriptor.setIfName("FontStretch", "Normal");
+    fontDescriptor.set("FontWeight", 400);
+    fontDescriptor.set("ItalicAngle", 0);
+    return util.shadow(this, "fontDescriptorRef", this.xref.getNewPersistentRef(fontDescriptor));
   }
   get descendantFontRef() {
     const descendantFont = new primitives.Dict(this.xref);
@@ -1524,8 +1521,11 @@ class Annotation {
     }
     if (!(fsRef instanceof primitives.Ref)) {
       fsRef = file_spec.FileSpec.pickPlatformItem(fsDict.get("EF"), true);
+      if (!(fsRef instanceof primitives.Ref)) {
+        return undefined;
+      }
     }
-    return fsRef instanceof primitives.Ref ? annotationGlobals.catalog.getAttachmentIdForAnnotation(fsRef, isSound) : undefined;
+    return [annotationGlobals.catalog.getAttachmentIdForAnnotation(fsRef, isSound)];
   }
   get width() {
     return this.data.rect[2] - this.data.rect[0];
@@ -4406,7 +4406,7 @@ class FileAttachmentAnnotation extends MarkupAnnotation {
     const fsDict = dict.get("FS");
     this.data.hasOwnCanvas = this.data.noRotate;
     this.data.noHTML = false;
-    this.data.fileId = this._getAttachmentId(fsDict, dict.getRaw("FS"), annotationGlobals);
+    this.data.fileIds = this._getAttachmentId(fsDict, dict.getRaw("FS"), annotationGlobals);
     this.data.file = new file_spec.FileSpec(fsDict).serializable;
     const name = dict.get("Name");
     this.data.name = name instanceof primitives.Name ? string_utils.stringToPDFString(name.name) : "PushPin";
@@ -4430,7 +4430,7 @@ class MediaAnnotation extends Annotation {
   }, annotationGlobals) {
     this.data.noHTML = false;
     this.data.richMedia = {
-      fileId: this._getAttachmentId(assetDict, assetRef, annotationGlobals, wrapSound),
+      fileIds: this._getAttachmentId(assetDict, assetRef, annotationGlobals, wrapSound),
       filename,
       contentType
     };
@@ -7986,8 +7986,9 @@ class Catalog {
       }
       const outlineItem = {
         action: data.action,
-        attachmentId: data.attachmentId,
+        attachmentIds: data.attachmentIds,
         attachment: data.attachment,
+        attachmentDest: data.attachmentDest,
         dest: data.dest,
         url: data.url,
         unsafeUrl: data.unsafeUrl,
@@ -9163,18 +9164,39 @@ class Catalog {
           }
           break;
         case "GoToE":
-          const target = action.get("T");
-          let id = null;
-          if (target instanceof primitives.Dict) {
+          const MAX_TARGETS = 10;
+          const targetRefs = new primitives.RefSet();
+          const ids = [];
+          let currDict = action;
+          while (true) {
+            const target = currDict.get("T");
+            if (!(target instanceof primitives.Dict)) {
+              break;
+            }
+            const {
+              objId
+            } = target;
+            if (objId) {
+              if (targetRefs.has(objId)) {
+                break;
+              }
+              targetRefs.put(objId);
+            }
             const relationship = target.get("R");
             const name = target.get("N");
-            if (primitives.isName(relationship, "C") && typeof name === "string") {
-              id = string_utils.stringToPDFString(name, true);
+            if (!primitives.isName(relationship, "C") || typeof name !== "string") {
+              break;
             }
+            if (ids.length > MAX_TARGETS) {
+              util.warn(`Max /GoToE target depth limit reached.`);
+              break;
+            }
+            ids.push(string_utils.stringToPDFString(name, true));
+            currDict = target;
           }
-          if (docAttachments && id) {
-            resultObj.attachmentId = id;
-            resultObj.attachment = docAttachments.get(id);
+          if (docAttachments && ids.length) {
+            resultObj.attachmentIds = ids;
+            resultObj.attachment = docAttachments.get(ids[0]);
             const attachmentDest = fetchRemoteDest(action);
             if (attachmentDest) {
               resultObj.attachmentDest = attachmentDest;
@@ -32722,73 +32744,63 @@ class PDFImage {
     const imageResizer = this.#imageResizer;
     const drawWidth = this.drawWidth;
     const drawHeight = this.drawHeight;
-    const imgData = {
-      width: drawWidth,
-      height: drawHeight,
-      interpolate: this.interpolate,
-      kind: 0,
-      data: null
-    };
     const numComps = this.numComps;
     const originalWidth = this.width;
     const originalHeight = this.height;
     const bpc = this.bpc;
     const rowBytes = originalWidth * numComps * bpc + 7 >> 3;
     const mustBeResized = isOffscreenCanvasSupported && imageResizer.needsToBeResized(drawWidth, drawHeight);
-    if (!this.smask && !this.mask && this.colorSpace.name === "DeviceRGBA") {
-      imgData.kind = _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.RGBA_32BPP;
-      const imgArray = imgData.data = await this.getImageBytes(originalHeight * originalWidth * 4, {
-        internal: isOffscreenCanvasSupported && mustBeResized
+    const useBitmap = isOffscreenCanvasSupported && !mustBeResized;
+    const hasMask = !!(this.smask || this.mask);
+    const needsOpacity = forceRGBA || hasMask;
+    const finishImage = (kind, data) => {
+      if (useBitmap) {
+        return this.createBitmap(kind, drawWidth, drawHeight, data);
+      }
+      const imgData = {
+        width: drawWidth,
+        height: drawHeight,
+        interpolate: this.interpolate,
+        kind,
+        data
+      };
+      const invert = kind === _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.GRAYSCALE_1BPP && this.needsDecode;
+      if (mustBeResized) {
+        return imageResizer.createImage(imgData, invert);
+      }
+      if (invert) {
+        for (let i = 0, ii = data.length; i < ii; i++) {
+          data[i] ^= 0xff;
+        }
+      }
+      return imgData;
+    };
+    if (!hasMask && this.colorSpace.name === "DeviceRGBA") {
+      const imgArray = await this.getImageBytes(originalHeight * originalWidth * 4, {
+        internal: mustBeResized
       });
       if (this.jpxPremultiplied) {
         const matteRgb = this.preblendMatte;
         PDFImage.#undoPreblend(imgArray, imgArray.length, matteRgb?.[0] ?? 0, matteRgb?.[1] ?? 0, matteRgb?.[2] ?? 0);
       }
-      if (isOffscreenCanvasSupported) {
-        if (!mustBeResized) {
-          return this.createBitmap(_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.RGBA_32BPP, drawWidth, drawHeight, imgArray);
-        }
-        return imageResizer.createImage(imgData);
-      }
-      return imgData;
+      return finishImage(_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.RGBA_32BPP, imgArray);
     }
-    if (!forceRGBA && !this.smask && !this.mask) {
+    if (!needsOpacity) {
       let kind;
       if (this.colorSpace.name === "DeviceGray" && bpc === 1) {
         kind = _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.GRAYSCALE_1BPP;
       } else if (this.colorSpace.name === "DeviceRGB" && bpc === 8 && !this.needsDecode) {
         kind = _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.RGB_24BPP;
       }
-      if (kind && drawWidth === originalWidth && drawHeight === originalHeight) {
-        const image = await this.#getImage(originalWidth, originalHeight);
+      if (kind) {
+        const image = await this.#getImage(drawWidth, drawHeight);
         if (image) {
           return image;
         }
         const data = await this.getImageBytes(originalHeight * rowBytes, {
-          internal: isOffscreenCanvasSupported && mustBeResized
+          internal: mustBeResized
         });
-        if (isOffscreenCanvasSupported) {
-          if (mustBeResized) {
-            return imageResizer.createImage({
-              data,
-              kind,
-              width: drawWidth,
-              height: drawHeight,
-              interpolate: this.interpolate
-            }, this.needsDecode);
-          }
-          return this.createBitmap(kind, originalWidth, originalHeight, data);
-        }
-        imgData.kind = kind;
-        imgData.data = data;
-        if (this.needsDecode) {
-          _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.assert(kind === _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.GRAYSCALE_1BPP, "PDFImage.createImageData: The image must be grayscale.");
-          const buffer = imgData.data;
-          for (let i = 0, ii = buffer.length; i < ii; i++) {
-            buffer[i] ^= 0xff;
-          }
-        }
-        return imgData;
+        return finishImage(kind, data);
       }
       if (this.image instanceof _jpeg_stream_js__WEBPACK_IMPORTED_MODULE_6__.JpegStream && !this.needsDecode) {
         let isHandled = false;
@@ -32807,7 +32819,7 @@ class PDFImage {
             }
           }
           let imageLength = originalHeight * rowBytes;
-          if (isOffscreenCanvasSupported && !mustBeResized) {
+          if (useBitmap) {
             switch (this.colorSpace.name) {
               case "DeviceGray":
                 imageLength *= 4;
@@ -32822,19 +32834,18 @@ class PDFImage {
               forceRGBA: true,
               internal: true
             });
-            return this.createBitmap(_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.RGBA_32BPP, drawWidth, drawHeight, rgba);
+            return finishImage(_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.RGBA_32BPP, rgba);
           }
           if (this.colorSpace.name === "DeviceGray") {
             imageLength *= 3;
           }
-          imgData.kind = _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.RGB_24BPP;
-          imgData.data = await this.getImageBytes(imageLength, {
+          const rgb = await this.getImageBytes(imageLength, {
             drawWidth,
             drawHeight,
             forceRGB: true,
             internal: mustBeResized
           });
-          return mustBeResized ? imageResizer.createImage(imgData) : imgData;
+          return finishImage(_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.RGB_24BPP, rgb);
         }
       }
     }
@@ -32853,54 +32864,29 @@ class PDFImage {
     });
     const actualHeight = 0 | imgArray.length / rowBytes * drawHeight / originalHeight;
     const comps = this.getComponents(imgArray);
-    let alpha01, maybeUndoPreblend;
-    let canvas, ctx, canvasImgData, data;
-    if (isOffscreenCanvasSupported && !mustBeResized) {
-      canvas = new OffscreenCanvas(drawWidth, drawHeight);
-      ctx = canvas.getContext("2d");
-      canvasImgData = ctx.createImageData(drawWidth, drawHeight);
-      data = canvasImgData.data;
-    }
-    imgData.kind = _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.RGBA_32BPP;
-    if (!forceRGBA && !this.smask && !this.mask) {
-      if (!isOffscreenCanvasSupported || mustBeResized) {
-        imgData.kind = _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.RGB_24BPP;
-        data = new Uint8ClampedArray(drawWidth * drawHeight * 3);
-        alpha01 = 0;
-      } else {
-        const arr = new Uint32Array(data.buffer);
-        arr.fill(_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.FeatureTest.isLittleEndian ? 0xff000000 : 0x000000ff);
-        alpha01 = 1;
-      }
-      maybeUndoPreblend = false;
-    } else {
-      if (!isOffscreenCanvasSupported || mustBeResized) {
-        data = new Uint8ClampedArray(drawWidth * drawHeight * 4);
-      }
-      alpha01 = 1;
-      maybeUndoPreblend = true;
+    const alpha01 = useBitmap || needsOpacity ? 1 : 0;
+    const kind = alpha01 ? _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.RGBA_32BPP : _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.RGB_24BPP;
+    const data = new Uint8ClampedArray(drawWidth * drawHeight * (3 + alpha01));
+    if (needsOpacity) {
       await this.fillOpacity(data, drawWidth, drawHeight, actualHeight, comps);
     }
     if (this.needsDecode) {
       this.decodeBuffer(comps);
     }
+    if (useBitmap && !needsOpacity) {
+      const pixels = new Uint32Array(data.buffer);
+      const black = _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.FeatureTest.isLittleEndian ? 0xff000000 : 0x000000ff;
+      if (bpc === 8 && this.colorSpace.name === "DeviceGray") {
+        const count = drawWidth * actualHeight;
+        _shared_image_utils_js__WEBPACK_IMPORTED_MODULE_1__.grayToRGBA(comps.subarray(0, count), pixels);
+        pixels.fill(black, count);
+        return finishImage(kind, data);
+      }
+      pixels.fill(black);
+    }
     this.colorSpace.fillRgb(data, originalWidth, originalHeight, drawWidth, drawHeight, actualHeight, bpc, comps, alpha01);
-    if (maybeUndoPreblend) {
-      this.undoPreblend(data, drawWidth, actualHeight);
-    }
-    if (isOffscreenCanvasSupported && !mustBeResized) {
-      ctx.putImageData(canvasImgData, 0, 0);
-      const bitmap = canvas.transferToImageBitmap();
-      return {
-        data: null,
-        width: drawWidth,
-        height: drawHeight,
-        bitmap,
-        interpolate: this.interpolate
-      };
-    }
-    imgData.data = data;
-    return mustBeResized ? imageResizer.createImage(imgData) : imgData;
+    this.undoPreblend(data, drawWidth, actualHeight);
+    return finishImage(kind, data);
   }
   async fillGrayBuffer(buffer, {
     destWidth,
@@ -47131,7 +47117,7 @@ function getVisualJoinedAdvances(glyphs, first, last, font) {
   }
   return getJoinedAdvances(parts, font).filter((_, i) => parts[i] !== " ").reverse();
 }
-function measureGlyphGaps(glyphs, first, last, font, tolerance, joinedWidths) {
+function measureGlyphGaps(glyphs, first, last, font, tolerance, joinedWidths, rule) {
   const {
     kerning
   } = font;
@@ -47144,15 +47130,25 @@ function measureGlyphGaps(glyphs, first, last, font, tolerance, joinedWidths) {
       unicode
     } = glyph;
     codePoints.length = 0;
-    const width = joinedWidths ? joinedWidths[i - first] : getTextAdvance(unicode, font, codePoints);
-    if (!joinedWidths && !codePoints.length || !Number.isFinite(width) || unicode.includes(" ")) {
+    let width;
+    if (joinedWidths) {
+      width = joinedWidths[i - first];
+    } else if (rule && glyph.ligature) {
+      width = rule.advance * 1000;
+    } else {
+      width = getTextAdvance(unicode, font, codePoints);
+      if (!codePoints.length) {
+        return false;
+      }
+    }
+    if (!Number.isFinite(width) || unicode.includes(" ")) {
       return false;
     }
-    if (!joinedWidths && codePoints.length === 1 && width > 0 && Math.abs(width - glyph.advance) > tolerance) {
+    if (codePoints.length === 1 && width > 0 && Math.abs(width - glyph.advance) > tolerance) {
       glyph.textLayerAdvance = width / 1000;
     }
     if (i > first) {
-      const kern = space || joinedWidths ? 0 : kerning.get(getKerningKey(previousLastCodePoint, codePoints[0])) ?? 0;
+      const kern = space || !previousLength || !codePoints.length ? 0 : kerning.get(getKerningKey(previousLastCodePoint, codePoints[0])) ?? 0;
       glyph.delta = glyph.offset - glyphs[i - 1].offset - previousWidth - kern;
       glyph.letterCount = joinedWidths ? 0 : previousLength + Number(space);
     }
@@ -47320,15 +47316,25 @@ function layoutRun(entry, font, items) {
   }
   let first = 0;
   for (let i = 0; i <= last; i++) {
-    const glyph = glyphs[i];
-    if (!glyph.ligature) {
+    const {
+      ligature,
+      unicode,
+      advance
+    } = glyphs[i];
+    if (!ligature) {
       continue;
+    }
+    const rule = addLigature(font, unicode, advance);
+    const canInline = first === 0 && last > 0 && rule && SIMPLE_ASCII.test(item.str) && glyphs.findLastIndex(glyph => glyph.ligature) === i && item.str.indexOf(unicode) === item.str.lastIndexOf(unicode);
+    if (canInline && fitSpan(run, item, font, items, 0, last, {
+      rule
+    })) {
+      return;
     }
     if (first < i) {
       layoutPlainSpan(first, i - 1);
     }
-    const span = last === 0 ? item : makeTextItem(run, i, i, glyph.unicode);
-    const rule = addLigature(font, span.str, glyph.advance);
+    const span = last === 0 ? item : makeTextItem(run, i, i, unicode);
     if (rule) {
       span.textLayerLigature = rule.feature;
       span.textLayerAdvance = rule.advance;
@@ -47393,13 +47399,18 @@ function layoutSpan({
   const parts = rtl && CURSIVE_REGEXP.test(str) ? getCursiveParts(glyphs, start, last) : [[start, last, false]];
   for (const [first, end, cursive] of parts) {
     const item = first === start && end === last ? fullItem : makeTextItem(run, first, end, getSpanText(glyphs, first, end, rtl), dir);
-    fitSpan(run, item, font, items, first, end, cursive);
+    fitSpan(run, item, font, items, first, end, {
+      cursive
+    });
   }
   if (rtl) {
     core_utils.reverseRange(items, firstItem);
   }
 }
-function fitSpan(run, fullItem, font, items, start, last, cursive) {
+function fitSpan(run, fullItem, font, items, start, last, {
+  cursive,
+  rule
+}) {
   const {
     glyphs,
     scale,
@@ -47413,7 +47424,7 @@ function fitSpan(run, fullItem, font, items, start, last, cursive) {
   const tolerance = POSITION_TOLERANCE / scale;
   const minSpacing = 1000 * MIN_CSS_SPACING / fontSize;
   const joinedWidths = cursive && getVisualJoinedAdvances(glyphs, start, last, font);
-  const fit = measureGlyphGaps(glyphs, start, last, font, tolerance, joinedWidths);
+  const fit = measureGlyphGaps(glyphs, start, last, font, tolerance, joinedWidths, rule);
   const getSpacing = (first, end) => {
     const endDelta = cursive ? joinedWidths[end - start] - glyphs[end].advance : 0;
     return fitSpacing({
@@ -47470,11 +47481,18 @@ function fitSpan(run, fullItem, font, items, start, last, cursive) {
   function append(first, end) {
     const advance = fit && first === end && glyphs[first].textLayerAdvance;
     const spacing = fit && !advance ? getSpacing(first, end) : undefined;
+    if (rule) {
+      if (spacing?.letterSpacing !== 0) {
+        return false;
+      }
+      fullItem.textLayerLigature = rule.feature;
+    }
     if (spacing === null) {
       appendFitted(first, end);
     } else {
       emit(first, end, spacing, advance);
     }
+    return true;
   }
   function emit(first, end, spacing, advance) {
     const item = first === start && end === last ? fullItem : makeTextItem(run, first, end, getSpanText(glyphs, first, end, rtl), dir);
@@ -47507,11 +47525,14 @@ function fitSpan(run, fullItem, font, items, start, last, cursive) {
     const left = glyphs[i - 1],
       right = glyphs[i];
     if (fit && (left.textLayerAdvance || right.textLayerAdvance) || right.space && getGap(left, right) > MAX_INLINE_SPACE) {
+      if (rule) {
+        return false;
+      }
       append(first, i - 1);
       first = i;
     }
   }
-  append(first, last);
+  return append(first, last);
 }
 function intersectRun(intersector, run) {
   const {
@@ -51206,7 +51227,7 @@ class WorkerMessageHandler {
       docId,
       apiVersion
     } = docParams;
-    const workerVersion = "7.0.514";
+    const workerVersion = "7.0.537";
     if (apiVersion !== workerVersion) {
       throw new Error(`The API version "${apiVersion}" does not match the Worker version "${workerVersion}".`);
     }

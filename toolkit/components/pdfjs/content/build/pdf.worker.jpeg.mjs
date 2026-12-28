@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.514
- * pdfjsBuild = 1086b4080
+ * pdfjsVersion = 7.0.537
+ * pdfjsBuild = 3bba5bd73
  */
 export const __webpack_esm_ids__ = ["jpeg"],
 __webpack_esm_modules__ = {
