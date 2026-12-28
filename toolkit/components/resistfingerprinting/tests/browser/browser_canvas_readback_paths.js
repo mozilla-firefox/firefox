@@ -17,6 +17,8 @@ const PROMPT_OVERRIDES =
   "+CanvasExtractionFromThirdPartiesIsBlocked," +
   "+CanvasExtractionBeforeUserInputIsBlocked";
 
+const RANDOMIZATION_OVERRIDES = "-AllTargets,+CanvasRandomization";
+
 const EFFICIENT_OVERRIDES = "-AllTargets,+EfficientCanvasRandomization";
 
 // Defines draw2d(), make2dCanvas() and classify() in the page.
@@ -214,6 +216,86 @@ add_task(async function test_webgpu_copy_of_canvas() {
       }
       is(result.canvas, "placeholder", "WebGPU copy of a canvas");
       is(result.bitmap, "placeholder", "WebGPU copy of an ImageBitmap of one");
+    });
+  });
+});
+
+const VIDEO_FRAME_SOURCES = `
+  async function frameClass(source) {
+    const frame = new VideoFrame(source, { timestamp: 0 });
+    const buf = new Uint8Array(frame.allocationSize());
+    const layout = await frame.copyTo(buf);
+    const bgr = frame.format.startsWith("BGR");
+    frame.close();
+    return classify(buf, bgr, layout[0].stride);
+  }
+  async function allFrameClasses() {
+    if (typeof VideoFrame == "undefined") {
+      return { skip: true };
+    }
+    const canvas = make2dCanvas();
+    const offscreen = new OffscreenCanvas(W, H);
+    draw2d(offscreen.getContext("2d"));
+    const transferred = new OffscreenCanvas(W, H);
+    draw2d(transferred.getContext("2d"));
+    const bitmap = await createImageBitmap(canvas);
+    const pattern = new Uint8ClampedArray(W * H * 4);
+    for (let i = 0; i < W * H; i++) {
+      pattern.set(i % W < W / 2 ? [255, 0, 0, 255] : [0, 0, 255, 255], i * 4);
+    }
+    const imageData = new ImageData(pattern, W, H);
+    return {
+      canvas: await frameClass(canvas),
+      offscreen: await frameClass(offscreen),
+      bitmap: await frameClass(bitmap),
+      bitmapOfBitmap: await frameClass(await createImageBitmap(bitmap)),
+      transferred: await frameClass(transferred.transferToImageBitmap()),
+      imageData: await frameClass(await createImageBitmap(imageData)),
+    };
+  }
+`;
+
+add_task(async function test_video_frames_of_canvases() {
+  await withOverrides(PROMPT_OVERRIDES, async () => {
+    await BrowserTestUtils.withNewTab(emptyPage, async browser => {
+      const result = await runInPage(
+        browser,
+        VIDEO_FRAME_SOURCES +
+          `allFrameClasses().then(r => JSON.stringify(r),
+                                  e => JSON.stringify({ error: String(e) }))`
+      );
+      if (result.skip) {
+        info("WebCodecs is unavailable");
+        return;
+      }
+      ok(!result.error, `No exception: ${result.error}`);
+      for (const source of [
+        "canvas",
+        "offscreen",
+        "bitmap",
+        "bitmapOfBitmap",
+        "transferred",
+      ]) {
+        is(result[source], "placeholder", `VideoFrame of ${source}`);
+      }
+      is(result.imageData, "exact", "VideoFrame of pixels not from a canvas");
+    });
+  });
+
+  await withOverrides(RANDOMIZATION_OVERRIDES, async () => {
+    await BrowserTestUtils.withNewTab(emptyPage, async browser => {
+      const result = await runInPage(
+        browser,
+        VIDEO_FRAME_SOURCES +
+          `allFrameClasses().then(r => JSON.stringify(r),
+                                  e => JSON.stringify({ error: String(e) }))`
+      );
+      if (result.skip) {
+        return;
+      }
+      for (const source of ["canvas", "offscreen", "bitmap"]) {
+        is(result[source], "randomized", `Randomized VideoFrame of ${source}`);
+      }
     });
   });
 });

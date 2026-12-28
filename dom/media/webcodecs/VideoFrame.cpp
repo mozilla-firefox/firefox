@@ -245,24 +245,13 @@ static Result<RefPtr<gfx::DataSourceSurface>, MediaResult> AllocateBGRASurface(
   return bgraSurface;
 }
 
-static Result<RefPtr<layers::Image>, MediaResult> CreateImageFromSourceSurface(
-    gfx::SourceSurface* aSource) {
-  MOZ_ASSERT(aSource);
-
-  if (aSource->GetSize().IsEmpty()) {
-    return Err(MediaResult(NS_ERROR_DOM_MEDIA_FATAL_ERR,
-                           "Surface has non positive width or height"_ns));
-  }
-
-  RefPtr<gfx::DataSourceSurface> surface = aSource->GetDataSurface();
-  if (!surface) {
-    return Err(MediaResult(NS_ERROR_DOM_MEDIA_FATAL_ERR,
-                           "Failed to get the data surface"_ns));
-  }
+static Result<RefPtr<layers::Image>, MediaResult> CreateImageFromDataSurface(
+    gfx::DataSourceSurface* aSurface) {
+  MOZ_ASSERT(aSurface);
 
   // Gecko favors BGRA so we convert surface into BGRA format first.
   RefPtr<gfx::DataSourceSurface> bgraSurface =
-      MOZ_TRY(AllocateBGRASurface(surface));
+      MOZ_TRY(AllocateBGRASurface(aSurface));
 
   return RefPtr<layers::Image>(
       new layers::SourceSurfaceImage(bgraSurface.get()));
@@ -1420,6 +1409,42 @@ bool VideoFrame::PrefEnabled(JSContext* aCx, JSObject* aObj) {
          !nsRFPService::IsWebCodecsRFPTargetEnabled(aCx);
 }
 
+// Pixels of a canvas in a VideoFrame can be read back raw with copyTo(), so
+// they are subject to the same protections as a readback of the canvas.
+static already_AddRefed<gfx::DataSourceSurface> ApplyCanvasExtraction(
+    CanvasUtils::ImageExtraction aExtraction, nsIGlobalObject* aGlobal,
+    gfx::DataSourceSurface* aSurface) {
+  return CanvasUtils::ApplyImageExtraction(
+      aExtraction, aSurface,
+      CanvasUtils::GetCookieJarSettingsForExtraction(aGlobal));
+}
+
+static Result<RefPtr<layers::Image>, MediaResult> CreateImageFromCanvasSurface(
+    gfx::SourceSurface* aSource, CanvasUtils::ImageExtraction aExtraction,
+    nsIGlobalObject* aGlobal) {
+  MOZ_ASSERT(aSource);
+
+  if (aSource->GetSize().IsEmpty()) {
+    return Err(MediaResult(NS_ERROR_DOM_MEDIA_FATAL_ERR,
+                           "Surface has non positive width or height"_ns));
+  }
+
+  RefPtr<gfx::DataSourceSurface> surface = aSource->GetDataSurface();
+  if (surface) {
+    surface = ApplyCanvasExtraction(aExtraction, aGlobal, surface);
+  }
+  if (!surface) {
+    return Err(MediaResult(NS_ERROR_DOM_MEDIA_FATAL_ERR,
+                           "Failed to get the data surface"_ns));
+  }
+
+  return CreateImageFromDataSurface(surface);
+}
+
+static nsIPrincipal* ExtractionCaller(nsIGlobalObject* aGlobal) {
+  return CanvasUtils::GetExtractionCallerPrincipal(aGlobal->PrincipalOrNull());
+}
+
 // The following constructors are defined in
 // https://w3c.github.io/webcodecs/#dom-videoframe-videoframe
 
@@ -1571,7 +1596,11 @@ already_AddRefed<VideoFrame> VideoFrame::Constructor(
     return nullptr;
   }
 
-  auto imageResult = CreateImageFromSourceSurface(surface);
+  auto imageResult = CreateImageFromCanvasSurface(
+      surface,
+      CanvasUtils::ImageExtractionResult(&aCanvasElement, aGlobal.Context(),
+                                         ExtractionCaller(global)),
+      global);
   if (imageResult.isErr()) {
     auto err = imageResult.unwrapErr();
     aRv.ThrowTypeError(err.Message());
@@ -1687,7 +1716,11 @@ already_AddRefed<VideoFrame> VideoFrame::Constructor(
     return nullptr;
   }
 
-  auto imageResult = CreateImageFromSourceSurface(surface);
+  auto imageResult = CreateImageFromCanvasSurface(
+      surface,
+      CanvasUtils::ImageExtractionResult(&aOffscreenCanvas, aGlobal.Context(),
+                                         ExtractionCaller(global)),
+      global);
   if (imageResult.isErr()) {
     auto err = imageResult.unwrapErr();
     aRv.ThrowTypeError(err.Message());
@@ -1731,6 +1764,13 @@ already_AddRefed<VideoFrame> VideoFrame::Constructor(
     // Being write-only implies its image is cross-origin w/out CORS headers.
     aRv.ThrowSecurityError("The ImageBitmap is not same-origin");
     return nullptr;
+  }
+
+  if (dataSurface && aImageBitmap.IsFromCanvas()) {
+    dataSurface = ApplyCanvasExtraction(
+        CanvasUtils::ImageExtractionResult(global, aGlobal.Context(),
+                                           ExtractionCaller(global)),
+        global, dataSurface);
   }
 
   if (NS_WARN_IF(!dataSurface)) {
