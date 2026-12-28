@@ -133,6 +133,7 @@ def generate(output):
     output.write(generate_string("MOZ_APP_VERSION"))
     output.write(generate_string("LIB_PREFIX"))
     output.write(generate_string("LIB_SUFFIX"))
+    output.write(generate_string("MOZ_BRANDING_DIRECTORY"))
 
     # Write out some useful booleans from the buildconfig.
     output.write(generate_bool("MOZ_FOLD_LIBS"))

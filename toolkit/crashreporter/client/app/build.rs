@@ -9,6 +9,7 @@ fn main() {
     crash_annotations();
     set_mock_cfg();
     generate_buildid_section();
+    fallback_branding_file();
 }
 
 fn windows_manifest() {
@@ -118,4 +119,35 @@ fn generate_buildid_section() {
     bindings
         .write_to_file(out_path.join("buildid_section.rs"))
         .expect("failed to write buildid section");
+}
+
+/// Set `MOZ_FALLBACK_BRANDING_FILE` to the path of the fallback branding file to embed.
+///
+/// This is derived from mozbuild's MOZ_BRANDING_DIRECTORY, and uses the Firefox official branding
+/// if no en-US brand file is found there.
+fn fallback_branding_file() {
+    use mozbuild::config::MOZ_BRANDING_DIRECTORY;
+
+    const FIREFOX_BRANDING_DIRECTORY: &str = "browser/branding/official";
+    const BRAND_FTL_PATH: &str = "locales/en-US/brand.ftl";
+
+    let mut path = mozbuild::TOPSRCDIR
+        .join(MOZ_BRANDING_DIRECTORY)
+        .join(BRAND_FTL_PATH);
+
+    // If the branding file doesn't exist, use the Firefox official branding, which we know exists.
+    if !path.exists() {
+        println!(
+            "cargo:warning=Fallback branding file `{}` missing; using Firefox official branding.",
+            path.display()
+        );
+        path = mozbuild::TOPSRCDIR
+            .join(FIREFOX_BRANDING_DIRECTORY)
+            .join(BRAND_FTL_PATH);
+    }
+
+    println!(
+        "cargo:rustc-env=MOZ_FALLBACK_BRANDING_FILE={}",
+        path.display()
+    );
 }
