@@ -485,6 +485,28 @@ namespace ChromeUtils {
   LibcConstants getLibcConstants();
 #endif
 
+#ifdef XP_WIN
+  /**
+   * Calls `callback` while holding the Windows Group Policy critical section,
+   * so that Group Policy can't rewrite policy settings in the registry while
+   * they are read. The section is released when `callback` returns or throws.
+   *
+   * Acquiring the section blocks while Group Policy is being applied, which
+   * can take a long time, and Group Policy can't be applied while it is held.
+   *
+   * If the section can't be acquired, `callback` isn't called.
+   *
+   * @param rootKey
+   *        nsIWindowsRegKey.ROOT_KEY_LOCAL_MACHINE for machine policy or
+   *        nsIWindowsRegKey.ROOT_KEY_CURRENT_USER for user policy. Any other
+   *        value throws NS_ERROR_INVALID_ARG.
+   * @returns whether the section was acquired and `callback` was called.
+   */
+  [Throws]
+  boolean runInCriticalPolicySection(unsigned long rootKey,
+                                     VoidFunction callback);
+#endif
+
 #ifdef MOZ_WMF_CDM
   /**
    * Returns the information about all Media Foundation based content decryption

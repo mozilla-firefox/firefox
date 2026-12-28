@@ -46,6 +46,9 @@ prefs = ["network.xhr.block_sync_system_requests=false"] # Bug 721336
 
 ["test_chromeutils_isJSIdentifier.js"]
 
+["test_chromeutils_runInCriticalPolicySection.js"]
+run-if = ["os == 'win'"]
+
 ["test_chromeutils_shallowclone.js"]
 
 ["test_error_codes.js"]

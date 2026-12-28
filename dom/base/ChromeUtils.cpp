@@ -100,6 +100,13 @@
 #  endif
 #endif
 
+#ifdef XP_WIN
+#  include <userenv.h>
+
+#  include "mozilla/dom/FunctionBinding.h"
+#  include "nsIWindowsRegKey.h"
+#endif
+
 #ifdef MOZ_WMF_CDM
 #  include "mozilla/MFCDMParent.h"
 #endif
@@ -1247,6 +1254,29 @@ void ChromeUtils::GetLibcConstants(const GlobalObject&,
   aConsts.mPR_CAPBSET_READ.Construct(PR_CAPBSET_READ);
   aConsts.mO_PATH.Construct(O_PATH);
 #  endif
+}
+#endif
+
+#ifdef XP_WIN
+/* static */
+bool ChromeUtils::RunInCriticalPolicySection(const GlobalObject&,
+                                             uint32_t aRootKey,
+                                             VoidFunction& aCallback,
+                                             ErrorResult& aRv) {
+  bool machine = aRootKey == uint32_t(nsIWindowsRegKey::ROOT_KEY_LOCAL_MACHINE);
+  if (!machine &&
+      aRootKey != uint32_t(nsIWindowsRegKey::ROOT_KEY_CURRENT_USER)) {
+    aRv.Throw(NS_ERROR_INVALID_ARG);
+    return false;
+  }
+  HANDLE section = ::EnterCriticalPolicySection(machine);
+  if (!section) {
+    return false;
+  }
+  auto leave = MakeScopeExit([&] { ::LeaveCriticalPolicySection(section); });
+  aCallback.Call(aRv, "ChromeUtils.runInCriticalPolicySection",
+                 CallbackObject::eRethrowExceptions);
+  return true;
 }
 #endif
 
