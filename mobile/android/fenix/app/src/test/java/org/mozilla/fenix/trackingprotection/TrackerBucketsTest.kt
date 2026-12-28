@@ -28,6 +28,29 @@ class TrackerBucketsTest {
     }
 
     @Test
+    fun `GIVEN no trackers WHEN counting the blocked ones THEN the count is zero`() {
+        assertEquals(0, TrackerBuckets().numberOfTrackersBlocked())
+    }
+
+    @Test
+    fun `GIVEN blocked trackers in several categories and a loaded one WHEN counting the blocked ones THEN only the blocked ones are counted`() {
+        val buckets = TrackerBuckets()
+
+        buckets.updateIfNeeded(
+            listOf(
+                TrackerLog("https://fp.example", blockedCategories = listOf(FINGERPRINTING)),
+                TrackerLog("https://social.example", blockedCategories = listOf(MOZILLA_SOCIAL)),
+                TrackerLog("https://content.example", blockedCategories = listOf(SCRIPTS_AND_SUB_RESOURCES)),
+                TrackerLog("https://email.example", blockedCategories = listOf(EMAIL)),
+                TrackerLog("https://cookies.example", cookiesHasBeenBlocked = true),
+                TrackerLog("https://allowed.example", loadedCategories = listOf(SCRIPTS_AND_SUB_RESOURCES)),
+            )
+        )
+
+        assertEquals(5, buckets.numberOfTrackersBlocked())
+    }
+
+    @Test
     fun `getter accesses corresponding bucket`() {
         val buckets = TrackerBuckets()
         val google = TrackerLog("https://google.com", listOf(), listOf(FINGERPRINTING))

@@ -26,8 +26,6 @@ import org.mozilla.fenix.settings.trustpanel.store.TrustPanelAction
 import org.mozilla.fenix.settings.trustpanel.store.TrustPanelState
 import org.mozilla.fenix.settings.trustpanel.store.WebsitePermission
 import org.mozilla.fenix.settings.trustpanel.store.WebsitePermissionsState
-import org.mozilla.fenix.trackingprotection.TrackerBuckets
-import org.mozilla.fenix.trackingprotection.TrackingProtectionCategory
 import org.mozilla.fenix.utils.Settings
 
 /**
@@ -227,8 +225,3 @@ class TrustPanelMiddleware(
     private fun WebsitePermissionsState.getAutoplayValue() =
         (this[org.mozilla.fenix.settings.PhoneFeature.AUTOPLAY] as? WebsitePermission.Autoplay)?.autoplayValue
 }
-
-private fun TrackerBuckets.numberOfTrackersBlocked() =
-    TrackingProtectionCategory.entries.sumOf { trackingProtectionCategory ->
-        this.get(trackingProtectionCategory, true).size
-    }
