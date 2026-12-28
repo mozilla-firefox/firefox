@@ -68,14 +68,10 @@ nsresult NS_NewSVGElement(mozilla::dom::Element** aResult,
   auto* nim = nodeInfo->NodeInfoManager();
   RefPtr<mozilla::dom::SVGElement> it =
       new (nim) mozilla::dom::SVGElement(nodeInfo.forget());
-  nsresult rv = it->Init();
-
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
+  MOZ_TRY(it->Init());
 
   it.forget(aResult);
-  return rv;
+  return NS_OK;
 }
 
 namespace mozilla::dom {

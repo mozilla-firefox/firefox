@@ -164,10 +164,8 @@ nsresult SVGAnimatedViewBox::SetBaseValueString(const nsAString& aValue,
                                                 bool aDoSetAttr) {
   SVGViewBox viewBox;
 
-  nsresult rv = SVGViewBox::FromString(aValue, &viewBox);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
+  MOZ_TRY(SVGViewBox::FromString(aValue, &viewBox));
+
   // Normally we treat "none" as an invalid value (because it's the same
   // as not having a viewBox), but we don't want none to be a syntax
   // error here.

@@ -17,6 +17,7 @@
 #include "mozilla/Attributes.h"
 #include "mozilla/RefPtr.h"
 #include "mozilla/SVGAnimatedClass.h"
+#include "mozilla/Try.h"
 #include "mozilla/dom/DOMRect.h"
 #include "mozilla/dom/Element.h"
 #include "mozilla/dom/SVGLength.h"
@@ -500,15 +501,11 @@ class SVGElement : public SVGElementBase  // nsIContent
     RefPtr<mozilla::dom::SVG##_elementName##Element> it =                      \
         new (nim) mozilla::dom::SVG##_elementName##Element(nodeInfo.forget()); \
                                                                                \
-    nsresult rv = it->Init();                                                  \
-                                                                               \
-    if (NS_FAILED(rv)) {                                                       \
-      return rv;                                                               \
-    }                                                                          \
+    MOZ_TRY(it->Init());                                                       \
                                                                                \
     it.forget(aResult);                                                        \
                                                                                \
-    return rv;                                                                 \
+    return NS_OK;                                                              \
   }
 
 #define NS_IMPL_NS_NEW_SVG_ELEMENT_CHECK_PARSER(_elementName)                 \
@@ -522,15 +519,11 @@ class SVGElement : public SVGElementBase  // nsIContent
         new (nim) mozilla::dom::SVG##_elementName##Element(nodeInfo.forget(), \
                                                            aFromParser);      \
                                                                               \
-    nsresult rv = it->Init();                                                 \
-                                                                              \
-    if (NS_FAILED(rv)) {                                                      \
-      return rv;                                                              \
-    }                                                                         \
+    MOZ_TRY(it->Init());                                                      \
                                                                               \
     it.forget(aResult);                                                       \
                                                                               \
-    return rv;                                                                \
+    return NS_OK;                                                             \
   }
 
 // No unlinking, we'd need to null out the value pointer (the object it

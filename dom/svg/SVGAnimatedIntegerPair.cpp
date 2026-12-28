@@ -96,11 +96,7 @@ nsresult SVGAnimatedIntegerPair::SetBaseValueString(
     const nsAString& aValueAsString, SVGElement* aSVGElement) {
   int32_t val[2];
 
-  nsresult rv = ParseIntegerOptionalInteger(aValueAsString, val);
-
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
+  MOZ_TRY(ParseIntegerOptionalInteger(aValueAsString, val));
 
   // We don't need to call DidChange* here - we're only called by
   // SVGElement::ParseAttribute under Element::SetAttr,
@@ -185,10 +181,7 @@ nsresult SVGAnimatedIntegerPair::SMILIntegerPair::ValueFromString(
     SMILValue& aValue, bool& aPreventCachingOfSandwich) const {
   int32_t values[2];
 
-  nsresult rv = ParseIntegerOptionalInteger(aStr, values);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
+  MOZ_TRY(ParseIntegerOptionalInteger(aStr, values));
 
   SMILValue val(SVGIntegerPairSMILType::Singleton());
   val.mU.mIntPair[0] = values[0];

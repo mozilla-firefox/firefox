@@ -345,11 +345,8 @@ nsresult SVGFilterInstance::BuildPrimitives(
     SVGFilterPrimitiveElement* filter = primitives[primitiveElementIndex];
 
     AutoTArray<int32_t, 2> sourceIndices;
-    nsresult rv =
-        GetSourceIndices(filter, aPrimitiveDescrs, imageTable, sourceIndices);
-    if (NS_FAILED(rv)) {
-      return rv;
-    }
+    MOZ_TRY(
+        GetSourceIndices(filter, aPrimitiveDescrs, imageTable, sourceIndices));
 
     IntRect primitiveSubregion = ComputeFilterPrimitiveSubregion(
         filter, aPrimitiveDescrs, sourceIndices);
@@ -383,7 +380,7 @@ nsresult SVGFilterInstance::BuildPrimitives(
       }
     }
 
-    if (sourceIndices.Length() == 0) {
+    if (sourceIndices.IsEmpty()) {
       descr.SetOutputColorSpace(filter->GetOutputColorSpace());
     }
 

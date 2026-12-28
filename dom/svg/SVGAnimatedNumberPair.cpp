@@ -88,10 +88,7 @@ nsresult SVGAnimatedNumberPair::SetBaseValueString(
     const nsAString& aValueAsString, SVGElement* aSVGElement) {
   float val[2];
 
-  nsresult rv = ParseNumberOptionalNumber(aValueAsString, val);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
+  MOZ_TRY(ParseNumberOptionalNumber(aValueAsString, val));
 
   // We don't need to call Will/DidChange* here - we're only called by
   // SVGElement::ParseAttribute under Element::SetAttr,
@@ -193,10 +190,7 @@ nsresult SVGAnimatedNumberPair::SMILNumberPair::ValueFromString(
     SMILValue& aValue, bool& aPreventCachingOfSandwich) const {
   float values[2];
 
-  nsresult rv = ParseNumberOptionalNumber(aStr, values);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
+  MOZ_TRY(ParseNumberOptionalNumber(aStr, values));
 
   SMILValue val(&SVGNumberPairSMILType::sSingleton);
   val.mU.mNumberPair[0] = values[0];

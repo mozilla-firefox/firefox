@@ -46,11 +46,8 @@ nsresult NS_NewSVGDocument(Document** aInstancePtrResult,
                            mozilla::dom::LoadedAsData aLoadedAsData) {
   RefPtr<SVGDocument> doc = new SVGDocument(aLoadedAsData);
 
-  nsresult rv = doc->Init(aPrincipal, aPartitionedPrincipal);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
+  MOZ_TRY(doc->Init(aPrincipal, aPartitionedPrincipal));
 
   doc.forget(aInstancePtrResult);
-  return rv;
+  return NS_OK;
 }

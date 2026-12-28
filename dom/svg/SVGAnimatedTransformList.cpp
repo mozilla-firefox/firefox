@@ -23,10 +23,7 @@ namespace mozilla {
 nsresult SVGAnimatedTransformList::SetBaseValueString(const nsAString& aValue,
                                                       SVGElement* aSVGElement) {
   SVGTransformList newBaseValue;
-  nsresult rv = newBaseValue.SetValueFromString(aValue);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
+  MOZ_TRY(newBaseValue.SetValueFromString(aValue));
 
   return SetBaseValue(newBaseValue, aSVGElement);
 }
