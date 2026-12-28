@@ -1750,13 +1750,11 @@ Navigation::FinalStatus Navigation::InnerFireNavigateEvent(
       });
 
   // Step 6
-  Document* document =
-      navigable.map([](auto& aNavigable) { return aNavigable.GetDocument(); })
-          .valueOr(nullptr);
+  Document* document = GetAssociatedDocument();
+  MOZ_DIAGNOSTIC_ASSERT(document);
 
   // Step7
-  init.mCanIntercept = document &&
-                       document->CanRewriteURL(aDestination->GetURL(),
+  init.mCanIntercept = document->CanRewriteURL(aDestination->GetURL(),
                                                /*aReportErrors*/ false) &&
                        (aDestination->SameDocument() ||
                         aNavigationType != NavigationType::Traverse);
