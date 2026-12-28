@@ -108,6 +108,16 @@ export class AIChatContentParent extends JSWindowActorParent {
     this.sendAsyncMessage("AIChatContent:SetGenerating", { isGenerating });
   }
 
+  /**
+   * Serialize the currently rendered `<ai-chat-message>`. This returns the content
+   * only as the user sees it.
+   *
+   * @returns {Promise<Array<{role: string, message: string, hasRendered: boolean}>>}
+   */
+  getMessages() {
+    return this.sendQuery("AIChatContent:GetMessages");
+  }
+
   receiveMessage({ data, name }) {
     switch (name) {
       case "AIChatContent:DispatchFollowUp":

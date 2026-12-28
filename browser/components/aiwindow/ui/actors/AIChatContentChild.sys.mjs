@@ -106,6 +106,10 @@ export class AIChatContentChild extends JSWindowActorChild {
         : null;
     }
 
+    if (message.name === "AIChatContent:GetMessages") {
+      return this.#getRenderedMessages();
+    }
+
     const mapping =
       AIChatContentChild.#EVENT_MAPPINGS_FROM_PARENT[message.name];
 
@@ -118,6 +122,36 @@ export class AIChatContentChild extends JSWindowActorChild {
 
     const payload = message.data;
     return this.#dispatchToChatContent(mapping.event, payload);
+  }
+
+  /**
+   * Serialize the currently rendered `<ai-chat-message>`. It returns the content only as
+   * the user sees it. It doesn't account for the user-visible Fluent localized
+   * messages, just the conversation messages.
+   *
+   * A message carrying `messageL10nId` is localized chrome text rather than
+   * model output (an error, say), so its `message` is empty.
+   *
+   * @returns {Promise<Array<{role: string, message: string, hasRendered: boolean, messageL10nId: string | null}>>}
+   */
+  async #getRenderedMessages() {
+    const contentEl = this.document.querySelector("ai-chat-content");
+    if (!contentEl) {
+      return [];
+    }
+    await contentEl.wrappedJSObject.updateComplete;
+    const messageEls = contentEl.shadowRoot.querySelectorAll("ai-chat-message");
+    return Array.from(messageEls, el => {
+      const { role, message, messageL10n } = el.wrappedJSObject;
+      return {
+        role,
+        message,
+        hasRendered: !!el.shadowRoot?.querySelector(
+          ".message-assistant, .message-user"
+        ),
+        messageL10nId: messageL10n?.id ?? null,
+      };
+    });
   }
 
   #dispatchToChatContent(eventName, payload) {
