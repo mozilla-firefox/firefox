@@ -625,6 +625,17 @@ ImageExtraction ImageExtractionResult(dom::OffscreenCanvas* aOffscreenCanvas,
   return ImageExtraction::Unrestricted;
 }
 
+nsIPrincipal* GetExtractionCallerPrincipal(nsIPrincipal* aFallback) {
+  if (!NS_IsMainThread()) {
+    return aFallback;
+  }
+  JSContext* cx = nsContentUtils::GetCurrentJSContext();
+  if (!cx || !js::GetContextRealm(cx)) {
+    return aFallback;
+  }
+  return nsContentUtils::SubjectPrincipal(cx);
+}
+
 bool GetCanvasContextType(const nsAString& str,
                           dom::CanvasContextType* const out_type) {
   if (str.EqualsLiteral("2d")) {

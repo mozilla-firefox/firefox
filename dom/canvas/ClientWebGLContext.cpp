@@ -3724,14 +3724,16 @@ CanvasUtils::ImageExtraction ImageExtractionResult(
   if (aCanvasElement) {
     return CanvasUtils::ImageExtractionResult(
         aCanvasElement, nsContentUtils::GetCurrentJSContext(),
-        aCanvasElement->NodePrincipal());
+        CanvasUtils::GetExtractionCallerPrincipal(
+            aCanvasElement->NodePrincipal()));
   }
   if (aOffscreenCanvas) {
     return CanvasUtils::ImageExtractionResult(
         aOffscreenCanvas, nsContentUtils::GetCurrentJSContext(),
-        aOffscreenCanvas->GetRelevantGlobal()
-            ? aOffscreenCanvas->GetRelevantGlobal()->PrincipalOrNull()
-            : nullptr);
+        CanvasUtils::GetExtractionCallerPrincipal(
+            aOffscreenCanvas->GetRelevantGlobal()
+                ? aOffscreenCanvas->GetRelevantGlobal()->PrincipalOrNull()
+                : nullptr));
   }
 
   MOZ_ASSERT_UNREACHABLE(

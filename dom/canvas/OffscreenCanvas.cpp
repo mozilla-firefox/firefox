@@ -544,7 +544,8 @@ already_AddRefed<Promise> OffscreenCanvas::ConvertToBlob(
   CanvasUtils::ImageExtraction extractionBehaviour =
       CanvasUtils::ImageExtractionResult(
           this, nsContentUtils::GetCurrentJSContext(),
-          mCurrentContext ? mCurrentContext->PrincipalOrNull() : nullptr);
+          CanvasUtils::GetExtractionCallerPrincipal(
+              mCurrentContext ? mCurrentContext->PrincipalOrNull() : nullptr));
 
   if (extractionBehaviour != CanvasUtils::ImageExtraction::Placeholder &&
       GetContext()) {
@@ -596,7 +597,8 @@ already_AddRefed<Promise> OffscreenCanvas::ToBlob(JSContext* aCx,
   CanvasUtils::ImageExtraction extractionBehaviour =
       CanvasUtils::ImageExtractionResult(
           this, aCx,
-          mCurrentContext ? mCurrentContext->PrincipalOrNull() : nullptr);
+          CanvasUtils::GetExtractionCallerPrincipal(
+              mCurrentContext ? mCurrentContext->PrincipalOrNull() : nullptr));
 
   if (extractionBehaviour != CanvasUtils::ImageExtraction::Placeholder &&
       GetContext()) {

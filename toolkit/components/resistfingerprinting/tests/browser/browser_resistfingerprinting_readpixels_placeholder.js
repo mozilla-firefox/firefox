@@ -138,19 +138,23 @@ const extractCanvas = async empty => {
     draw("vs", "fs2", vertCoordArr2);
   }
 
-  const pixels = new Uint8Array(
-    gl.drawingBufferWidth * gl.drawingBufferHeight * 4
-  );
-  gl.readPixels(
-    1,
-    1,
-    gl.drawingBufferWidth,
-    gl.drawingBufferHeight,
-    gl.RGBA,
-    gl.UNSIGNED_BYTE,
-    pixels
-  );
-  return pixels.join(",");
+  // Read back from the page, as the checks apply to the calling script.
+  const readPixels = content.eval(`gl => {
+    const pixels = new Uint8Array(
+      gl.drawingBufferWidth * gl.drawingBufferHeight * 4
+    );
+    gl.readPixels(
+      1,
+      1,
+      gl.drawingBufferWidth,
+      gl.drawingBufferHeight,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      pixels
+    );
+    return pixels.join(",");
+  }`);
+  return readPixels(gl);
 };
 
 add_task(async function test_placeholder() {

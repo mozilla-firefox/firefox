@@ -67,6 +67,11 @@ uint32_t GetCanvasExtractDataPermission(dom::Document* aDocument);
 uint32_t GetCanvasExtractDataPermission(dom::OffscreenCanvas* aOffscreenCanvas,
                                         nsIPrincipal* aPrincipal);
 
+// Returns the principal of the calling script on the main thread, as the
+// bindings pass to the other canvas extraction APIs, and aFallback otherwise.
+// Workers have no expanded principals, so aFallback is equivalent there.
+nsIPrincipal* GetExtractionCallerPrincipal(nsIPrincipal* aFallback);
+
 // Check site-specific permission and display prompt if appropriate.
 bool IsImageExtractionAllowed(dom::Document* aDocument, JSContext* aCx,
                               nsIPrincipal* aPrincipal);

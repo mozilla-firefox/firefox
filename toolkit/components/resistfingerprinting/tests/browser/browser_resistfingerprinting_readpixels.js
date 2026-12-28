@@ -123,7 +123,8 @@ const extractCanvas = async () => {
 
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
-  const readPixels = () => {
+  // Read back from the page, as the checks apply to the calling script.
+  const readPixels = content.eval(`gl => {
     const pixels = new Uint8Array(
       gl.drawingBufferWidth * gl.drawingBufferHeight * 4
     );
@@ -136,8 +137,8 @@ const extractCanvas = async () => {
       gl.UNSIGNED_BYTE,
       pixels
     );
-    return pixels;
-  };
+    return pixels.join(",");
+  }`);
 
   const vertCoordArr1 = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
   const vertCoordArr2 = new Float32Array([1, -1, 1, -1, -1, 1, 1, 1]);
@@ -145,7 +146,7 @@ const extractCanvas = async () => {
   draw("vs", "fs1", vertCoordArr1);
   draw("vs", "fs2", vertCoordArr2);
 
-  return readPixels().join(",");
+  return readPixels(gl);
 };
 
 add_task(async function test_randomization() {
