@@ -57,6 +57,8 @@
   <string name="tab_manager_empty_synced_tabs_page_header">Sekmelerinize tüm cihazlarınızdan ulaşın</string>
   <!-- The supplementary text displayed on the synced tabs page when the user is not logged into an account. -->
   <string name="tab_manager_empty_synced_tabs_page_description">Eşitlenmiş sekmeleri tüm cihazlarınızdan yönetmek için giriş yapın.</string>
+  <!-- Message displayed on the synced tabs section, displayed when the view is empty because the user is not signed in. Signing in populates the section with the list of tabs open on the user's other devices. -->
+  <string name="tab_manager_empty_synced_tabs_page_description_2">Diğer cihazlarınızdaki açık sekmeleri görmek için giriş yapın.</string>
   <!-- The action text displayed on the synced tabs page when the user is not logged into an account, prompting the user to sign into their account. When clicked, it takes the user to the account sign-in flow. -->
   <string name="tab_manager_empty_synced_tabs_page_sign_in_cta">Giriş yap</string>
   <!-- Text for the button used to show all stories -->
@@ -1209,6 +1211,8 @@
   <string name="preferences_sync_category">Nelerin eşitleneceğini seçin</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">Eşitlenen veriler</string>
+  <!-- Body of the sync update banner in account settings. Explains that the user's sync preferences affect only the current device. -->
+  <string name="per_device_sync_notice_message">Eşitleme tercihleriniz artık yalnızca bu cihaz için geçerli.</string>
   <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
   <string name="per_device_sync_notice_learn_more">Daha fazla bilgi al</string>
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->

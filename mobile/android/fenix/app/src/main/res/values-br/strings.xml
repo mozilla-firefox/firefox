@@ -1197,6 +1197,22 @@
   <string name="studies_learn_more">Gouzout hiroc’h</string>
   <!-- Learn more link for remote improvements, links to an article for more information about rollouts. -->
   <string name="remote_improvements_learn_more">Gouzout hiroc’h</string>
+  <!--
+    Title for the list of tabs in the current private session used by a11y services
+    The %1$s will be replaced by the number of opened private tabs
+  -->
+  <string name="tabs_header_private_tabs_counter_title">Ivinelloù prevez digor: %1$s. Stokit evit mont dʼun ivinell all.</string>
+  <plurals name="tabs_header_tab_group_counter_title">
+    <!--
+      Title for the list of tab groups used by a11y services
+      The %1$d will be replaced by the number of opened tab groups
+    -->
+    <item quantity="one">%1$d strollad ivinelloù digor. Stokit evit mont dʼun ivinell all.</item>
+    <item quantity="two">%1$d strollad ivinelloù digor. Stokit evit mont dʼun ivinell all.</item>
+    <item quantity="few">%1$d strollad ivinelloù digor. Stokit evit mont dʼun ivinell all.</item>
+    <item quantity="many">%1$d strollad ivinelloù digor. Stokit evit mont dʼun ivinell all.</item>
+    <item quantity="other">%1$d strollad ivinelloù digor. Stokit evit mont dʼun ivinell all.</item>
+  </plurals>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
   <string name="add_tab">Ouzhpennañ un ivinell</string>
   <!-- Content description (not visible, for screen readers etc.): Add tab button. Adds a news tab when pressed -->
@@ -1984,6 +2000,8 @@
     The app name is in the text, due to limitations with localizing Nimbus experiments
   -->
   <string name="nimbus_notification_default_browser_text" tools:ignore="BrandUsage,UnusedResources">Lakaat Firefox da vezañ ho merdeer dre ziouer</string>
+  <!-- Headline text of the weekly privacy report notification for when no trackers have been blocked. %1$s is the app name (e.g. Firefox) -->
+  <string name="notification_privacy_report_headline_no_trackers">%1$s a stank an heulierien e-pad m’emaoc’h o verdeiñ. Gwelout a reoc’h anezho amañ.</string>
   <!--
     Survey
 
@@ -2224,7 +2242,7 @@
   <!-- Preference for enhanced tracking protection for the custom protection settings -->
   <string name="preference_enhanced_tracking_protection_custom_cryptominers">Kriptogleuzerien</string>
   <!-- Preference for enhanced tracking protection for the custom protection settings -->
-  <string name="preference_enhanced_tracking_protection_custom_known_fingerprinters">Roudoù niverel anavezet</string>
+  <string name="preference_enhanced_tracking_protection_custom_known_fingerprinters">Dinoerien roudoù niverel anavezet</string>
   <!-- Header for categories that are being being blocked by current Enhanced Tracking Protection settings -->
   <string name="enhanced_tracking_protection_blocked">Stanket</string>
   <!-- Category of trackers (social media trackers) that can be blocked by Enhanced Tracking Protection -->
@@ -2268,11 +2286,11 @@
   <!-- Description of redirect tracker cookies that can be blocked by Enhanced Tracking Protection -->
   <string name="etp_redirect_trackers_description">Skarzhañ an toupinoù lakaet gant adheñchadurioù etrezek lec’hiennoù heuliañ anavezet</string>
   <!-- Preference for fingerprinting protection for the custom protection settings -->
-  <string name="etp_suspected_fingerprinters_title">Dastumerien roudoù suspedet</string>
+  <string name="etp_suspected_fingerprinters_title">Dinoerien roudoù niverel suspedet</string>
   <!-- Description of fingerprinters that can be blocked by fingerprinting protection -->
   <string name="etp_suspected_fingerprinters_description">Gweredekaat ar gwarez a-enep an dastumerien roudoù niverel.</string>
   <!-- Category of trackers (fingerprinters) that can be blocked by Enhanced Tracking Protection -->
-  <string name="etp_known_fingerprinters_title">Dastumerien roudoù niverel anavezet</string>
+  <string name="etp_known_fingerprinters_title">Dinoerien roudoù niverel anavezet</string>
   <!--
     Content description (not visible, for screen readers etc.):
     Enhanced tracking protection exception preference icon for ETP settings.
@@ -3224,6 +3242,17 @@
     <item quantity="many">%1$d heulier ar mediaoù sokial</item>
     <item quantity="other">%1$d heulier ar mediaoù sokial</item>
   </plurals>
+  <plurals name="trackers_blocked_panel_num_fingerprinters">
+    <!--
+      Text for displaying in the trackers blocked panel the total number of blocked fingerprinter scripts.
+      %1$d is a placeholder for the number of fingerprinters blocked.
+    -->
+    <item quantity="one">%1$d dinoer roudoù niverel</item>
+    <item quantity="two">%1$d zinoer roudoù niverel</item>
+    <item quantity="few">%1$d dinoer roudoù niverel</item>
+    <item quantity="many">%1$d dinoer roudoù niverel</item>
+    <item quantity="other">%1$d dinoer roudoù niverel</item>
+  </plurals>
   <plurals name="trackers_blocked_panel_num_trackers_blocked_this_week_2">
     <!--
       Text for displaying the number of trackers blocked this week in the trackers blocked panel.
@@ -3257,7 +3286,7 @@
     <item quantity="two">%1$d zinoer roudoù niverel sanket</item>
     <item quantity="few">%1$d dinoer roudoù niverel sanket</item>
     <item quantity="many">%1$d dinoer roudoù niverel sanket</item>
-    <item quantity="other">%1$d a zinoerien roudoù niverel sanket</item>
+    <item quantity="other">%1$d dinoer roudoù niverel sanket</item>
   </plurals>
   <plurals name="protections_dashboard_blocked_cryptominers">
     <!--

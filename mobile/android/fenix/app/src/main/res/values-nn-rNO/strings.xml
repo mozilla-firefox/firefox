@@ -4166,11 +4166,58 @@
     <item quantity="one">%1$d sporar blokkert i løpet av dei siste 30 dagane</item>
     <item quantity="other">%1$d sporarar blokkerte i løpet av dei siste 30 dagane</item>
   </plurals>
+  <!-- Protections dashboard - Header displayed next to the back arrow button. Only shown in the detailed view for a tracker category. Indicates the user can tap the arrow to go back to the dashboard. -->
+  <string name="protections_dashboard_title">Tryggingsoversyn</string>
   <!--
     Protections dashboard - Category details (empty state). Message displayed no tracker domains have been recorded yet for the category the user selected.
     %1$s is the app name (for example, "Firefox").
   -->
   <string name="protections_dashboard_tracker_category_no_details">%1$s registrerer no domena der sporarar er blokkerte. Du vil sjå dei her medan du surfar.</string>
+  <!--
+    Protections dashboard - Category details (empty state) for fingerprinters. Message displayed when no domains of known fingerprinters have been recorded. Domains of suspected fingerprinters are never recorded, but they are included in the number of blocked fingerprinters.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_fingerprinters_no_details">%1$s viser domena til kjende nettleseravtrykksporarar som blir blokkerte. Mistenkte skript blir talde, men domena deira blir ikkje registrerte.</string>
+  <plurals name="protections_dashboard_blocked_cross_site_cookies">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cross-site tracking cookies.
+      %1$d is the number of blocked cross-site tracking cookies.
+    -->
+    <item quantity="one">Blokkerte %1$d sporingsinfokapsel på tvers av nettstadar</item>
+    <item quantity="other">Blokkerte %1$d sporingsinfokapslar på tvers av nettstadar</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_social_media_trackers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked social media trackers.
+      %1$d is the number of blocked social media trackers.
+    -->
+    <item quantity="one">Blokkerte %1$d sporar via sosiale medium</item>
+    <item quantity="other">Blokkerte %1$d sporarar via sosiale medium</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_fingerprinters">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked fingerprinters.
+      %1$d is the number of blocked fingerprinters.
+    -->
+    <item quantity="one">Blokkerte %1$d nettlaseravtrykksporar</item>
+    <item quantity="other">Blokkerte %1$d nettlesaravtrykksporarar</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_tracking_content">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked tracking content.
+      %1$d is the number of blocked tracking content items.
+    -->
+    <item quantity="one">Blokkerte %1$d sporings-innhald</item>
+    <item quantity="other">Blokkerte %1$d sporings-innhald</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_cryptominers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cryptominers.
+      %1$d is the number of blocked cryptominers.
+    -->
+    <item quantity="one">Blokkerte %1$d kryptoutvinnar</item>
+    <item quantity="other">Blokkerte %1$d kryptoutvinnarar</item>
+  </plurals>
   <!--
     Description text for a dialog confirming whether the user wants to delete all data for current site.
     %s is a placeholder for the base domain of website.

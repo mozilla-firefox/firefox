@@ -17,6 +17,11 @@
     The %1$s will be replaced by the number of opened tabs
   -->
   <string name="mozac_open_tab_counter_tab_tray">Ivinelloù nann-prevez digoret: %1$s. Stokit da cheñch ivinell.</string>
+  <!--
+    Message announced to the user when the tab counter is selected in private browsing mode.
+    Used by a11y services. The %1$s will be replaced by the number of opened tabs
+  -->
+  <string name="mozac_tab_counter_private">Ivinelloù prevez digor: %1$s. Stokit evit mont dʼun ivinell all.</string>
   <!-- Browser menu button that creates a new tab -->
   <string name="mozac_browser_menu_new_tab">Ivinell nevez</string>
   <!-- Browser menu button that creates a private tab -->
