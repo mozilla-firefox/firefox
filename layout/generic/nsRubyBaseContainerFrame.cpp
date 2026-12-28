@@ -614,13 +614,9 @@ nscoord nsRubyBaseContainerFrame::ReflowOneColumn(
       nsLineLayout* lineLayout = textReflowInputs[i]->mLineLayout;
       nscoord textIStart = lineLayout->GetCurrentICoord();
       lineLayout->ReflowFrame(textFrame, reflowStatus, nullptr, pushedFrame);
-      if (MOZ_UNLIKELY(reflowStatus.IsInlineBreak() || pushedFrame)) {
-        MOZ_ASSERT_UNREACHABLE(
-            "Any line break inside ruby box should have been suppressed");
-        // For safety, always drain the overflow list, so that
-        // no frames are left there after reflow.
-        textFrame->DrainSelfOverflowList();
-      }
+      MOZ_RELEASE_ASSERT(
+          !reflowStatus.IsInlineBreak() && !pushedFrame,
+          "Line break inside ruby box should have been suppressed");
       nscoord textISize = lineLayout->GetCurrentICoord() - textIStart;
       columnISize = std::max(columnISize, textISize);
     }
@@ -638,13 +634,9 @@ nscoord nsRubyBaseContainerFrame::ReflowOneColumn(
     ReflowOutput metrics(lineWM);
     lineLayout->ReflowFrame(aColumn.mBaseFrame, reflowStatus, &metrics,
                             pushedFrame);
-    if (MOZ_UNLIKELY(reflowStatus.IsInlineBreak() || pushedFrame)) {
-      MOZ_ASSERT_UNREACHABLE(
-          "Any line break inside ruby box should have been suppressed");
-      // For safety, always drain the overflow list, so that
-      // no frames are left there after reflow.
-      aColumn.mBaseFrame->DrainSelfOverflowList();
-    }
+    MOZ_RELEASE_ASSERT(
+        !reflowStatus.IsInlineBreak() && !pushedFrame,
+        "Line break inside ruby box should have been suppressed");
     nscoord baseISize = lineLayout->GetCurrentICoord() - baseIStart;
     columnISize = std::max(columnISize, baseISize);
     // Calculate ascent & descent of the base frame and update desired
