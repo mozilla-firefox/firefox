@@ -456,6 +456,19 @@ export const commands = {
   },
 
   /**
+   * Return the tool definitions offered to the model for the most recently
+   * completed (or in-flight) turn, or an empty list if no turn has made a
+   * request yet.
+   *
+   * @param {DriverContext} _ctx
+   * @returns {Promise<{ tools: object[] }>}
+   */
+  async get_last_turn_tools(_ctx) {
+    const aiWindowElement = await getOpenAIWindowElement();
+    return { tools: aiWindowElement.conversation?.lastTurnTools ?? [] };
+  },
+
+  /**
    * Return the most recent chat turn in OpenAI chat-completions format, or an
    * empty list if the sidebar is open but no turn has happened yet. Includes
    * any injected context messages (e.g. the current tab's URL) that
@@ -474,6 +487,24 @@ export const commands = {
     return {
       messages: conversation.getLastTurnMessagesInChatCompletionsFormat(),
     };
+  },
+
+  /**
+   * Return the active conversation's system prompt, or null if it has none
+   * yet.
+   *
+   * @param {DriverContext} _ctx
+   * @returns {Promise<{ systemPrompt: string | null }>}
+   */
+  async get_system_prompt(_ctx) {
+    const aiWindowElement = await getOpenAIWindowElement();
+    const conversation = aiWindowElement.conversation;
+    if (!conversation) {
+      throw new Error("No conversation is active for the sidebar.");
+    }
+    const messages = conversation.getMessagesInChatCompletionsFormat();
+    const systemMessage = messages.find(message => message.role === "system");
+    return { systemPrompt: systemMessage ? systemMessage.content : null };
   },
 
   /**

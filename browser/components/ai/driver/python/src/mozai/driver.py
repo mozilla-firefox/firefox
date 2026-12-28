@@ -225,6 +225,17 @@ class AIDriver:
         so far. Call wait_for_turn_complete() first to get the full turn."""
         return self._send("get_last_turn_messages")["messages"]
 
+    def get_last_turn_tools(self) -> list[dict[str, Any]]:
+        """Return the tool definitions offered to the model for the most
+        recently completed (or in-flight) turn, or [] if no turn has made a
+        request yet."""
+        return self._send("get_last_turn_tools")["tools"]
+
+    def get_system_prompt(self) -> str | None:
+        """Return the active conversation's system prompt, or None if it has
+        no system message yet."""
+        return self._send("get_system_prompt")["systemPrompt"]
+
     def is_profiler_active(self) -> bool:
         """Whether the Gecko Profiler is currently recording."""
         return bool(self._send("is_profiler_active")["active"])
