@@ -142,7 +142,6 @@ class RenderCompositorNative : public RenderCompositor {
   uint64_t mAddedTilePixelCount = 0;
   uint64_t mAddedClippedPixelCount = 0;
   uint64_t mDrawnPixelCount = 0;
-  gfx::IntRect mVisibleBounds;
   std::unordered_map<wr::NativeSurfaceId, Surface, SurfaceIdHashFn> mSurfaces;
   TimeStamp mBeginFrameTimeStamp;
   std::deque<RefPtr<layers::GpuFence>> mPendingGpuFences;

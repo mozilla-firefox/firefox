@@ -7,8 +7,6 @@
 
 #include <cstdint>
 
-#include "mozilla/Maybe.h"
-
 namespace mozilla {
 namespace layers {
 
@@ -19,7 +17,6 @@ struct GPUStats {
   uint32_t mInvalidPixels;
   uint32_t mScreenPixels;
   uint32_t mPixelsFilled;
-  Maybe<float> mDrawTime;
 };
 
 }  // namespace layers

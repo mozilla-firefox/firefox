@@ -397,11 +397,6 @@ class CompositorOGL final : public Compositor {
 
   RefPtr<CompositorTexturePoolOGL> mTexturePool;
 
-  // The native layer that we're currently rendering to, if any.
-  // Non-null only between BeginFrame and EndFrame if BeginFrame has been called
-  // with a non-null aNativeLayer.
-  RefPtr<NativeLayer> mCurrentNativeLayer;
-
 #ifdef MOZ_WIDGET_GTK
   // Hold TextureSources which own device data that have to be deleted before
   // destroying this CompositorOGL.

@@ -167,9 +167,7 @@ class GLContextEGL final : public GLContext {
   EGLSurface mSurfaceOverride = EGL_NO_SURFACE;
   bool mBound = false;
 
-  bool mIsPBuffer = false;
   bool mIsDoubleBuffered = false;
-  bool mCanBindToTexture = false;
   bool mShareWithEGLImage = false;
   bool mOwnsContext = true;
   mutable Maybe<EGLint> mBindToTextureTargetANGLE;

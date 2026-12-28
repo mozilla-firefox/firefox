@@ -552,7 +552,6 @@ class WebRenderBridgeParent final : public PWebRenderBridgeParent,
   std::unordered_map<uint64_t, wr::ExternalImageId> mSharedSurfaceIds;
 
   TimeDuration mVsyncRate;
-  TimeStamp mPreviousFrameTimeStamp;
 
   std::deque<PendingTransactionId> mPendingTransactionIds;
   std::queue<CompositorAnimationIdsForEpoch> mCompositorAnimationsToDelete;

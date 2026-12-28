@@ -196,9 +196,6 @@ class gfxWindowsPlatform final : public gfxPlatform {
   void RecordStartupTelemetry();
 
   bool mInitializedDevices = false;
-
-  // Cached contents of the output color profile file
-  nsTArray<uint8_t> mCachedOutputColorProfile;
 };
 
 #endif /* GFX_WINDOWS_PLATFORM_H */

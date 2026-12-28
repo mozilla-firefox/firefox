@@ -49,11 +49,6 @@ enum class InitialTouchMove : bool { No, Yes };
 using InputBlockCallback = std::function<void(uint64_t aInputBlockId,
                                               APZHandledResult aHandledResult)>;
 
-struct InputBlockCallbackInfo {
-  nsEventStatus mEagerStatus;
-  InputBlockCallback mCallback;
-};
-
 class InputQueueIterator {
   using Iterator = nsTArray<UniquePtr<QueuedInput>>::iterator;
 

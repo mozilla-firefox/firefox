@@ -127,7 +127,6 @@ class RenderCompositorLayerNative : public RenderCompositor {
 
   RefPtr<layers::NativeLayer> mCurrentlyBoundNativeLayer;
   nsTArray<RefPtr<layers::NativeLayer>> mAddedLayers;
-  gfx::IntRect mVisibleBounds;
   std::unordered_map<wr::NativeSurfaceId, Surface, SurfaceIdHashFn> mSurfaces;
   TimeStamp mBeginFrameTimeStamp;
   std::deque<RefPtr<layers::GpuFence>> mPendingGpuFences;

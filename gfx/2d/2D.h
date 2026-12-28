@@ -2212,16 +2212,6 @@ class DrawEventRecorder : public external::AtomicRefCounted<DrawEventRecorder> {
   virtual ~DrawEventRecorder() = default;
 };
 
-struct Tile {
-  RefPtr<DrawTarget> mDrawTarget;
-  IntPoint mTileOrigin;
-};
-
-struct TileSet {
-  Tile* mTiles;
-  size_t mTileCount;
-};
-
 struct Config {
   LogForwarder* mLogForwarder;
   int32_t mMaxTextureSize;

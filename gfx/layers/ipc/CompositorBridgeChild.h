@@ -229,10 +229,6 @@ class CompositorBridgeChild final : public PCompositorBridgeChild,
 
   FixedSizeSmallShmemSectionAllocator* mSectionAllocator;
 
-  // TextureClients that must be kept alive during async painting. This
-  // is only accessed on the main thread.
-  nsTArray<RefPtr<TextureClient>> mTextureClientsForAsyncPaint;
-
   RefPtr<CanvasChild> mCanvasChild;
 };
 
