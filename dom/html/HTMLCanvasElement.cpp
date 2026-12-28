@@ -71,10 +71,10 @@ class RequestedFrameRefreshObserver : public nsARefreshObserver {
  public:
   RequestedFrameRefreshObserver(HTMLCanvasElement* const aOwningElement,
                                 nsRefreshDriver* aRefreshDriver,
-                                bool aReturnPlaceholderData)
+                                CanvasUtils::ImageExtraction aExtraction)
       : mRegistered(false),
         mWatching(false),
-        mReturnPlaceholderData(aReturnPlaceholderData),
+        mExtraction(aExtraction),
         mOwningElement(aOwningElement),
         mRefreshDriver(aRefreshDriver),
         mWatchManager(this, AbstractThread::MainThread()),
@@ -83,10 +83,19 @@ class RequestedFrameRefreshObserver : public nsARefreshObserver {
   }
 
   static already_AddRefed<DataSourceSurface> CopySurface(
-      const RefPtr<SourceSurface>& aSurface, bool aReturnPlaceholderData) {
+      const RefPtr<SourceSurface>& aSurface,
+      CanvasUtils::ImageExtraction aExtraction,
+      nsICookieJarSettings* aCookieJarSettings) {
     RefPtr<DataSourceSurface> data = aSurface->GetDataSurface();
     if (!data) {
       return nullptr;
+    }
+
+    // These return a copy already.
+    if (aExtraction == CanvasUtils::ImageExtraction::Placeholder ||
+        aExtraction == CanvasUtils::ImageExtraction::Randomize) {
+      return CanvasUtils::ApplyImageExtraction(aExtraction, data,
+                                               aCookieJarSettings);
     }
 
     DataSourceSurface::ScopedMap read(data, DataSourceSurface::READ);
@@ -109,20 +118,14 @@ class RequestedFrameRefreshObserver : public nsARefreshObserver {
     MOZ_ASSERT(data->GetSize() == copy->GetSize());
     MOZ_ASSERT(data->GetFormat() == copy->GetFormat());
 
-    if (aReturnPlaceholderData) {
-      auto size = write.GetStride() * copy->GetSize().height;
-      auto* data = write.GetData();
-      GeneratePlaceholderCanvasData(size, data);
-    } else {
-      memcpy(write.GetData(), read.GetData(),
-             write.GetStride() * copy->GetSize().height);
-    }
+    memcpy(write.GetData(), read.GetData(),
+           write.GetStride() * copy->GetSize().height);
 
     return copy.forget();
   }
 
-  void SetReturnPlaceholderData(bool aReturnPlaceholderData) {
-    mReturnPlaceholderData = aReturnPlaceholderData;
+  void SetExtraction(CanvasUtils::ImageExtraction aExtraction) {
+    mExtraction = aExtraction;
   }
 
   void NotifyCaptureStateChange() {
@@ -273,7 +276,8 @@ class RequestedFrameRefreshObserver : public nsARefreshObserver {
     {
       AUTO_PROFILER_MARKER_TEXT("Canvas CaptureStream", MEDIA_RT, {},
                                 "CopySurface"_ns);
-      copy = CopySurface(aSurface, mReturnPlaceholderData);
+      copy = CopySurface(aSurface, mExtraction,
+                         mOwningElement->OwnerDoc()->CookieJarSettings());
       if (!copy) {
         PROFILER_MARKER_TEXT("Canvas CaptureStream", MEDIA_RT, {},
                              "Abort: copy failed"_ns);
@@ -372,7 +376,7 @@ class RequestedFrameRefreshObserver : public nsARefreshObserver {
 
   bool mRegistered;
   bool mWatching;
-  bool mReturnPlaceholderData;
+  CanvasUtils::ImageExtraction mExtraction;
   const WeakPtr<HTMLCanvasElement> mOwningElement;
   RefPtr<nsRefreshDriver> mRefreshDriver;
   WatchManager<RequestedFrameRefreshObserver> mWatchManager;
@@ -1054,15 +1058,13 @@ already_AddRefed<CanvasCaptureMediaStream> HTMLCanvasElement::CaptureStream(
   stream->AddTrackInternal(track);
 
   // Check site-specific permission and display prompt if appropriate.
-  // If no permission, arrange for the frame capture listener to return
-  // all-white, opaque image data.
+  // Captured frames are placeholder or randomized data like a readback.
   CanvasUtils::ImageExtraction extractionBehaviour =
       CanvasUtils::ImageExtractionResult(
           this, nsContentUtils::GetCurrentJSContext(), &aSubjectPrincipal);
 
-  rv = RegisterFrameCaptureListener(
-      stream->FrameCaptureListener(),
-      extractionBehaviour == CanvasUtils::ImageExtraction::Placeholder);
+  rv = RegisterFrameCaptureListener(stream->FrameCaptureListener(),
+                                    extractionBehaviour);
   if (NS_FAILED(rv)) {
     aRv.Throw(rv);
     return nullptr;
@@ -1631,7 +1633,7 @@ Watchable<FrameCaptureState>* HTMLCanvasElement::GetFrameCaptureState() {
 }
 
 nsresult HTMLCanvasElement::RegisterFrameCaptureListener(
-    FrameCaptureListener* aListener, bool aReturnPlaceholderData) {
+    FrameCaptureListener* aListener, CanvasUtils::ImageExtraction aExtraction) {
   WeakPtr<FrameCaptureListener> listener = aListener;
 
   if (mRequestedFrameListeners.Contains(listener)) {
@@ -1658,10 +1660,9 @@ nsresult HTMLCanvasElement::RegisterFrameCaptureListener(
     MOZ_ASSERT(driver);
 
     mRequestedFrameRefreshObserver =
-        new RequestedFrameRefreshObserver(this, driver, aReturnPlaceholderData);
+        new RequestedFrameRefreshObserver(this, driver, aExtraction);
   } else {
-    mRequestedFrameRefreshObserver->SetReturnPlaceholderData(
-        aReturnPlaceholderData);
+    mRequestedFrameRefreshObserver->SetExtraction(aExtraction);
   }
 
   mRequestedFrameListeners.AppendElement(listener);
