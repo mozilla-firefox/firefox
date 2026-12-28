@@ -172,7 +172,6 @@ class nsDisplaySVGEffectGeometry : public nsDisplayItemGeometry {
   gfxRect mBBox;
   CSSPoint mUserSpaceOffset;
   nsPoint mFrameOffsetToReferenceFrame;
-  bool mHandleOpacity = false;
 };
 
 class nsDisplayMasksAndClipPathsGeometry : public nsDisplaySVGEffectGeometry {

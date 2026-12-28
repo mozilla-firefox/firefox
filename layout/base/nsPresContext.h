@@ -1286,7 +1286,6 @@ class nsPresContext : public nsISupports,
   gfxSize mLastFontInflationScreenSize;
 
   int32_t mCurAppUnitsPerDevPixel;
-  int32_t mAutoQualityMinFontSizePixelsPref;
 
   float mRubyPositioningFactor = -1.0f;  // negative indicates uninitialized
 
@@ -1371,9 +1370,6 @@ class nsPresContext : public nsISupports,
   mozilla::TimeStamp mFirstMouseMoveTime;
   mozilla::TimeStamp mFirstScrollTime;
 
-  // last time we did a full style flush
-  mozilla::TimeStamp mLastStyleUpdateForAllAnimations;
-
   // incremented each time the root scroller scrolls, helpful to determine if
   // it has scrolled between the start and end of some deferred work (such as a
   // navigation intercept).
@@ -1388,12 +1384,6 @@ class nsPresContext : public nsISupports,
 
   nsTArray<RefPtr<mozilla::ManagedPostRefreshObserver>>
       mManagedPostRefreshObservers;
-
-  // If we block the use of a font-family that is explicitly requested,
-  // due to font visibility settings, we log a message to the web console;
-  // this hash-set keeps track of names we've logged for this context, so
-  // that we can avoid repeatedly reporting the same font.
-  nsTHashSet<nsCString> mBlockedFonts;
 
   // The set of container query boxes currently in the document, sorted by
   // depth.

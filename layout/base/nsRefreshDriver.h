@@ -521,9 +521,6 @@ class nsRefreshDriver final : public mozilla::layers::TransactionIdAllocator,
   // start of every tick.
   bool mResizeSuppressed : 1 = false;
 
-  // True if we may need to run any frame callback.
-  bool mNeedToRunFrameRequestCallbacks : 1 = false;
-
   // True if we're currently within the scope of Tick() handling a normal
   // (timer-driven) tick.
   bool mInNormalTick : 1 = false;

@@ -2943,7 +2943,6 @@ class PresShell final : public nsStubDocumentObserver,
      private:
       const EventHandler& mEventHandler;
       const WidgetEvent* mEvent;
-      TimeStamp mHandlingStartTime;
     };
 
     /**
