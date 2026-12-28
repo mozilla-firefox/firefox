@@ -305,7 +305,7 @@ interface GleanImpl {
     chatStorage: GleanQuantity;
     chatSubmit: GleanEventWithExtras<{ auth_provider?: string, chat_id?: string, chat_version?: string, detected_intent?: string, length?: string|number, location?: string, mentions?: string|number, message_seq?: string|number, model?: string, submit_type?: string, tabs?: string|number, turn_number?: string|number }>;
     classicSwitch: GleanEventWithExtras<{ duration_ms?: string|number, opened_tabs?: string|number }>;
-    clientError: GleanEventWithExtras<{ chat_id?: string, filename?: string, lineno?: string|number, location?: string, message?: string, message_seq?: string|number, model?: string, name?: string, source?: string }>;
+    clientError: GleanEventWithExtras<{ chat_id?: string, component?: string, filename?: string, lineno?: string|number, location?: string, message?: string, message_seq?: string|number, model?: string, name?: string, source?: string }>;
     closeDuplicateTabsCompleted: GleanEventWithExtras<{ duplicate_tabs?: string|number, error_type?: string, success?: string|boolean, tabs?: string|number, time?: string|number }>;
     closeDuplicateTabsRequested: GleanEventWithExtras<{ tabs?: string|number }>;
     closeDuplicateTabsStarted: GleanEventWithExtras<{ tabs?: string|number, total_length?: string|number }>;

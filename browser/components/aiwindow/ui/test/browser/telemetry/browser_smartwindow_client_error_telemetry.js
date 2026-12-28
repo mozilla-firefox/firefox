@@ -321,6 +321,11 @@ describe("Smart Window client_error telemetry", () => {
         "lit_render_failed",
         "Lit render failure uses the stable message key"
       );
+      Assert.equal(
+        event.extra.component,
+        "ai-chat-content",
+        "It names the component that failed to update"
+      );
     });
 
     it("records a markdown failure once and not as lit-render", async () => {
@@ -373,6 +378,11 @@ describe("Smart Window client_error telemetry", () => {
         markdownEvents[0].extra.message,
         "markdown_render_failed",
         "markdown failure uses the stable message key"
+      );
+      Assert.equal(
+        markdownEvents[0].extra.component,
+        "ai-chat-message",
+        "markdown failure names the message's component"
       );
       Assert.ok(
         !events.some(e => e.extra.source === "lit-render"),

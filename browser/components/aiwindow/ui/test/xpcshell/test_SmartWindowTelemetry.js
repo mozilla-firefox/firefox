@@ -47,6 +47,25 @@ add_task(async function test_recordClientError_caps_repeated_emissions() {
   Services.prefs.setIntPref(CLIENT_ERROR_CAP_PREF, UNREACHED_CAP);
 });
 
+add_task(async function test_recordClientError_caps_each_component_apart() {
+  resetTelemetryState();
+  Services.prefs.setIntPref(CLIENT_ERROR_CAP_PREF, 1);
+
+  for (const component of ["ai-chat-message", "ai-chat-message", "ai-window"]) {
+    SmartWindowTelemetry.recordClientError(
+      Object.assign(new Error("repeated"), { component }),
+      { source: "lit-render" }
+    );
+  }
+
+  Assert.deepEqual(
+    Glean.smartWindow.clientError.testGetValue().map(e => e.extra.component),
+    ["ai-chat-message", "ai-window"],
+    "One that keeps failing doesn't hide another"
+  );
+  Services.prefs.setIntPref(CLIENT_ERROR_CAP_PREF, UNREACHED_CAP);
+});
+
 add_task(async function test_recordClientError_normalizes_error() {
   resetTelemetryState();
 
@@ -192,12 +211,13 @@ add_task(async function test_recordClientErrorDetail_records_relayed_fields() {
   // event's extra keys, so nothing is renamed on the way in.
   SmartWindowTelemetry.recordClientErrorDetail(
     {
-      source: "markdown",
-      name: "SyntaxError",
-      message: "unexpected token",
+      component: "ai-chat-message",
       filename:
         "chrome://browser/content/aiwindow/modules/ChatMarkdownParser.mjs",
       lineno: 17,
+      message: "unexpected token",
+      name: "SyntaxError",
+      source: "markdown",
     },
     {
       location: "sidebar",
@@ -208,6 +228,7 @@ add_task(async function test_recordClientErrorDetail_records_relayed_fields() {
   );
 
   const event = lastClientErrorEvent();
+  Assert.equal(event.extra.component, "ai-chat-message", "component recorded");
   Assert.equal(event.extra.name, "SyntaxError", "name recorded");
   Assert.equal(
     event.extra.message,
@@ -221,6 +242,22 @@ add_task(async function test_recordClientErrorDetail_records_relayed_fields() {
   );
   Assert.equal(Number(event.extra.lineno), 17, "lineno recorded");
   Assert.equal(event.extra.location, "sidebar", "location forwarded");
+});
+
+add_task(async function test_recordClientErrorDetail_drops_other_components() {
+  resetTelemetryState();
+
+  SmartWindowTelemetry.recordClientErrorDetail({
+    component: "Text from a page",
+    name: "Error",
+    source: "uncaught",
+  });
+
+  Assert.equal(
+    lastClientErrorEvent().extra.component,
+    "",
+    "Only an element's name is recorded"
+  );
 });
 
 add_task(async function test_recordClientError_unknown_source_falls_back() {

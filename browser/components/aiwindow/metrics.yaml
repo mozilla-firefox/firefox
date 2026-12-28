@@ -893,8 +893,10 @@ smart_window:
       uncaught UI runtime errors).
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2040803
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2111175
     data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2040803#c5
+      - https://phabricator.services.mozilla.com/D302883
+      - https://phabricator.services.mozilla.com/D355792
     data_sensitivity:
       - technical
       - interaction
@@ -903,6 +905,11 @@ smart_window:
     extra_keys:
       location: *location
       chat_id: *chat_id
+      component:
+        type: string
+        description: >
+          The element that was updating when it failed, or that reported the
+          failure itself, e.g. ai-chat-message, or empty if unknown
       message_seq: *message_seq
       model: *model
       source:

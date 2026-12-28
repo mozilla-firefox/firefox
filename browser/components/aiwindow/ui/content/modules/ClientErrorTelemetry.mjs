@@ -78,20 +78,22 @@ export function asString(value) {
  * renamed on the way.
  *
  * @param {unknown} error
- * @returns {{name: string, message: string, filename: string, lineno: number}}
+ * @returns {{component: string, filename: string, lineno: number, message: string, name: string}}
+ *   The component is the one that was updating, as MozLitElement notes on it.
  */
 export function extractClientErrorFields(error) {
   if (typeof error === "string") {
-    return { name: "", message: error, filename: "", lineno: 0 };
+    return { component: "", filename: "", lineno: 0, message: error, name: "" };
   }
   if (!error || typeof error !== "object") {
-    return { name: "", message: "", filename: "", lineno: 0 };
+    return { component: "", filename: "", lineno: 0, message: "", name: "" };
   }
   return {
-    name: asString(error.name),
-    message: asString(error.message),
+    component: asString(error.component),
     filename: asString(error.fileName),
     lineno: Number.isFinite(error.lineNumber) ? error.lineNumber : 0,
+    message: asString(error.message),
+    name: asString(error.name),
   };
 }
 
@@ -211,7 +213,7 @@ export function installClientErrorListeners(target, report) {
  *   A member of CLIENT_ERROR_MESSAGES, when the reporter knows what the
  *   failure means and does not want the parent to derive a key from the
  *   source or the message text.
- * @returns {{source: string, messageKey: string, name: string, message: string, filename: string, lineno: number}}
+ * @returns {{component: string, filename: string, lineno: number, message: string, messageKey: string, name: string, source: string}}
  */
 export function serializeClientErrorDetail(error, source, messageKey = "") {
   return { source, messageKey, ...extractClientErrorFields(error) };
@@ -233,11 +235,17 @@ export function dispatchClientError(target, error, source) {
     }
     reportedErrors.add(error);
   }
+  const detail = serializeClientErrorDetail(error, source);
+  // The element that failed reports these itself. The others come from
+  // listeners for the whole window.
+  if (source == "markdown" || source == "message-data") {
+    detail.component ||= target.localName;
+  }
   target.dispatchEvent(
     new CustomEvent(CLIENT_ERROR_EVENT, {
       bubbles: true,
       composed: true,
-      detail: serializeClientErrorDetail(error, source),
+      detail,
     })
   );
 }

@@ -16,8 +16,8 @@ import {
 const ONE_HOUR_MS = 60 * 60 * 1000;
 // Counts identical client_error emissions against a per-session cap, which
 // keeps a hot render loop from flooding Glean with thousands of copies of the
-// same bug. The cap is per (source, name, message) tuple because file/line
-// drifts across builds while the bug class stays the same.
+// same bug. The cap is per (source, component, name, message) tuple because
+// file/line drifts across builds while the bug class stays the same.
 const clientErrorEmitCounts = new Map();
 const PREF_MODEL_CHOICE = "browser.smartwindow.firstrun.modelChoice";
 const PREF_MEMORIES_FROM_CONVERSATION =
@@ -205,16 +205,21 @@ export const SmartWindowTelemetry = {
    *
    * @param {object} detail
    *   As built by ClientErrorTelemetry.serializeClientErrorDetail():
-   *   {source, messageKey, name, message, filename, lineno}.
+   *   {component, filename, lineno, message, messageKey, name, source}.
    * @param {object} [context]
    *   Correlation extras, as for recordClientError().
    */
   recordClientErrorDetail(detail, context = {}) {
     // A relayed detail comes from another process, so treat its fields as
     // input rather than assuming the shape survived intact.
-    const name = asString(detail?.name);
+    // Only what can be an element's name, since a content process can send it.
+    const component =
+      asString(detail?.component)
+        .match(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/)?.[0]
+        .slice(0, 60) ?? "";
     const filename = asString(detail?.filename);
     const lineno = Number.isFinite(detail?.lineno) ? detail.lineno : 0;
+    const name = asString(detail?.name);
 
     let source = detail?.source;
     if (!CLIENT_ERROR_SOURCES.has(source)) {
@@ -230,7 +235,7 @@ export const SmartWindowTelemetry = {
       message: detail?.message,
     });
 
-    const dedupKey = `${source}|${name}|${message}`;
+    const dedupKey = `${source}|${component}|${name}|${message}`;
     const count = (clientErrorEmitCounts.get(dedupKey) ?? 0) + 1;
     clientErrorEmitCounts.set(dedupKey, count);
     if (count > lazy.clientErrorCap) {
@@ -238,15 +243,16 @@ export const SmartWindowTelemetry = {
     }
 
     Glean.smartWindow.clientError.record({
-      location: context.location ?? "",
       chat_id: context.chat_id ?? "",
-      message_seq: context.message_seq ?? 0,
-      model: context.model ?? "",
-      source,
-      name,
-      message,
+      component,
       filename,
       lineno,
+      location: context.location ?? "",
+      message,
+      message_seq: context.message_seq ?? 0,
+      model: context.model ?? "",
+      name,
+      source,
     });
   },
 
