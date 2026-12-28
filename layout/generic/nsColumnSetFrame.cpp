@@ -790,6 +790,17 @@ nsColumnSetFrame::ColumnBalanceData nsColumnSetFrame::ReflowColumns(
       kidNextInFlow->RemoveStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER);
     }
 
+    // The next column might be in one of our next-in-flows, if a previous
+    // reflow pushed it. Pull it back now if needed.
+    if (nsContainerFrame* parent = kidNextInFlow->GetParent(); parent != this) {
+      MOZ_ASSERT(!child->GetNextSibling(),
+                 "Why pulling kid's nif if we still have columns to reflow?");
+      parent->StealFrame(kidNextInFlow);
+      mFrames.InsertFrame(this, child, kidNextInFlow);
+      kidNextInFlow->MarkSubtreeDirty();
+      reflowNext = true;
+    }
+
     // We have reached the maximum number of columns. If we are balancing, stop
     // this reflow and continue finding the optimal balancing block-size.
     //
@@ -859,16 +870,6 @@ nsColumnSetFrame::ColumnBalanceData nsColumnSetFrame::ReflowColumns(
       // right after their first line), but stopping now is conceptually the
       // simplest (and probably fastest) thing.
       break;
-    }
-
-    // We're going to lay out the next column ourselves, but it might have been
-    // pushed to our next-in-flow by a previous reflow. Pull it back if so.
-    if (nsContainerFrame* parent = kidNextInFlow->GetParent(); parent != this) {
-      MOZ_ASSERT(!child->GetNextSibling(),
-                 "Why pulling kid's nif if we still have columns to reflow?");
-      parent->StealFrame(kidNextInFlow);
-      mFrames.InsertFrame(this, child, kidNextInFlow);
-      reflowNext = true;
     }
 
     // Advance to the next column
