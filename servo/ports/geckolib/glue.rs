@@ -8286,8 +8286,14 @@ fn on_siblings_invalidated(element: GeckoElement) {
         .expect("How could we invalidate siblings without a common parent?");
     if element.has_data() {
         propagate_dirty_bit_up_to(parent, element);
-    } else {
-        unsafe { parent.set_dirty_descendants() };
+    } else if parent
+        .borrow_data()
+        .is_none_or(|d| d.styles.is_display_none())
+    {
+        // Note we need to check the parent's data, and not just element.has_data(), which is
+        // tempting, because the element might be unstyled but siblings still styled
+        // (e.g. if element is a not-slotted kid of a shadow host).
+        return;
     }
     unsafe { bindings::Gecko_NoteDirtySubtreeForInvalidation(parent.0) };
 }
