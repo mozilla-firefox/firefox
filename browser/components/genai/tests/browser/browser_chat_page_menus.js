@@ -112,7 +112,6 @@ async function selectOn(
   await SpecialPowers.pushPrefEnv({
     set: Object.entries({
       "browser.highlightToSearch.featureGate": true,
-      "browser.highlightToSearch.ignoredSites": "",
       "browser.highlightToSearch.detectPageMenus": true,
       "browser.ml.chat.provider": "",
       ...prefs,

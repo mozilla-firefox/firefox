@@ -143,14 +143,6 @@ export const FeatureManifest: {
                 };
                 description: string;
             };
-            highlightToSearchIgnoredSites: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
             highlightToSearchDetectPageMenus: {
                 type: string;
                 setPref: {

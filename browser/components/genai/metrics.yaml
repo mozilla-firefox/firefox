@@ -1125,8 +1125,7 @@ selection_menu:
     type: event
     description: >
       The text selection actions menu was not shown, or was hidden, because the
-      page is on a site that shows its own menu for selected text or showed its
-      own floating menu next to the selection.
+      page showed its own menu next to the selection.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2083889
     data_reviews:
@@ -1142,7 +1141,7 @@ selection_menu:
     extra_keys:
       reason:
         type: string
-        description: Why the menu was suppressed, one of site_list or page_menu.
+        description: Why the menu was suppressed, currently only page_menu.
 
   option_toggled:
     type: event

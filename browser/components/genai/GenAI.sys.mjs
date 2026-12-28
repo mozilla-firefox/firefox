@@ -157,13 +157,6 @@ XPCOMUtils.defineLazyPreferenceGetter(
   null,
   (_pref, _old, val) => Glean.selectionMenu.searchEnabled.set(val)
 );
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "highlightToSearchIgnoredSites",
-  "browser.highlightToSearch.ignoredSites",
-  "",
-  updateIgnoredSites
-);
 const PREF_SELECTION_CALLOUT_SEEN = "browser.highlightToSearch.callout.seen";
 XPCOMUtils.defineLazyPreferenceGetter(
   lazy,
@@ -560,12 +553,10 @@ export const GenAI = {
     lazy.chatProviders;
     lazy.chatShortcuts;
     lazy.chatShortcutsIgnoreFields;
-    lazy.highlightToSearchIgnoredSites;
 
     // Apply initial ordering of providers
     reorderChatProviders();
     updateIgnoredInputs();
-    updateIgnoredSites();
 
     // Handle nimbus feature pref setting
     const feature = lazy.NimbusFeatures.chatbot;
@@ -1500,10 +1491,9 @@ export const GenAI = {
    *   y: number,
    * }} data for the message
    * @param {MozBrowser} browser that provided the message
-   * @param {nsIURI} [documentURI] URI of the frame that sent the message
    * @param {WindowGlobalParent} [windowGlobal] frame that sent the message
    */
-  handleShortcutsMessage(name, data, browser, documentURI, windowGlobal) {
+  handleShortcutsMessage(name, data, browser, windowGlobal) {
     const isInBrowserStack = browser?.closest(".browserStack");
 
     const isSmartWindow =
@@ -1518,17 +1508,6 @@ export const GenAI = {
         ? !lazy.chatShortcutsSmartWindow
         : !this.canShowSelectionMenu)
     ) {
-      return;
-    }
-
-    if (
-      !isSmartWindow &&
-      lazy.highlightToSearchFeatureGate &&
-      this.isIgnoredSite(documentURI)
-    ) {
-      if (name == "GenAI:ShowShortcuts") {
-        Glean.selectionMenu.suppressed.record({ reason: "site_list" });
-      }
       return;
     }
 
@@ -1736,25 +1715,6 @@ export const GenAI = {
     // Also, it's not useful for most Document Picture-in-Picture API use-cases.
     const isPopup = browser.documentGlobal.toolbar?.visible === false;
     return !browser.browsingContext?.isDocumentPiP && !isPopup;
-  },
-
-  /**
-   * Whether the page is on a site whose own menu for selected text the actions
-   * menu would overlap. A site in the list also matches its subdomains.
-   *
-   * @param {nsIURI | null} uri URI of the frame the selection is in
-   * @returns {boolean}
-   */
-  isIgnoredSite(uri) {
-    let host;
-    try {
-      host = uri.asciiHost;
-    } catch {
-      return false;
-    }
-    return this.ignoredSites.some(
-      site => host == site || host.endsWith("." + site)
-    );
   },
 
   /**
@@ -2676,16 +2636,6 @@ function reorderChatProviders() {
   // Hide unremoved providers before re-adding visible ones in order
   GenAI.chatProviders.forEach(val => (val.hidden = true));
   toSet.forEach(args => GenAI.chatProviders.set(...args));
-}
-
-/**
- * Update ignored sites list.
- */
-function updateIgnoredSites() {
-  GenAI.ignoredSites = lazy.highlightToSearchIgnoredSites
-    .split(",")
-    .map(site => site.trim().toLowerCase())
-    .filter(site => site);
 }
 
 /**
