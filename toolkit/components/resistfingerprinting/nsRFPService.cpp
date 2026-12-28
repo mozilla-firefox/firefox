@@ -1452,15 +1452,17 @@ Maybe<nsTArray<uint8_t>> nsRFPService::GenerateKey(nsIChannel* aChannel) {
     return Nothing();
   }
 
-  // Return nothing if fingerprinting randomization is disabled for the given
-  // channel.
+  // Return nothing if fingerprinting randomization is disabled in this
+  // browsing mode. This deliberately doesn't check whether it applies to the
+  // top-level document: documents and workers below it inherit this key and
+  // may still be randomized when the top-level site is exempted.
   //
   // Note that canvas randomization is the only fingerprinting randomization
   // protection currently.
-  if (!nsContentUtils::ShouldResistFingerprinting(
-          aChannel, RFPTarget::CanvasRandomization) &&
-      !nsContentUtils::ShouldResistFingerprinting(
-          aChannel, RFPTarget::EfficientCanvasRandomization)) {
+  const bool isPrivate = attrs.IsPrivateBrowsing();
+  if (!IsRFPEnabledFor(isPrivate, RFPTarget::CanvasRandomization, Nothing()) &&
+      !IsRFPEnabledFor(isPrivate, RFPTarget::EfficientCanvasRandomization,
+                       Nothing())) {
     return Nothing();
   }
   auto sessionKeyStr = sessionKey.ToString();

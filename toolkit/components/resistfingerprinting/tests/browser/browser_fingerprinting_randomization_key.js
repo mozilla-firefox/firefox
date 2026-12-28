@@ -484,3 +484,71 @@ add_task(async function test_reset_random_key_when_clear_site_data() {
   BrowserTestUtils.removeTab(tab);
   BrowserTestUtils.removeTab(anotherTab);
 });
+
+// A frame of a site in exemptedDomains isn't exempted unless its own site is,
+// so it must still get the randomization key the top-level load creates.
+add_task(async function test_frame_of_exempted_top_level_is_randomized() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["privacy.baselineFingerprintingProtection", false],
+      ["privacy.resistFingerprinting", false],
+      ["privacy.fingerprintingProtection", true],
+      [
+        "privacy.fingerprintingProtection.overrides",
+        "-AllTargets,+CanvasRandomization",
+      ],
+      ["privacy.resistFingerprinting.exemptedDomains", "example.com"],
+    ],
+  });
+
+  const tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_PAGE);
+  await SpecialPowers.spawn(
+    tab.linkedBrowser,
+    [TEST_DOMAIN_ANOTHER_PAGE],
+    async url => {
+      const frame = content.document.createElement("iframe");
+      frame.src = url;
+      await new Promise(resolve => {
+        frame.onload = resolve;
+        content.document.body.appendChild(frame);
+      });
+    }
+  );
+  // testPage.html has a javascript: frame of its own; take the one added.
+  const frameBC = tab.linkedBrowser.browsingContext.children.at(-1);
+
+  const keyLength = await SpecialPowers.spawn(frameBC, [], () => {
+    try {
+      return content.document.cookieJarSettings.fingerprintingRandomizationKey
+        .length;
+    } catch (e) {
+      return 0;
+    }
+  });
+  Assert.greater(keyLength, 0, "The frame has a randomization key");
+
+  // Read the canvas as page script: a privileged caller is never randomized.
+  const readCanvas = bc =>
+    SpecialPowers.spawn(bc, [], () =>
+      content.wrappedJSObject.eval(`(() => {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 16;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "rgb(200, 30, 30)";
+        ctx.fillRect(0, 0, 16, 16);
+        ctx.fillStyle = "rgb(30, 30, 200)";
+        ctx.fillRect(4, 4, 8, 8);
+        return ctx.getImageData(0, 0, 16, 16).data.join(",");
+      })()`)
+    );
+  const topData = await readCanvas(tab.linkedBrowser.browsingContext);
+  const frameData = await readCanvas(frameBC);
+  isnot(
+    frameData,
+    topData,
+    "The frame's canvas is randomized while the exempted top level's is not"
+  );
+
+  BrowserTestUtils.removeTab(tab);
+  await SpecialPowers.popPrefEnv();
+});
