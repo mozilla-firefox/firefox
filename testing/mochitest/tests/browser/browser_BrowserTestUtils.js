@@ -374,3 +374,25 @@ add_task(async function testWaitForEvent() {
 
   is(eventListenerCalled, true, "dummyevent listener should be called");
 });
+
+add_task(async function restoreWindowOnCleanup() {
+  let win = await BrowserTestUtils.openNewBrowserWindow();
+  let { outerWidth, outerHeight, windowState } = win;
+  let cleanups = [];
+  let register = cleanup => cleanups.push(cleanup);
+
+  BrowserTestUtils.restoreWindowOnCleanup(register, win);
+  let resized = BrowserTestUtils.waitForEvent(win, "resize");
+  win.resizeTo(600, 500);
+  await resized;
+  BrowserTestUtils.restoreWindowOnCleanup(register, win);
+  is(cleanups.length, 1, "A second call keeps the first size");
+
+  await cleanups[0]();
+  is(win.windowState, windowState, "The window has its earlier size mode");
+  if (windowState == win.STATE_NORMAL) {
+    is(win.outerWidth, outerWidth, "The window has its earlier width");
+    is(win.outerHeight, outerHeight, "The window has its earlier height");
+  }
+  await BrowserTestUtils.closeWindow(win);
+});

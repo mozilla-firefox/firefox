@@ -109,6 +109,8 @@ function registerActors() {
 
 registerActors();
 
+const gWindowsToRestore = new WeakSet();
+
 /**
  * BrowserTestUtils provides useful test utilities for working with the browser
  * in browser mochitests. Most common operations (opening, closing and switching
@@ -2211,6 +2213,95 @@ export var BrowserTestUtils = {
       win.gBrowser.reloadTab(tab);
     }
     return finished;
+  },
+
+  /**
+   * Gets a window's size and size mode, for hasWindowSize() and
+   * restoreWindowSize().
+   *
+   * @param {ChromeWindow} win
+   * @returns {{width: number, height: number, maximized: boolean}}
+   */
+  getWindowSize(win) {
+    return {
+      width: win.outerWidth,
+      height: win.outerHeight,
+      maximized: win.windowState == win.STATE_MAXIMIZED,
+    };
+  },
+
+  /**
+   * Whether a window has a size getWindowSize() returned. Allows a few pixels:
+   * on Windows, the size of a maximized window can include its hidden borders,
+   * and one that gets resized back can end up a bit smaller.
+   *
+   * @param {ChromeWindow} win
+   * @param {{width: number, height: number}} size
+   * @returns {boolean}
+   */
+  hasWindowSize(win, { width, height }) {
+    return (
+      Math.abs(win.outerWidth - width) <= 16 &&
+      Math.abs(win.outerHeight - height) <= 16
+    );
+  },
+
+  /**
+   * Gives a window the size and size mode it had, and waits until it has them.
+   *
+   * @param {ChromeWindow} win
+   * @param {{width: number, height: number, maximized: boolean}} size
+   *   What getWindowSize() returned.
+   */
+  async restoreWindowSize(win, size) {
+    if (win.fullScreen) {
+      win.fullScreen = false;
+      await TestUtils.waitForCondition(
+        () => !win.fullScreen,
+        "Waiting for the window to leave fullscreen"
+      );
+    }
+    // Wayland doesn't report that a window is minimized, so don't rely on
+    // windowState to skip this.
+    if (size.maximized) {
+      win.maximize();
+    } else {
+      win.restore();
+    }
+    let sizeMode = size.maximized ? win.STATE_MAXIMIZED : win.STATE_NORMAL;
+    await TestUtils.waitForCondition(
+      () => win.windowState == sizeMode,
+      "Waiting for the window to have its earlier size mode"
+    );
+    if (!size.maximized) {
+      // Some Linux compositors ignore this while the window is maximized.
+      win.resizeTo(size.width, size.height);
+      await TestUtils.waitForCondition(
+        () => this.hasWindowSize(win, size),
+        "Waiting for the window to have its earlier size"
+      );
+    }
+  },
+
+  /**
+   * Restores a window's current size and size mode at the end of the test file.
+   * Call it before resizing, moving, maximizing or minimizing the window. Later
+   * calls for the same window do nothing.
+   *
+   * @param {Function} registerCleanupFunction
+   *   The test's registerCleanupFunction.
+   * @param {ChromeWindow} win
+   */
+  restoreWindowOnCleanup(registerCleanupFunction, win) {
+    if (gWindowsToRestore.has(win)) {
+      return;
+    }
+    gWindowsToRestore.add(win);
+    let size = this.getWindowSize(win);
+    registerCleanupFunction(async () => {
+      gWindowsToRestore.delete(win);
+      await this.restoreWindowSize(win, size);
+    });
   },
 
   /**

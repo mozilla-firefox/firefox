@@ -52,6 +52,7 @@ add_task(async function testMozPageNavResponsive() {
   // Render the template and wait for all elements to update once.
   let renderTarget = document.createElement("div");
   document.body.append(renderTarget);
+  registerCleanupFunction(() => renderTarget.remove());
   render(template, renderTarget);
   await Promise.all(
     [...renderTarget.children].flatMap(pageNav =>
@@ -60,6 +61,7 @@ add_task(async function testMozPageNavResponsive() {
   );
 
   let win = BrowserWindowTracker.getTopWindow();
+  BrowserTestUtils.restoreWindowOnCleanup(registerCleanupFunction, win);
   let [firstNav, secondNav] = document.querySelectorAll("moz-page-nav");
   let getNavButtons = nav => [
     ...nav.pageNavButtons,
@@ -67,7 +69,6 @@ add_task(async function testMozPageNavResponsive() {
   ];
 
   const BASE_FONT_SIZE = 15;
-  const ORIGINAL_WINDOW_WIDTH = win.outerWidth;
 
   // Nav layout changes happen at 52em window width, and we're assuming 15px font size.
   const LARGE_WINDOW_WIDTH = BASE_FONT_SIZE * 100;
@@ -142,9 +143,4 @@ add_task(async function testMozPageNavResponsive() {
 
   verifySmallerDisplay({ nav: firstNav, hasIcons: true });
   verifySmallerDisplay({ nav: secondNav, hasIcons: false });
-
-  // Reset window dimensions to avoid impacting subsequent tests.
-  resizedPromise = BrowserTestUtils.waitForEvent(win, "resize");
-  win.resizeTo(ORIGINAL_WINDOW_WIDTH, win.outerHeight);
-  await resizedPromise;
 });
