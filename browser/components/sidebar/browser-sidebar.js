@@ -2111,6 +2111,35 @@ var SidebarController = {
   },
 
   /**
+   * Check whether a tool's panel can be shown in the revamped sidebar of the
+   * current window.
+   *
+   * @param {string} commandID
+   * @returns {boolean}
+   */
+  canShowTool(commandID) {
+    return (
+      this.sidebarRevampEnabled &&
+      !this.inSingleTabWindow &&
+      this._canShow(commandID)
+    );
+  },
+
+  /**
+   * Show a tool's panel, enabling the tool first if it is disabled. Callers
+   * must check canShowTool() first.
+   *
+   * @param {string} commandID
+   * @returns {Promise<boolean>}
+   */
+  showTool(commandID) {
+    if (this.toolsAndExtensions.get(commandID)?.disabled) {
+      this.toggleTool(commandID);
+    }
+    return this.show(commandID);
+  },
+
+  /**
    * Show the sidebar.
    *
    * This wraps the internal method, including a ping to telemetry.

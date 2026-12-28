@@ -135,6 +135,8 @@ run-if = [
 
 ["browser_sidebar_tooltips_without_shortcut.js"]
 
+["browser_syncedtabs_entrypoints.js"]
+
 ["browser_syncedtabs_sidebar.js"]
 
 ["browser_syncedtabs_sidebar_glean.js"]

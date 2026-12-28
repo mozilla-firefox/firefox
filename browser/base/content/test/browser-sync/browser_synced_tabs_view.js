@@ -11,6 +11,8 @@ function promiseLayout() {
 }
 
 add_setup(async function () {
+  // The revamped sidebar opens the synced tabs panel instead of this view.
+  await SpecialPowers.pushPrefEnv({ set: [["sidebar.revamp", false]] });
   registerCleanupFunction(() => CustomizableUI.reset());
 });
 
