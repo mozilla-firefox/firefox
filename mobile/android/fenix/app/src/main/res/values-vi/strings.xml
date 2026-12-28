@@ -57,6 +57,8 @@
   <string name="tab_manager_empty_synced_tabs_page_header">Lấy các thẻ từ bất cứ thiết bị nào</string>
   <!-- The supplementary text displayed on the synced tabs page when the user is not logged into an account. -->
   <string name="tab_manager_empty_synced_tabs_page_description">Đăng nhập để quản lý các thẻ đã đồng bộ từ mọi thiết bị của bạn.</string>
+  <!-- Message displayed on the synced tabs section, displayed when the view is empty because the user is not signed in. Signing in populates the section with the list of tabs open on the user's other devices. -->
+  <string name="tab_manager_empty_synced_tabs_page_description_2">Đăng nhập để xem các thẻ đang mở trên thiết bị của bạn.</string>
   <!-- The action text displayed on the synced tabs page when the user is not logged into an account, prompting the user to sign into their account. When clicked, it takes the user to the account sign-in flow. -->
   <string name="tab_manager_empty_synced_tabs_page_sign_in_cta">Đăng nhập</string>
   <!-- Text for the button used to show all stories -->
@@ -143,6 +145,8 @@
   <string name="home_screen_shortcut_open_new_private_tab_2">Thẻ riêng tư mới</string>
   <!-- Shortcut action to open Passwords screen -->
   <string name="home_screen_shortcut_passwords">Mật khẩu</string>
+  <!-- Shortcut action to open the app icon selection screen -->
+  <string name="home_screen_shortcut_app_icon">Biểu tượng ứng dụng</string>
   <!-- Shortcut action to open uninstall survey -->
   <string name="home_screen_shortcut_uninstall_survey">Gỡ cài đặt, tại sao chứ?</string>
   <!--
@@ -155,6 +159,8 @@
   <string name="recent_tabs_show_all">Xem tất cả</string>
   <!-- Text for button in synced tab card that opens synced tabs tray -->
   <string name="recent_tabs_see_all_synced_tabs_button_text">Xem tất cả các thẻ đã đồng bộ hóa</string>
+  <!-- Text for the button in Synced tabs banner, displayed on the homepage. Tapping it opens the list of tabs open on the user's other devices. -->
+  <string name="recent_tabs_view_open_tabs_from_other_devices">Xem các thẻ đang mở từ các thiết bị khác</string>
   <!-- Accessibility description for device icon used for recent synced tab -->
   <string name="recent_tabs_synced_device_icon_content_description">Thiết bị đã đồng bộ hóa</string>
   <!-- Text for the dropdown menu to remove a recent synced tab from the homescreen -->
@@ -192,6 +198,8 @@
   <string name="edit_menu_items_extensions_cannot_be_moved_into_more">Không thể di chuyển tiện ích mở rộng vào mục “Thêm”</string>
   <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
   <string name="edit_menu_items_section_cannot_be_empty">Phần này không được để trống</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide an item of the browser menu which cannot be hidden. -->
+  <string name="edit_menu_items_item_cannot_be_hidden">Không thể ẩn nút menu này</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">Điều khiển trang</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -1204,12 +1212,24 @@
   <string name="preferences_sync_category">Chọn những gì để đồng bộ hóa</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">Dữ liệu đã đồng bộ</string>
+  <!-- Title of the section in account settings that lists the types of data (bookmarks, history, passwords...) the user can choose to sync. These choices only apply to the current device. -->
+  <string name="preferences_category_sync_2">Quản lý những gì được đồng bộ hoá trên thiết bị này</string>
+  <!-- Body of the sync update banner in account settings. Explains that the user's sync preferences affect only the current device. -->
+  <string name="per_device_sync_notice_message">Các tùy chọn đồng bộ của bạn hiện chỉ áp dụng cho thiết bị này.</string>
+  <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
+  <string name="per_device_sync_notice_learn_more">Tìm hiểu thêm</string>
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
   <string name="preferences_enable_sync_title">Đồng bộ hoá thiết bị này</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
   <string name="preferences_enable_sync_summary_sync_enabled">Dữ liệu của bạn đã được sao lưu và có sẵn trên các thiết bị đã được đồng bộ hoá.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">Sử dụng dữ liệu đã lưu trong tài khoản của bạn.</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">Tắt đồng bộ hoá trên thiết bị này?</string>
+  <!-- Message shown before turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_message">Dữ liệu trên thiết bị này sẽ ngừng đồng bộ với tài khoản của bạn. Không có dữ liệu nào sẽ bị xoá.</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">Tắt đồng bộ hoá</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Quản lý những gì được đồng bộ hóa trên tất cả các thiết bị được kết nối của bạn</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -1624,6 +1644,8 @@
   <string name="create_tab_group_content_description">Tạo nhóm thẻ</string>
   <!-- Text for the tab search bar placeholder -->
   <string name="tab_manager_search_bar_placeholder">Tìm kiếm thẻ của bạn</string>
+  <!-- Text for the tab search bar placeholder when searching open private tabs -->
+  <string name="tab_manager_search_bar_placeholder_private">Tìm kiếm thẻ riêng tư của bạn</string>
   <!-- Text shown in the menu to view recently closed tabs -->
   <string name="tab_tray_menu_recently_closed">Các thẻ đã đóng gần đây</string>
   <!-- Text shown in the menu to select all tabs. -->
@@ -1718,6 +1740,8 @@
   <string name="create_tab_group_form_default_name">Nhóm %d</string>
   <!-- Label for the tab group name field in the bottom sheet to create or edit a tab group. -->
   <string name="create_tab_group_name_label">Tên</string>
+  <!-- Create or edit tab group: Accessibility label for the set of color options that the user can pick from to assign to the tab group. -->
+  <string name="create_tab_group_color_label">Màu</string>
   <!-- Title for adding more tabs to a tab group. -->
   <string name="add_to_tab_group_title">Thêm vào</string>
   <!-- Content Description for closing the "Add to Tab Group" panel. -->
@@ -2658,8 +2682,12 @@
   <string name="preference_summary_delete_browsing_data_on_quit_2">Tự động xóa dữ liệu duyệt khi bạn chọn “Thoát” từ menu chính</string>
   <!-- Title text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_title">Khoảng thời gian để xóa</string>
+  <!-- Title of the confirmation dialog shown when the user deletes history. The dialog lets users pick a time range to delete. -->
+  <string name="delete_history_prompt_title_2">Xoá lịch sử?</string>
   <!-- Body text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_body_2">Xóa lịch sử (bao gồm lịch sử đã đồng bộ hóa từ thiết bị khác)</string>
+  <!-- Message of the confirmation dialog shown when the user deletes history. History is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="delete_history_prompt_body_3">Thao tác này sẽ xoá toàn bộ lịch sử khỏi %s, bao gồm cả lịch sử đã được đồng bộ với các thiết bị khác.</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->
   <string name="delete_history_prompt_button_last_hour">Một tiếng gần đây</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for today and yesterday. -->
@@ -2668,6 +2696,8 @@
   <string name="delete_history_prompt_button_everything">Mọi thứ</string>
   <!-- Dialog message to the user asking to delete browsing data. %s is the name of the app (for example "Firefox"). -->
   <string name="delete_browsing_data_prompt_message_3">%s sẽ xóa dữ liệu duyệt đã chọn.</string>
+  <!-- Message of the confirmation dialog shown when the user deletes the browsing data selected in the "Delete browsing data" settings. -->
+  <string name="delete_browsing_data_prompt_message_4">Xóa dữ liệu duyệt web đã chọn?</string>
   <!-- Text for the cancel button for the data deletion dialog -->
   <string name="delete_browsing_data_prompt_cancel">Hủy bỏ</string>
   <!-- Text for the allow button for the data deletion dialog -->
@@ -2720,6 +2750,8 @@
   <string name="sign_out_dialog_title">Đăng xuất khỏi tài khoản của bạn?</string>
   <!-- Body of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_message">Dữ liệu đã đồng bộ vẫn được lưu trong tài khoản của bạn.</string>
+  <!-- Message of the confirmation dialog shown when the user signs out of their account. %s is the name of the app (for example "Firefox"). -->
+  <string name="sign_out_dialog_message_2">%s sẽ ngừng đồng bộ hoá thiết bị này với tài khoản của bạn. Dữ liệu duyệt web của bạn vẫn được lưu trữ trên thiết bị này.</string>
   <!-- Text for the primary action button of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_confirm_button">Đăng xuất</string>
   <!-- Option to continue signing out of account shown in confirmation dialog to sign out of account -->
@@ -2750,6 +2782,8 @@
   </plurals>
   <!-- Text shown on the trackers blocked card when no trackers have been blocked yet -->
   <string name="trackers_blocked_empty">Bạn đã được bảo vệ</string>
+  <!-- Blocked trackers badge: Option displayed if the user long-presses the badge. Tapping it removes the badge (hides it from view). Screen readers also use it to describe the long press, as in “Double tap and hold to Remove”. -->
+  <string name="trackers_blocked_menu_item_remove">Xoá</string>
   <!-- Text shown below the trackers blocked card with typing animation -->
   <string name="help_catch_trackers">Giúp phát hiện trình theo dõi</string>
   <!-- Preference for enhanced tracking protection for the standard protection settings -->
@@ -3115,6 +3149,12 @@
   <string name="saved_logins_menu_dropdown_chevron_icon_content_description_2">Menu sắp xếp mật khẩu</string>
   <!-- Label for button to import passwords from file. -->
   <string name="passwords_import_menu_button">Nhập từ tập tin</string>
+  <!-- Snackbar message shown when password import finished successfully -->
+  <string name="passwords_import_snackbar_success">Đã nhập thành công</string>
+  <!-- Snackbar message shown when password import fails (general error, no specific reason provided) -->
+  <string name="passwords_import_snackbar_failure_general">Không thể nhập mật khẩu. Vui lòng thử lại.</string>
+  <!-- Snackbar message shown when password import fails when the format of the import file is not supported -->
+  <string name="passwords_import_snackbar_failure_unsupported_type">Không thể nhập mật khẩu. Định dạng tập tin không được hỗ trợ.</string>
   <!--
     Email Masks
 
@@ -3360,6 +3400,8 @@
   <string name="credit_cards_delete_card_button">Xóa thẻ</string>
   <!-- The text for the confirmation message of "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_confirmation_2">Xoá thẻ?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved payment card. This card is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="credit_cards_delete_dialog_confirmation_3">Xóa thẻ này khỏi %s trên tất cả các thiết bị đã đồng bộ hoá của bạn?</string>
   <!-- The text for the positive button on "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_button">Xóa</string>
   <!-- The title for the "Save" menu item for saving a credit card -->
@@ -3398,6 +3440,8 @@
   <string name="automotive_authentication_setup_dialog_set_up_now">Thiết lập ngay</string>
   <!-- Secondary button of the dialog shown on Android Automotive OS (in cars). Tapping closes the dialogue and cancels the action that triggered the dialogue. -->
   <string name="automotive_authentication_setup_dialog_cancel">Huỷ bỏ</string>
+  <!-- Title of the authentication prompt shown on Android Automotive OS (in cars) before allowing users to sign in to their account, which syncs their saved passwords and payment methods to the car -->
+  <string name="automotive_authentication_sign_in_prompt_title">Mở khoá để đăng nhập</string>
   <!-- Title of PIN verification dialog to direct users to re-enter their device credentials to access their credit cards -->
   <string name="credit_cards_biometric_prompt_message_pin">Mở khóa thiết bị của bạn</string>
   <!-- Message displayed in biometric prompt for authentication, before allowing users to use their stored payment method information -->
@@ -3472,6 +3516,8 @@
   <string name="addresses_cancel_button">Hủy bỏ</string>
   <!-- The title for the "Delete address" confirmation dialog -->
   <string name="addressess_confirm_dialog_message_2">Xoá địa chỉ này?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved address. The address is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="addresses_confirm_dialog_message_3">Xoá địa chỉ này khỏi %s trên tất cả các thiết bị đã đồng bộ hoá của bạn?</string>
   <!-- The text for the positive button on "Delete address" dialog -->
   <string name="addressess_confirm_dialog_ok_button">Xóa</string>
   <!-- The text for the negative button on "Delete address" dialog -->
@@ -3540,6 +3586,8 @@
   <string name="browser_menu_remove_from_shortcuts">Xóa khỏi lối tắt</string>
   <!-- Message in delete confirmation dialog for password -->
   <string name="login_deletion_confirmation_2">Bạn có chắc chắn muốn xóa mật khẩu này?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved password. The password is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="login_deletion_confirmation_3">Xoá mật khẩu này khỏi %s trên tất cả các thiết bị đã đồng bộ hoá của bạn?</string>
   <!-- The page title for editing a saved password. -->
   <string name="edit_2">Chỉnh sửa mật khẩu</string>
   <!-- The page title for adding new password. -->
@@ -3574,6 +3622,8 @@
   <string name="synced_tabs_reauth">Vui lòng xác thực lại.</string>
   <!-- Text displayed when user has disabled tab syncing in Firefox Sync Account -->
   <string name="synced_tabs_enable_tab_syncing">Vui lòng bật đồng bộ hóa thẻ.</string>
+  <!-- Message on the synced tabs page of the tabs tray, shown when the user has turned off tab syncing on this device. -->
+  <string name="synced_tabs_tab_syncing_off">Đồng bộ hoá thẻ đã bị tắt.</string>
   <!-- Text displayed when user has no tabs that have been synced -->
   <string name="synced_tabs_no_tabs" tools:ignore="BrandUsage">Bạn không có bất kỳ thẻ nào mở trong Firefox trên các thiết bị khác của bạn.</string>
   <!-- Text displayed in the synced tabs screen when a user is not signed in to Firefox Sync describing Synced Tabs -->
@@ -4093,6 +4143,60 @@
     -->
     <item quantity="other">%1$d trình theo dõi bị chặn trong tuần này</item>
   </plurals>
+  <plurals name="trackers_blocked_panel_num_trackers_blocked_last_30_days">
+    <!--
+      Text for displaying the number of trackers blocked in the last 30 days in the trackers blocked panel. Tapping it opens the protections dashboard.
+      %1$d is the number of trackers blocked in the last 30 days.
+    -->
+    <item quantity="other">%1$d trình theo dõi đã bị chặn trong 30 ngày qua</item>
+  </plurals>
+  <!-- Protections dashboard - Header displayed next to the back arrow button. Only shown in the detailed view for a tracker category. Indicates the user can tap the arrow to go back to the dashboard. -->
+  <string name="protections_dashboard_title">Bảng điều khiển bảo vệ</string>
+  <!--
+    Protections dashboard - Category details (empty state). Message displayed no tracker domains have been recorded yet for the category the user selected.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_tracker_category_no_details">%1$s hiện ghi lại các tên miền mà trình theo dõi bị chặn. Bạn sẽ thấy chúng ở đây khi duyệt web.</string>
+  <!--
+    Protections dashboard - Category details (empty state) for fingerprinters. Message displayed when no domains of known fingerprinters have been recorded. Domains of suspected fingerprinters are never recorded, but they are included in the number of blocked fingerprinters.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_fingerprinters_no_details">%1$s hiển thị các tên miền của những dấu vết đã biết bị chặn ở đây. Những dấu vết bị nghi ngờ cũng được đếm, nhưng tên miền của nó không được ghi lại.</string>
+  <plurals name="protections_dashboard_blocked_cross_site_cookies">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cross-site tracking cookies.
+      %1$d is the number of blocked cross-site tracking cookies.
+    -->
+    <item quantity="other">Đã chặn %1$d cookie theo dõi liên trang web</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_social_media_trackers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked social media trackers.
+      %1$d is the number of blocked social media trackers.
+    -->
+    <item quantity="other">Đã chặn %1$d trình theo dõi truyền thông xã hội</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_fingerprinters">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked fingerprinters.
+      %1$d is the number of blocked fingerprinters.
+    -->
+    <item quantity="other">Đã chặn %1$d dấu vết</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_tracking_content">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked tracking content.
+      %1$d is the number of blocked tracking content items.
+    -->
+    <item quantity="other">Đã chặn %1$d trình theo dõi nội dung</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_cryptominers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cryptominers.
+      %1$d is the number of blocked cryptominers.
+    -->
+    <item quantity="other">Đã chặn %1$d trình đào tiền điện tử</item>
+  </plurals>
   <!--
     Description text for a dialog confirming whether the user wants to delete all data for current site.
     %s is a placeholder for the base domain of website.
@@ -4117,6 +4221,8 @@
   <string name="connection_security_panel_verified_by">Đã xác minh bởi %s</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the protections dashboard to the bottom of the screen and close it. -->
   <string name="tracker_protections_dashboard_close_handlebar_content_description">Đóng bảng điều khiển</string>
+  <!-- Button in the protections dashboard. Tapping it opens a screen where the user can confirm they want to delete all past cookies and site data. -->
+  <string name="tracker_protections_dashboard_clear_cookies_and_site_data">Xoá cookie và dữ liệu trang web</string>
   <!--
     Text for the connection security panel when the site uses a QWAC.
     %s is a placeholder for the organization for which the certificate was issued.
@@ -4610,6 +4716,29 @@
     Name of the football club shown in the Wrexham widget header, the Wrexham wallpapers section title and the title of shared match pages. Wrexham AFC is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”.
   -->
   <string name="wrexham_afc_team_name">Wrexham AFC</string>
+  <!--
+    Title of the sports widget, displayed when the user is being onboarded to the wrexham widget.
+    %1$s is the team name (for example, "Wrexham AFC")..
+  -->
+  <string name="wrex_widget_onboarding_title">Cập nhật diễn biến về %1$s</string>
+  <!--
+    Body of the sports widget, displayed when the user is being onboarded to the Wrexham widget.
+    Includes results, live scores for the Wrexham AFC club.
+  -->
+  <string name="wrex_widget_onboarding_description">Nhận thông tin cập nhật trực tiếp và hơn thế nữa.</string>
+  <!-- Label for the button in the Wrexham sports widget. -->
+  <string name="wrex_widget_get_started">Bắt đầu</string>
+  <!--
+    Title of the sports widget, displayed when the current season is over and there are no upcoming matches. Similar to the expression
+    "until next time" used at the end of a show, it uses playful language and the match "kick-off" reference to convey that the widget will be
+    back with matches and standings when the next season starts.
+  -->
+  <string name="wrex_widget_offboarding_title">Cho đến khi trận tiếp theo bắt đầu</string>
+  <!--
+    Body of the sports widget, displayed when the current season is over and there are no upcoming matches. Conveys the user should come back
+    later for match information (when the next season starts).
+  -->
+  <string name="wrex_widget_offboarding_description">Hãy quay lại để xem trận đấu tiếp theo</string>
   <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">TRỰC TIẾP</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->

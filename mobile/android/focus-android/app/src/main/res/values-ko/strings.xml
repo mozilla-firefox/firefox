@@ -129,6 +129,11 @@
   -->
   <string name="preference_search_summary">기본 설정, 자동 완성</string>
   <!--
+    Preference summary for settings related to accessibility for web content,
+    including display font size and page zoom level.
+  -->
+  <string name="preference_accessibility_summary">글자 크기, 확대/축소</string>
+  <!--
     Preference category description for settings screen for settings related to Mozilla
 
     About the app and help are links that are inside this menu
@@ -530,6 +535,8 @@
   <string name="preference_exceptions">예외</string>
   <!-- Description for the exceptions preference screen -->
   <string name="preference_exceptions_description">이 사이트에 대한 콘텐츠 차단을 비활성화 했습니다.</string>
+  <!-- Content description of the button removing a website from the exception list. %1$s is the domain of the website, for example "mozilla.org". -->
+  <string name="preference_exceptions_remove_content_description">%1$s 제거</string>
   <!-- Menu item to remove existing exceptions. -->
   <string name="preference_exceptions_menu_remove">삭제</string>
   <!-- Button to remove all websites from the exception list -->

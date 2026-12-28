@@ -154,12 +154,18 @@
   <string name="mozac_feature_prompts_collapse_credit_cards_content_description_2">Strenç lis cjartis salvadis</string>
   <!-- Option in the expanded select card prompt that links to cards settings. -->
   <string name="mozac_feature_prompts_manage_credit_cards_2">Gjestìs cjartis</string>
+  <!-- Text in the select credit card prompt that indicates the security code for a credit card was saved. -->
+  <string name="mozac_feature_prompts_credit_card_security_code_saved">CVV salvât</string>
   <!-- Text for the title of a save credit card dialog. -->
   <string name="mozac_feature_prompts_save_credit_card_prompt_title">Salvâ cheste cjarte in maniere sigure?</string>
   <!-- Text for the title of an update credit card dialog. -->
   <string name="mozac_feature_prompts_update_credit_card_prompt_title">Inzornâ la date di scjadince de cjarte?</string>
   <!-- Subtitle text displayed under the title of the saved card dialog. %s is the name of the app (for example "Firefox"). -->
   <string name="mozac_feature_prompts_save_credit_card_prompt_body_2">%s al cifre il numar de tô cjarte. Il codiç di sigurece nol vignarà salvât.</string>
+  <!-- Title of dialog to store credit card information in the user's account -->
+  <string name="mozac_feature_prompts_save_payment_method_prompt_title">Salvâ chest metodi di paiament?</string>
+  <!-- Title of dialog to update stored credit card information in the user's account -->
+  <string name="mozac_feature_prompts_update_payment_method_prompt_title">Inzornâ chest metodi di paiament?</string>
   <!--
     Address Autofill
 
