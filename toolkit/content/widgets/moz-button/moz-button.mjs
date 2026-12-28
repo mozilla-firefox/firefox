@@ -320,6 +320,7 @@ export class MozButton extends MozLitElement {
     ariaPressed: { type: String, mapped: true },
     ariaChecked: { type: String, mapped: true },
     ariaSelected: { type: String, mapped: true },
+    ariaDisabled: { type: String, mapped: true },
     buttonRole: { type: String },
     iconSrc: { type: String },
     hasVisibleLabel: { type: Boolean, state: true },
@@ -425,6 +426,13 @@ export class MozButton extends MozLitElement {
      * @type {string | undefined}
      */
     this.ariaSelected = undefined;
+
+    /**
+     * The aria-disabled attribute, mapped onto the inner button.
+     *
+     * @type {string | undefined}
+     */
+    this.ariaDisabled = undefined;
 
     /**
      * The role attribute of the inner button.
@@ -607,6 +615,7 @@ export class MozButton extends MozLitElement {
         aria-pressed=${ifDefined(this.ariaPressed)}
         aria-checked=${ifDefined(this.ariaChecked)}
         aria-selected=${ifDefined(this.ariaSelected)}
+        aria-disabled=${ifDefined(this.ariaDisabled)}
         accesskey=${ifDefined(this.accessKey)}
       >
         <span
