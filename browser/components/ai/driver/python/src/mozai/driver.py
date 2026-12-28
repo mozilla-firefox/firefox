@@ -23,8 +23,9 @@ from pathlib import Path
 from typing import Any
 
 from selenium import webdriver
+from selenium.common.exceptions import NoSuchWindowException
 
-__all__ = ["AIDriver", "DriverVersionError"]
+__all__ = ["AIDriver", "Conversation", "DriverVersionError", "Tab"]
 
 logger = logging.getLogger("mozai")
 
@@ -321,3 +322,125 @@ class AIDriver:
     def quit(self) -> None:
         """Exit Firefox at the end of a session."""
         self.driver.quit()
+
+
+class Tab:
+    """A handle to one browser tab. Calls on it act on this tab specifically,
+    even if another tab is currently selected.
+
+    Construct with AIDriver.open_tab(url) or use AIDriver.home_tab for the
+    tab Firefox started with.
+    """
+
+    def __init__(self, driver: AIDriver, handle: str, *, closable: bool = True) -> None:
+        self.driver = driver
+        self.handle = handle
+        self._closable = closable
+        self._closed = False
+
+    def _ensure_selected(self) -> None:
+        if self.driver.driver.current_window_handle != self.handle:
+            self.driver.driver.switch_to.window(self.handle)
+
+    def open_sidebar(self) -> dict[str, Any]:
+        """Open the real Smart Window sidebar on this tab."""
+        self._ensure_selected()
+        return self.driver.open_sidebar()
+
+    def get_conversation(self) -> Conversation:
+        """Return a handle to the conversation currently open in this tab's
+        sidebar."""
+        self._ensure_selected()
+        result = self.driver._send("get_conversation_id")
+        return Conversation(self.driver, result["conversationId"], tab=self)
+
+    def close(self) -> None:
+        """Close this tab. No-op if already closed or if this is
+        AIDriver.home_tab. Closing the active tab returns to the home tab;
+        otherwise the current selection is left alone."""
+        if self._closed or not self._closable:
+            return
+        try:
+            previous = self.driver.driver.current_window_handle
+        except NoSuchWindowException:
+            self.driver.driver.switch_to.window(self.driver._home_window_handle)
+            self._closed = True
+            return
+        try:
+            self.driver.driver.switch_to.window(self.handle)
+        except NoSuchWindowException:
+            self._closed = True
+            return
+        self.driver.driver.close()
+        self._closed = True
+        restore = (
+            self.driver._home_window_handle if previous == self.handle else previous
+        )
+        self.driver.driver.switch_to.window(restore)
+
+
+class Conversation:
+    """A handle to one Smart Window conversation, scoped to the calls that only
+    make sense in relation to it. conversation_id is for the caller to
+    correlate with other results, not something sent back to Firefox.
+    """
+
+    def __init__(
+        self, driver: AIDriver, conversation_id: str, *, tab: Tab | None = None
+    ) -> None:
+        self.driver = driver
+        self.conversation_id = conversation_id
+        self._tab = tab
+
+    def _ensure_tab_selected(self) -> None:
+        if self._tab is not None:
+            self._tab._ensure_selected()
+
+    def submit_chat_turn(self, text: str) -> dict[str, Any]:
+        """Submit a real chat turn through the smartbar."""
+        self._ensure_tab_selected()
+        return self.driver.submit_chat_turn(text)
+
+    def wait_for_turn_complete(self, timeout_ms: int = 60000) -> dict[str, Any]:
+        """Block until the in-flight chat turn finishes generating and its reply
+        has rendered, so the get_*_messages readers are immediately usable.
+
+        Returns {"ok": True, "assistantRendered": bool}. assistantRendered is
+        False when the turn stopped without producing a reply (a provider
+        error, say) rather than when it merely rendered slowly."""
+        self._ensure_tab_selected()
+        return self.driver.wait_for_turn_complete(timeout_ms)
+
+    def get_rendered_messages(self) -> list[dict[str, Any]]:
+        """Read back the chat turns rendered in the sidebar, as the user sees them."""
+        self._ensure_tab_selected()
+        return self.driver.get_rendered_messages()
+
+    def get_last_turn_usage(self) -> dict[str, Any]:
+        """Return {"usage": {...}} for the most recently completed chat turn, summed
+        across every request the turn made, or {"usage": None} if none has completed
+        yet or the response omitted usage."""
+        self._ensure_tab_selected()
+        return self.driver.get_last_turn_usage()
+
+    def get_last_turn_messages(self) -> list[dict[str, Any]]:
+        """Return the most recent chat turn in OpenAI chat-completions format:
+        the user message plus everything the assistant did in response to it
+        (text, tool_calls, and tool results), or [] if no turn has started yet.
+        If a turn is still in flight, this returns only what has streamed in
+        so far; call wait_for_turn_complete() first to get the full turn."""
+        self._ensure_tab_selected()
+        return self.driver.get_last_turn_messages()
+
+    def get_last_turn_tools(self) -> list[dict[str, Any]]:
+        """Return the tool definitions offered to the model for the most
+        recently completed (or in-flight) turn, or [] if no turn has made a
+        request yet."""
+        self._ensure_tab_selected()
+        return self.driver.get_last_turn_tools()
+
+    def get_system_prompt(self) -> str | None:
+        """Return the conversation's system prompt, or None if it has no
+        system message yet."""
+        self._ensure_tab_selected()
+        return self.driver.get_system_prompt()
