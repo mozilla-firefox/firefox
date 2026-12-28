@@ -12,13 +12,13 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
 import androidx.lifecycle.asLiveData
 import androidx.lifecycle.lifecycleScope
+import androidx.navigation.fragment.findNavController
 import mozilla.components.lib.state.ext.observeAsComposableState
 import mozilla.components.lib.state.helpers.StoreProvider.Companion.fragmentStore
-import org.mozilla.fenix.R
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
 import org.mozilla.fenix.exceptions.login.ui.LoginExceptionsScreen
+import org.mozilla.fenix.ext.hideToolbar
 import org.mozilla.fenix.ext.requireComponents
-import org.mozilla.fenix.ext.showToolbar
 import org.mozilla.fenix.theme.FirefoxTheme
 
 /** Displays a list of sites that are exempted from saving logins, along with controls to remove the exception. */
@@ -28,7 +28,7 @@ class LoginExceptionsFragment : Fragment(), SystemInsetsPaddedFragment {
 
     override fun onResume() {
         super.onResume()
-        showToolbar(getString(R.string.preference_exceptions))
+        hideToolbar()
     }
 
     override fun onCreateView(
@@ -45,6 +45,7 @@ class LoginExceptionsFragment : Fragment(), SystemInsetsPaddedFragment {
             DefaultLoginExceptionsInteractor(
                 scope = viewLifecycleOwner.lifecycleScope,
                 loginExceptionStorage = requireComponents.core.loginExceptionStorage,
+                navigateUp = { findNavController().popBackStack() },
             )
         subscribeToLoginExceptions()
         return content {

@@ -47,7 +47,7 @@ class SettingsLoginExceptionsPage(composeRule: AndroidComposeTestRule<HomeActivi
         builder.register(
             from = pageName,
             to = "SettingsPasswordsPage",
-            steps = listOf(NavigationStep.Click(SettingsPasswordsSelectors.GO_BACK_BUTTON)),
+            steps = listOf(NavigationStep.Click(SettingsLoginExceptionsSelectors.NAVIGATE_UP_BUTTON)),
         )
     }
 

@@ -10,12 +10,20 @@ import mozilla.components.feature.logins.exceptions.LoginException
 import mozilla.components.feature.logins.exceptions.LoginExceptionStorage
 import org.mozilla.fenix.exceptions.ExceptionsInteractor
 
-interface LoginExceptionsInteractor : ExceptionsInteractor<LoginException>
+interface LoginExceptionsInteractor : ExceptionsInteractor<LoginException> {
+    /** Called whenever the navigate up button is tapped */
+    fun onNavigateUp()
+}
 
 class DefaultLoginExceptionsInteractor(
     private val scope: CoroutineScope,
     private val loginExceptionStorage: LoginExceptionStorage,
+    private val navigateUp: () -> Unit,
 ) : LoginExceptionsInteractor {
+
+    override fun onNavigateUp() {
+        navigateUp()
+    }
 
     override fun onDeleteAll() {
         scope.launch {

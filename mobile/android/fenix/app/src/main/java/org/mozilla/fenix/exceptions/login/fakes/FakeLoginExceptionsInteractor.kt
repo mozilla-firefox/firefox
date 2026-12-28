@@ -12,7 +12,14 @@ internal class FakeLoginExceptionsInteractor : LoginExceptionsInteractor {
     var deleteAllCount = 0
         private set
 
+    var navigateUpCount = 0
+        private set
+
     val deleted = mutableListOf<LoginException>()
+
+    override fun onNavigateUp() {
+        navigateUpCount++
+    }
 
     override fun onDeleteAll() {
         deleteAllCount++

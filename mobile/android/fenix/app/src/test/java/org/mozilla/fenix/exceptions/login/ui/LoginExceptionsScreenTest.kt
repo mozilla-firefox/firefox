@@ -8,10 +8,12 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import mozilla.components.compose.base.R as composeBaseR
 import mozilla.components.feature.logins.exceptions.LoginException
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
@@ -37,6 +39,7 @@ class LoginExceptionsScreenTest {
     fun `GIVEN no exceptions WHEN the logins exceptions screen is displayed THEN the empty message is shown`() {
         setContent(items = emptyList())
 
+        assertTopAppBarIsDisplayed()
         composeTestRule
             .onNodeWithText(
                 testContext.getString(R.string.preferences_passwords_exceptions_description_empty_2, appName)
@@ -49,6 +52,7 @@ class LoginExceptionsScreenTest {
     fun `GIVEN exceptions WHEN the logins exceptions screen is displayed THEN the description, items with a delete button and remove all button are shown`() {
         setContent(items = listOf(mozilla, example))
 
+        assertTopAppBarIsDisplayed()
         composeTestRule
             .onNodeWithText(testContext.getString(R.string.preferences_passwords_exceptions_description_2, appName))
             .assertIsDisplayed()
@@ -84,6 +88,25 @@ class LoginExceptionsScreenTest {
 
         assertEquals(1, interactor.deleteAllCount)
     }
+
+    @Test
+    fun `WHEN the navigate up button is clicked THEN the screen is navigated up`() {
+        setContent(items = emptyList())
+
+        navigateUpButton().performClick()
+
+        assertEquals(1, interactor.navigateUpCount)
+    }
+
+    private fun assertTopAppBarIsDisplayed() {
+        composeTestRule.onNodeWithText(testContext.getString(R.string.preference_exceptions)).assertIsDisplayed()
+        navigateUpButton().assertIsDisplayed()
+    }
+
+    private fun navigateUpButton() =
+        composeTestRule.onNodeWithContentDescription(
+            testContext.getString(composeBaseR.string.mozac_compose_base_top_app_bar_navigate_up_content_description)
+        )
 
     private fun setContent(items: List<LoginException>) {
         composeTestRule.setContent {
