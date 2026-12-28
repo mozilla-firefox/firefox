@@ -187,6 +187,30 @@ class AIDriver:
         """Start a new Smart Window conversation and make it the current one."""
         return self._send("init_conversation")
 
+    def open_sidebar(self) -> dict[str, Any]:
+        """Open the real Smart Window sidebar on the current tab."""
+        return self._send("open_sidebar")
+
+    def submit_chat_turn(self, text: str) -> dict[str, Any]:
+        """Submit a real chat turn through the smartbar, opening the sidebar first."""
+        return self._send("submit_chat_turn", text)
+
+    def wait_for_turn_complete(self, timeout_ms: int = 60000) -> dict[str, Any]:
+        """Block until the in-flight chat turn finishes generating and its reply
+        has rendered, so the get_*_messages readers are immediately usable.
+
+        Returns {"ok": True, "assistantRendered": bool}. assistantRendered is
+        False when the turn stopped without producing a reply (a provider
+        error, say) rather than when it merely rendered slowly."""
+        # Apply the timeout to the driver, plus a small 5s buffer to ensure
+        # the AIDriver's script always wins.
+        self.driver.set_script_timeout((timeout_ms / 1000) + 5)
+        return self._send("wait_for_turn_complete", {"timeoutMs": timeout_ms})
+
+    def get_rendered_messages(self) -> list[dict[str, Any]]:
+        """Read back the chat turns rendered in the sidebar, as the user sees them."""
+        return self._send("get_rendered_messages")
+
     def quit(self) -> None:
         """Exit Firefox at the end of a session."""
         self.driver.quit()

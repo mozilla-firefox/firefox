@@ -29,6 +29,12 @@ const lazy = XPCOMUtils.declareLazy({
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   ChatConversation:
     "moz-src:///browser/components/aiwindow/ui/modules/ChatConversation.sys.mjs",
+  AIWindowUI:
+    "moz-src:///browser/components/aiwindow/ui/modules/AIWindowUI.sys.mjs",
+  AIWindow:
+    "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
+  setTimeout: "resource://gre/modules/Timer.sys.mjs",
+  clearTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
 
 /**
@@ -56,11 +62,174 @@ function getActor(name) {
 }
 
 /**
- * TODO(Bug 2031318) - This fixed key is provisional, as only one conversation exists at
- * a time, and each `init_conversation` replaces it. Real turn support will need
- * per-conversation ids, plus something to release them.
+ * Session key tracking whether a submitted chat turn is still generating.
  */
-const CURRENT_CONVERSATION = "conversation";
+const TURN_IN_FLIGHT = "turnInFlight";
+
+/**
+ * Session key holding the assistant message count from before the in-flight
+ * turn, used to identify that turn's own reply.
+ */
+const ASSISTANT_COUNT_BEFORE_TURN = "assistantCountBeforeTurn";
+
+/**
+ * Bounds on waiting for a completed turn's reply to render.
+ */
+const RENDER_TIMEOUT_MS = 10000;
+const RENDER_POLL_MS = 50;
+
+/**
+ * Mirrors ContentTaskUtils.waitForMutationCondition, bounded by a timeout.
+ *
+ * @param {object} options
+ * @param {Node} options.target
+ * @param {MutationObserverInit} options.observeOptions
+ * @param {() => boolean} options.checkFn
+ * @param {string} [options.message]
+ * @param {number} [options.timeoutMs]
+ * @returns {Promise<void>}
+ */
+function waitForMutationCondition({
+  target,
+  observeOptions,
+  checkFn,
+  message,
+  timeoutMs = 60000,
+}) {
+  if (checkFn()) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve, reject) => {
+    const timer = lazy.setTimeout(() => {
+      observer.disconnect();
+      reject(new Error(message ?? "Timed out waiting for condition."));
+    }, timeoutMs);
+    const observer = new target.documentGlobal.MutationObserver(() => {
+      if (!checkFn()) {
+        return;
+      }
+      lazy.clearTimeout(timer);
+      observer.disconnect();
+      resolve();
+    });
+    observer.observe(target, observeOptions);
+  });
+}
+
+/**
+ * Open the Smart Window sidebar if it is not already open, and return its
+ * `<browser>` element.
+ *
+ * @returns {Promise<XULElement>}
+ */
+async function ensureSidebarOpen() {
+  const window = lazy.BrowserWindowTracker.getTopWindow();
+  if (!window) {
+    throw new Error("No browser window is available for the AI driver.");
+  }
+  // The smartbar is only shown once the window is in Smart Window mode.
+  if (!lazy.AIWindow.isAIWindowActive(window)) {
+    lazy.AIWindow.toggleAIWindow(window, true, "automation");
+  }
+  if (!lazy.AIWindowUI.isSidebarOpen(window)) {
+    await lazy.AIWindowUI.openSidebar(window);
+  }
+  const aiBrowser = window.document.getElementById(lazy.AIWindowUI.BROWSER_ID);
+  if (!aiBrowser) {
+    throw new Error("The AI Window sidebar browser did not appear.");
+  }
+  await lazy.AIWindowUI.focusSidebar(window, aiBrowser);
+  return aiBrowser;
+}
+
+/**
+ * Resolve the live `<ai-window>` element for the already-open sidebar.
+ *
+ * @returns {Promise<any>}
+ */
+async function getOpenAIWindowElement() {
+  const window = lazy.BrowserWindowTracker.getTopWindow();
+  const aiBrowser =
+    window && window.document.getElementById(lazy.AIWindowUI.BROWSER_ID);
+  if (!aiBrowser || !lazy.AIWindowUI.isSidebarOpen(window)) {
+    throw new Error("The AI Window sidebar is not open.");
+  }
+  return lazy.AIWindowUI.waitForAiWindow(aiBrowser);
+}
+
+/**
+ * Read the sidebar's rendered chat messages through the AIChatContent actor.
+ *
+ * @returns {Promise<Array<{role: string, message: string, hasRendered: boolean, messageL10nId: string | null}>>}
+ */
+async function readRenderedMessages() {
+  const aiWindowElement = await getOpenAIWindowElement();
+  const aichatBrowser =
+    aiWindowElement.shadowRoot?.querySelector("#aichat-browser");
+  if (!aichatBrowser) {
+    throw new Error("The aichat-content browser is not present yet.");
+  }
+  const actor =
+    aichatBrowser.browsingContext?.currentWindowGlobal?.getActor(
+      "AIChatContent"
+    );
+  if (!actor) {
+    throw new Error("AIChatContent actor is not available for the sidebar.");
+  }
+  return actor.getMessages();
+}
+
+/**
+ * Read the rendered messages, or [] while the sidebar's content is not
+ * readable yet.
+ *
+ * @returns {Promise<Array<{role: string, message: string, hasRendered: boolean, messageL10nId: string | null}>>}
+ */
+async function tryReadRenderedMessages() {
+  try {
+    return await readRenderedMessages();
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Count the assistant messages currently rendered in the sidebar.
+ *
+ * @returns {Promise<number>}
+ */
+async function countRenderedAssistantMessages() {
+  const messages = await tryReadRenderedMessages();
+  return messages.filter(message => message.role === "assistant").length;
+}
+
+/**
+ * Wait for the turn's own reply to finish rendering. Generation stopping is a
+ * chrome-process signal; messages render in the sidebar's content process.
+ *
+ * @param {number} priorAssistantCount - assistant messages rendered before the turn
+ * @param {number} timeoutMs
+ * @returns {Promise<boolean>} whether this turn's reply rendered in time
+ */
+async function waitForRenderedAssistantMessage(priorAssistantCount, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const messages = await tryReadRenderedMessages();
+    const assistantMessages = messages.filter(
+      message => message.role === "assistant"
+    );
+    if (
+      assistantMessages.length > priorAssistantCount &&
+      assistantMessages.at(-1).hasRendered
+    ) {
+      return true;
+    }
+    if (Date.now() >= deadline) {
+      return false;
+    }
+    await new Promise(resolve => lazy.setTimeout(resolve, RENDER_POLL_MS));
+  }
+}
 
 /**
  * The toolkit commands plus the ones that need `browser/`.
@@ -96,6 +265,132 @@ export const commands = {
     const conversation = new lazy.ChatConversation(/** @type {any} */ ({}));
     ctx.sessions.set(CURRENT_CONVERSATION, conversation);
     return { ok: true, conversationId: conversation.id };
+  },
+
+  /**
+   * Open the Smart Window sidebar on the current tab.
+   *
+   * @param {DriverContext} _ctx
+   */
+  async open_sidebar(_ctx) {
+    await ensureSidebarOpen();
+    return { ok: true };
+  },
+
+  /**
+   * Submit a Smart Window chat turn.
+   *
+   * @param {DriverContext} ctx
+   * @param {string} text
+   */
+  async submit_chat_turn(ctx, text) {
+    if (typeof text !== "string" || !text) {
+      throw new Error("Expected a non-empty question string.");
+    }
+    await ensureSidebarOpen();
+    const aiWindowElement = await getOpenAIWindowElement();
+    const smartbar = aiWindowElement.smartbar;
+    if (!smartbar) {
+      throw new Error("The smartbar is not present.");
+    }
+    await waitForMutationCondition({
+      target: smartbar,
+      observeOptions: { childList: true, subtree: true },
+      checkFn: () => !!smartbar.inputField,
+      message: "Timed out waiting for the smartbar editor to be ready.",
+      timeoutMs: 10000,
+    });
+
+    const inputCta = smartbar.querySelector("input-cta");
+    if (!inputCta) {
+      throw new Error("The smartbar's input-cta is not present.");
+    }
+
+    const win = smartbar.documentGlobal;
+    const dataTransfer = new win.DataTransfer();
+    dataTransfer.setData("text/plain", text);
+    smartbar.inputField.paste(dataTransfer);
+
+    // Use a real keydown/keyup, not a synthetic dispatchEvent(), so it drives the
+    // native input pipeline the same way a hardware Enter press would.
+    const textInputProcessor = Cc[
+      "@mozilla.org/text-input-processor;1"
+    ].createInstance(Ci.nsITextInputProcessor);
+    if (!textInputProcessor.beginInputTransaction(win, () => true)) {
+      throw new Error(
+        "Could not begin an input transaction for the smartbar's window."
+      );
+    }
+    const enterEvent = new win.KeyboardEvent("", {
+      key: "Enter",
+      code: "Enter",
+      keyCode: win.KeyboardEvent.DOM_VK_RETURN,
+    });
+    textInputProcessor.keydown(enterEvent);
+    textInputProcessor.keyup(enterEvent);
+
+    await waitForMutationCondition({
+      target: inputCta,
+      observeOptions: { attributes: true, attributeFilter: ["action"] },
+      checkFn: () => inputCta.getAttribute("action") === "stop",
+      timeoutMs: 5000,
+      message: "Timed out waiting for generation to start.",
+    });
+
+    ctx.sessions.set(TURN_IN_FLIGHT, true);
+    ctx.sessions.set(
+      ASSISTANT_COUNT_BEFORE_TURN,
+      await countRenderedAssistantMessages()
+    );
+
+    return { ok: true };
+  },
+
+  /**
+   * Wait for the Smart Window turn to finish generating and render its reply,
+   * so the get_*_messages readers are immediately usable. `assistantRendered`
+   * is false when the turn stopped without producing a reply.
+   *
+   * @param {DriverContext} ctx
+   * @param {{ timeoutMs?: number, renderTimeoutMs?: number }} [options]
+   * @returns {Promise<{ ok: true, assistantRendered: boolean }>}
+   */
+  async wait_for_turn_complete(
+    ctx,
+    { timeoutMs = 60000, renderTimeoutMs = RENDER_TIMEOUT_MS } = {}
+  ) {
+    if (!ctx.sessions.get(TURN_IN_FLIGHT)) {
+      throw new Error("No turn has been submitted.");
+    }
+    const aiWindowElement = await getOpenAIWindowElement();
+    const inputCta = aiWindowElement.smartbar?.querySelector("input-cta");
+    if (!inputCta) {
+      throw new Error("The smartbar's input-cta is not present.");
+    }
+    await waitForMutationCondition({
+      target: inputCta,
+      observeOptions: { attributes: true, attributeFilter: ["action"] },
+      checkFn: () => inputCta.getAttribute("action") !== "stop",
+      timeoutMs,
+      message: "Timed out waiting for generation to finish.",
+    });
+    const assistantRendered = await waitForRenderedAssistantMessage(
+      ctx.sessions.get(ASSISTANT_COUNT_BEFORE_TURN) ?? 0,
+      renderTimeoutMs
+    );
+    ctx.sessions.delete(TURN_IN_FLIGHT);
+    ctx.sessions.delete(ASSISTANT_COUNT_BEFORE_TURN);
+    return { ok: true, assistantRendered };
+  },
+
+  /**
+   * Get the chat messages as a user sees them.
+   *
+   * @param {DriverContext} _ctx
+   * @returns {Promise<Array<{role: string, message: string, hasRendered: boolean, messageL10nId: string | null}>>}
+   */
+  async get_rendered_messages(_ctx) {
+    return readRenderedMessages();
   },
 };
 
