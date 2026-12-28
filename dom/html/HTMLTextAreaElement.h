@@ -305,7 +305,6 @@ class HTMLTextAreaElement final : public TextControlElement,
   bool mInhibitStateRestoration;
   /** Whether our disabled state has changed from the default **/
   bool mDisabledChanged = false;
-  bool mIsPreviewEnabled = false;
 
   nsContentUtils::AutocompleteAttrState mAutocompleteAttrState;
   nsContentUtils::AutocompleteAttrState mAutocompleteInfoState;

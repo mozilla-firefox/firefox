@@ -1587,7 +1587,6 @@ class HTMLInputElement final : public TextControlElement,
   bool mNumberControlSpinnerIsSpinning : 1;
   bool mNumberControlSpinnerSpinsUp : 1;
   bool mPickerRunning : 1;
-  bool mIsPreviewEnabled : 1;
   bool mHasBeenTypePassword : 1;
   bool mHasPatternAttribute : 1;
   bool mUserChangedSinceFocus : 1;
