@@ -5863,6 +5863,11 @@ std::tuple<nscoord, nsReflowStatus> nsFlexContainerFrame::ReflowChildren(
             ReflowFlexItem(aAxisTracker, aReflowInput, item, framePos,
                            isAdjacentWithBStart, availableSize, aContainerSize);
 
+        if (childStatus.IsInlineBreakBefore() && isAdjacentWithBStart) {
+          MOZ_ASSERT(CanBreakBefore(aReflowInput));
+          return {0, childStatus};
+        }
+
         if (shouldHonorForcedBreaks) {
           const bool itemHasBreakBefore =
               item.Frame()->ShouldBreakBefore(aReflowInput.mBreakType) ||
@@ -5893,6 +5898,11 @@ std::tuple<nscoord, nsReflowStatus> nsFlexContainerFrame::ReflowChildren(
 
         const bool shouldPushItem = [&]() {
           if (shouldPushRemainingItems && itemIsFirstInFlow) {
+            return true;
+          }
+          if (childStatus.IsInlineBreakBefore()) {
+            // The item didn't finish its reflow, so we can't keep it here.
+            MOZ_ASSERT(itemIsFirstInFlow);
             return true;
           }
           if (availableBSizeForItem == NS_UNCONSTRAINEDSIZE) {
@@ -6503,12 +6513,11 @@ nsReflowStatus nsFlexContainerFrame::ReflowFlexItem(
     aItem.Frame()->AddStateBits(NS_FRAME_CONTAINS_RELATIVE_BSIZE);
   }
 
-  if (!aIsAdjacentWithBStart) {
-    // mIsTopOfPage bit in childReflowInput is carried over from aReflowInput.
-    // However, if this item's position is not adjacent with the flex
-    // container's content-box block-start edge, we should clear it.
-    childReflowInput.mFlags.mIsTopOfPage = false;
-  }
+  // An item at the flex container's content-box block-start edge can only move
+  // to the next page/column if the container itself can. Otherwise, treat it as
+  // being at the top of the page. Items elsewhere can always be pushed.
+  childReflowInput.mFlags.mIsTopOfPage =
+      aIsAdjacentWithBStart && !CanBreakBefore(aReflowInput);
 
   // NOTE: Be very careful about doing anything else with childReflowInput
   // after this point, because some of its methods (e.g. SetComputedWidth)
