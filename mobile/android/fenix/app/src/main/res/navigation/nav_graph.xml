@@ -1093,8 +1093,7 @@
         android:label="@string/preferences_debug_settings_search_optimization" />
     <fragment
         android:id="@+id/aboutLibrariesFragment"
-        android:name="org.mozilla.fenix.settings.about.AboutLibrariesFragment"
-        tools:layout="@layout/fragment_about_libraries" />
+        android:name="org.mozilla.fenix.settings.about.AboutLibrariesFragment" />
     <fragment
         android:id="@+id/customizationFragment"
         android:name="org.mozilla.fenix.settings.CustomizationFragment"
