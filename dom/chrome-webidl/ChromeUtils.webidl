@@ -505,6 +505,12 @@ namespace ChromeUtils {
   [Throws]
   boolean runInCriticalPolicySection(unsigned long rootKey,
                                      VoidFunction callback);
+
+  /**
+   * Returns whether this machine is joined to an Active Directory domain.
+   * Machines joined only to Microsoft Entra ID (Azure AD) aren't included.
+   */
+  boolean isWindowsDomainMember();
 #endif
 
 #ifdef MOZ_WMF_CDM

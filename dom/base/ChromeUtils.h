@@ -277,6 +277,8 @@ class ChromeUtils {
   static bool RunInCriticalPolicySection(const GlobalObject&, uint32_t aRootKey,
                                          VoidFunction& aCallback,
                                          ErrorResult& aRv);
+
+  static bool IsWindowsDomainMember(const GlobalObject&);
 #endif
 
   static void GetCallerLocation(const GlobalObject& global,
