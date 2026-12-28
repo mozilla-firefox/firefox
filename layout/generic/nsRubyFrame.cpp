@@ -459,7 +459,7 @@ void nsRubyFrame::ReflowSegment(nsPresContext* aPresContext,
 }
 
 nsRubyBaseContainerFrame* nsRubyFrame::PullOneSegment(
-    const nsLineLayout* aLineLayout, ContinuationTraversingState& aState) {
+    nsLineLayout* aLineLayout, ContinuationTraversingState& aState) {
   // Pull a ruby base container
   nsIFrame* baseFrame = GetNextInFlowChild(aState);
   if (!baseFrame) {
@@ -485,5 +485,6 @@ nsRubyBaseContainerFrame* nsRubyFrame::PullOneSegment(
     }
   }
 
+  aLineLayout->SetDirtyNextLine();
   return static_cast<nsRubyBaseContainerFrame*>(baseFrame);
 }

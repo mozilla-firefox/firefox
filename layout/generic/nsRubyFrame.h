@@ -58,7 +58,7 @@ class nsRubyFrame final : public nsInlineFrame {
                      nsRubyBaseContainerFrame* aBaseContainer,
                      nsReflowStatus& aStatus);
 
-  nsRubyBaseContainerFrame* PullOneSegment(const nsLineLayout* aLineLayout,
+  nsRubyBaseContainerFrame* PullOneSegment(nsLineLayout* aLineLayout,
                                            ContinuationTraversingState& aState);
 
   // The leadings required to put the annotations. They are dummy-
