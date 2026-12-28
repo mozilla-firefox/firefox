@@ -5815,6 +5815,7 @@ Snapshot::Snapshot(Database* aDatabase, const nsAString& aDocumentURI)
     : mDatabase(aDatabase),
       mDatastore(aDatabase->GetDatastore()),
       mDocumentURI(aDocumentURI),
+      mNextLoadIndex(0),
       mTotalLength(0),
       mUsage(-1),
       mPeakUsage(-1),
