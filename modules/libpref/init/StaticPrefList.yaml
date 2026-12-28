@@ -11614,7 +11614,7 @@
 # https://drafts.csswg.org/css-values-5/#funcdef-inherit
 - name: layout.css.inherit-function.enabled
   type: RelaxedAtomicBool
-  value: @IS_NIGHTLY_BUILD@
+  value: true
   mirror: always
   rust: true
 
