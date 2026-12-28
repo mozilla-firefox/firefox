@@ -1158,7 +1158,10 @@ where
         handled: &mut HandledAnchors<E>,
     ) -> bool {
         let outer_dependency = invalidation.dependency;
-        let host = invalidation.host;
+        let host = invalidation.host.or_else(|| {
+            (featureless == RelativeSelectorAnchorMatchesFeaturelessHost::Yes)
+                .then(|| element.opaque())
+        });
         if !handled.insert((
             element,
             std::ptr::from_ref(outer_dependency),
@@ -1188,9 +1191,7 @@ where
             NeedsSelectorFlags::No,
             MatchingForInvalidation::Yes,
         );
-        if featureless == RelativeSelectorAnchorMatchesFeaturelessHost::Yes {
-            matching_context.current_host = Some(element.opaque());
-        }
+        matching_context.current_host = host;
         let mut data = match element.mutate_data() {
             Some(data) => data,
             None => return true,
