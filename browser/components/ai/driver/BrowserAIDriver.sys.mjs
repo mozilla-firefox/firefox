@@ -439,6 +439,20 @@ export const commands = {
   async get_rendered_messages(_ctx) {
     return readRenderedMessages();
   },
+
+  /**
+   * Return the token usage LiteLLM/MLPA reported for the most recently
+   * completed chat turn, summed across every request the turn made (a
+   * tool-call loop makes more than one), or null if no turn has completed
+   * yet or the response omitted usage.
+   *
+   * @param {DriverContext} _ctx
+   * @returns {Promise<{ usage: {prompt_tokens: number, completion_tokens: number, total_tokens: number, prompt_tokens_details: {cached_tokens: number}} | null }>}
+   */
+  async get_last_turn_usage(_ctx) {
+    const aiWindowElement = await getOpenAIWindowElement();
+    return { usage: aiWindowElement.conversation?.turnUsage ?? null };
+  },
 };
 
 /**
