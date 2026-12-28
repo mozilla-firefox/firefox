@@ -167,7 +167,7 @@ button,
   font-family: system-ui;
   /* Prevent the preview from causing overflow in either axis */
   white-space: nowrap;
-  overflow-inline: clip;
+  overflow: clip;
 }
 
 ::placeholder {
