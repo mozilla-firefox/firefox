@@ -30,6 +30,8 @@ const OS_AUTH_MESSAGE =
   AppConstants.platform == "win"
     ? "window-lock-private-os-auth-dialog-message-win"
     : "window-lock-private-os-auth-dialog-message-macosx";
+// How long to wait for the lock screen to paint before giving up on it.
+const PAINT_TIMEOUT_MS = 250;
 // Window commands that stay available on the lock screen's titlebar.
 const WINDOW_COMMANDS = [
   "cmd_minimizeWindow",
@@ -37,6 +39,108 @@ const WINDOW_COMMANDS = [
   "cmd_restoreWindow",
   "cmd_closeWindow",
 ];
+
+/**
+ * Provides the Windows taskbar thumbnail and peek preview of a locked window,
+ * so they show the lock screen even while the window is minimized and can't
+ * paint.
+ *
+ * @implements {nsITaskbarPreviewController}
+ */
+class LockPreviewController {
+  QueryInterface = ChromeUtils.generateQI(["nsITaskbarPreviewController"]);
+
+  // The native taskbar preview holds this controller strongly and isn't cycle
+  // collected, so holding the window strongly would leak it.
+  #windowRef;
+
+  /**
+   * @param {Window} window
+   */
+  constructor(window) {
+    this.#windowRef = Cu.getWeakReference(window);
+  }
+
+  get window() {
+    let window = this.#windowRef.get();
+    return window && !window.closed ? window : null;
+  }
+
+  get width() {
+    return this.window?.innerWidth ?? 0;
+  }
+
+  get height() {
+    return this.window?.innerHeight ?? 0;
+  }
+
+  get thumbnailAspectRatio() {
+    return this.height ? this.width / this.height : 1;
+  }
+
+  /**
+   * @param {nsITaskbarPreviewCallback} callback
+   */
+  requestPreview(callback) {
+    let { window } = this;
+    if (!window) {
+      return;
+    }
+    let scale = window.devicePixelRatio;
+    callback.done(
+      drawLockScreen(
+        window,
+        Math.round(window.innerWidth * scale),
+        Math.round(window.innerHeight * scale)
+      ),
+      false
+    );
+  }
+
+  /**
+   * @param {nsITaskbarPreviewCallback} callback
+   * @param {number} width
+   * @param {number} height
+   */
+  requestThumbnail(callback, width, height) {
+    let { window } = this;
+    if (!window) {
+      return;
+    }
+    callback.done(drawLockScreen(window, width, height), false);
+  }
+
+  onClose() {}
+
+  onActivate() {
+    return true;
+  }
+
+  onClick() {}
+}
+
+/**
+ * Renders a locked window showing a lock screen without relying on it being
+ * painted by the OS.
+ *
+ * @param {Window} window
+ * @param {number} width
+ * @param {number} height
+ * @returns {HTMLCanvasElement}
+ */
+function drawLockScreen(window, width, height) {
+  let { innerWidth, innerHeight } = window;
+  let canvas = window.document.createElementNS(
+    "http://www.w3.org/1999/xhtml",
+    "canvas"
+  );
+  canvas.width = width;
+  canvas.height = height;
+  let ctx = canvas.getContext("2d");
+  ctx.scale(width / innerWidth, height / innerHeight);
+  ctx.drawWindow(window, 0, 0, innerWidth, innerHeight, "white");
+  return canvas;
+}
 
 /**
  * Values of the result extra of the window_lock.authenticate event.
@@ -93,6 +197,9 @@ export const WindowLock = {
   _modalStateBrowsers: new WeakSet(),
   // Browsers muted while locked, to unmute them once unlocked.
   _mutedBrowsers: new WeakSet(),
+  // Taskbar previews drawn by a LockPreviewController while locked, per
+  // window, with the controller and custom drawing state to restore on unlock.
+  _taskbarPreviews: new WeakMap(),
 
   /**
    * Whether private windows get locked, which is false if locking windows
@@ -370,6 +477,107 @@ export const WindowLock = {
     }
     window.gBrowser.updateTitlebar();
     window.UpdatePopupNotificationsVisibility();
+    this._drawTaskbarPreview(window);
+    this._presentLockScreen(window).catch(console.error);
+  },
+
+  /**
+   * Paints the lock screen so that the OS shows it in place of the page
+   * content. When a minimized window is restored on Windows, the OS shows what
+   * the window last painted, so the page content would otherwise briefly flash
+   * before the lock screen is painted.
+   *
+   * @param {Window} window
+   */
+  async _presentLockScreen(window) {
+    let { browsingContext } = window;
+    let shouldForceActive = !browsingContext.forceAppWindowActive;
+    if (shouldForceActive) {
+      browsingContext.forceAppWindowActive = true;
+    }
+    let timer;
+    try {
+      await this._waitForLockScreenContent(window);
+      if (window.closed || !this.isWindowLocked(window)) {
+        return;
+      }
+      await Promise.race([
+        new Promise(resolve => {
+          // The paint of the next refresh includes the lock screen.
+          window.requestAnimationFrame(() =>
+            window.addEventListener("MozAfterPaint", resolve, { once: true })
+          );
+        }),
+        new Promise(resolve => {
+          timer = window.setTimeout(resolve, PAINT_TIMEOUT_MS);
+        }),
+      ]);
+    } finally {
+      window.clearTimeout(timer);
+      if (!window.closed) {
+        if (shouldForceActive) {
+          browsingContext.forceAppWindowActive = false;
+        }
+      }
+    }
+  },
+
+  /**
+   * Makes the Windows taskbar previews of the window show the lock screen.
+   *
+   * @param {Window} window
+   */
+  _drawTaskbarPreview(window) {
+    if (AppConstants.platform != "win" || this._taskbarPreviews.has(window)) {
+      return;
+    }
+    try {
+      let preview = Cc["@mozilla.org/windows-taskbar;1"]
+        .getService(Ci.nsIWinTaskbar)
+        .getTaskbarWindowPreview(window.docShell);
+      this._taskbarPreviews.set(window, {
+        preview,
+        controller: preview.controller,
+        enableCustomDrawing: preview.enableCustomDrawing,
+      });
+      preview.controller = new LockPreviewController(window);
+      preview.enableCustomDrawing = true;
+      // Drop the iconic bitmaps DWM may have cached before the lock.
+      preview.invalidate();
+    } catch (ex) {
+      console.error(ex);
+    }
+  },
+
+  /**
+   * Restores the Windows taskbar previews changed by _drawTaskbarPreview().
+   *
+   * @param {Window} window
+   */
+  _restoreTaskbarPreview(window) {
+    let state = this._taskbarPreviews.get(window);
+    if (!state) {
+      return;
+    }
+    this._taskbarPreviews.delete(window);
+    try {
+      state.preview.enableCustomDrawing = state.enableCustomDrawing;
+      state.preview.controller = state.controller;
+    } catch (ex) {
+      console.error(ex);
+    }
+  },
+
+  /**
+   * Resolves once the lock screen, including the translated label of its
+   * button, is ready to be drawn.
+   *
+   * @param {Window} window
+   */
+  async _waitForLockScreenContent(window) {
+    let dialog = window.document.getElementById(DIALOG_ID);
+    await window.document.l10n.translateFragment(dialog);
+    await dialog.querySelector(".window-lock-button").updateComplete;
   },
 
   /**
@@ -384,6 +592,7 @@ export const WindowLock = {
       return;
     }
     root.removeAttribute(LOCKED_ATTRIBUTE);
+    this._restoreTaskbarPreview(window);
 
     document.getElementById(DIALOG_ID)?.close();
 
@@ -474,10 +683,11 @@ export const WindowLock = {
     );
 
     window.addEventListener("unload", () => {
-      if (
-        document.documentElement.hasAttribute(LOCKED_ATTRIBUTE) &&
-        !Services.startup.shuttingDown
-      ) {
+      if (!document.documentElement.hasAttribute(LOCKED_ATTRIBUTE)) {
+        return;
+      }
+      this._restoreTaskbarPreview(window);
+      if (!Services.startup.shuttingDown) {
         Glean.windowLock.authenticate.record({
           result: AuthResult.WINDOW_CLOSED,
         });
