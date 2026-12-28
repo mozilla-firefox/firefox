@@ -4,10 +4,6 @@
 
 package org.mozilla.focus.activity.robots
 
-import androidx.test.espresso.Espresso.onView
-import androidx.test.espresso.assertion.ViewAssertions.matches
-import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
-import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiObject
 import androidx.test.uiautomator.UiSelector
@@ -17,9 +13,9 @@ import org.mozilla.focus.R
 import org.mozilla.focus.helpers.TestHelper.appName
 import org.mozilla.focus.helpers.TestHelper.getStringResource
 import org.mozilla.focus.helpers.TestHelper.mDevice
-import org.mozilla.focus.helpers.TestHelper.packageName
 import org.mozilla.focus.helpers.TestHelper.waitingTime
 import org.mozilla.focus.idlingResources.SessionLoadedIdlingResource
+import org.mozilla.focus.settings.AboutLibrariesTestTags
 import org.mozilla.focus.settings.MozillaSettingsTestTags
 
 class SettingsMozillaMenuRobot {
@@ -64,14 +60,15 @@ class SettingsMozillaMenuRobot {
     }
 
     fun verifyLibrariesUsedTitle() {
-        librariesUsedTitle.check(matches(isDisplayed()))
+        assertExists(librariesUsedTitle)
     }
 
     fun verifyTheLibrariesListNotEmpty() {
-        val librariesList = mDevice.findObject(UiSelector().resourceId("$packageName:id/about_libraries_listview"))
+        val librariesList = mDevice.findObject(UiSelector().resourceId(AboutLibrariesTestTags.LIST))
+        assertExists(librariesList)
         assertTrue(
-            "Libraries list is empty",
-            librariesList.childCount > 10,
+            "Libraries list only has the debug placeholder",
+            librariesList.childCount > 1,
         )
     }
 
@@ -155,4 +152,4 @@ private val librariesUsedLink = mozillaSettingsRow(MozillaSettingsTestTags.LIBRA
 private val crashReportsLink =
     mozillaSettingsRow(MozillaSettingsTestTags.CRASH_REPORTS, getStringResource(R.string.preference_crashes))
 
-private val librariesUsedTitle = onView(withText("$appName | OSS Libraries"))
+private val librariesUsedTitle = mDevice.findObject(UiSelector().text("$appName | OSS Libraries"))
