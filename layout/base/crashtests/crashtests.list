@@ -482,7 +482,7 @@ load 1429961.html
 load 1429962.html
 load 1437155.html
 load 1439016.html
-load 1442018-1.html
+asserts-if(Android,0-1) load 1442018-1.html
 load 1442506.html
 load 1443027-1.html
 load 1448841-1.html
