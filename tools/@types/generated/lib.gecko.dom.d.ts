@@ -43120,8 +43120,6 @@ declare namespace ChromeUtils {
     function isJSIdentifier(str: string): boolean;
     /** <!-- binding_to(idl, method, WEBIDL_ChromeUtils_isOriginAttributesEqual) --> */
     function isOriginAttributesEqual(aA?: OriginAttributesDictionary, aB?: OriginAttributesDictionary): boolean;
-    /** <!-- binding_to(idl, method, WEBIDL_ChromeUtils_isWindowsDomainMember) --> */
-    function isWindowsDomainMember(): boolean;
     /** <!-- binding_to(idl, method, WEBIDL_ChromeUtils_lastExternalProtocolIframeAllowed) --> */
     function lastExternalProtocolIframeAllowed(): number;
     /** <!-- binding_to(idl, method, WEBIDL_ChromeUtils_nondeterministicGetWeakMapKeys) --> */
@@ -43159,8 +43157,6 @@ declare namespace ChromeUtils {
     function requestXDGActivationToken(): Promise<string | null>;
     /** <!-- binding_to(idl, method, WEBIDL_ChromeUtils_resetLastExternalProtocolIframeAllowed) --> */
     function resetLastExternalProtocolIframeAllowed(): void;
-    /** <!-- binding_to(idl, method, WEBIDL_ChromeUtils_runInCriticalPolicySection) --> */
-    function runInCriticalPolicySection(rootKey: number, callback: VoidFunction): boolean;
     /** <!-- binding_to(idl, method, WEBIDL_ChromeUtils_saveHeapSnapshot) --> */
     function saveHeapSnapshot(boundaries?: HeapSnapshotBoundaries): string;
     /** <!-- binding_to(idl, method, WEBIDL_ChromeUtils_saveHeapSnapshotGetId) --> */

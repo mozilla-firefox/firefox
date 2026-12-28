@@ -30,7 +30,6 @@ class ArrayBufferViewOrArrayBuffer;
 class BrowsingContext;
 class Element;
 class IdleRequestCallback;
-class VoidFunction;
 struct IdleRequestOptions;
 struct MediaMetadataInit;
 class MozQueryInterface;
@@ -271,14 +270,6 @@ class ChromeUtils {
 
 #ifdef XP_UNIX
   static void GetLibcConstants(const GlobalObject&, LibcConstants& aConsts);
-#endif
-
-#ifdef XP_WIN
-  static bool RunInCriticalPolicySection(const GlobalObject&, uint32_t aRootKey,
-                                         VoidFunction& aCallback,
-                                         ErrorResult& aRv);
-
-  static bool IsWindowsDomainMember(const GlobalObject&);
 #endif
 
   static void GetCallerLocation(const GlobalObject& global,
