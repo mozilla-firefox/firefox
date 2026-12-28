@@ -506,7 +506,7 @@ RefPtr<GetIPCIdentityCredentialPromise> CreateCredentialDuringDiscovery(
             if (aProvider.mLoginHint.WasPassed()) {
               const nsCString& loginHint = aProvider.mLoginHint.Value();
               accountList.mAccounts.Value().RemoveElementsBy(
-                  [loginHint](const IdentityProviderAccount& account) {
+                  [&loginHint](const IdentityProviderAccount& account) {
                     if (!account.mLogin_hints.WasPassed() ||
                         account.mLogin_hints.Value().Length() == 0) {
                       return true;
@@ -523,7 +523,7 @@ RefPtr<GetIPCIdentityCredentialPromise> CreateCredentialDuringDiscovery(
             if (aProvider.mDomainHint.WasPassed()) {
               const nsCString& domainHint = aProvider.mDomainHint.Value();
               accountList.mAccounts.Value().RemoveElementsBy(
-                  [domainHint](const IdentityProviderAccount& account) {
+                  [&domainHint](const IdentityProviderAccount& account) {
                     if (!account.mDomain_hints.WasPassed() ||
                         account.mDomain_hints.Value().Length() == 0) {
                       return true;
@@ -545,7 +545,7 @@ RefPtr<GetIPCIdentityCredentialPromise> CreateCredentialDuringDiscovery(
               const nsCString& accountHint =
                   currentManifest.mAccount_label.Value();
               accountList.mAccounts.Value().RemoveElementsBy(
-                  [accountHint](const IdentityProviderAccount& account) {
+                  [&accountHint](const IdentityProviderAccount& account) {
                     if (!account.mLabel_hints.WasPassed() ||
                         account.mLabel_hints.Value().Length() == 0) {
                       return true;
