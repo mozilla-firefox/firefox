@@ -6544,7 +6544,13 @@ nsReflowStatus nsFlexContainerFrame::ReflowFlexItem(
   aItem.SetAscent(childReflowOutput.BlockStartAscent());
 
   // Update our cached flex item info:
-  if (auto* cached = aItem.Frame()->GetProperty(CachedFlexItemData::Prop())) {
+  auto* cached = aItem.Frame()->GetProperty(CachedFlexItemData::Prop());
+  if (aReflowInput.IsInFragmentedContext()) {
+    if (cached) {
+      // Don't let a later unfragmented reflow reuse this result.
+      cached->mFinalReflowMetrics.reset();
+    }
+  } else if (cached) {
     cached->Update(childReflowInput, childReflowOutput,
                    FlexItemReflowType::Final);
   } else {
