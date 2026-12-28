@@ -883,40 +883,43 @@ void nsFieldSetFrame::EnsureChildContinuation(nsIFrame* aChild,
                                     FrameChildListID::NoReflowPrincipal, nif);
       MOZ_ASSERT(!aChild->GetNextInFlow());
     }
+    return;
+  }
+  nsFrameList nifs;
+  if (!nif) {
+    auto* fc = PresShell()->FrameConstructor();
+    nif = fc->CreateContinuingFrame(aChild, this);
+    if (aStatus.IsOverflowIncomplete()) {
+      nif->AddStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER);
+    }
+    nifs = nsFrameList(nif, nif);
   } else {
-    nsFrameList nifs;
-    if (!nif) {
-      auto* fc = PresShell()->FrameConstructor();
-      nif = fc->CreateContinuingFrame(aChild, this);
+    // Steal all nifs and push them again in case they are currently on
+    // the wrong list.
+    for (nsIFrame* n = nif; n; n = n->GetNextInFlow()) {
+      n->GetParent()->StealFrame(n);
+      nifs.AppendFrame(this, n);
       if (aStatus.IsOverflowIncomplete()) {
-        nif->AddStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER);
-      }
-      nifs = nsFrameList(nif, nif);
-    } else {
-      // Steal all nifs and push them again in case they are currently on
-      // the wrong list.
-      for (nsIFrame* n = nif; n; n = n->GetNextInFlow()) {
-        n->GetParent()->StealFrame(n);
-        nifs.AppendFrame(this, n);
-        if (aStatus.IsOverflowIncomplete()) {
-          n->AddStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER);
-        } else {
-          n->RemoveStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER);
-        }
+        n->AddStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER);
+      } else {
+        n->RemoveStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER);
       }
     }
-    if (aStatus.IsOverflowIncomplete()) {
-      if (nsFrameList* eoc = GetExcessOverflowContainers()) {
-        eoc->AppendFrames(nullptr, std::move(nifs));
-      } else {
-        SetExcessOverflowContainers(std::move(nifs));
-      }
+    if (aStatus.NextInFlowNeedsReflow()) {
+      nif->MarkSubtreeDirty();
+    }
+  }
+  if (aStatus.IsOverflowIncomplete()) {
+    if (nsFrameList* eoc = GetExcessOverflowContainers()) {
+      eoc->AppendFrames(nullptr, std::move(nifs));
     } else {
-      if (nsFrameList* oc = GetOverflowFrames()) {
-        oc->AppendFrames(nullptr, std::move(nifs));
-      } else {
-        SetOverflowFrames(std::move(nifs));
-      }
+      SetExcessOverflowContainers(std::move(nifs));
+    }
+  } else {
+    if (nsFrameList* oc = GetOverflowFrames()) {
+      oc->AppendFrames(nullptr, std::move(nifs));
+    } else {
+      SetOverflowFrames(std::move(nifs));
     }
   }
 }

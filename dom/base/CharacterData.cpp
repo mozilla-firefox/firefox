@@ -475,10 +475,11 @@ void CharacterData::UnbindFromTree(UnbindContext& aContext) {
 
   MutationObservers::NotifyParentChainChanged(this);
 
-#if defined(ACCESSIBILITY) && defined(DEBUG)
+#ifdef ACCESSIBILITY
   MOZ_ASSERT(!GetAccService() || !GetAccService()->HasAccessible(this),
              "An accessible for this element still exists!");
 #endif
+  MOZ_DIAGNOSTIC_ASSERT(!mPrimaryFrame);
 }
 
 //----------------------------------------------------------------------

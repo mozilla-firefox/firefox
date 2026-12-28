@@ -3432,6 +3432,7 @@ void Element::UnbindFromTree(UnbindContext& aContext) {
                 !HasAnyOfStyleFlags(kAllServoDescendantBits));
   MOZ_ASSERT_IF(!aContext.IsMove(),
                 !document || document->GetServoRestyleRoot() != this);
+  MOZ_DIAGNOSTIC_ASSERT(!mPrimaryFrame);
 }
 
 UniquePtr<SMILAttr> Element::GetAnimatedAttr(int32_t aNamespaceID,
