@@ -6366,13 +6366,6 @@
   value: false
   mirror: always
 
-# Is the constructed flag error check disabled during adoptedStyleSheets setter?
-# https://github.com/w3c/csswg-drafts/issues/10013
-- name: dom.webcomponents.lift-adoptedstylesheets-restriction.enabled
-  type: RelaxedAtomicBool
-  value: false
-  mirror: always
-
 # Whether ML-KEM key encapsulation in WebCrypto is enabled.
 - name: dom.webcrypto.encapsulation.enabled
   type: RelaxedAtomicBool
