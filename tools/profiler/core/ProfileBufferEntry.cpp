@@ -142,13 +142,6 @@ void ProfileBufferEntry::CopyCharsInto(char (&aOutArray)[kNumChars]) const {
 // END ProfileBufferEntry
 ////////////////////////////////////////////////////////////////////////
 
-struct TypeInfo {
-  Maybe<nsCString> mKeyedBy;
-  Maybe<nsCString> mName;
-  Maybe<nsCString> mLocation;
-  Maybe<unsigned> mLineNumber;
-};
-
 // As mentioned in ProfileBufferEntry.h, the JSON format contains many
 // arrays whose elements are laid out according to various schemas to help
 // de-duplication. This RAII class helps write these arrays by keeping track of
