@@ -23,18 +23,6 @@ const lazy = XPCOMUtils.declareLazy({
     }),
 });
 
-let _tokenOverride = null;
-
-/**
- * Override getToken()'s result instead of exchanging a real FxA OAuth token.
- * Pass null to restore the real flow.
- *
- * @param {?string} token
- */
-export function setTokenOverrideForAutomation(token) {
-  _tokenOverride = token;
-}
-
 /**
  * AuthProviderImpl backed by Mozilla accounts.
  */
@@ -59,9 +47,6 @@ export class FxaAuthProviderImpl extends AuthProviderImpl {
   }
 
   async getToken() {
-    if (_tokenOverride) {
-      return _tokenOverride;
-    }
     try {
       const fxAccounts = lazy.getFxAccountsSingleton();
       return await fxAccounts.getOAuthToken({

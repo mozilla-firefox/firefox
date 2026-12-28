@@ -45,9 +45,9 @@ const lazy = XPCOMUtils.declareLazy({
  * Work performed by a successfully completed chat turn.
  *
  * @typedef {object} ChatTurnResult
- * @property {number | null} loopOutputTokens - Count the output tokens during the agentic
- *   loop. This misses the token counts for re-entries into the agentic loop for things
- *   like search handoff.
+ * @property {number | null} outputTokens - Backend completion tokens across chat
+ *   model responses, excluding direct tool answer streams, or null if any chat
+ *   model response omitted usage.
  * @property {number} toolCallCount - Model-requested tool executions attempted,
  *   including execution failures but excluding calls rejected before execution.
  * @property {number | null} accumulatedTimeToFirstChunk - Sum of request times
@@ -113,6 +113,8 @@ function logConversationStream(turn, action, data = null, extraText = "") {
 }
 
 Object.assign(Chat, {
+  lastUsage: null,
+
   /* eslint-disable complexity -- TODO Bug 2075083 - complexity 58/54 over limit */
   /**
    * Stream assistant output with tool-call support.
@@ -129,8 +131,6 @@ Object.assign(Chat, {
    * @param {Promise<string|null>} [options.tokenPromise] - A token
    *   fetch the caller already started, so a cold or expired token resolves
    *   alongside prompt construction rather than after it. Omit to fetch here.
-   * @param {boolean} [options.continuesTurn=false] - Marks a re-entry into the agentic
-   *   loop for an existing turn.
    * @returns {Promise<ChatTurnResult | null>} Completed-turn work counts, or null
    *   if the turn was stopped early or handed off to another surface.
    */
@@ -141,7 +141,6 @@ Object.assign(Chat, {
     signal,
     turnAttemptId,
     tokenPromise,
-    continuesTurn = false,
   }) {
     if (!browsingContext && !Cu.isInAutomation) {
       const err = new Error(
@@ -163,7 +162,7 @@ Object.assign(Chat, {
     let fullResponseText = "";
     /** @type {ChatTurnResult} */
     const turnResult = {
-      loopOutputTokens: 0,
+      outputTokens: 0,
       toolCallCount: 0,
       accumulatedTimeToFirstChunk: 0,
       modelRequestCount: 0,
@@ -177,14 +176,12 @@ Object.assign(Chat, {
 
     const streamModelResponse = tools => {
       const snapshot = conversation.compactChatCompletions();
-      const toolDefinitions = tools.map(tool => tool.definition);
-      conversation.lastTurnTools = toolDefinitions;
 
       const stream = conversation.runWithGenerator({
         streamOptions: { enabled: true },
         token,
         chatId: conversation.id,
-        tools: toolDefinitions,
+        tools: tools.map(tool => tool.definition),
         args: snapshot,
         inferenceParams: { tool_choice: mustAnswer ? "none" : "auto" },
         signal,
@@ -205,12 +202,6 @@ Object.assign(Chat, {
       return stream;
     };
 
-    if (!continuesTurn) {
-      conversation.turnUsage = null;
-      conversation.lastTurnTools = null;
-      conversation.reportedTurnTokens = 0;
-    }
-
     while (true) {
       // The broker tools offered in this request, and the only ones its tool
       // calls can run.
@@ -226,6 +217,7 @@ Object.assign(Chat, {
       const requestStartTime = ChromeUtils.now();
 
       try {
+        this.lastUsage = null;
         const response = await conversation.receiveResponse(
           streamModelResponse(tools),
           { signal, turnAttemptId, requestStartTime }
@@ -234,10 +226,10 @@ Object.assign(Chat, {
         fullResponseText = response.fullResponseText;
         pendingToolCalls = response.pendingToolCalls;
         turnResult.modelRequestCount++;
-        turnResult.loopOutputTokens =
-          turnResult.loopOutputTokens !== null &&
+        turnResult.outputTokens =
+          turnResult.outputTokens !== null &&
           response.usage?.completion_tokens != null
-            ? turnResult.loopOutputTokens + response.usage.completion_tokens
+            ? turnResult.outputTokens + response.usage.completion_tokens
             : null;
         turnResult.accumulatedTimeToFirstChunk =
           turnResult.accumulatedTimeToFirstChunk !== null &&
@@ -252,23 +244,8 @@ Object.assign(Chat, {
           toolCalls: pendingToolCalls,
         });
 
-        const { usage } = response;
-        if (usage) {
-          if (!conversation.turnUsage) {
-            conversation.turnUsage = {
-              prompt_tokens: 0,
-              completion_tokens: 0,
-              total_tokens: 0,
-              prompt_tokens_details: { cached_tokens: 0 },
-            };
-          }
-
-          conversation.turnUsage.prompt_tokens += usage.prompt_tokens ?? 0;
-          conversation.turnUsage.completion_tokens +=
-            usage.completion_tokens ?? 0;
-          conversation.turnUsage.total_tokens += usage.total_tokens ?? 0;
-          conversation.turnUsage.prompt_tokens_details.cached_tokens +=
-            usage.prompt_tokens_details?.cached_tokens ?? 0;
+        if (response.usage) {
+          this.lastUsage = response.usage;
         }
       } catch (err) {
         console.error("fetchWithHistory streaming error:", err);

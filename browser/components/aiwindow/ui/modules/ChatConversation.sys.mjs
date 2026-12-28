@@ -65,17 +65,6 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
  * @property {boolean} isFirstTextUpdateInStream - Whether this is the first model chunk in the stream that yields plain text.
  */
 
-/**
- * Token counts reported by the backend, in the OpenAI usage format.
- *
- * @typedef {object} TokenUsage
- * @property {number} prompt_tokens - Tokens in the request.
- * @property {number} completion_tokens - Tokens the model generated.
- * @property {number} total_tokens - Prompt and completion tokens combined.
- * @property {{cached_tokens: number}} prompt_tokens_details - Breakdown of the
- *   prompt tokens, of which only the cached count is reported.
- */
-
 const lazy = XPCOMUtils.declareLazy({
   convertTimestamp: "chrome://browser/content/firefoxview/helpers.mjs",
   ChatStore:
@@ -108,13 +97,10 @@ const NO_PAGE_CONTEXT = "No page context is available for this message.";
 let _savedLoadPromptDescriptor = null;
 export function _setLoadPromptForTesting(fn) {
   if (fn !== null) {
-    // Save the real loader only once, so stacking overrides can't clobber it.
-    if (!_savedLoadPromptDescriptor) {
-      _savedLoadPromptDescriptor = Object.getOwnPropertyDescriptor(
-        lazy,
-        "loadPrompt"
-      );
-    }
+    _savedLoadPromptDescriptor = Object.getOwnPropertyDescriptor(
+      lazy,
+      "loadPrompt"
+    );
     lazy.loadPrompt = async (...args) => {
       const result = await fn(...args);
       return typeof result === "string"
@@ -160,28 +146,6 @@ export class ChatConversation extends Conversation {
    * @type {?string}
    */
   aitabSource = null;
-
-  /**
-   * Count the token usage for an entire user turn, even if it re-enters the agentic loop
-   * e.g. through a search hand-off. This is transient and not serialized.
-   *
-   * @type {?TokenUsage}
-   */
-  turnUsage = null;
-
-  /**
-   * Transient count of the turn's completion tokens already reported to telemetry.
-   *
-   * @type {number}
-   */
-  reportedTurnTokens = 0;
-
-  /**
-   * Transient record of the tool calls definitions given to the agent during a turn.
-   *
-   * @type {?Array<unknown>}
-   */
-  lastTurnTools = null;
 
   /**
    * Transient (not persisted): browser_action_submit telemetry context for
@@ -1212,46 +1176,7 @@ export class ChatConversation extends Conversation {
    * @param {boolean} [opts.applyUrlTokens=true]
    * @returns {object[]}
    */
-  getMessagesInChatCompletionsFormat(opts) {
-    return this.#buildMessagesWithTurnIndex(opts).map(
-      ({ turnIndex: _turnIndex, ...wireMessage }) => wireMessage
-    );
-  }
-
-  /**
-   * Like getMessagesInChatCompletionsFormat(), limited to the most recent
-   * turn's messages.
-   *
-   * These messages are uncompacted. Chat sends the model the result of
-   * compactChatCompletions(), which replaces a `get_page_content` payload with
-   * a placeholder once a later read of the same URL supersedes it, so a turn
-   * inspected here can carry page text the model never received.
-   *
-   * @param {object} [opts]
-   * @param {boolean} [opts.applyUrlTokens=true]
-   * @returns {object[]}
-   */
-  getLastTurnMessagesInChatCompletionsFormat(opts) {
-    const lastTurnIndex = this.currentTurnIndex();
-    return this.#buildMessagesWithTurnIndex(opts)
-      .filter(
-        // The system message also carries turnIndex 0, same as the first turn.
-        message =>
-          message.turnIndex === lastTurnIndex && message.role !== "system"
-      )
-      .map(({ turnIndex: _turnIndex, ...wireMessage }) => wireMessage);
-  }
-
-  /**
-   * Shared body behind getMessagesInChatCompletionsFormat() and
-   * getLastTurnMessagesInChatCompletionsFormat(). Strip `turnIndex` before
-   * sending a result over the wire.
-   *
-   * @param {object} [opts]
-   * @param {boolean} [opts.applyUrlTokens=true]
-   * @returns {object[]}
-   */
-  #buildMessagesWithTurnIndex({ applyUrlTokens = true } = {}) {
+  getMessagesInChatCompletionsFormat({ applyUrlTokens = true } = {}) {
     const isWireFiltered = m =>
       // Empty-body assistant placeholders, added pre-stream to receive the
       // response body. Drop until the stream fills them in.
@@ -1308,9 +1233,9 @@ export class ChatConversation extends Conversation {
       msg => msg.role == MESSAGE_ROLE.USER
     );
     return wireMessages.flatMap((message, messageIdx) => {
-      const { role, content, turnIndex } = sourceMessages[messageIdx];
+      const { role, content } = sourceMessages[messageIdx];
       if (role != MESSAGE_ROLE.USER || !content.userContext) {
-        return [{ ...message, turnIndex }];
+        return [message];
       }
       const contextMessages = Object.entries(content.userContext)
         .filter(
@@ -1320,9 +1245,8 @@ export class ChatConversation extends Conversation {
         .map(([, contextMessage]) => ({
           role: getRoleLabel(MESSAGE_ROLE.USER).toLowerCase(),
           content: contextMessage,
-          turnIndex,
         }));
-      return [...contextMessages, { ...message, turnIndex }];
+      return [...contextMessages, message];
     });
   }
 
