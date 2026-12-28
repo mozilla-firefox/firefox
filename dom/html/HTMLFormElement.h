@@ -546,11 +546,6 @@ class HTMLFormElement final : public nsGenericHTMLElement {
   bool mNotifiedObservers;
   /** If we notified the listeners early, what was the result? */
   bool mNotifiedObserversResult;
-  /**
-   * Whether the submission of this form has been ever prevented because of
-   * being invalid.
-   */
-  bool mEverTriedInvalidSubmit;
   /** Whether we are constructing entry list */
   bool mIsConstructingEntryList;
   /** Whether we are firing submission event */
