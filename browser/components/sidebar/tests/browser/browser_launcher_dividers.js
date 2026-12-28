@@ -223,7 +223,6 @@ add_task(async function test_tools_divider_follows_tabs_overflow() {
 });
 
 add_task(async function test_tools_divider_full_width_while_expanded() {
-  await SpecialPowers.pushPrefEnv({ set: [["browser.nova.enabled", true]] });
   const toolsSplitter = getToolsSplitter();
 
   await setLauncherExpanded(true);
@@ -267,5 +266,4 @@ add_task(async function test_tools_divider_full_width_while_expanded() {
 
   await stopOverflowingTabs();
   await setLauncherExpanded(false);
-  await SpecialPowers.popPrefEnv();
 });
