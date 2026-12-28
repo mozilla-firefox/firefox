@@ -196,7 +196,6 @@ void MemoryTelemetry::Poke() {
   }
   mPokeWindow = nullptr;
 
-  mLastPoke = now;
   if (!mTimer) {
     TimeDuration delay = TimeDuration::FromSeconds(kTelemetryIntervalS);
     if (mLastRun) {

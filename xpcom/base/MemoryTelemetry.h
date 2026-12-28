@@ -71,7 +71,6 @@ class MemoryTelemetry final {
   bool mGathering = false;
 
   TimeStamp mLastRun{};
-  TimeStamp mLastPoke{};
   UniquePtr<TimeStampWindow> mPokeWindow;
   nsCOMPtr<nsITimer> mTimer;
 
