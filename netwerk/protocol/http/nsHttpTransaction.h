@@ -549,7 +549,6 @@ class nsHttpTransaction final : public nsAHttpTransaction,
   bool mNoContent{false};  // expecting an empty entity body
   bool mSentData{false};
   bool mReceivedData{false};
-  bool mStatusEventPending{false};
   bool mHasRequestBody{false};
   bool mRequestBodyIsStreaming{false};
   Atomic<bool, Relaxed> mProxyConnectFailed{false};

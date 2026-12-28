@@ -218,8 +218,6 @@ class DnsAndConnectSocket final : public ConnectionAttempt,
 
   PrimaryTransportSetup mPrimaryTransport;
 
-  bool mBackupConnStatsSet = false;
-
   nsCOMPtr<nsITimer> mSynTimer;
   BackupTransportSetup mBackupTransport;
 

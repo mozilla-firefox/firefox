@@ -76,7 +76,6 @@ class Http3StreamBase : public SupportsWeakPtr, public ARefBase {
 
   uint64_t mStreamId{UINT64_MAX};
   int64_t mSendOrder{0};
-  bool mSendOrderIsSet{false};
   RefPtr<nsAHttpTransaction> mTransaction;
   RefPtr<Http3SessionBase> mSession;
   bool mQueued{false};
