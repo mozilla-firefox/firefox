@@ -282,21 +282,20 @@ export const commands = {
   },
 
   /**
-   * Start a new Smart Window conversation and make it the current one.
+   * Return the id of the conversation currently open in the sidebar, for a
+   * caller to hold and correlate with later results (e.g. Smart Window's own
+   * `chat_id` telemetry).
    *
-   * TODO - This command is provisional, as it needs the other capabilities for real
-   * turn support. It exists mostly as a flag in the ground to show where future
-   * capabilities will go.
-   *
-   * See https://github.com/Firefox-AI/ml_driver/blob/9c8e14ab8f88831750406f6a679be4bfa704ecf3/src/ml_driver/firefox/scripts/chat.js
-   *
-   * @param {DriverContext} ctx
-   * @returns {{ ok: boolean, conversationId: string }}
+   * @param {DriverContext} _ctx
+   * @returns {Promise<{ conversationId: string }>}
    */
-  init_conversation(ctx) {
-    const conversation = new lazy.ChatConversation(/** @type {any} */ ({}));
-    ctx.sessions.set(CURRENT_CONVERSATION, conversation);
-    return { ok: true, conversationId: conversation.id };
+  async get_conversation_id(_ctx) {
+    const aiWindowElement = await getOpenAIWindowElement();
+    const conversationId = aiWindowElement.conversationId;
+    if (!conversationId) {
+      throw new Error("No conversation is active for the sidebar.");
+    }
+    return { conversationId };
   },
 
   /**
