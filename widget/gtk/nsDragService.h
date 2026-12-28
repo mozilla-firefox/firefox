@@ -216,21 +216,6 @@ class nsDragSession : public nsBaseDragSession {
   // our source data items
   nsCOMPtr<nsIArray> mSourceDataItems;
 
-  // last data received and its length
-  void* mTargetDragData = nullptr;
-  uint32_t mTargetDragDataLen = 0;
-
-  // have we received our drag data?
-  bool mTargetDragDataReceived = false;
-
-  mozilla::GUniquePtr<gchar*> mTargetDragUris = nullptr;
-
-  nsTHashMap<nsCStringHashKey, mozilla::GUniquePtr<gchar*>> mCachedUris;
-
-  // We cache all data for the current drag context,
-  // because waiting for the data in GetTargetDragData can be very slow.
-  nsTHashMap<nsCStringHashKey, nsTArray<uint8_t>> mCachedData;
-
   // mTaskSource is the GSource id for the task that is either scheduled
   // or currently running.  It is 0 if no task is scheduled or running.
   guint mTaskSource = 0;

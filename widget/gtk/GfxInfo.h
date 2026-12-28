@@ -105,13 +105,6 @@ class GfxInfo final : public GfxInfoBase {
 
   nsTArray<nsCString> mDdxDrivers;
 
-  struct ScreenInfo {
-    uint32_t mWidth;
-    uint32_t mHeight;
-    bool mIsDefault;
-  };
-
-  nsTArray<ScreenInfo> mScreenInfo;
   bool mHasTextureFromPixmap;
   unsigned int mGLMajorVersion, mGLMinorVersion;
   bool mIsMesa;

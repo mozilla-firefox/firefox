@@ -57,7 +57,6 @@ class NativeMenuGtk : public NativeMenu {
   // Returns false if none were pending.
   MOZ_CAN_RUN_SCRIPT bool FinishClose();
 
-  bool mPoppedUp = false;
   // Whether OnUnmap() has run but FinishClose() has not yet.
   bool mClosePending = false;
   bool mResizePending = false;
