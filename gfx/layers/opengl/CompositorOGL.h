@@ -250,11 +250,6 @@ class CompositorOGL final : public Compositor {
   /** Currently bound render target */
   RefPtr<CompositingRenderTargetOGL> mCurrentRenderTarget;
 
-  // The 1x1 dummy render target that's the "current" render target between
-  // BeginFrameForNativeLayers and EndFrame but outside pairs of
-  // Begin/EndRenderingToNativeLayer. Created on demand.
-  RefPtr<CompositingRenderTarget> mNativeLayersReferenceRT;
-
   // The render target that profiler screenshots / frame recording read from.
   // This will be the actual window framebuffer when rendering to a window, and
   // it will be mFullWindowRenderTarget when rendering to native layers.
@@ -293,10 +288,6 @@ class CompositorOGL final : public Compositor {
    * Have we had DrawQuad calls since the last frame was rendered?
    */
   bool mFrameInProgress;
-
-  // Only true between BeginFromeForNativeLayers and EndFrame, and only if the
-  // full window render target needed to be recreated in the current frame.
-  bool mShouldInvalidateWindow = false;
 
   /* Start a new frame.
    */

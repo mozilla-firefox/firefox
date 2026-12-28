@@ -279,13 +279,11 @@ void CompositorOGL::CleanupResources() {
     mThisFrameDoneSync = nullptr;
     mProgramsHolder = nullptr;
     mGLContext = nullptr;
-    mNativeLayersReferenceRT = nullptr;
     mFullWindowRenderTarget = nullptr;
     return;
   }
 
   mProgramsHolder = nullptr;
-  mNativeLayersReferenceRT = nullptr;
   mFullWindowRenderTarget = nullptr;
 
 #ifdef MOZ_WIDGET_GTK
@@ -1426,7 +1424,6 @@ void CompositorOGL::EndFrame() {
 #endif
 
   mFrameInProgress = false;
-  mShouldInvalidateWindow = false;
 
   if (mTarget) {
     CopyToTarget(mTarget, mTargetBounds.TopLeft(), Matrix());

@@ -22,7 +22,6 @@ using namespace mozilla::gfx;
 
 WebRenderBridgeChild::WebRenderBridgeChild(const wr::PipelineId& aPipelineId)
     : mIsInTransaction(false),
-      mIsInClearCachedResources(false),
       mIdNamespace{0},
       mResourceId(0),
       mPipelineId(aPipelineId),
@@ -506,7 +505,6 @@ mozilla::ipc::IPCResult WebRenderBridgeChild::RecvWrReleasedImages(
 
 void WebRenderBridgeChild::BeginClearCachedResources() {
   mSentDisplayList = false;
-  mIsInClearCachedResources = true;
   // Clear display list and animations at parent side before clearing cached
   // resources on client side. It prevents to clear resources before clearing
   // display list at parent side.
@@ -515,11 +513,9 @@ void WebRenderBridgeChild::BeginClearCachedResources() {
 
 void WebRenderBridgeChild::EndClearCachedResources() {
   if (!IPCOpen()) {
-    mIsInClearCachedResources = false;
     return;
   }
   ProcessWebRenderParentCommands();
-  mIsInClearCachedResources = false;
 }
 
 void WebRenderBridgeChild::SetWebRenderLayerManager(

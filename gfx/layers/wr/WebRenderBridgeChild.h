@@ -211,7 +211,6 @@ class WebRenderBridgeChild final : public PWebRenderBridgeChild,
   nsTArray<WebRenderParentCommand> mParentDestroyCommands;
   nsTHashMap<nsUint64HashKey, CompositableClient*> mCompositables;
   bool mIsInTransaction;
-  bool mIsInClearCachedResources;
   wr::IdNamespace mIdNamespace;
   uint32_t mResourceId;
   wr::PipelineId mPipelineId;
