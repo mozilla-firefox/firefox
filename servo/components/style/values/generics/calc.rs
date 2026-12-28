@@ -2313,7 +2313,9 @@ impl<L: CalcNodeLeaf> CalcNode<L> {
                 SimplificationResult::Unchanged
             },
             Self::Abs(ref mut child) => {
-                if let CalcNode::Leaf(leaf) = child.as_mut() {
+                if let CalcNode::Leaf(leaf) = child.as_mut()
+                    && leaf.canonical_value().is_some()
+                {
                     value_or_stop!(leaf.map(|v| v.abs()));
                     replace_self_with!(&mut **child);
                     return SimplificationResult::Simplified;
