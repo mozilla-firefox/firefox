@@ -4,7 +4,6 @@
 
 #include "XULBroadcastManager.h"
 
-#include "mozilla/EventDispatcher.h"
 #include "mozilla/Logging.h"
 #include "mozilla/dom/DocumentInlines.h"
 #include "nsCOMPtr.h"
@@ -139,15 +138,6 @@ void XULBroadcastManager::SynchronizeBroadcastListener(Element* aBroadcaster,
         aListener->SetAttr(nameSpaceID, name, attributes[count].mPrefix, value,
                            notify, IsKnownNewAttr::No);
       }
-
-#if 0
-            // XXX we don't fire the |onbroadcast| handler during
-            // initial hookup: doing so would potentially run the
-            // |onbroadcast| handler before the |onload| handler,
-            // which could define JS properties that mask XBL
-            // properties, etc.
-            ExecuteOnBroadcastHandlerFor(aBroadcaster, aListener, name);
-#endif
     }
   } else {
     // Find out if the attribute is even present at all.
@@ -160,14 +150,6 @@ void XULBroadcastManager::SynchronizeBroadcastListener(Element* aBroadcaster,
     } else {
       aListener->UnsetAttr(kNameSpaceID_None, name, notify);
     }
-
-#if 0
-        // XXX we don't fire the |onbroadcast| handler during initial
-        // hookup: doing so would potentially run the |onbroadcast|
-        // handler before the |onload| handler, which could define JS
-        // properties that mask XBL properties, etc.
-        ExecuteOnBroadcastHandlerFor(aBroadcaster, aListener, name);
-#endif
   }
 }
 
@@ -235,56 +217,6 @@ void XULBroadcastManager::RemoveListenerFor(Element& aBroadcaster,
       }
     }
   }
-}
-
-nsresult XULBroadcastManager::ExecuteOnBroadcastHandlerFor(
-    Element* aBroadcaster, Element* aListener, nsAtom* aAttr) {
-  if (!mDocument) {
-    return NS_OK;
-  }
-  // Now we execute the onchange handler in the context of the
-  // observer. We need to find the observer in order to
-  // execute the handler.
-
-  for (nsCOMPtr<nsIContent> child = aListener->GetFirstChild(); child;
-       child = child->GetNextSibling()) {
-    // Look for an <observes> element beneath the listener. This
-    // ought to have an |element| attribute that refers to
-    // aBroadcaster, and an |attribute| element that tells us what
-    // attriubtes we're listening for.
-    if (!child->IsXULElement(nsGkAtoms::observes)) continue;
-
-    // Is this the element that was listening to us?
-    nsAutoString listeningToID;
-    child->AsElement()->GetAttr(nsGkAtoms::element, listeningToID);
-
-    nsAutoString broadcasterID;
-    aBroadcaster->GetAttr(nsGkAtoms::id, broadcasterID);
-
-    if (listeningToID != broadcasterID) continue;
-
-    // We are observing the broadcaster, but is this the right
-    // attribute?
-    nsAutoString listeningToAttribute;
-    child->AsElement()->GetAttr(nsGkAtoms::attribute, listeningToAttribute);
-
-    if (!aAttr->Equals(listeningToAttribute) &&
-        !listeningToAttribute.EqualsLiteral("*")) {
-      continue;
-    }
-
-    // This is the right <observes> element. Execute the
-    // |onbroadcast| event handler
-    WidgetEvent event(true, eXULBroadcast);
-
-    if (RefPtr<nsPresContext> presContext = mDocument->GetPresContext()) {
-      // Handle the DOM event
-      nsEventStatus status = nsEventStatus_eIgnore;
-      EventDispatcher::Dispatch(child, presContext, &event, nullptr, &status);
-    }
-  }
-
-  return NS_OK;
 }
 
 void XULBroadcastManager::AttributeChanged(Element* aElement,
@@ -368,9 +300,6 @@ void XULBroadcastManager::MaybeBroadcast() {
             listener->UnsetAttr(kNameSpaceID_None, attrName, true);
           }
         }
-        RefPtr<Element> broadcaster =
-            mDelayedAttrChangeBroadcasts[i].mBroadcaster;
-        ExecuteOnBroadcastHandlerFor(broadcaster, listener, attrName);
       }
       mDelayedAttrChangeBroadcasts.Clear();
       mHandlingDelayedAttrChange = false;

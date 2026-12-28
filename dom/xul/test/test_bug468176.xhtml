@@ -26,52 +26,37 @@ https://bugzilla.mozilla.org/show_bug.cgi?id=468176
 <![CDATA[
   SimpleTest.waitForExplicitFinish();
 
-  var broadcastCount = 0;
-  function b_listener() {
-    ++broadcastCount;
-  }
-
   function do_test() {
     var b1 = document.getElementById("b1");
     var o1 = document.getElementById("o1");
-    var inner = document.getElementById("inner");
     is(o1.getAttribute("value"), b1.getAttribute("value"), "Wrong value (1)");
 
-    inner.addEventListener("broadcast", b_listener, true);
     b1.setAttribute("value", "bar");
     is(o1.getAttribute("value"), b1.getAttribute("value"), "Wrong value (2)");
-    is(broadcastCount, 1, "Wrong value (3)");
 
     b1.removeAttribute("value");
     is(o1.hasAttribute("value"), b1.hasAttribute("value"), "Wrong value (4)");
-    is(broadcastCount, 2, "Wrong value (5)");
 
     o1.setAttribute("value", "foo");
     isnot(o1.getAttribute("value"), b1.getAttribute("value"), "Wrong value (6)");
-    is(broadcastCount, 2, "Wrong value (7)");
 
     b1.setAttribute("value", "foobar");
     is(o1.getAttribute("value"), b1.getAttribute("value"), "Wrong value (8)");
-    is(broadcastCount, 3, "Wrong value (9)");
 
     b1.removeAttribute("value");
     is(o1.getAttribute("value"), b1.getAttribute("value"), "Wrong value (10)");
-    is(broadcastCount, 4, "Wrong value (11)");
 
     b1.removeAttribute("value");
     is(o1.getAttribute("value"), b1.getAttribute("value"), "Wrong value (12)");
-    is(broadcastCount, 4, "Wrong value (13)");
 
     o1.setAttribute("value", "bar");
-    b1.setAttribute("value", "bar"); // This should still dispatch 'broadcast'
+    b1.setAttribute("value", "bar");
     is(o1.getAttribute("value"), b1.getAttribute("value"), "Wrong value (14)");
-    is(broadcastCount, 5, "Wrong value (15)");
 
     //After removing listener, changes to broadcaster shouldn't have any effect.
     o1.remove();
     b1.setAttribute("value", "foo");
     isnot(o1.getAttribute("value"), b1.getAttribute("value"), "Wrong value (16)");
-    is(broadcastCount, 5, "Wrong value (17)");
 
     SimpleTest.finish();
   }

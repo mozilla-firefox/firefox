@@ -404,7 +404,6 @@ NON_IDL_EVENT(popupshowing, eXULPopupShowing, EventNameType_XUL,
 NON_IDL_EVENT(popupshown, eXULPopupShown, EventNameType_XUL, eBasicEventClass)
 NON_IDL_EVENT(popuphiding, eXULPopupHiding, EventNameType_XUL, eBasicEventClass)
 NON_IDL_EVENT(popuphidden, eXULPopupHidden, EventNameType_XUL, eBasicEventClass)
-NON_IDL_EVENT(broadcast, eXULBroadcast, EventNameType_XUL, eBasicEventClass)
 NON_IDL_EVENT(commandupdate, eXULCommandUpdate, EventNameType_XUL,
               eBasicEventClass)
 NON_IDL_EVENT(overflow, eScrollPortOverflow, EventNameType_XUL,

@@ -821,7 +821,6 @@ STATIC_ATOMS = [
     Atom("onblocked", "onblocked"),
     Atom("onblur", "onblur"),
     Atom("onboundschange", "onboundschange"),
-    Atom("onbroadcast", "onbroadcast"),
     Atom("onbufferedamountlow", "onbufferedamountlow"),
     Atom("oncached", "oncached"),
     Atom("oncancel", "oncancel"),
