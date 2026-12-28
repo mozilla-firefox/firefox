@@ -629,6 +629,10 @@ class CanvasRenderingContext2D : public nsICanvasRenderingContextInternal,
   CanvasFeatureUsage FeatureUsage() const { return mFeatureUsage; }
 
  protected:
+  // Whether isPointInPath() and isPointInStroke() may answer, which reveals
+  // rendering details just like reading the canvas back.
+  bool IsPointQueryAllowed(JSContext* aCx, nsIPrincipal& aSubjectPrincipal);
+
   /**
    * Helper to parse a value for the letterSpacing or wordSpacing attribute.
    * If the string can be parsed, returns Some(value) and sets aNormalized to

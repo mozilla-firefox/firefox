@@ -5720,6 +5720,20 @@ double CanvasRenderingContext2D::LineDashOffset() const {
   return CurrentState().dashOffset;
 }
 
+bool CanvasRenderingContext2D::IsPointQueryAllowed(
+    JSContext* aCx, nsIPrincipal& aSubjectPrincipal) {
+  if (mCanvasElement) {
+    nsCOMPtr<Document> ownerDoc = mCanvasElement->OwnerDoc();
+    return CanvasUtils::IsImageExtractionAllowed(ownerDoc, aCx,
+                                                 &aSubjectPrincipal);
+  }
+  if (mOffscreenCanvas) {
+    return CanvasUtils::IsImageExtractionAllowed(mOffscreenCanvas, aCx,
+                                                 &aSubjectPrincipal);
+  }
+  return true;
+}
+
 bool CanvasRenderingContext2D::IsPointInPath(JSContext* aCx, double aX,
                                              double aY,
                                              const CanvasWindingRule& aWinding,
@@ -5728,15 +5742,7 @@ bool CanvasRenderingContext2D::IsPointInPath(JSContext* aCx, double aX,
     return false;
   }
 
-  // Check for site-specific permission and return false if no permission.
-  if (mCanvasElement) {
-    nsCOMPtr<Document> ownerDoc = mCanvasElement->OwnerDoc();
-    if (!CanvasUtils::IsImageExtractionAllowed(ownerDoc, aCx,
-                                               &aSubjectPrincipal)) {
-      return false;
-    }
-  } else if (mOffscreenCanvas && mOffscreenCanvas->ShouldResistFingerprinting(
-                                     RFPTarget::CanvasImageExtractionPrompt)) {
+  if (!IsPointQueryAllowed(aCx, aSubjectPrincipal)) {
     return false;
   }
 
@@ -5757,6 +5763,10 @@ bool CanvasRenderingContext2D::IsPointInPath(JSContext* aCx,
     return false;
   }
 
+  if (!IsPointQueryAllowed(aCx, aSubjectPrincipal)) {
+    return false;
+  }
+
   if (!EnsureBufferProvider()) {
     return false;
   }
@@ -5772,15 +5782,7 @@ bool CanvasRenderingContext2D::IsPointInStroke(
     return false;
   }
 
-  // Check for site-specific permission and return false if no permission.
-  if (mCanvasElement) {
-    nsCOMPtr<Document> ownerDoc = mCanvasElement->OwnerDoc();
-    if (!CanvasUtils::IsImageExtractionAllowed(ownerDoc, aCx,
-                                               &aSubjectPrincipal)) {
-      return false;
-    }
-  } else if (mOffscreenCanvas && mOffscreenCanvas->ShouldResistFingerprinting(
-                                     RFPTarget::CanvasImageExtractionPrompt)) {
+  if (!IsPointQueryAllowed(aCx, aSubjectPrincipal)) {
     return false;
   }
 
@@ -5804,6 +5806,10 @@ bool CanvasRenderingContext2D::IsPointInStroke(
     JSContext* aCx, const CanvasPath& aPath, double aX, double aY,
     nsIPrincipal& aSubjectPrincipal) {
   if (!FloatValidate(aX, aY)) {
+    return false;
+  }
+
+  if (!IsPointQueryAllowed(aCx, aSubjectPrincipal)) {
     return false;
   }
 

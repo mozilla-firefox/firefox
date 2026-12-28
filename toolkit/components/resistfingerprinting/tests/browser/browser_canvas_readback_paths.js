@@ -12,6 +12,11 @@ const emptyPage =
   getRootDirectory(gTestPath).replace("chrome://mochitests/content", TOP) +
   "empty.html";
 
+const PROMPT_OVERRIDES =
+  "-AllTargets,+CanvasImageExtractionPrompt," +
+  "+CanvasExtractionFromThirdPartiesIsBlocked," +
+  "+CanvasExtractionBeforeUserInputIsBlocked";
+
 const EFFICIENT_OVERRIDES = "-AllTargets,+EfficientCanvasRandomization";
 
 // Defines draw2d(), make2dCanvas() and classify() in the page.
@@ -82,6 +87,14 @@ async function withOverrides(overrides, aTask) {
   }
 }
 
+function setTopPermission(action) {
+  Services.perms.addFromPrincipal(
+    Services.scriptSecurityManager.createContentPrincipalFromOrigin(TOP),
+    "canvas",
+    action
+  );
+}
+
 add_task(async function test_transferred_canvas_encoding_is_randomized() {
   await withOverrides(EFFICIENT_OVERRIDES, async () => {
     await BrowserTestUtils.withNewTab(emptyPage, async browser => {
@@ -115,6 +128,41 @@ add_task(async function test_transferred_canvas_encoding_is_randomized() {
         result.chunk,
         "toDataURL() of a transferred canvas is randomized like other canvases"
       );
+    });
+  });
+});
+
+add_task(async function test_point_queries() {
+  await withOverrides(PROMPT_OVERRIDES, async () => {
+    const query = `(() => {
+      const path = new Path2D();
+      path.rect(0, 0, 8, 8);
+      const ctx = make2dCanvas().getContext("2d");
+      const offscreen = new OffscreenCanvas(W, H).getContext("2d");
+      offscreen.rect(0, 0, 8, 8);
+      return JSON.stringify({
+        path2d: ctx.isPointInPath(path, 4, 4),
+        stroke2d: ctx.isPointInStroke(path, 0, 4),
+        offscreen: offscreen.isPointInPath(4, 4),
+      });
+    })()`;
+
+    await BrowserTestUtils.withNewTab(emptyPage, async browser => {
+      const result = await runInPage(browser, query);
+      ok(!result.path2d, "isPointInPath(Path2D) is blocked without permission");
+      ok(
+        !result.stroke2d,
+        "isPointInStroke(Path2D) is blocked without permission"
+      );
+      ok(!result.offscreen, "OffscreenCanvas isPointInPath() is blocked");
+    });
+
+    setTopPermission(Services.perms.ALLOW_ACTION);
+    await BrowserTestUtils.withNewTab(emptyPage, async browser => {
+      const result = await runInPage(browser, query);
+      ok(result.path2d, "isPointInPath(Path2D) answers with permission");
+      ok(result.stroke2d, "isPointInStroke(Path2D) answers with permission");
+      ok(result.offscreen, "OffscreenCanvas isPointInPath() honors permission");
     });
   });
 });
