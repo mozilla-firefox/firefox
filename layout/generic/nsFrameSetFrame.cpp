@@ -165,7 +165,6 @@ nsHTMLFramesetFrame::nsHTMLFramesetFrame(ComputedStyle* aStyle,
   mFirstDragPoint.x = mFirstDragPoint.y = 0;
   mMinDrag = nsPresContext::CSSPixelsToAppUnits(2);
   mNonBorderChildCount = 0;
-  mNonBlankChildCount = 0;
   mDragger = nullptr;
   mChildCount = 0;
   mTopLevelFrameset = nullptr;
@@ -313,7 +312,6 @@ void nsHTMLFramesetFrame::Init(nsIContent* aContent, nsContainerFrame* aParent,
     mChildCount++;
   }
 
-  mNonBlankChildCount = mChildCount;
   // add blank frames for frameset cells that had no content provided
   for (int blankX = mChildCount; blankX < numCells; blankX++) {
     RefPtr<ComputedStyle> pseudoComputedStyle =

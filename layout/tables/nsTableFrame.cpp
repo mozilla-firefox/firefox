@@ -5682,9 +5682,7 @@ class BCPaintBorderIterator {
   nsTableRowFrame* mStartRow;  // first row in a inside the damagearea
 
   // cell properties
-  nsTableCellFrame* mPrevCell;
   nsTableCellFrame* mCell;
-  BCCellData* mPrevCellData;
   BCCellData* mCellData;
   BCData* mBCData;
 
@@ -5773,9 +5771,7 @@ BCPaintBorderIterator::BCPaintBorderIterator(nsTableFrame* aTable)
       mPrevRow(nullptr),
       mRow(nullptr),
       mStartRow(nullptr),
-      mPrevCell(nullptr),
       mCell(nullptr),
-      mPrevCellData(nullptr),
       mCellData(nullptr),
       mBCData(nullptr),
       mInitialOffsetI(0),
@@ -5911,9 +5907,7 @@ void BCPaintBorderIterator::Reset() {
   mIsRepeatedHeader = false;
   mIsRepeatedFooter = false;
   mPrevRgIsRepeatedHeader = false;
-  mPrevCell = nullptr;
   mCell = nullptr;
-  mPrevCellData = nullptr;
   mCellData = nullptr;
   mBCData = nullptr;
   ResetVerInfo();
@@ -5929,7 +5923,6 @@ void BCPaintBorderIterator::SetNewData(int32_t aY, int32_t aX) {
 
   mColIndex = aX;
   mRowIndex = aY;
-  mPrevCellData = mCellData;
   if (IsTableIEndMost() && IsTableBEndMost()) {
     mCell = nullptr;
     mBCData = &mTableCellMap->mBCInfo->mBEndIEndCorner;
@@ -5966,7 +5959,6 @@ void BCPaintBorderIterator::SetNewData(int32_t aY, int32_t aX) {
           }
         }
         if (mCellData->IsOrig()) {
-          mPrevCell = mCell;
           mCell = mCellData->GetCellFrame();
         }
       }

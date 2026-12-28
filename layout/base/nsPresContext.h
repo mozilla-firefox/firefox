@@ -1336,7 +1336,6 @@ class nsPresContext : public nsISupports,
 
   // Counters for tests and tools that want to detect frame construction
   // or reflow.
-  uint64_t mElementsRestyled;
   uint64_t mFramesConstructed;
   // Number of frames that have been created but not yet destroyed.
   uint64_t mFramesAlive = 0;
@@ -1427,19 +1426,14 @@ class nsPresContext : public nsISupports,
   unsigned mInterruptsEnabled : 1;
   unsigned mDrawImageBackground : 1;
   unsigned mDrawColorBackground : 1;
-  unsigned mNeverAnimate : 1;
   unsigned mPaginated : 1;
   unsigned mCanPaginatedScroll : 1;
-  unsigned mDoScaledTwips : 1;
   unsigned mIsRootPaginatedDocument : 1;
   unsigned mPendingThemeChanged : 1;
   // widget::ThemeChangeKind
   unsigned mPendingThemeChangeKind : kThemeChangeKindBits;
   unsigned mPendingUIResolutionChanged : 1;
   unsigned mPendingFontInfoUpdateReflowFromStyle : 1;
-
-  // Are we currently drawing an SVG glyph?
-  unsigned mIsGlyph : 1;
 
   // Is the current mCounterStyleManager valid?
   unsigned mCounterStylesDirty : 1;

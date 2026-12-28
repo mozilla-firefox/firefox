@@ -179,7 +179,6 @@ class nsHTMLFramesetFrame final : public nsContainerFrame {
   nsTArray<nscoord> mColSizes;  // currently computed col sizes
   mozilla::LayoutDeviceIntPoint mFirstDragPoint;
   int32_t mNonBorderChildCount;
-  int32_t mNonBlankChildCount;
   int32_t mEdgeVisibility;
   nsFrameborder mParentFrameborder;
   // If this is true, then we've been Init()'d, but haven't been reflowed, so

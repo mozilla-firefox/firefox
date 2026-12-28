@@ -253,7 +253,6 @@ nsPresContext::nsPresContext(dom::Document* aDocument, nsPresContextType aType)
       mPageScale(0.0),
       mPPScale(1.0f),
       mViewportScrollOverrideElement(nullptr),
-      mElementsRestyled(0),
       mFramesConstructed(0),
       mFramesReflowed(0),
       mAnimationTriggeredRestyles(0),
@@ -272,16 +271,13 @@ nsPresContext::nsPresContext(dom::Document* aDocument, nsPresContextType aType)
       mInterruptsEnabled(false),
       mDrawImageBackground(true),  // always draw the background
       mDrawColorBackground(true),
-      // mNeverAnimate is initialised below, in constructor body
       mPaginated(aType != eContext_Galley),
       mCanPaginatedScroll(false),
-      mDoScaledTwips(true),
       mIsRootPaginatedDocument(false),
       mPendingThemeChanged(false),
       mPendingThemeChangeKind(0),
       mPendingUIResolutionChanged(false),
       mPendingFontInfoUpdateReflowFromStyle(false),
-      mIsGlyph(false),
       mCounterStylesDirty(true),
       mFontFeatureValuesDirty(true),
       mFontPaletteValuesDirty(true),
@@ -307,10 +303,8 @@ nsPresContext::nsPresContext(dom::Document* aDocument, nsPresContextType aType)
 
   if (!IsDynamic()) {
     mImageAnimationMode = imgIContainer::kDontAnimMode;
-    mNeverAnimate = true;
   } else {
     mImageAnimationMode = imgIContainer::kNormalAnimMode;
-    mNeverAnimate = false;
   }
   NS_ASSERTION(mDocument, "Null document");
 

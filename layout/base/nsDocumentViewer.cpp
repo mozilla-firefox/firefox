@@ -376,12 +376,10 @@ class nsDocumentViewer final : public nsIDocumentViewer,
 
   LayoutDeviceIntRect mBounds;
 
-  int16_t mNumURLStarts;
   int16_t mDestroyBlockedCount;
 
   unsigned mStopped : 1;
   unsigned mLoaded : 1;
-  unsigned mDeferredWindowClose : 1;
   // document management data
   //   these items are specific to markup documents (html and xml)
   //   may consider splitting these out into a subclass
@@ -394,7 +392,6 @@ class nsDocumentViewer final : public nsIDocumentViewer,
 
   RefPtr<nsPrintJob> mPrintJob;
 
-  bool mInitializedForPrintPreview;
   bool mHidden;
 };
 
@@ -424,7 +421,6 @@ void nsDocumentViewer::PrepareToStartLoad() {
 
   mStopped = false;
   mLoaded = false;
-  mDeferredWindowClose = false;
 
   mClosingWhilePrinting = false;
 
@@ -448,17 +444,14 @@ bool nsDocumentViewer::ShouldHaveGalleyPresentation() const {
 
 nsDocumentViewer::nsDocumentViewer()
     : mParentWidget(nullptr),
-      mNumURLStarts(0),
       mDestroyBlockedCount(0),
       mStopped(false),
       mLoaded(false),
-      mDeferredWindowClose(false),
       mIsSticky(true),
       mInPermitUnload(false),
       mInPermitUnloadPrompt(false),
       mClosingWhilePrinting(false),
       mCloseWindowAfterPrint(false),
-      mInitializedForPrintPreview(false),
       mHidden(false) {
   PrepareToStartLoad();
 }
