@@ -100,35 +100,11 @@ bool CodeMetadata::prepareForCompile(CompileMode mode) {
   // Allocate the layout for instance data
   instanceDataLength = 0;
 
-  // Allocate space for function counters, if we have them
-  if (mode == CompileMode::LazyTiering) {
-    if (!allocateInstanceDataBytesN(sizeof(FuncDefInstanceData),
-                                    alignof(FuncDefInstanceData), numFuncDefs(),
-                                    &funcDefsOffsetStart)) {
-      return false;
-    }
-  }
-
-  // Allocate space for type definitions
-  if (!allocateInstanceDataBytesN(sizeof(TypeDefInstanceData),
-                                  alignof(TypeDefInstanceData), types->length(),
-                                  &typeDefsOffsetStart)) {
-    return false;
-  }
-
-  // Allocate space for every function import
-  if (!allocateInstanceDataBytesN(sizeof(FuncImportInstanceData),
-                                  alignof(FuncImportInstanceData),
-                                  numFuncImports, &funcImportsOffsetStart)) {
-    return false;
-  }
-
-  // Allocate space for every function export
-  if (!allocateInstanceDataBytesN(
-          sizeof(FuncExportInstanceData), alignof(FuncExportInstanceData),
-          numExportedFuncs(), &funcExportsOffsetStart)) {
-    return false;
-  }
+  // Memories, tables, tags and globals are typically few and are accessed
+  // throughout the generated code, so they come first to stay within reach of
+  // a load or store's immediate offset. The per-function and per-type arrays
+  // that follow grow with the size of the module. A module with many globals
+  // still pushes the function counters out of that reach.
 
   // Allocate space for every memory
   if (!allocateInstanceDataBytesN(sizeof(MemoryInstanceData),
@@ -165,6 +141,36 @@ bool CodeMetadata::prepareForCompile(CompileMode mode) {
     }
 
     global.setOffset(assignedOffset);
+  }
+
+  // Allocate space for function counters, if we have them
+  if (mode == CompileMode::LazyTiering) {
+    if (!allocateInstanceDataBytesN(sizeof(FuncDefInstanceData),
+                                    alignof(FuncDefInstanceData), numFuncDefs(),
+                                    &funcDefsOffsetStart)) {
+      return false;
+    }
+  }
+
+  // Allocate space for type definitions
+  if (!allocateInstanceDataBytesN(sizeof(TypeDefInstanceData),
+                                  alignof(TypeDefInstanceData), types->length(),
+                                  &typeDefsOffsetStart)) {
+    return false;
+  }
+
+  // Allocate space for every function import
+  if (!allocateInstanceDataBytesN(sizeof(FuncImportInstanceData),
+                                  alignof(FuncImportInstanceData),
+                                  numFuncImports, &funcImportsOffsetStart)) {
+    return false;
+  }
+
+  // Allocate space for every function export
+  if (!allocateInstanceDataBytesN(
+          sizeof(FuncExportInstanceData), alignof(FuncExportInstanceData),
+          numExportedFuncs(), &funcExportsOffsetStart)) {
+    return false;
   }
 
   return true;
