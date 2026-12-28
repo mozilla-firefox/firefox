@@ -71,6 +71,8 @@ run-if = [
 
 ["browser_screenshots_telemetry_tests.js"]
 
+["browser_screenshots_test_content_context_menu_command.js"]
+
 ["browser_screenshots_test_downloads.js"]
 
 ["browser_screenshots_test_escape.js"]
