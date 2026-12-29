@@ -218,9 +218,6 @@ pub struct WebRenderOptions {
     /// If true, stream instance data into large buffers shared by multiple
     /// draws, rather than allocating a new instance buffer for each draw.
     pub enable_shared_instance_buffer: bool,
-    /// If true, we'll reject contexts backed by a software rasterizer, except
-    /// Software WebRender.
-    pub reject_software_rasterizer: bool,
     /// If enabled, pinch-zoom will apply the zoom factor during compositing
     /// of picture cache tiles. This is higher performance (tiles are not
     /// re-rasterized during zoom) but lower quality result. For most display
@@ -306,7 +303,6 @@ impl Default for WebRenderOptions {
             // process by the vertex shaders.
             enable_instancing: true,
             enable_shared_instance_buffer: false,
-            reject_software_rasterizer: false,
             low_quality_pinch_zoom: false,
             max_shared_surface_size: 2048,
             enable_debugger: true,
@@ -414,13 +410,6 @@ pub fn create_webrender_instance(
     if let Some(internal_limit) = options.max_internal_texture_size {
         assert!(internal_limit >= MIN_TEXTURE_SIZE);
         max_internal_texture_size = max_internal_texture_size.min(internal_limit);
-    }
-
-    if options.reject_software_rasterizer {
-        let renderer_name_lc = device.get_capabilities().renderer_name.to_lowercase();
-        if renderer_name_lc.contains("llvmpipe") || renderer_name_lc.contains("softpipe") || renderer_name_lc.contains("software rasterizer") {
-        return Err(RendererError::SoftwareRasterizer);
-        }
     }
 
     let image_tiling_threshold = options.image_tiling_threshold

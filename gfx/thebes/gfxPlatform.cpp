@@ -2457,15 +2457,6 @@ void gfxPlatform::InitWebRenderConfig() {
 
   bool hasHardware = gfxConfig::IsEnabled(Feature::WEBRENDER);
 
-#ifdef MOZ_WIDGET_GTK
-  // We require a hardware driver to back the GL context unless the user forced
-  // on WebRender.
-  if (!gfxConfig::IsForcedOnByUser(Feature::WEBRENDER) &&
-      StaticPrefs::gfx_webrender_reject_software_driver_AtStartup()) {
-    gfxVars::SetWebRenderRequiresHardwareDriver(true);
-  }
-#endif
-
   if (gfxConfig::IsEnabled(Feature::WEBRENDER_ANGLE)) {
     gfxVars::SetUseWebRenderANGLE(true);
   }

@@ -889,7 +889,6 @@ pub enum RendererError {
     Shader(ShaderError),
     Thread(std::io::Error),
     MaxTextureSize,
-    SoftwareRasterizer,
     OutOfMemory,
 }
 
