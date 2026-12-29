@@ -53,6 +53,7 @@ private const val FULL_WIDTH_FRACTION = 1f
  * @param onRemove Invoked when "Remove widget" menu item is selected.
  * @param onFullCalendarClicked Invoked when "Full calendar" is clicked.
  * @param onShown Invoked once when the widget is shown on the homepage.
+ * @param onOnboardingShown Invoked once when the widget onboarding is shown on the homepage.
  * @param onOnboardingCloseClicked Invoked when onboarding is closed.
  * @param onGetStartedClicked Invoked when "Get started" is clicked.
  */
@@ -69,6 +70,7 @@ fun SportsWidget(
     onRemove: (view: SportsWidgetView) -> Unit = {},
     onFullCalendarClicked: () -> Unit = {},
     onShown: () -> Unit = {},
+    onOnboardingShown: () -> Unit = {},
     onOnboardingCloseClicked: () -> Unit = {},
     onGetStartedClicked: () -> Unit = {},
 ) {
@@ -90,6 +92,8 @@ fun SportsWidget(
     SideEffect(Unit) { onShown() }
 
     if (state.shouldShowOnboarding) {
+        SideEffect(Unit) { onOnboardingShown() }
+
         val isWrexhamWallpaperSet = LocalWallpaperState.current.currentWallpaper.name == WREXHAM_HOME_WALLPAPER_NAME
         if (isWrexhamWallpaperSet) {
             SportsOnboardingCard(

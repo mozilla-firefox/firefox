@@ -178,8 +178,17 @@ class SportsWidgetController(
         FootballWidget.shown.record(FootballWidget.ShownExtra(FootballClub.WREXHAM.value))
     }
 
+    /** Handles the sports widget onboarding being shown on the homepage. */
+    fun handleSportsWidgetOnboardingShown() {
+        FootballWidget.onboardingShown.record(FootballWidget.OnboardingShownExtra(club = FootballClub.WREXHAM.value))
+    }
+
     /** Handles the user pressing the get started button on the sports widget. */
     fun handleSportsWidgetGetStartedClicked() {
+        FootballWidget.onboardingGetStartedClicked.record(
+            FootballWidget.OnboardingGetStartedClickedExtra(club = FootballClub.WREXHAM.value)
+        )
+
         settings.shouldShowWrexhamWidgetOnboarding = false
         appStore.dispatch(AppAction.SportsWidgetAction.OnboardingVisibilityChanged(shouldShowOnboarding = false))
     }
