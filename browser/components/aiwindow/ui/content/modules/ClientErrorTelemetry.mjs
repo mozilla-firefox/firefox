@@ -21,6 +21,26 @@ const CLIENT_ERROR_EVENT = "AIChatContent:ClientError";
 // "error"/"unhandledrejection" listeners is only emitted once.
 const reportedErrors = new WeakSet();
 
+// Errors the window listeners already had. Lit rejects with an update's error
+// again when the element next updates. These can't go in reportedErrors, or
+// dispatchClientError would skip what the listeners pass it.
+const receivedErrors = new WeakSet();
+
+/**
+ * @param {WeakSet} errors
+ *   Remembers the error, unless it's a primitive.
+ * @param {unknown} error
+ * @returns {boolean} Whether it was already there.
+ */
+function isRepeat(errors, error) {
+  if (!error || typeof error !== "object") {
+    return false;
+  }
+  const repeat = errors.has(error);
+  errors.add(error);
+  return repeat;
+}
+
 /**
  * Reporting surfaces a failure can be attributed to. Each one is a place the
  * Smart Window UI installs a report hook: Lit's update cycle (recognised from
@@ -167,11 +187,14 @@ export function classifyClientErrorSource(error) {
  * @param {Window} target
  *   The window to listen on.
  * @param {Function} report
- *   Called with (error, source) for each failure.
+ *   Called with (error, source) for each failure, once per error object.
  * @returns {Function} Removes both listeners.
  */
 export function installClientErrorListeners(target, report) {
   const reportSafely = error => {
+    if (isRepeat(receivedErrors, error)) {
+      return;
+    }
     try {
       report(error, classifyClientErrorSource(error));
     } catch (e) {
@@ -229,11 +252,8 @@ export function serializeClientErrorDetail(error, source, messageKey = "") {
  * @param {string} source
  */
 export function dispatchClientError(target, error, source) {
-  if (error && typeof error === "object") {
-    if (reportedErrors.has(error)) {
-      return;
-    }
-    reportedErrors.add(error);
+  if (isRepeat(reportedErrors, error)) {
+    return;
   }
   const detail = serializeClientErrorDetail(error, source);
   // The element that failed reports these itself. The others come from
