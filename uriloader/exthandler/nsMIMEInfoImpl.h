@@ -169,7 +169,6 @@ class nsMIMEInfoBase : public nsIMIMEInfo {
   nsHandlerInfoAction mPreferredAction =
       nsIMIMEInfo::saveToDisk;  ///< preferred action to associate with this
                                 ///< type
-  nsString mPreferredAppDescription;
   nsString mDefaultAppDescription;
   bool mAlwaysAskBeforeHandling;
   bool mIsDefaultAppInfoFresh = false;

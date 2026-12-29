@@ -175,7 +175,6 @@ class SHEntrySharedChildState {
   // they're specific to a particular content viewer.
   nsCOMPtr<nsIDocumentViewer> mDocumentViewer;
   RefPtr<mozilla::dom::Document> mDocument;
-  nsCOMPtr<nsISupports> mWindowState;
   // FIXME Move to parent?
   nsCOMPtr<nsIMutableArray> mRefreshURIList;
   UniquePtr<nsDocShellEditorData> mEditorData;
