@@ -41,6 +41,16 @@ const displayedConfirmations = new Set();
  */
 export const ToolUITelemetry = {
   /**
+   * @param {CustomEvent} event - The card state validated by the chat actor.
+   */
+  onAITabCardStateChanged({ detail }) {
+    Glean.smartWindow.aitabCardStateChanged.record({
+      chat_id: detail.conversationId,
+      card_state: detail.state,
+    });
+  },
+
+  /**
    * Records telemetry when a browser action prompt is displayed
    *
    * @param {object} data - Telemetry data
