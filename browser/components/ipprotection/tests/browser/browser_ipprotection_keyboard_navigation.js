@@ -93,9 +93,6 @@ add_task(async function test_focus_restored_after_activating() {
  * and that the help button responds to the Enter key
  */
 add_task(async function test_keyboard_navigation_in_panel() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.ipProtection.autoStartPromptDismissed", true]],
-  });
   const isSiteInclusionsEnabled = Services.prefs.getBoolPref(
     "browser.ipProtection.features.siteInclusions"
   );
