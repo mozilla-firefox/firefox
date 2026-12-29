@@ -174,9 +174,9 @@ async function closeFormReview(win, browser) {
 }
 
 /**
- * Gives each test in the enclosing `describe` a Smart Window on the test form
- * with the model calls stubbed. Nothing is requested until a form is asked
- * about, so a test that asserts on requests starts a round itself, after
+ * Gives each test in the enclosing `describe` the test form in a shared Smart
+ * Window, with the model calls stubbed. Nothing is requested until a form is
+ * asked about, so a test that asserts on requests starts a round itself, after
  * swapping in its own fakes with `fake()` if it needs them.
  *
  * The model is stubbed so the assertions describe the telemetry rather than
@@ -214,7 +214,7 @@ function useFormPage({ contextTabs = [] } = {}) {
     stubs = null;
   });
 
-  const page = useAIWindowPerTest({ engine: true });
+  const page = useSharedAIWindow({ engine: true, blankTab: true });
   page.actor = null;
   page.fake = fake;
   useTelemetry();

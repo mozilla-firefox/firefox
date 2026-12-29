@@ -3,12 +3,6 @@
 
 "use strict";
 
-const lazy = {};
-
-ChromeUtils.defineESModuleGetters(lazy, {
-  LoginTestUtils: "resource://testing-common/LoginTestUtils.sys.mjs",
-});
-
 describe("Smart Form Fill autocomplete on password fields", () => {
   const context = useSmartFormFillAutocompleteTest();
   let win;
@@ -44,16 +38,7 @@ describe("Smart Form Fill autocomplete on password fields", () => {
   });
 
   it("hides the entry on a password field the user revealed", async () => {
-    const savedLogin = lazy.LoginTestUtils.testData.formLogin({
-      origin: "https://example.com",
-      formActionOrigin: "https://example.com",
-      username: "saved@example.com",
-      password: "password",
-      usernameField: "email",
-      passwordField: "password",
-    });
-    await Services.logins.addLoginAsync(savedLogin);
-    onTestFinished(() => Services.logins.removeLoginAsync(savedLogin));
+    await openFormWithSavedLogin(win);
     const browser = win.gBrowser.selectedBrowser;
     await waitForSmartFormFillProvider(browser, "#email");
     await SpecialPowers.spawn(browser, [], () => {

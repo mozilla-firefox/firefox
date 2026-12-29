@@ -336,6 +336,8 @@ const MOCK_RS_RECORDS = [
 // first closes the shared windows before the test search engine is removed:
 // a window left open would query the restored default engine.
 const gSharedWindows = new Set();
+// The one that `useSharedAIWindow()` gives every `describe` of the file.
+let gSharedWindow = null;
 
 const gTestCleanups = [];
 let gInTest = false;
@@ -401,6 +403,7 @@ add_setup(async function () {
       await BrowserTestUtils.closeWindow(win);
     }
     gSharedWindows.clear();
+    gSharedWindow = null;
     // Typing in the Smartbar records this as it would for a user.
     Services.prefs.clearUserPref(
       "browser.urlbar.quickactions.timesShownOnboardingLabel"
@@ -629,21 +632,30 @@ function answerStarterRequests(engine, responseContent) {
 }
 
 /**
- * Replaces every tab in the window with a fresh Smart Window full page, so a
- * test starts on a new page and the window only holds the tabs it opens. The
- * replaced tabs skip session history, which the smartbar also offers.
+ * Replaces every tab in the window with one new tab, so the window only holds
+ * the tabs a test opens. The replaced tabs skip session history, which the
+ * smartbar also offers.
+ *
+ * @param {ChromeWindow} win
+ * @param {string} url
+ * @returns {Promise<MozTabbrowserTab>}
+ */
+async function openOnlyTab(win, url) {
+  const tab = await BrowserTestUtils.openNewForegroundTab(win.gBrowser, url);
+  for (const other of win.gBrowser.tabs.filter(t => t != tab)) {
+    BrowserTestUtils.removeTab(other, { skipSessionStore: true });
+  }
+  return tab;
+}
+
+/**
+ * Replaces every tab in the window with a fresh Smart Window full page.
  *
  * @param {ChromeWindow} win
  * @returns {Promise<Element>} The page's ai-window element.
  */
 async function openOnlyAIWindowTab(win) {
-  const tab = await BrowserTestUtils.openNewForegroundTab(
-    win.gBrowser,
-    AIWINDOW_URL
-  );
-  for (const other of win.gBrowser.tabs.filter(t => t != tab)) {
-    BrowserTestUtils.removeTab(other, { skipSessionStore: true });
-  }
+  const tab = await openOnlyTab(win, AIWINDOW_URL);
   return TestUtils.waitForCondition(
     () => tab.linkedBrowser.contentDocument?.querySelector("ai-window"),
     "Wait for ai-window element"
@@ -652,32 +664,40 @@ async function openOnlyAIWindowTab(win) {
 
 /**
  * Shares one Smart Window among the tests of the enclosing `describe`, opened
- * before the file's tests with its model requests mocked. Each test starts on
- * a fresh Smart Window tab in the focused window, and the menus and panels it
- * leaves open close after it, even when it fails.
+ * before the file's tests with its model requests mocked. Other `describe`s in
+ * the file that call this get the same window. Each test starts on a fresh
+ * Smart Window tab in the focused window, and the menus and panels it leaves
+ * open close after it, even when it fails.
  *
  * The window opens in an `add_setup`, so a file's own `add_setup` that must
  * run first, such as one pushing prefs the window reads, has to come before
- * the `describe`. Prefs the window only reads when it opens need
- * `useAIWindowPerTest({ prefs })` instead of `usePrefs`.
+ * the first `describe` that calls this. Prefs the window only reads when it
+ * opens need `useAIWindowPerTest({ prefs })` instead of `usePrefs`.
  *
  * @param {object} [options]
  * @param {boolean|object} [options.engine] - Gives each test a mock engine,
  *   as `page.engine`; an object is passed to `useMockEngine()`.
+ * @param {boolean} [options.blankTab] - Starts each test on about:blank, which
+ *   is faster, for tests that load a page of their own.
  * @returns {AIWindowTestPage}
  */
-function useSharedAIWindow({ engine } = {}) {
+function useSharedAIWindow({ engine, blankTab = false } = {}) {
   const context = new AIWindowTestPage(
     engine ? useMockEngine(engine === true ? {} : engine) : null
   );
 
   add_setup(async () => {
-    context.win = await withMockedEngines(openSharedAIWindow);
+    gSharedWindow ??= await withMockedEngines(openSharedAIWindow);
+    context.win = gSharedWindow;
   });
 
   beforeEach(async () => {
     await SimpleTest.promiseFocus(context.win);
-    await openOnlyAIWindowTab(context.win);
+    if (blankTab) {
+      await openOnlyTab(context.win, "about:blank");
+    } else {
+      await openOnlyAIWindowTab(context.win);
+    }
     context.browser = context.win.gBrowser.selectedBrowser;
   });
 

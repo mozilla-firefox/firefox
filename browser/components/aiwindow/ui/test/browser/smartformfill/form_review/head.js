@@ -243,9 +243,9 @@ async function openTabAndWaitForTabList(win, url) {
 }
 
 /**
- * Gives each test in the enclosing `describe` an AI Window, source tab, and
- * form tab ready for a review test, and a mocked engine. Restores mocks,
- * closes the AI Window, and restores the original region after the test.
+ * Gives each test in the enclosing `describe` a source tab and form tab ready
+ * for a review test in a shared AI Window, and a mocked engine. Restores mocks
+ * and the original region after the test.
  *
  * @param {string} [formUrl] - Test form to open.
  * @returns {FormReviewTestContext} The running test's context.
@@ -268,14 +268,12 @@ function useFormReviewTest(formUrl = FORM_URL) {
     });
   });
 
-  const page = useAIWindowPerTest({
-    engine: true,
-    prefs: [
-      [SMART_FORM_FILL_PREF, true],
-      // The test forms are smaller than the minimum the feature ships with.
-      [MIN_FORM_FIELDS_PREF, 1],
-    ],
-  });
+  useFilePrefs([
+    [SMART_FORM_FILL_PREF, true],
+    // The test forms are smaller than the minimum the feature ships with.
+    [MIN_FORM_FIELDS_PREF, 1],
+  ]);
+  const page = useSharedAIWindow({ engine: true, blankTab: true });
 
   beforeEach(async () => {
     await openTabAndWaitForTabList(page.win, SOURCE_URL);
@@ -287,13 +285,7 @@ function useFormReviewTest(formUrl = FORM_URL) {
       "The Smart Window sidebar"
     );
 
-    await Promise.all([
-      getAichatBrowser(sidebarBrowser),
-      page.engine.respondTo({
-        purpose: "convo-starters-sidebar",
-        response: "Test conversation starter",
-      }),
-    ]);
+    await getAichatBrowser(sidebarBrowser);
   });
 
   return page;

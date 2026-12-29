@@ -68,9 +68,9 @@ const SMART_FORM_FILL_REMOTE_SETTINGS_RECORDS = [
 ];
 
 /**
- * Gives each test in the enclosing `describe` the shared Smart Form Fill
- * autocomplete test environment, and restores it after the test, including
- * when its setup threw partway through.
+ * Gives each test in the enclosing `describe` a fresh tab in a shared Smart
+ * Window with the Smart Form Fill autocomplete test environment, and restores
+ * it after the test, including when its setup threw partway through.
  *
  * @returns {AIWindowTestPage} The running test's page, whose `engine` is its
  *   mock engine.
@@ -93,28 +93,68 @@ function useSmartFormFillAutocompleteTest() {
     });
   });
 
-  const page = useAIWindowPerTest({
-    engine: true,
-    prefs: [
-      [SMART_FORM_FILL_PREF, true],
-      // The test forms are smaller than the minimum the feature ships with.
-      [MIN_FORM_FIELDS_PREF, 1],
+  useFilePrefs([
+    [SMART_FORM_FILL_PREF, true],
+    // The test forms are smaller than the minimum the feature ships with.
+    [MIN_FORM_FIELDS_PREF, 1],
+    // Once the password manager has processed a form, it closes the popup
+    // of a focused username field. Tests with a saved login turn it on with
+    // `openFormWithSavedLogin`.
+    ["signon.rememberSignons", false],
+  ]);
+
+  return useSharedAIWindow({ engine: true, blankTab: true });
+}
+
+/**
+ * Saves a login for the test form, then opens the form in a new tab and waits
+ * until the password manager has processed it.
+ *
+ * @param {Window} win AI Window to open the form in.
+ */
+async function openFormWithSavedLogin(win) {
+  const { LoginTestUtils } = ChromeUtils.importESModule(
+    "resource://testing-common/LoginTestUtils.sys.mjs"
+  );
+  const { LoginManagerParent } = ChromeUtils.importESModule(
+    "resource://gre/modules/LoginManagerParent.sys.mjs"
+  );
+  await SpecialPowers.pushPrefEnv({
+    set: [
       ["signon.rememberSignons", true],
       ["signon.showAutoCompleteFooter", true],
-      // Autofilling a saved login writes to the field asynchronously, which
-      // cancels an autocomplete search that is already in flight. These tests
-      // only need the login to exist so its footer row shows up.
+      // Autofilling writes to the field asynchronously, which cancels an
+      // autocomplete search that is already in flight.
       ["signon.autofillForms", false],
     ],
   });
+  onTestFinished(() => SpecialPowers.popPrefEnv());
 
-  afterEach(async () => {
-    if (page.win && !page.win.closed) {
-      await closeAutocomplete(page.win.gBrowser.selectedBrowser);
+  const savedLogin = LoginTestUtils.testData.formLogin({
+    origin: "https://example.com",
+    formActionOrigin: "https://example.com",
+    username: "saved@example.com",
+    password: "password",
+    usernameField: "email",
+    passwordField: "password",
+  });
+  await Services.logins.addLoginAsync(savedLogin);
+  onTestFinished(() => Services.logins.removeLoginAsync(savedLogin));
+
+  const processed = Promise.withResolvers();
+  LoginManagerParent.setListenerForTests((message, { browsingContext }) => {
+    if (
+      message === "FormProcessed" &&
+      browsingContext.top.embedderElement === win.gBrowser.selectedBrowser
+    ) {
+      processed.resolve();
     }
   });
+  onTestFinished(() => LoginManagerParent.setListenerForTests(null));
 
-  return page;
+  const tabUpdated = waitForTabChange("TabAttrModified");
+  await BrowserTestUtils.openNewForegroundTab(win.gBrowser, FORM_URL);
+  await Promise.all([tabUpdated, processed.promise]);
 }
 
 /**
@@ -494,11 +534,12 @@ async function openLoadingAutocomplete(win, selector) {
     "The autocomplete field should be focused"
   );
 
+  const shown =
+    popup.state === "open"
+      ? null
+      : BrowserTestUtils.waitForPopupEvent(popup, "shown");
   await BrowserTestUtils.synthesizeKey("VK_DOWN", {}, browser);
-  await TestUtils.waitForCondition(
-    () => popup.state == "open",
-    "Waiting for the autocomplete popup to open"
-  );
+  await shown;
 
   let item = popup.querySelector('[originaltype="smartFormFill"]');
   if (!item) {
