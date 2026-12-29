@@ -20,6 +20,7 @@ import {
   AITAB_PAGES_SLUG_VERSION_INDEX,
   AITAB_PAGE_INSERT,
   GET_NEXT_VERSION,
+  UPDATE_AITAB_LOCALSTATE,
   GET_AITAB_BY_SLUG,
   GET_AITAB_BY_SLUG_AND_VERSION,
   GET_AITAB_VERSIONS_BY_SLUG,
@@ -51,7 +52,9 @@ import {
  * @property {number} updatedAt - Update time in microseconds since the Unix epoch.
  * @property {object|null} context - Inputs used to generate the page.
  * @property {*} components - Component data decoded from stored JSON.
- * @property {object|null} localState - Saved component state, such as checkboxes.
+ * @property {object|null} localState - State the user set on the page, kept
+ *   across versions. `checklistItems` maps a checklist item id to
+ *   `{checked: boolean}`.
  */
 
 // How far #mintSlug will count before giving up on a readable slug.
@@ -133,11 +136,12 @@ class AITabStore extends SQLiteStoreBase {
   /**
    * Persists an edit as a new version of an existing tab. The version is the
    * current highest version for the slug plus one, and it keeps the page type
-   * of the version before it. Rejects if the slug has no existing version
-   * (use create instead), or if its page type cannot be edited.
+   * and local state of the version before it. Rejects if the slug has no
+   * existing version (use create instead), or if its page type cannot be
+   * edited.
    *
    * @param {object} page - Page fields: convId, slug, title, and optional
-   *   toolConvId, context, components, localState. A pageType is ignored.
+   *   toolConvId, context, components. A pageType or localState is ignored.
    * @returns {Promise<object>} The newly persisted version
    */
   async edit(page) {
@@ -261,6 +265,28 @@ class AITabStore extends SQLiteStoreBase {
   }
 
   /**
+   * Replaces the local state of the latest version of the tab with the given
+   * slug. The user's state is not a revision of the page, so no version is
+   * added, and pages of any type can be updated.
+   *
+   * This overwrites the whole state. A caller changing part of it has to
+   * serialize its read and this write against other callers.
+   *
+   * @param {string} slug
+   * @param {?object} localState
+   * @returns {Promise<boolean>} False if no tab matches.
+   */
+  async updateLocalState(slug, localState) {
+    await this.ensureDatabase();
+
+    const rows = await this.connection.executeCached(UPDATE_AITAB_LOCALSTATE, {
+      slug,
+      localstate: toJSONOrNull(localState),
+    });
+    return !!rows.length;
+  }
+
+  /**
    * Deletes every version of the tab with the given slug older than
    * `version`, leaving that one as the only version of the page.
    *
@@ -346,7 +372,9 @@ class AITabStore extends SQLiteStoreBase {
    * @param {string} page.title - Human-readable title of the page
    * @param {*} [page.context] - Context describing how the page was created
    * @param {*} [page.components] - Component list describing how the page renders
-   * @param {*} [page.localState] - Component state (checkboxes, etc.)
+   * @param {*} [page.localState] - State the user set on the page, for a
+   *   create. An edit keeps the state already stored for the slug, read in the
+   *   same transaction so a check saved during a revision is not lost.
    * @param {object} opts
    * @param {boolean} opts.expectNew - True for create (mint a free slug and
    *   store version 1); false for edit (a prior version must exist).
@@ -382,6 +410,7 @@ class AITabStore extends SQLiteStoreBase {
     // that already exists and has to keep it.
     let storedSlug = slug;
     let storedPageType = pageType;
+    let storedLocalState = localState;
 
     await this.connection
       .executeTransaction(async () => {
@@ -409,6 +438,9 @@ class AITabStore extends SQLiteStoreBase {
               `edit() called for tab "${slug}", whose page type ${storedPageType} cannot be edited`
             );
           }
+          storedLocalState = parseJSONOrNull(
+            rows[0].getResultByName("localstate")
+          );
         }
 
         await this.connection.executeCached(AITAB_PAGE_INSERT, {
@@ -423,7 +455,7 @@ class AITabStore extends SQLiteStoreBase {
           updated_at: now,
           context: toJSONOrNull(context),
           components: toJSONOrNull(components),
-          localstate: toJSONOrNull(localState),
+          localstate: toJSONOrNull(storedLocalState),
         });
       })
       .catch(e => {
@@ -447,7 +479,7 @@ class AITabStore extends SQLiteStoreBase {
       updatedAt: now,
       context,
       components,
-      localState,
+      localState: storedLocalState,
     };
   }
 

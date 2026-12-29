@@ -82,12 +82,22 @@ CREATE UNIQUE INDEX idx_aitab_pages_slug_version ON aitab_pages (slug, version);
 // conv_id it would number versions per conversation while uniqueness was
 // enforced per slug, so one conversation could only ever hold one page.
 //
-// page_type is a bare column next to MAX(), which SQLite reads from the row
-// MAX() picked: the type of the latest version, NULL when there is none.
+// page_type and localstate_jsonb are bare columns next to MAX(), which SQLite
+// reads from the row MAX() picked: the latest version's, NULL when there is
+// none.
 export const GET_NEXT_VERSION = `
-SELECT COALESCE(MAX(version), 0) + 1 AS next_version, page_type
+SELECT COALESCE(MAX(version), 0) + 1 AS next_version, page_type,
+  json(localstate_jsonb) AS localstate
 FROM aitab_pages
 WHERE slug = :slug;
+`;
+
+export const UPDATE_AITAB_LOCALSTATE = `
+UPDATE aitab_pages
+SET localstate_jsonb = jsonb(:localstate)
+WHERE slug = :slug
+  AND version = (SELECT MAX(version) FROM aitab_pages WHERE slug = :slug)
+RETURNING uuid;
 `;
 
 // Whether any version already holds a slug, for minting a free one. Uses the

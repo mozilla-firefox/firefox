@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://aitab.mozilla.org/catalogs/aitab/catalog.json",
   "catalogId": "https://aitab.mozilla.org/catalogs/aitab/catalog.json",
-  "version": "3.0",
+  "version": "3.1",
   "title": "AITab Catalog",
   "description": "A2UI-compatible custom component catalog for Firefox AITab pages. Adopts the A2UI 1.0 *component/UI model* — a surface is a FLAT list of components (an adjacency list) where each component is `{ \"id\", \"component\": <TypeName>, ...props }`, exactly one has id `root`, parent/child links are id references (never inlined), and all displayed data lives in a separate JSON `dataModel` addressed by JSON-Pointer bindings.  Bindable properties accept a literal value OR a `{ \"path\": \"/...\" }` binding. Repeating regions or non boilerplate information should in bound data in the dataModel section. `components` maps each AITab component name to its property schema. Anything clickable simply carries an `href` (a URL or in-app route).",
   "$defs": {
@@ -118,7 +118,17 @@
       "type": "object",
       "required": ["text"],
       "additionalProperties": false,
-      "properties": { "text": { "type": "string" } }
+      "properties": {
+        "text": { "type": "string" },
+        "id": {
+          "type": "string",
+          "description": "Unique id of a checklist item across the page, assigned by Firefox. Do not add ids yourself. When revising a page, copy each existing item's id unchanged so the user's check stays on it."
+        },
+        "checked": {
+          "type": "boolean",
+          "description": "Checklist items only. True only when the source content or the user's request clearly shows this item is already done. Otherwise omit it."
+        }
+      }
     },
     "ListGroup": {
       "type": "object",
@@ -292,12 +302,17 @@
     },
     "List": {
       "type": "object",
-      "description": "Optionally grouped list items. Use for informational lists or things a user needs to do. If ungrouped leave heading field off.",
+      "description": "Optionally grouped list items. Use for informational lists or things a user needs to do; set `checklist` when the user will tick them off. If ungrouped leave heading field off.",
       "required": ["groups"],
       "additionalProperties": false,
       "properties": {
         "title": { "$ref": "#/$defs/DynamicString" },
         "description": { "$ref": "#/$defs/DynamicString" },
+        "checklist": {
+          "type": "boolean",
+          "default": false,
+          "description": "True when every item is an action the user will complete and mark as done. False when the items are information to read or compare. Do not mix the two in one List."
+        },
         "layout": {
           "enum": ["row", "column"],
           "default": "column",

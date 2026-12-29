@@ -15,6 +15,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   AITab: "moz-src:///browser/components/aiwindow/models/aitab/AITab.sys.mjs",
   AITabStore:
     "moz-src:///browser/components/aiwindow/ui/modules/AITabStore.sys.mjs",
+  AITabValidation:
+    "moz-src:///browser/components/aiwindow/models/aitab/AITabValidation.sys.mjs",
   Chat: "moz-src:///browser/components/aiwindow/models/Chat.sys.mjs",
   ConversationStore:
     "moz-src:///browser/components/aiwindow/ui/modules/ConversationStore.sys.mjs",
@@ -282,6 +284,82 @@ add_task(async function test_generateAITab_renders_environment_placeholders() {
     await SpecialPowers.popPrefEnv();
   }
 });
+
+const CHECKLIST_PROMPT =
+  "Base rules.\n{#checklists}Checklist rules.\n{/checklists}{pageContent}";
+
+/**
+ * Generates a page with a custom prompt and returns the system prompt the
+ * model was sent.
+ *
+ * @param {object} [catalog] - Catalog to use in place of the packaged one.
+ * @returns {Promise<string>}
+ */
+async function systemPromptSent(catalog) {
+  const prefs = [
+    [
+      "browser.smartwindow.customPrompts",
+      JSON.stringify({ [lazy.MODEL_FEATURES.AITAB]: CHECKLIST_PROMPT }),
+    ],
+  ];
+  if (catalog) {
+    prefs.push([
+      "browser.smartwindow.aitab.components",
+      JSON.stringify(catalog),
+    ]);
+  }
+  await SpecialPowers.pushPrefEnv({ set: prefs });
+  const mockEngine = new lazy.MockEngineManager();
+  const { url: GEN_URL, cleanup: stopServing } = servePage();
+  try {
+    const call = generatePage(mockEngine, await lazy.newChatConversation(), {
+      url_list: [GEN_URL],
+    });
+    const { request, respond } = await mockEngine.captureRequest({
+      purpose: lazy.MODEL_FEATURES.AITAB,
+    });
+    respond(JSON.stringify(GENERATED_SURFACE));
+    await storedPage(await call);
+    return request.args.find(m => m.role === "system").content;
+  } finally {
+    await mockEngine.cleanupMocks();
+    await stopServing();
+    await lazy.AITabStore.destroyDatabase();
+    await SpecialPowers.popPrefEnv();
+  }
+}
+
+add_task(async function test_generateAITab_prompt_has_checklist_guidance() {
+  const system = await systemPromptSent();
+
+  Assert.ok(
+    system.includes("Checklist rules."),
+    "a catalog with checklist lists brings the checklist section into the prompt"
+  );
+  Assert.ok(
+    !system.includes("{#checklists}"),
+    "no section tag is left in the prompt"
+  );
+});
+
+add_task(
+  async function test_generateAITab_prompt_omits_checklist_guidance_without_the_property() {
+    const { env } = await lazy.AITabValidation.loadAssets();
+    const catalog = structuredClone(env.catalog);
+    delete catalog.components.List.properties.checklist;
+
+    const system = await systemPromptSent(catalog);
+
+    Assert.ok(
+      system.includes("Base rules."),
+      "the rest of the prompt is unchanged"
+    );
+    Assert.ok(
+      !system.includes("Checklist rules."),
+      "a catalog without checklist leaves the checklist section out"
+    );
+  }
+);
 
 add_task(async function test_generateAITab_telemetry_success() {
   Services.fog.testResetFOG();

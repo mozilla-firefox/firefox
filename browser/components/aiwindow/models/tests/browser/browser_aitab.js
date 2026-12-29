@@ -1479,3 +1479,249 @@ add_task(async function test_correction_request_stops_at_the_history_ceiling() {
     await lazy.ConversationStore.deleteConversationById(page.toolConvId);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Checklists
+//
+// The user's checks are stored by item id, so Firefox gives checklist items
+// their ids rather than the model: unique on the page, and kept by a revision
+// only when the item was already on it.
+// ---------------------------------------------------------------------------
+
+/**
+ * A surface with one List.
+ *
+ * @param {object[]} items - The List's items.
+ * @param {object} [options]
+ * @param {boolean} [options.checklist] - Whether the List is a checklist.
+ * @param {string} [options.title] - Header title.
+ */
+function listSurface(
+  items,
+  { checklist = true, title = GENERATED_TITLE } = {}
+) {
+  return {
+    components: [
+      { id: "root", component: "Page", header: "hdr", children: ["todo"] },
+      { id: "hdr", component: "Header", title },
+      { id: "todo", component: "List", checklist, groups: [{ items }] },
+    ],
+    dataModel: {},
+  };
+}
+
+/**
+ * @param {object} page - A stored page.
+ * @returns {object[]} The items of the page's List.
+ */
+function storedListItems(page) {
+  const list = page.components.surface.components.find(
+    component => component.id == "todo"
+  );
+  return list.groups[0].items;
+}
+
+/**
+ * Create a page whose List is a checklist, then revise it.
+ *
+ * @param {Function} runWith - From withAITab.
+ * @param {object[]} createdItems - Items the model returns for the page.
+ * @param {(ids: string[]) => object[]} revisedItems - Items the model returns
+ *   for the revision, given the ids Firefox gave the created items.
+ * @param {(slug: string, ids: string[]) => Promise<void>} [beforeRevision] -
+ *   Runs between the two generations.
+ */
+async function createAndReviseChecklist(
+  runWith,
+  createdItems,
+  revisedItems,
+  beforeRevision = async () => {}
+) {
+  const { toolResult: created } = await runWith(
+    { url_list: [SOURCE_URL], focus: FOCUS },
+    GENERATED_TITLE,
+    listSurface(createdItems)
+  );
+  const { slug } = created.page;
+  const first = await lazy.AITabStore.getBySlug(slug);
+  const ids = storedListItems(first).map(item => item.id);
+  await beforeRevision(slug, ids);
+
+  const { messages } = await runWith(
+    { modify_slug: slug, modify_instructions: MODIFY_INSTRUCTIONS },
+    MODIFIED_TITLE,
+    listSurface(revisedItems(ids), { title: MODIFIED_TITLE })
+  );
+  const latest = await lazy.AITabStore.getBySlug(slug);
+  await lazy.ConversationStore.deleteConversationById(first.toolConvId);
+  return { ids, messages, latest };
+}
+
+add_task(async function test_checklist_items_get_ids_from_firefox() {
+  await withAITab(async ({ runWith }) => {
+    const { toolResult } = await runWith(
+      { url_list: [SOURCE_URL], focus: FOCUS },
+      GENERATED_TITLE,
+      listSurface([
+        { text: "Book flights", id: "book-flights" },
+        { text: "Renew passport" },
+        { text: "Buy a travel adapter" },
+      ])
+    );
+
+    const page = await lazy.AITabStore.getBySlug(toolResult.page.slug);
+    const ids = storedListItems(page).map(item => item.id);
+    Assert.ok(
+      ids.every(id => typeof id == "string" && id.length),
+      `Every checklist item has an id: ${JSON.stringify(ids)}`
+    );
+    Assert.equal(new Set(ids).size, 3, "The ids are unique on the page.");
+    Assert.ok(
+      !ids.includes("book-flights"),
+      "An id the model wrote on a new page is replaced."
+    );
+
+    await lazy.ConversationStore.deleteConversationById(page.toolConvId);
+  });
+});
+
+add_task(async function test_checklist_keeps_only_true_pre_checks() {
+  await withAITab(async ({ runWith }) => {
+    const { toolResult } = await runWith(
+      { url_list: [SOURCE_URL], focus: FOCUS },
+      GENERATED_TITLE,
+      listSurface([
+        { text: "Book flights", checked: true },
+        { text: "Renew passport", checked: false },
+      ])
+    );
+
+    const page = await lazy.AITabStore.getBySlug(toolResult.page.slug);
+    const [booked, renew] = storedListItems(page);
+    Assert.strictEqual(booked.checked, true, "A pre-check is kept.");
+    Assert.ok(
+      !Object.hasOwn(renew, "checked"),
+      "An explicit false is dropped, so unchecked has one form."
+    );
+
+    await lazy.ConversationStore.deleteConversationById(page.toolConvId);
+  });
+});
+
+add_task(async function test_a_plain_list_has_no_checklist_properties() {
+  await withAITab(async ({ runWith }) => {
+    const { toolResult } = await runWith(
+      { url_list: [SOURCE_URL], focus: FOCUS },
+      GENERATED_TITLE,
+      listSurface([{ text: "Lisbon is hilly", id: "hilly", checked: true }], {
+        checklist: false,
+      })
+    );
+
+    const page = await lazy.AITabStore.getBySlug(toolResult.page.slug);
+    Assert.deepEqual(
+      storedListItems(page),
+      [{ text: "Lisbon is hilly" }],
+      "An informational list item keeps only its text."
+    );
+
+    await lazy.ConversationStore.deleteConversationById(page.toolConvId);
+  });
+});
+
+add_task(async function test_checklist_ids_are_written_into_bound_groups() {
+  await withAITab(async ({ runWith }) => {
+    const surface = listSurface([]);
+    surface.components[2].groups = { path: "/todo" };
+    surface.dataModel.todo = [
+      { heading: "Before you go", items: [{ text: "Book flights" }] },
+    ];
+
+    const { toolResult } = await runWith(
+      { url_list: [SOURCE_URL], focus: FOCUS },
+      GENERATED_TITLE,
+      surface
+    );
+
+    const page = await lazy.AITabStore.getBySlug(toolResult.page.slug);
+    const [item] = page.components.surface.dataModel.todo[0].items;
+    Assert.equal(typeof item.id, "string", "The bound item has an id.");
+
+    await lazy.ConversationStore.deleteConversationById(page.toolConvId);
+  });
+});
+
+add_task(async function test_a_revision_keeps_the_ids_of_kept_items() {
+  await withAITab(async ({ runWith }) => {
+    const { ids, messages, latest } = await createAndReviseChecklist(
+      runWith,
+      [{ text: "Book flights" }, { text: "Renew passport" }],
+      ([flights]) => [
+        { text: "Book flights to Lisbon", id: flights },
+        { text: "Pack sunscreen" },
+      ]
+    );
+
+    Assert.ok(
+      ids.every(id => messages[2].content.includes(id)),
+      "The surface being revised carries the ids, so the model can keep them."
+    );
+    const [flights, sunscreen] = storedListItems(latest);
+    Assert.equal(flights.id, ids[0], "A reworded item keeps its id.");
+    Assert.ok(
+      !ids.includes(sunscreen.id),
+      "A new item gets an id no item of the page had."
+    );
+  });
+});
+
+add_task(async function test_a_revision_cannot_invent_or_repeat_an_id() {
+  await withAITab(async ({ runWith }) => {
+    const { ids, latest } = await createAndReviseChecklist(
+      runWith,
+      [{ text: "Book flights" }, { text: "Renew passport" }],
+      ([flights]) => [
+        { text: "Book flights", id: flights },
+        { text: "Book a hotel", id: flights },
+        { text: "Renew passport", id: "renew-passport" },
+      ]
+    );
+
+    const [flights, hotel, passport] = storedListItems(latest);
+    Assert.equal(flights.id, ids[0], "The first use of a kept id keeps it.");
+    Assert.ok(
+      !ids.includes(hotel.id),
+      "A second item copying the same id gets a fresh one."
+    );
+    Assert.ok(
+      passport.id != "renew-passport" && !ids.includes(passport.id),
+      "An id the page never had is replaced with a fresh one."
+    );
+  });
+});
+
+add_task(async function test_a_revision_keeps_the_users_checks() {
+  await withAITab(async ({ runWith }) => {
+    const { ids, latest } = await createAndReviseChecklist(
+      runWith,
+      [{ text: "Book flights" }, { text: "Renew passport" }],
+      ([flights]) => [{ text: "Book flights to Lisbon", id: flights }],
+      async (slug, [flights, passport]) => {
+        await lazy.AITabStore.updateLocalState(slug, {
+          checklistItems: {
+            [flights]: { checked: true },
+            [passport]: { checked: true },
+          },
+        });
+      }
+    );
+
+    Assert.equal(latest.version, 2, "The revision is a new version.");
+    Assert.deepEqual(
+      latest.localState.checklistItems,
+      { [ids[0]]: { checked: true }, [ids[1]]: { checked: true } },
+      "The new version keeps every check, including one for an item the " +
+        "revision dropped."
+    );
+  });
+});

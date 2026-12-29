@@ -15,6 +15,7 @@ export class AITabChild extends JSWindowActorChild {
       case "AITab:HydratePage":
       case "AITab:GetHeadingFont":
       case "AITab:DeletePage":
+      case "AITab:SetChecklistItemChecked":
         this.#query(event);
         break;
       // Events whose dispatchers do not expect a response take this

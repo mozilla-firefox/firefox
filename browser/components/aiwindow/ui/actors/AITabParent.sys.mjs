@@ -57,6 +57,10 @@ const SMART_PAGE_ICON_URL =
 
 const lazy = XPCOMUtils.declareLazy({
   A2UI: "moz-src:///browser/components/aiwindow/ui/modules/A2UI.sys.mjs",
+  applyUserChecks:
+    "moz-src:///browser/components/aiwindow/models/aitab/AITabChecklist.sys.mjs",
+  checklistItemIds:
+    "moz-src:///browser/components/aiwindow/models/aitab/AITabChecklist.sys.mjs",
   AIWINDOW_URL:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
   AITab: "moz-src:///browser/components/aiwindow/models/aitab/AITab.sys.mjs",
@@ -117,6 +121,23 @@ export function formatCreatedAt(createdAt, now = Date.now()) {
   });
 }
 
+// Shared by every actor, since several tabs can show the same page.
+let lastLocalStateUpdate = Promise.resolve();
+
+/**
+ * Runs a read and write of a page's local state after any already queued, so
+ * that neither overwrites the other's change.
+ *
+ * @template T
+ * @param {() => Promise<T>} update
+ * @returns {Promise<T>}
+ */
+function queueLocalStateUpdate(update) {
+  const result = lastLocalStateUpdate.then(update);
+  lastLocalStateUpdate = result.catch(() => {});
+  return result;
+}
+
 /**
  * Parent actor for about:smartpage. Resolves the page name from the page URL
  * into the stored page config that content renders, and owns the destructive
@@ -128,6 +149,7 @@ export class AITabParent extends JSWindowActorParent {
   #pageUuid;
   #latestPageRefresh;
   #initialPageLoad;
+  #localStateJSON;
 
   actorCreated() {
     this.#headingFontPromise = this.#loadHeadingFont();
@@ -181,6 +203,8 @@ export class AITabParent extends JSWindowActorParent {
         return { font: await this.#headingFontPromise };
       case "AITab:DeletePage":
         return this.#handleDeletePage(data);
+      case "AITab:SetChecklistItemChecked":
+        return this.#handleSetChecklistItemChecked(data);
       case "AITab:OpenLink":
         this.#handleOpenLink(data);
         return null;
@@ -263,8 +287,9 @@ export class AITabParent extends JSWindowActorParent {
   };
 
   /**
-   * Checks for a stored revision when the tab is selected or the window gains
-   * focus. Sends any updated page to the child actor.
+   * Checks for a stored revision, or checks saved from another tab showing
+   * the same page, when the tab is selected or the window gains focus. Sends
+   * any updated page to the child actor.
    *
    * @returns {Promise<void>} Resolves after checking for and sending any update.
    */
@@ -281,11 +306,14 @@ export class AITabParent extends JSWindowActorParent {
       return;
     }
 
-    if (this.#pageUuid === pageData.uuid) {
+    if (
+      this.#pageUuid === pageData.uuid &&
+      this.#localStateJSON === JSON.stringify(pageData.localState)
+    ) {
       return;
     }
 
-    this.#pageUuid = pageData.uuid;
+    this.#setShownPage(pageData);
     if (this.#isAITabDocument) {
       this.sendAsyncMessage("AITab:RefreshPageData", null);
       return;
@@ -299,6 +327,17 @@ export class AITabParent extends JSWindowActorParent {
     }
 
     this.sendAsyncMessage("AITab:RefreshPageData", page);
+  }
+
+  /**
+   * Remembers which version and local state the page is showing, so a tab
+   * select only refreshes it when either has changed since.
+   *
+   * @param {AITabRow} pageData
+   */
+  #setShownPage(pageData) {
+    this.#pageUuid = pageData.uuid;
+    this.#localStateJSON = JSON.stringify(pageData.localState);
   }
 
   /**
@@ -332,9 +371,11 @@ export class AITabParent extends JSWindowActorParent {
     }
 
     const a2ui = new lazy.A2UI(surface);
+    const ui = a2ui.toUI();
+    lazy.applyUserChecks(ui, pageData.localState);
     const page = {
       ...pageData,
-      ...a2ui.toUI(),
+      ...ui,
       createdAtLabel: formatCreatedAt(pageData.createdAt),
       editable: isAITabPageEditable(pageData.pageType),
     };
@@ -421,7 +462,7 @@ export class AITabParent extends JSWindowActorParent {
       }
 
       this.#storeFavicon(url).catch(console.error);
-      this.#pageUuid = pageData.uuid;
+      this.#setShownPage(pageData);
       return { success: true, page };
     } catch (error) {
       console.error("Failed to retrieve AI Tab page:", error);
@@ -443,7 +484,7 @@ export class AITabParent extends JSWindowActorParent {
     }
 
     this.#storeFavicon(pageDataResults.url).catch(console.error);
-    this.#pageUuid = pageData.uuid;
+    this.#setShownPage(pageData);
     return {
       createdAtLabel: formatCreatedAt(pageData.createdAt),
       editable: isAITabPageEditable(pageData.pageType),
@@ -556,6 +597,56 @@ export class AITabParent extends JSWindowActorParent {
     } catch (error) {
       console.error("Could not delete an AI Tab page", error);
       return { success: false, error: "Could not delete the page" };
+    }
+  }
+
+  /**
+   * Saves the user checking or unchecking a checklist item of the page this
+   * tab is showing. The page is read from the tab's URL, and the item has to
+   * be a checklist item of its latest version.
+   *
+   * @param {object} data
+   * @param {string} data.itemId
+   * @param {boolean} data.checked
+   * @returns {Promise<{success: boolean, error?: string}>}
+   */
+  async #handleSetChecklistItemChecked(data) {
+    const currentPage = this.#currentPage;
+    const itemId = data?.itemId;
+    const checked = data?.checked;
+    if (
+      !currentPage ||
+      typeof itemId != "string" ||
+      typeof checked != "boolean"
+    ) {
+      return { success: false, error: "Invalid checklist item" };
+    }
+
+    try {
+      return await queueLocalStateUpdate(async () => {
+        const page = await AITabStore.getBySlug(currentPage.pageName);
+        if (!lazy.checklistItemIds(page?.components?.surface).has(itemId)) {
+          return { success: false, error: "Invalid checklist item" };
+        }
+
+        const localState = {
+          ...page.localState,
+          checklistItems: {
+            ...page.localState?.checklistItems,
+            [itemId]: { checked },
+          },
+        };
+        if (!(await AITabStore.updateLocalState(page.slug, localState))) {
+          return { success: false, error: "Could not save the checklist item" };
+        }
+        if (this.#pageUuid === page.uuid) {
+          this.#localStateJSON = JSON.stringify(localState);
+        }
+        return { success: true };
+      });
+    } catch (error) {
+      console.error("Could not save an AI Tab checklist item", error);
+      return { success: false, error: "Could not save the checklist item" };
     }
   }
 

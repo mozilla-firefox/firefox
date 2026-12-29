@@ -272,6 +272,39 @@ add_task(async function test_edit_appends_new_version() {
   Assert.notEqual(rows[0].uuid, rows[1].uuid, "Each version is its own row");
 });
 
+add_task(async function test_update_local_state() {
+  const slug = "slug-local-state";
+  const page = { convId: "conv-local-state", slug, title: "Local state" };
+  await AITabStore.create({ ...page, localState: { old: true } });
+  await AITabStore.edit(page);
+
+  Assert.equal(
+    await AITabStore.updateLocalState(slug, { fresh: true }),
+    true,
+    "A stored tab is updated"
+  );
+  Assert.deepEqual(
+    (await AITabStore.getBySlug(slug)).localState,
+    { fresh: true },
+    "The latest version's state is replaced, not merged"
+  );
+  Assert.deepEqual(
+    (await AITabStore.getBySlugAndVersion(slug, 1)).localState,
+    { old: true },
+    "An earlier version is untouched"
+  );
+  Assert.deepEqual(
+    await AITabStore.getVersionsBySlug(slug),
+    [2, 1],
+    "No version is added"
+  );
+  Assert.equal(
+    await AITabStore.updateLocalState("slug-local-state-unknown", {}),
+    false,
+    "An unknown slug reports that nothing was updated"
+  );
+});
+
 add_task(async function test_versions_are_per_slug() {
   const a = await AITabStore.create({
     convId: "conv-a",
