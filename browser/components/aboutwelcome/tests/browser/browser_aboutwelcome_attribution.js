@@ -57,7 +57,8 @@ const TEST_PROTON_CONTENT = [
       title: "Step 2",
       primary_button: {
         label: {
-          string_id: "onboarding-multistage-import-primary-button-label",
+          string_id:
+            "mr2022-onboarding-import-primary-button-label-no-attribution",
         },
         action: {
           type: "SHOW_MIGRATION_WIZARD",
