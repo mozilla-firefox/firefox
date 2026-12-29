@@ -124,6 +124,12 @@ function findSQLiteFiles(dir) {
   let entries = dir.directoryEntries;
   while (entries.hasMoreElements()) {
     let entry = entries.nextFile;
+    // Journal files can be deleted at any time, making isDirectory() throw, so
+    // ignore them here (they are ignored in the end anyway since we want to
+    // return only .sqlite files)
+    if (entry.leafName.endsWith("-journal")) {
+      continue;
+    }
     if (entry.isDirectory()) {
       results = results.concat(findSQLiteFiles(entry));
     } else if (entry.leafName.endsWith(".sqlite")) {
