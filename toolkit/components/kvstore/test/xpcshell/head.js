@@ -14,3 +14,24 @@ ChromeUtils.defineESModuleGetters(this, {
 });
 
 do_get_profile();
+Services.fog.initializeFOG();
+
+/**
+ * Asserts the values of a labeled counter since the last call, and resets all
+ * metrics.
+ *
+ * @param {object} metric The labeled counter.
+ * @param {string[]} labels All labels of the counter.
+ * @param {{[label: string]: number}} expected The expected count of each label;
+ *   labels missing from it are expected unset.
+ */
+function assertLabeledCounts(metric, labels, expected) {
+  for (const label of labels) {
+    Assert.equal(
+      metric[label].testGetValue(),
+      expected[label] ?? null,
+      `Counted ${label}`
+    );
+  }
+  Services.fog.testResetFOG();
+}

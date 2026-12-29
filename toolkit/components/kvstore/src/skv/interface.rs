@@ -22,6 +22,7 @@ use std::{
 
 use atomic_refcell::AtomicRefCell;
 use crossbeam_utils::atomic::AtomicCell;
+use firefox_on_glean::metrics::kvstore as glean;
 use futures::channel::oneshot;
 use nserror::{nsresult, NS_OK};
 use nsstring::{nsACString, nsAString, nsCString, nsString};
@@ -143,35 +144,35 @@ fn apply_rkv_recovery_strategy(
     match Rkv::new::<RkvSafeMode>(dir) {
         Ok(env) => return Ok(Some(env)),
         Err(rkv::StoreError::FileInvalid) => {}
-        Err(err) => return Err(err.to_string()),
+        Err(err) => {
+            glean::rkv_migration.get("unreadable").add(1);
+            return Err(err.to_string());
+        }
     }
 
-    match strategy {
-        RecoveryStrategy::Error => Err("FileInvalid".to_string()),
-        RecoveryStrategy::Rename => {
-            let corrupt_path = rkv_path.with_extension(RKV_CORRUPT_EXTENSION);
-            fs::rename(&rkv_path, corrupt_path).map_err(|err| err.to_string())?;
-            Ok(None)
+    let (label, result) = match strategy {
+        RecoveryStrategy::Error => {
+            glean::rkv_recovery.get("rejected").add(1);
+            return Err("FileInvalid".to_string());
         }
-        RecoveryStrategy::Discard => {
-            fs::remove_file(&rkv_path).map_err(|err| err.to_string())?;
-            Ok(None)
-        }
-    }
+        RecoveryStrategy::Rename => (
+            "renamed",
+            fs::rename(&rkv_path, rkv_path.with_extension(RKV_CORRUPT_EXTENSION)),
+        ),
+        RecoveryStrategy::Discard => ("discarded", fs::remove_file(&rkv_path)),
+    };
+    glean::rkv_recovery
+        .get(if result.is_ok() { label } else { "failed" })
+        .add(1);
+    result.map(|()| None).map_err(|err| err.to_string())
 }
 
-/// Imports all databases of the legacy rkv environment `env`, parsed from
-/// `dir`, into `store` once, and then deletes the legacy file.
-///
-/// Values already in `store` are kept. A marker in `store` prevents a second
-/// import, so a legacy file that a failed delete leaves behind is only deleted
-/// again.
-fn migrate_rkv(
-    dir: &Path,
-    env: &Rkv<RkvSafeModeEnvironment>,
-    store: &Store,
-) -> Result<(), InterfaceError> {
-    RkvImporter::new(
+/// Imports all databases of the legacy rkv environment `env` into `store`
+/// once. Values already in `store` are kept. A marker in `store` prevents a
+/// second import, so a legacy file that a failed delete leaves behind is only
+/// deleted again. Returns whether this call imported.
+fn import_rkv(env: &Rkv<RkvSafeModeEnvironment>, store: &Store) -> Result<bool, InterfaceError> {
+    Ok(RkvImporter::new(
         env,
         store,
         SourceDatabases::All {
@@ -179,10 +180,13 @@ fn migrate_rkv(
             cleanup_policy: CleanupPolicy::Keep,
         },
     )?
-    .import_once()?;
-    // The checkpoint ensures the imported data is safe on disk before the rkv
-    // file is deleted. A passive checkpoint doesn't wait for readers on an
-    // older snapshot.
+    .import_once()?)
+}
+
+/// Deletes the legacy rkv file in `dir` once the data imported into `store`
+/// is safe on disk. Returns whether the file was deleted.
+fn delete_imported_rkv(dir: &Path, store: &Store) -> Result<bool, InterfaceError> {
+    // A passive checkpoint doesn't wait for readers on an older snapshot.
     let (busy, log, checkpointed) = store
         .writer()?
         .read(|conn| {
@@ -197,10 +201,10 @@ fn migrate_rkv(
         .map_err(StoreError::from)?;
     if busy != 0 || log < 0 || checkpointed != log {
         // Keep the legacy file; the next open retries the checkpoint and delete.
-        return Ok(());
+        return Ok(false);
     }
     fs::remove_file(dir.join(RKV_SAFE_MODE_FILENAME))?;
-    Ok(())
+    Ok(true)
 }
 
 /// Applies `strategy` to the legacy rkv file in `dir`, then migrates it into
@@ -222,12 +226,25 @@ fn recover_and_migrate_rkv(
         return Ok(());
     };
     let store = client.store_for_path(path.clone())?;
-    if let Err(err) = migrate_rkv(dir, &env, &store) {
-        // A failed import rolls back without setting the marker, so the retry
-        // imports again. `ConflictPolicy::Ignore` keeps values written in the
-        // meantime, but keys deleted or cleared in this session come back.
-        log::error!("kvstore: rkv migration failed: {err}");
-    }
+    let label = match import_rkv(&env, &store) {
+        Err(err) => {
+            // A failed import rolls back without setting the marker, so the retry
+            // imports again. `ConflictPolicy::Ignore` keeps values written in the
+            // meantime, but keys deleted or cleared in this session come back.
+            log::error!("kvstore: rkv import failed: {err}");
+            "import_failed"
+        }
+        Ok(imported) => match delete_imported_rkv(dir, &store) {
+            Ok(false) => "checkpoint_incomplete",
+            Ok(true) if imported => "imported",
+            Ok(true) => "already_imported",
+            Err(err) => {
+                log::error!("kvstore: rkv cleanup failed: {err}");
+                "cleanup_failed"
+            }
+        },
+    };
+    glean::rkv_migration.get(label).add(1);
     Ok(())
 }
 

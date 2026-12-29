@@ -6701,6 +6701,11 @@ interface GleanImpl {
     ruleApplied: GleanCounter;
   }
 
+  kvstore: {
+    rkvMigration: Record<"already_imported"|"checkpoint_incomplete"|"cleanup_failed"|"import_failed"|"imported"|"unreadable", GleanCounter>;
+    rkvRecovery: Record<"discarded"|"failed"|"rejected"|"renamed", GleanCounter>;
+  }
+
   mediaSniffer: {
     mp4BrandPattern: Record<"ftyp_3gp"|"ftyp_3gp4"|"ftyp_M4A"|"ftyp_M4P"|"ftyp_M4V"|"ftyp_avc"|"ftyp_avif"|"ftyp_crx"|"ftyp_iso"|"ftyp_mmp4"|"ftyp_mp4"|"ftyp_qt", GleanCounter>;
   }

@@ -96,17 +96,17 @@ where
     /// separate methods because of lifetime requirements on the
     /// Rkv environment.
     pub fn import(&'env self) -> Result<(), ImporterError> {
-        self.import_inner(false)
+        self.import_inner(false).map(|_| ())
     }
 
     /// Like [`RkvImporter::import`], but does nothing if an earlier call
     /// already imported into this store. The import and its marker are
-    /// committed in one transaction.
-    pub(crate) fn import_once(&'env self) -> Result<(), ImporterError> {
+    /// committed in one transaction. Returns whether this call imported.
+    pub(crate) fn import_once(&'env self) -> Result<bool, ImporterError> {
         self.import_inner(true)
     }
 
-    fn import_inner(&'env self, once: bool) -> Result<(), ImporterError> {
+    fn import_inner(&'env self, once: bool) -> Result<bool, ImporterError> {
         let writer = self.store.writer()?;
         writer.write(|tx| {
             if once {
@@ -116,7 +116,7 @@ where
                     |row| row.get(0),
                 )?;
                 if imported {
-                    return Ok(());
+                    return Ok(false);
                 }
             }
             for (db, store) in &self.sources {
@@ -132,7 +132,7 @@ where
             if once {
                 tx.execute("INSERT INTO meta(key, value) VALUES('rkv-imported', 1)", [])?;
             }
-            Ok(())
+            Ok(true)
         })
     }
 

@@ -1,0 +1,68 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+# Adding a new metric? We have docs for that!
+# https://source.firefox.dev/docs/toolkit/components/glean/user/new_definitions_file.html
+
+---
+$schema: moz://mozilla.org/schemas/glean/metrics/2-0-0
+$tags:
+  - 'Core :: SQLite and Embedded Database Bindings'
+
+kvstore:
+  rkv_migration:
+    type: labeled_counter
+    description: >
+      Counts the opens of a key-value store directory that holds a legacy rkv
+      data.safe.bin file, by the outcome of migrating it into the SQLite
+      database: `imported` when the data was imported and the legacy file
+      deleted, `already_imported` when an earlier open had imported the data
+      and the legacy file was deleted, `checkpoint_incomplete` when the legacy
+      file was kept because the WAL checkpoint after the import was incomplete,
+      `unreadable` when the legacy file couldn't be read and the open was
+      rejected, `import_failed` when the import failed and the store opened
+      without the legacy data, and `cleanup_failed` when the data was imported
+      but the checkpoint or the deletion of the legacy file failed. A legacy
+      file that rkv can't parse is counted in kvstore.rkv_recovery instead.
+    labels:
+      - imported
+      - already_imported
+      - checkpoint_incomplete
+      - unreadable
+      - import_failed
+      - cleanup_failed
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2107487
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2107487
+    data_sensitivity:
+      - technical
+    notification_emails:
+      - jjalkanen@mozilla.com
+      - storage-telemetry@mozilla.com
+    expires: 176
+
+  rkv_recovery:
+    type: labeled_counter
+    description: >
+      Counts the opens of a key-value store directory that holds a legacy rkv
+      data.safe.bin file which rkv can't parse, by the result of the caller's
+      recovery strategy: `rejected` when the open was rejected, `renamed` when
+      the file was renamed to data.safe.bin.corrupt, `discarded` when the file
+      was deleted, and `failed` when the rename or the deletion failed.
+    labels:
+      - rejected
+      - renamed
+      - discarded
+      - failed
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2107487
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2107487
+    data_sensitivity:
+      - technical
+    notification_emails:
+      - jjalkanen@mozilla.com
+      - storage-telemetry@mozilla.com
+    expires: 176

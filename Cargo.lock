@@ -4256,6 +4256,7 @@ dependencies = [
  "chrono",
  "crossbeam-utils",
  "cstr",
+ "firefox-on-glean",
  "futures",
  "hashbrown 0.13.999",
  "lazy_static",

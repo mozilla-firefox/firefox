@@ -9,6 +9,7 @@ edition = "2021"
 atomic_refcell = "0.1"
 crossbeam-utils = "0.8"
 cstr = "0.2"
+firefox-on-glean = { path = "../glean/api" }
 lazy_static = "1"
 libc = "0.2"
 log = "0.4"
