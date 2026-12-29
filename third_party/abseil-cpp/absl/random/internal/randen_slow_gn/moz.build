@@ -7,6 +7,7 @@
   ### DO NOT edit it by hand.                                       ###
 
 COMPILE_FLAGS["OS_INCLUDES"] = []
+HiddenVisibilityFlags()
 AllowCompilerWarnings()
 
 CXXFLAGS += [
@@ -160,5 +161,3 @@ if CONFIG["OS_TARGET"] == "Linux" and CONFIG["TARGET_CPU"] == "x86":
 if CONFIG["OS_TARGET"] == "Linux" and CONFIG["TARGET_CPU"] == "x86_64":
 
     DEFINES["_GNU_SOURCE"] = True
-
-Library("randen_slow_gn")

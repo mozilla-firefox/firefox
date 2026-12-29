@@ -6,9 +6,11 @@
   "gn_target": "//:absl",
   "gn_sandbox_variables": {
     "COMPILE_FLAGS": {
+      "VISIBILITY": "hidden",
       "WARNINGS_AS_ERRORS": []
     },
-    "FINAL_LIBRARY": "abseil"
+    "FINAL_LIBRARY": "abseil",
+    "LIBRARY_NAME": ""
   },
   "mozilla_flags": [
     "-fobjc-arc",

@@ -7,6 +7,7 @@
   ### DO NOT edit it by hand.                                       ###
 
 COMPILE_FLAGS["OS_INCLUDES"] = []
+HiddenVisibilityFlags()
 AllowCompilerWarnings()
 
 CXXFLAGS += [
@@ -29,7 +30,8 @@ LOCAL_INCLUDES += [
 
 UNIFIED_SOURCES += [
     "/third_party/abseil-cpp/absl/random/discrete_distribution.cc",
-    "/third_party/abseil-cpp/absl/random/gaussian_distribution.cc"
+    "/third_party/abseil-cpp/absl/random/gaussian_distribution.cc",
+    "/third_party/abseil-cpp/absl/random/poisson_distribution.cc"
 ]
 
 if not CONFIG["MOZ_DEBUG"]:
@@ -161,5 +163,3 @@ if CONFIG["OS_TARGET"] == "Linux" and CONFIG["TARGET_CPU"] == "x86":
 if CONFIG["OS_TARGET"] == "Linux" and CONFIG["TARGET_CPU"] == "x86_64":
 
     DEFINES["_GNU_SOURCE"] = True
-
-Library("distributions_gn")

@@ -144,6 +144,10 @@ class MozbuildWriter:
                 ("COMPILE_FLAGS", '"WARNINGS_AS_ERRORS"', "[]"),
                 "AllowCompilerWarnings()",
             ),
+            (
+                ("COMPILE_FLAGS", '"VISIBILITY"', '"hidden"'),
+                "HiddenVisibilityFlags()",
+            ),
         )
         if value:
             self.write("\n")

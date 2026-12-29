@@ -272,6 +272,16 @@ def NoVisibilityFlags():
 
 
 @template
+def HiddenVisibilityFlags():
+    """Hide symbols with compiler flags instead of the gcc_hidden.h pragma"""
+    if CONFIG["OS_TARGET"] != "WINNT":
+        COMPILE_FLAGS["VISIBILITY"] = [
+            "-fvisibility=hidden",
+            "-fvisibility-inlines-hidden",
+        ]
+
+
+@template
 def ForceInclude(*headers):
     """Force includes a set of header files in C++ compilations"""
     if CONFIG["CC_TYPE"] == "clang-cl":
