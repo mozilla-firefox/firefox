@@ -306,7 +306,7 @@ class Decoder {
            (mMetadataDecode && HasSize() && !WantsFrameCount()) || HasError();
   }
 
-  /// Are we in the middle of a frame right now? Used for assertions only.
+  /// Are we in the middle of a frame right now?
   bool InFrame() const { return mInFrame; }
 
   /// Is the image valid if embedded inside an ICO.

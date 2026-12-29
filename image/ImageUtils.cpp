@@ -217,6 +217,13 @@ class AnonymousFramesDecoderTask final : public AnonymousDecoderTask {
   }
 
  private:
+  ~AnonymousFramesDecoderTask() override {
+    // We may be destroyed while still waiting for the rest of a frame.
+    if (mDecoder->InFrame()) {
+      mDecoder->GetCurrentFrame()->Abort();
+    }
+  }
+
   Maybe<OrientedIntSize> mPendingOutputSize;
 };
 
