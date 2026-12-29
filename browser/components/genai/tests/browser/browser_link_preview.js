@@ -253,7 +253,8 @@ add_task(async function test_link_preview_with_typing() {
 
   XULBrowserWindow.setOverLink(TEST_LINK_URL, {});
 
-  is(LinkPreview.recentTyping, 0, "recent typing unset");
+  // Typing from an earlier run in the same browser still counts.
+  LinkPreview.recentTyping = 0;
 
   window.dispatchEvent(
     new KeyboardEvent("keydown", {

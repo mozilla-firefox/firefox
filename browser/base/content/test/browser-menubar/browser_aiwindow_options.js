@@ -19,7 +19,8 @@ function makeMenuItem(id) {
 }
 
 let gSandbox = null,
-  gAiWindow = null;
+  gAiWindow = null,
+  gTestMenuItem = null;
 
 async function test_AiWindowMenu_setup(
   returnRecentConversations = true,
@@ -28,6 +29,7 @@ async function test_AiWindowMenu_setup(
   gSandbox = lazy.sinon.createSandbox();
 
   const testMenuItem = makeMenuItem("historyMenuItem");
+  gTestMenuItem = testMenuItem;
   const testEvent = new Event("popupShowing");
   testMenuItem.dispatchEvent(testEvent);
 
@@ -71,6 +73,7 @@ async function test_AiWindowMenu_setup(
 
 async function test_AiWindowMenu_cleanup() {
   await BrowserTestUtils.closeWindow(gAiWindow);
+  gTestMenuItem.remove();
   gSandbox.restore();
 }
 

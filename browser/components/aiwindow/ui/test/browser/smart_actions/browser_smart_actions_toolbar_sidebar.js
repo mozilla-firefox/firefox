@@ -576,9 +576,9 @@ describe("Suggestions toolbar and the sidebar", () => {
         "smartwindow-more-menu"
       ).shadowRoot;
       const panel = root.querySelector("#history-menu");
-      const shown = BrowserTestUtils.waitForEvent(panel, "shown");
-      root.querySelector(".history-menu-button").click();
-      await shown;
+      await openPanelList(panel, () =>
+        root.querySelector(".history-menu-button").click()
+      );
       (
         await TestUtils.waitForCondition(
           () => root.querySelector('[data-l10n-id="smart-actions-placement"]'),
@@ -624,9 +624,9 @@ describe("Suggestions toolbar and the sidebar", () => {
         await waitForSettledStarters(aiWindow, ["Compare prices"]);
         const menu = aiWindow.shadowRoot.querySelector("smartwindow-more-menu");
         const panel = menu.shadowRoot.querySelector("#history-menu");
-        const shown = BrowserTestUtils.waitForEvent(panel, "shown");
-        menu.shadowRoot.querySelector(".history-menu-button").click();
-        await shown;
+        await openPanelList(panel, () =>
+          menu.shadowRoot.querySelector(".history-menu-button").click()
+        );
         await aiWindow.updateComplete;
         await menu.updateComplete;
 

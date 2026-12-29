@@ -110,3 +110,146 @@ async function getSmartbarModelSelectData(browser) {
     };
   });
 }
+
+// Routes the auto model to a model no other choice uses, so its name can only
+// come from the auto model’s record.
+const ROUTED_AUTO_RS_RECORD = {
+  ...MOCK_AUTO_RS_RECORD,
+  inference_model: "routed-model",
+  model_details: {
+    ...MOCK_AUTO_RS_RECORD.model_details,
+    model: "routed-model",
+    shortName: "Routed Model",
+  },
+};
+
+const MODEL_ONLY_ACTION_LOG = [
+  {
+    label: { args: { count: 1 }, id: "action-log-completed-steps" },
+    steps: [{ args: { model: "Routed Model" }, id: "action-log-picked-model" }],
+  },
+];
+
+/**
+ * Offers the auto model in the file's tests, with Remote Settings routing it to
+ * a model no other choice uses.
+ */
+function useRoutedAutoModel() {
+  useFilePrefs([[AUTO_MODEL_PREF, true]]);
+
+  add_setup(() => {
+    _setRemoteClientForTesting({
+      get: async () => [...MOCK_RS_RECORDS, ROUTED_AUTO_RS_RECORD],
+    });
+    _clearModelsDataCacheForTesting();
+    registerCleanupFunction(() => {
+      _setRemoteClientForTesting({ get: async () => MOCK_RS_RECORDS });
+      _clearModelsDataCacheForTesting();
+    });
+  });
+}
+
+/**
+ * Waits for the reply and returns the label and steps of each action log.
+ *
+ * @param {MozBrowser} browser
+ * @param {string} reply - Text of the assistant reply
+ * @returns {Promise<Array<{label: object, steps: Array<object>}>>}
+ */
+async function getActionLogs(browser, reply) {
+  return SpecialPowers.spawn(
+    await getAichatBrowser(browser),
+    [reply],
+    async expectedReply => {
+      const { shadowRoot } = content.document.querySelector("ai-chat-content");
+      await ContentTaskUtils.waitForCondition(
+        () =>
+          Array.from(shadowRoot.querySelectorAll("ai-chat-message")).some(
+            el => el.wrappedJSObject.message === expectedReply
+          ),
+        "The reply is rendered"
+      );
+      const actionLogs = Array.from(
+        shadowRoot.querySelectorAll("ai-action-result")
+      );
+      await ContentTaskUtils.waitForMutationCondition(
+        shadowRoot,
+        { attributeFilter: ["shimmering"], attributes: true, subtree: true },
+        () => actionLogs.every(log => !log.hasAttribute("shimmering"))
+      );
+
+      const toL10n = el => ({
+        args: JSON.parse(el.getAttribute("data-l10n-args")),
+        id: el.getAttribute("data-l10n-id"),
+      });
+      const result = [];
+      for (const log of actionLogs) {
+        log.shadowRoot.querySelector(".action-result-header").click();
+        await ContentTaskUtils.waitForMutationCondition(
+          log.shadowRoot,
+          { childList: true, subtree: true },
+          () => log.shadowRoot.querySelector(".action-result-expanded")
+        );
+        result.push({
+          label: toL10n(log.shadowRoot.querySelector(".action-result-label")),
+          steps: Array.from(
+            log.shadowRoot.querySelectorAll(
+              ".action-result-expanded-row-label"
+            ),
+            toL10n
+          ),
+        });
+      }
+      return result;
+    }
+  );
+}
+
+/**
+ * Runs a chat turn with a tool call and returns the steps of its action log.
+ *
+ * @param {MozBrowser} browser
+ * @param {MockEngineManager} engineManager
+ * @param {string} [tabModelChoice] - Model choice picked in the smartbar
+ * @returns {Promise<Array<{args: ?object, id: string}>>}
+ */
+async function getToolTurnSteps(browser, engineManager, tabModelChoice) {
+  if (tabModelChoice) {
+    await switchSmartbarModel(browser, tabModelChoice);
+  }
+  Services.fog.testResetFOG();
+  await typeInSmartbar(browser, "Which tabs are open?");
+  await submitSmartbar(browser);
+  await engineManager.respondToWithToolCall({
+    toolName: "get_open_tabs",
+    toolParams: {},
+  });
+  await engineManager.respondTo({ purpose: "chat", response: "Done." });
+  const [{ steps }] = await getActionLogs(browser, "Done.");
+  await TestUtils.waitForCondition(
+    () => Glean.smartWindow.timeToFirstActionLog.testGetValue()?.length,
+    "The action log records its latency"
+  );
+  Assert.equal(
+    Glean.smartWindow.timeToFirstActionLog.testGetValue().length,
+    1,
+    "The turn records its action log latency once"
+  );
+  return steps;
+}
+
+/**
+ * Waits for the loader to show before the model answers.
+ *
+ * @param {MozBrowser} browser
+ */
+async function assertLoaderShows(browser) {
+  await SpecialPowers.spawn(await getAichatBrowser(browser), [], async () => {
+    const { shadowRoot } = content.document.querySelector("ai-chat-content");
+    await ContentTaskUtils.waitForMutationCondition(
+      shadowRoot,
+      { childList: true, subtree: true },
+      () => !!shadowRoot.querySelector("chat-assistant-loader")
+    );
+  });
+}

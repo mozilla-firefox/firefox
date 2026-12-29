@@ -121,6 +121,10 @@ function getAichatBrowser(browser) {
   return AIWindowTestUtils.getAichatBrowser(browser);
 }
 
+function openPanelList(panelList, press) {
+  return AIWindowTestUtils.openPanelList(panelList, press);
+}
+
 function selectExplicitSmartbarAction(browser, action) {
   return AIWindowTestUtils.selectExplicitSmartbarAction(browser, action);
 }
@@ -413,6 +417,10 @@ add_setup(async function () {
       "browser.urlbar.quickactions.timesShownOnboardingLabel"
     );
   });
+
+  // Creating the database takes seconds on a worker with a slow disk, which the
+  // first chat turn's waits would otherwise have to cover.
+  await ChatStore.ensureDatabase();
 
   await SpecialPowers.pushPrefEnv({
     set: [
@@ -1769,14 +1777,9 @@ async function triggerGetOpenTabsToolCall({
  * @param {boolean} [options.captureURL=false] - If true, capture the URL
  */
 async function stubLoadURL(browser, { captureURL = false } = {}) {
+  await AIWindowUI.waitForAiWindowReady(browser);
   await SpecialPowers.spawn(browser, [captureURL], async capture => {
-    const aiWindow = content.document.querySelector("ai-window");
-    await ContentTaskUtils.waitForMutationCondition(
-      aiWindow.shadowRoot,
-      { childList: true, subtree: true },
-      () => aiWindow.smartbar
-    );
-    const smartbar = aiWindow.smartbar;
+    const { smartbar } = content.document.querySelector("ai-window");
     if (capture) {
       content._stubLoadURLCalled = false;
       content._stubLoadedURL = null;
@@ -2066,17 +2069,10 @@ async function switchSmartbarModel(browser, modelChoiceId) {
   const aiWindow = await AIWindowUI.waitForAiWindowReady(browser);
   const modelSelect = aiWindow.smartbar.querySelector("input-model-select");
   await modelSelect.updateComplete;
-  const triggerButton = modelSelect.shadowRoot.querySelector("moz-button");
-  const panelList = modelSelect.shadowRoot.querySelector("panel-list");
-  const shown = BrowserTestUtils.waitForEvent(
-    panelList,
-    "shown",
-    false,
-    null,
-    true
+  const panelList = await openPanelList(
+    modelSelect.shadowRoot.querySelector("panel-list"),
+    () => modelSelect.shadowRoot.querySelector("moz-button").click()
   );
-  triggerButton.click();
-  await shown;
 
   const { getModelDisplayOrder } = ChromeUtils.importESModule(
     "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs"

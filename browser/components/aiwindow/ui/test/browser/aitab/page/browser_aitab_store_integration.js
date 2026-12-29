@@ -20,11 +20,11 @@ describe("about:smartpage store integration", () => {
   usePrefs([[AITAB_PREF, true]]);
 
   beforeEach(async () => {
-    await lazy.AITabStore.destroyDatabase();
+    await clearAITabStore();
   });
 
   afterEach(async () => {
-    await lazy.AITabStore.destroyDatabase();
+    await clearAITabStore();
   });
 
   const tabs = useTabs();

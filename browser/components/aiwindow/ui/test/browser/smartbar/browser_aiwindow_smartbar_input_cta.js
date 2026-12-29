@@ -586,9 +586,7 @@ async function selectSmartbarSearchEngine(browser, engineName) {
   const [mainPanel, searchSubpanel] =
     inputCta.shadowRoot.querySelectorAll("panel-list");
 
-  const mainShown = BrowserTestUtils.waitForEvent(mainPanel, "shown");
-  chevronButton.click();
-  await mainShown;
+  await openPanelList(mainPanel, () => chevronButton.click());
   const subpanelShown = BrowserTestUtils.waitForEvent(searchSubpanel, "shown");
   mainPanel.querySelector('panel-item[icon="search-with"]').click();
   await subpanelShown;

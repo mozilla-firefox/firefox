@@ -94,6 +94,28 @@ async function reloadAssistant(conversation, message) {
   return reloaded?.messages.find(m => m.id === message.id);
 }
 
+/**
+ * Deleting waits for streaming writes to end, so a write that waited for the
+ * deletion would hang both.
+ */
+add_atomic_task(async function test_first_chunk_while_destroying() {
+  const { conversation, message } = startTurn();
+  const opened = ChatStore.ensureDatabase();
+  const destroyed = ChatStore.destroyDatabase();
+  await new Promise(resolve => Services.tm.dispatchToMainThread(resolve));
+  Assert.ok(!ChatStore.connection, "The database is still opening");
+
+  ChatStore.persistStreamingMessage(conversation, message);
+  await opened;
+  await destroyed;
+
+  await ChatStore.updateConversation(conversation);
+  Assert.ok(
+    await ChatStore.findConversationById(conversation.id),
+    "The next write opens a new database"
+  );
+});
+
 add_atomic_task(async function test_chunks_coalesce_into_one_full_write() {
   const turn = startTurn();
   const writes = countFullWrites();

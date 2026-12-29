@@ -44,14 +44,14 @@ function useAITabToolUIWindow({ windowPerTest = false, prefs = [] } = {}) {
   beforeEach(async () => {
     ({ STATE_CHOOSE, STATE_COMPLETE, STATE_DELETED } =
       await import("chrome://browser/content/aiwindow/components/aitab-tool-ui.mjs"));
-    await AITabStore.destroyDatabase();
+    await clearAITabStore();
     _setRemoteClientForTesting({
       get: async () => [...MOCK_RS_RECORDS, ...AITAB_GENERATION_RECORDS],
     });
   });
 
   afterEach(async () => {
-    await AITabStore.destroyDatabase();
+    await clearAITabStore();
     _setRemoteClientForTesting({ get: async () => MOCK_RS_RECORDS });
   });
 

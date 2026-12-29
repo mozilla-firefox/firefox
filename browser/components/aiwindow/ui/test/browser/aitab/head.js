@@ -9,6 +9,10 @@ Services.scriptloader.loadSubScript(
   this
 );
 
+function clearAITabStore() {
+  return AIWindowTestUtils.clearAITabStore();
+}
+
 const AITAB_PROMPT_VERSION = promptRecordVersion("aitab");
 
 const AITAB_GENERATION_RECORDS = [

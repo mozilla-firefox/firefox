@@ -30,6 +30,22 @@ add_task(async function test_database_initializes() {
   Assert.ok(ConversationStore.connection, "A database connection is opened");
 });
 
+add_task(async function test_open_while_destroying() {
+  await ConversationStore.destroyDatabase();
+
+  const destroyed = ConversationStore.destroyDatabase();
+  const connection = await ConversationStore.ensureDatabase();
+  await destroyed;
+
+  Assert.ok(connection, "The database opens once the deletion is done");
+  Assert.strictEqual(
+    await ConversationStore.ensureDatabase(),
+    connection,
+    "Later calls share that connection instead of opening another"
+  );
+  Assert.equal(await countRows("none"), 0, "The connection is usable");
+});
+
 add_task(async function test_save_and_restore() {
   const conversation = new Conversation({
     id: "conv-save-restore",

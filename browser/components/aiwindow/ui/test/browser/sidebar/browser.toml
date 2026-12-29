@@ -26,3 +26,5 @@ support-files = [
 ["browser_smartwindow_sidebar_prefs.js"]
 
 ["browser_smartwindow_sidebar_slide.js"]
+
+["browser_smartwindow_sidebar_splitter.js"]

@@ -39,6 +39,7 @@ export class SQLiteStoreBase {
   #asyncShutdownBlocker;
   #conn;
   #promiseConn;
+  #promiseDeleted;
   #log;
 
   constructor() {
@@ -219,6 +220,7 @@ export class SQLiteStoreBase {
 
     let deferred = Promise.withResolvers();
     this.#promiseConn = deferred.promise;
+    await this.#promiseDeleted?.catch(() => {});
     if (this.#removeDatabaseOnStartup) {
       this.log.debug("Removing database on startup");
       try {
@@ -305,12 +307,27 @@ export class SQLiteStoreBase {
   }
 
   /**
-   * Deletes all the database files
+   * Deletes all the database files. A call that needs the database while they
+   * are deleted waits, then opens a new one.
    */
   async destroyDatabase() {
-    await this.#promiseConn?.catch(() => {});
-    await this.#removeDatabaseFiles();
-    this.#promiseConn = null;
+    // Closing waits for pending writes, which need the connection, so callers
+    // keep getting it until it has closed.
+    while (this.#promiseConn) {
+      const opened = this.#promiseConn;
+      await opened.catch(() => {});
+      await this.#closeConnection();
+      if (this.#promiseConn == opened) {
+        this.#promiseConn = null;
+      }
+    }
+
+    const previous = this.#promiseDeleted;
+    this.#promiseDeleted = (async () => {
+      await previous?.catch(() => {});
+      await this.#deleteDatabaseFiles();
+    })();
+    await this.#promiseDeleted;
   }
 
   /**
@@ -538,8 +555,17 @@ export class SQLiteStoreBase {
    * @private
    */
   async #removeDatabaseFiles() {
-    this.log.debug("Removing database files");
     await this.#closeConnection();
+    await this.#deleteDatabaseFiles();
+  }
+
+  /**
+   * Removes all database files, once the connection is closed
+   *
+   * @private
+   */
+  async #deleteDatabaseFiles() {
+    this.log.debug("Removing database files");
     try {
       for (let file of [
         this.databaseFilePath,

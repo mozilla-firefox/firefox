@@ -15,6 +15,10 @@ support-files = [
 
 ["browser_aiwindow_smartbar_command_palette.js"]
 
+["browser_aiwindow_smartbar_command_palette_options.js"]
+
+["browser_aiwindow_smartbar_command_palette_submit.js"]
+
 ["browser_aiwindow_smartbar_focus.js"]
 
 ["browser_aiwindow_smartbar_focus_contrast.js"]
@@ -68,3 +72,5 @@ support-files = [
 ["browser_smartwindow_smartbar_mentions_filter.js"]
 
 ["browser_smartwindow_smartbar_tab_state.js"]
+
+["browser_smartwindow_smartbar_tab_state_switching.js"]

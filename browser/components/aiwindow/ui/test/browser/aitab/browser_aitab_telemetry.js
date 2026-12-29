@@ -95,12 +95,12 @@ describe("AI Tab telemetry", () => {
 
   describe("a stored page", () => {
     beforeEach(async () => {
-      await AITabStore.destroyDatabase();
+      await clearAITabStore();
       await AITabStore.create(READY_PAGE);
     });
 
     afterEach(async () => {
-      await AITabStore.destroyDatabase();
+      await clearAITabStore();
     });
 
     useTelemetry();

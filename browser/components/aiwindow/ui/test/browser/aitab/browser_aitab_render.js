@@ -92,7 +92,7 @@ add_setup(async function () {
   });
 
   registerCleanupFunction(async () => {
-    await AITabStore.destroyDatabase();
+    await clearAITabStore();
     for (const host of [HOST, RESEARCH_HOST]) {
       await new Promise(resolve =>
         Services.clearData.deleteDataFromPrincipal(

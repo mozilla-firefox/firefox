@@ -65,9 +65,8 @@ describe("smartwindow-digest-create-menu", () => {
   }
 
   async function openMenu() {
-    const shown = BrowserTestUtils.waitForEvent(createMenu, "shown");
-    await clickButton();
-    await shown;
+    const { shadowRoot } = createMenu.querySelector("smartwindow-panel-list");
+    await openPanelList(shadowRoot.querySelector("panel-list"), clickButton);
   }
 
   beforeEach(async () => {

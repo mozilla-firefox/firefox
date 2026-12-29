@@ -439,6 +439,9 @@ describe("ai-action-result", () => {
         isExpanded: false,
       });
 
+      // The click below lands on plain text on purpose.
+      AccessibilityUtils.setEnv({ mustHaveAccessibleRule: false });
+      onTestFinished(() => AccessibilityUtils.resetEnv());
       await SpecialPowers.spawn(browser, [], async () => {
         const el = content.document.getElementById("test-action-result");
         const shadow = el.shadowRoot;

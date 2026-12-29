@@ -328,10 +328,8 @@ async function getHistoryMenuRoot(aiWindow) {
  * @param {string} panelId - ID of the panel
  * @returns {Promise<Element>} The shown panel
  */
-async function openMenu(menuRoot, buttonSelector, panelId) {
-  const panel = menuRoot.querySelector(`#${panelId}`);
-  const shown = BrowserTestUtils.waitForEvent(panel, "shown");
-  menuRoot.querySelector(buttonSelector).click();
-  await shown;
-  return panel;
+function openMenu(menuRoot, buttonSelector, panelId) {
+  return openPanelList(menuRoot.querySelector(`#${panelId}`), () =>
+    menuRoot.querySelector(buttonSelector).click()
+  );
 }

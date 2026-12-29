@@ -30,10 +30,9 @@ describe("Smartbar action button keyboard navigation", () => {
       const mozButton = inputCta.shadowRoot.querySelector("moz-button");
       await mozButton.updateComplete;
       const chevron = mozButton.shadowRoot.querySelector("#chevron-button");
-      const panel = inputCta.shadowRoot.querySelector("panel-list");
-      const shown = BrowserTestUtils.waitForEvent(panel, "shown");
-      chevron.click();
-      await shown;
+      await openPanelList(inputCta.shadowRoot.querySelector("panel-list"), () =>
+        chevron.click()
+      );
 
       const viewOpenBeforeMove = smartbar.hasAttribute("open");
       const focused = inputCta.matches(":focus-within")

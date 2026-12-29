@@ -4,10 +4,10 @@
 "use strict";
 
 describe("AITab ToolUI session restore", () => {
-  // Registered before useAITabToolUIWindow so the chat database is destroyed
-  // after its window closes.
+  // Registered before useAITabToolUIWindow so the chats are deleted after its
+  // window closes.
   afterEach(async () => {
-    await ChatStore.destroyDatabase();
+    await ChatStore.deleteAllConversations();
   });
 
   // The test closes its window and opens another.

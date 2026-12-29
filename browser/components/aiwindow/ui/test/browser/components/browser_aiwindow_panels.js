@@ -30,14 +30,14 @@ describe("Smartbar CTA dropdown", () => {
       "[data-l10n-id='aiwindow-fullpage-more']"
     );
     await waitForRenderedWidth(moreButton);
-    const headerShown = BrowserTestUtils.waitForEvent(headerPanel, "shown");
-    EventUtils.synthesizeMouseAtCenter(moreButton, {}, browser.contentWindow);
-    await headerShown;
+    await openPanelList(headerPanel, () =>
+      EventUtils.synthesizeMouseAtCenter(moreButton, {}, browser.contentWindow)
+    );
     Assert.ok(headerPanel.open, "The chat header panel should be open");
-    const ctaShown = BrowserTestUtils.waitForEvent(ctaPanel, "shown");
 
-    EventUtils.synthesizeMouseAtCenter(chevron, {}, browser.contentWindow);
-    await ctaShown;
+    await openPanelList(ctaPanel, () =>
+      EventUtils.synthesizeMouseAtCenter(chevron, {}, browser.contentWindow)
+    );
 
     Assert.ok(
       !headerPanel.open,

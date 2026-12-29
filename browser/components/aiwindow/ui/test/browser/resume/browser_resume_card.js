@@ -375,20 +375,15 @@ function nextEventDetail(card, type) {
 }
 
 /**
- * Opens the card's menu, again if a resize of the new window closed it before
- * the test could use it.
+ * Opens the card's menu.
  *
  * @param {Element} card
  * @returns {Promise<Element>} The card's panel-list, once shown.
  */
-async function openMenu(card) {
-  const panelList = card.shadowRoot.querySelector("panel-list");
-  while (!panelList.open) {
-    const shown = BrowserTestUtils.waitForEvent(panelList, "shown");
-    card.shadowRoot.querySelector(".resume-card-menu-button").click();
-    await shown;
-  }
-  return panelList;
+function openMenu(card) {
+  return openPanelList(card.shadowRoot.querySelector("panel-list"), () =>
+    card.shadowRoot.querySelector(".resume-card-menu-button").click()
+  );
 }
 
 function selectText(element) {

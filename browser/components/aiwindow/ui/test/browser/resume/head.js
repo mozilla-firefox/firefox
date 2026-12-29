@@ -215,9 +215,7 @@ async function clickResumeCardMenuItem(card, l10nId) {
   await new Promise(resolve =>
     button.documentGlobal.requestAnimationFrame(resolve)
   );
-  const shown = BrowserTestUtils.waitForEvent(menu, "shown");
-  synthesizeClick(button);
-  await shown;
+  await openPanelList(menu, () => synthesizeClick(button));
 
   const { journeyId } = card;
   const eventType =

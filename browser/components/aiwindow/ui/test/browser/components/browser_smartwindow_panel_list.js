@@ -284,18 +284,17 @@ describe("smartwindow-panel-list", () => {
         sidebarMode: true,
       });
 
+      const panelEl = browser.contentDocument.getElementById("test-panel");
+      // #clampToViewport() is registered in firstUpdated() and fires first, so
+      // by the time this resolves the position has already been corrected.
+      await openPanelList(panelEl.shadowRoot.querySelector("panel-list"), () =>
+        panelEl.show()
+      );
+
       await SpecialPowers.spawn(browser, [], async () => {
-        const panelEl = content.document.getElementById("test-panel");
-        const panelList = panelEl.shadowRoot.querySelector("panel-list");
-        // #clampToViewport() is registered in firstUpdated() and fires first,
-        // so by the time this resolves the position has already been corrected.
-        const shown = new Promise(resolve =>
-          panelList.addEventListener("shown", resolve, { once: true })
-        );
-
-        await panelEl.show();
-        await shown;
-
+        const panelList = content.document
+          .getElementById("test-panel")
+          .shadowRoot.querySelector("panel-list");
         // getBoundingClientRect() forces a synchronous layout flush, reflecting
         // the corrected style.left / style.top / maxWidth set by #clampToViewport().
         const rect = panelList.getBoundingClientRect();
@@ -335,11 +334,7 @@ describe("smartwindow-panel-list", () => {
         },
       ];
       await panelEl.updateComplete;
-      const shown = new Promise(resolve =>
-        panelList.addEventListener("shown", resolve, { once: true })
-      );
-      await panelEl.show();
-      await shown;
+      await openPanelList(panelList, () => panelEl.show());
       const topBefore = parseFloat(panelList.style.top);
 
       panelEl.groups = [{ items: [{ id: "tab1", label: "Tab 1" }] }];

@@ -56,13 +56,14 @@ describe("Digest starters on the Smart Window page", () => {
     // aiWindow.ownerGlobal is not the page's window, so send input to the
     // button's own window.
     const contentWin = button.documentGlobal;
-    const shown = BrowserTestUtils.waitForEvent(createMenu, "shown");
-    EventUtils.synthesizeMouseAtCenter(button, {}, contentWin);
-    await shown;
+    const { shadowRoot } = createMenu.querySelector("smartwindow-panel-list");
+    await openPanelList(shadowRoot.querySelector("panel-list"), () =>
+      EventUtils.synthesizeMouseAtCenter(button, {}, contentWin)
+    );
 
-    const [item] = createMenu
-      .querySelector("smartwindow-panel-list")
-      .shadowRoot.querySelectorAll("panel-item:not(.panel-section-header)");
+    const [item] = shadowRoot.querySelectorAll(
+      "panel-item:not(.panel-section-header)"
+    );
     EventUtils.synthesizeMouseAtCenter(item, {}, contentWin);
     const { form } = await waitForDigestForm(aiWindow.ownerDocument);
     form.shadowRoot.querySelector(".description-input").focus();

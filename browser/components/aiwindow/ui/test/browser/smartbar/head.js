@@ -138,10 +138,10 @@ async function openActionMenu(browser, pickIcon) {
   const mozButton = inputCta.shadowRoot.querySelector("moz-button");
   await mozButton.updateComplete;
   const chevronButton = mozButton.shadowRoot.querySelector("#chevron-button");
-  const panelList = inputCta.shadowRoot.querySelector("panel-list");
-  const shown = BrowserTestUtils.waitForEvent(panelList, "shown");
-  chevronButton.click();
-  await shown;
+  const panelList = await openPanelList(
+    inputCta.shadowRoot.querySelector("panel-list"),
+    () => chevronButton.click()
+  );
   if (pickIcon) {
     panelList.querySelector('panel-item[icon="' + pickIcon + '"]').click();
   }
@@ -375,4 +375,133 @@ async function getStubOpenSERPResult(browser) {
       engineId: content._stubOpenSERPEngine,
     };
   });
+}
+
+const SUPPORTED_REGIONS_PREF = "browser.smartwindow.agent.supportedRegions";
+
+/**
+ * Offers the /watch command in the file's tests, which needs a supported region
+ * and locale.
+ */
+function useWatchCommand() {
+  useFilePrefs([
+    ["browser.smartwindow.agent.enabled", true],
+    [SUPPORTED_REGIONS_PREF, JSON.stringify([["US", ["en-*"]]])],
+  ]);
+
+  add_setup(() => {
+    const originalRegion = Region.home;
+    Region._setHomeRegion("US", false);
+    registerCleanupFunction(() => {
+      Region._setHomeRegion(originalRegion, false);
+    });
+  });
+}
+
+/**
+ * Reads the command panel's groups
+ *
+ * @param {MozBrowser} browser
+ * @returns {Promise<Array>} panel groups
+ */
+async function getCommandGroups(browser) {
+  return SpecialPowers.spawn(browser, [], async () => {
+    const aiWindow = content.document.querySelector("ai-window");
+    const smartbar = aiWindow.smartbar;
+    const panelList = smartbar.querySelector("smartwindow-panel-list");
+    return panelList.groups;
+  });
+}
+
+/**
+ * Focuses the Smartbar editor and presses Enter.
+ *
+ * @param {MozBrowser} browser
+ * @param {object} [modifiers] - Modifier keys to hold, e.g. `{ shiftKey: true }`.
+ */
+async function pressEnterInSmartbar(browser, modifiers = {}) {
+  await SpecialPowers.spawn(browser, [modifiers], async keyModifiers => {
+    const smartbar = content.document.querySelector("ai-window").smartbar;
+    smartbar.inputField.view.focus();
+    EventUtils.synthesizeKey("KEY_Enter", keyModifiers, content);
+  });
+}
+
+/**
+ * @param {MozBrowser} browser
+ * @returns {Promise<{lines: number, value: string}>} The number of lines in the
+ *   Smartbar's editor, and its value.
+ */
+async function getSmartbarState(browser) {
+  return SpecialPowers.spawn(browser, [], () => {
+    const smartbar = content.document.querySelector("ai-window").smartbar;
+    return {
+      lines: smartbar.inputField.view.state.doc.childCount,
+      value: smartbar.value,
+    };
+  });
+}
+
+/**
+ * @param {MozBrowser} browser - The sidebar showing the draft to submit.
+ */
+async function submitAndWaitForDraftClear(browser) {
+  const cleared = promiseSmartbarDraftCleared(browser);
+  await submitSmartbar(browser);
+  await cleared;
+  await assertSmartbarValue(
+    browser,
+    "",
+    "Smartbar should be cleared after commit"
+  );
+}
+
+/**
+ * @param {ChromeWindow} win
+ * @returns {Element} The open sidebar's Smartbar.
+ */
+function getSidebarSmartbar(win) {
+  const browser = win.document.getElementById(AIWindowUI.BROWSER_ID);
+  return AIWindowUI.findAiWindow(browser).smartbar;
+}
+
+/**
+ * @param {ChromeWindow} win
+ * @param {MozTabbrowserTab} tab - The tab to select.
+ */
+async function switchSidebarTab(win, tab) {
+  const applied = promiseSidebarTabStateApplied(win, tab);
+  await BrowserTestUtils.switchTab(win.gBrowser, tab);
+  await applied;
+}
+
+/**
+ * Opens a conversation in the fullpage AI Window, then navigates away
+ * to trigger the sidebar to open.
+ *
+ * @param {Window} win
+ * @param {XULElement} browser - The tab's browser element
+ * @param {ChatConversation} conversation - The conversation to open
+ */
+async function navigateFromFullpage(win, browser, conversation) {
+  AIWindowUI.openInFullWindow(browser, conversation);
+
+  const loaded = BrowserTestUtils.browserLoaded(browser);
+  BrowserTestUtils.startLoadingURIString(browser, "https://example.com/");
+  await loaded;
+
+  await waitForSidebarOpen(win);
+}
+
+/**
+ * @returns {ChatConversation} A conversation that can accept another turn.
+ */
+function createTabStateConversation() {
+  const conversation = new ChatConversation({
+    pageUrl: new URL("https://example.com/"),
+    title: "Test Conversation",
+  });
+  conversation.addUserMessage("Hello");
+  conversation.addAssistantMessage("text", "Hi there");
+  return conversation;
 }

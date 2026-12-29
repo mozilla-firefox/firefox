@@ -7,6 +7,8 @@ support-files = [
 
 ["browser_smartwindow_action_log_model.js"]
 
+["browser_smartwindow_action_log_model_preset.js"]
+
 ["browser_smartwindow_auto_model_telemetry.js"]
 
 ["browser_smartwindow_smartbar_model_select.js"]
