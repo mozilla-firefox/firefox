@@ -765,6 +765,8 @@ JSFunction* FinalizationQueueObject::doCleanupFunction() const {
 void FinalizationQueueObject::queueRecordToBeCleanedUp(
     FinalizationRecordObject* record) {
   MOZ_ASSERT(hasRegistry());
+  JS::AssertObjectIsNotGray(this);
+  JS::AssertObjectIsNotGray(record);
 
   MOZ_ASSERT(!record->isInQueue());
   record->setInQueue(true);

@@ -394,6 +394,9 @@ static void ExposeObjectToActiveJSDuringCollection(GCRuntime* gc,
                                                    JSObject* object) {
   // Normally we don't allow any marking during sweeping but gray unmarking does
   // not cause anything to become marked that was not marked already.
+  //
+  // Note that incremental barriers are disabled while sweeping so we must check
+  // the zone state directly rather than call needsIncrementalBarrier().
 
   MOZ_ASSERT(!IsAboutToBeFinalizedUnbarriered(object));
 
@@ -402,8 +405,10 @@ static void ExposeObjectToActiveJSDuringCollection(GCRuntime* gc,
   }
 
   Zone* zone = object->zone();
-  if (zone->needsIncrementalBarrier()) {
-    PerformIncrementalReadBarrier(&object->asTenured());
+  if (zone->isGCMarking()) {
+    MOZ_ASSERT(gc->marker().markColor() == MarkColor::Black);
+    TraceManuallyBarrieredEdge(gc->marker().tracer(), &object,
+                               "ExposeObjectToActiveJSDuringCollection");
   } else if (!zone->isGCPreparing() && object->isMarkedGray()) {
     UnmarkGrayGCThingUnchecked(&gc->marker(), JS::GCCellPtr(object));
   }
@@ -519,7 +524,9 @@ void GCRuntime::queueFinalizationRegistryForCleanup(
 
   MOZ_ASSERT(!IsAboutToBeFinalizedUnbarriered(queue));
   MOZ_ASSERT(!IsAboutToBeFinalizedUnbarriered(queue->doCleanupFunction()));
+
   if (queue->isQueuedForCleanup()) {
+    JS::AssertObjectIsNotGray(queue);
     return;
   }
 
