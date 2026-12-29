@@ -2,8 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// eslint-disable-next-line import-x/no-unassigned-import
-import "chrome://browser/content/multilineeditor/multiline-editor.mjs";
+import { MultilineEditor } from "chrome://browser/content/multilineeditor/multiline-editor.mjs";
 import { createMentionsPlugin } from "chrome://browser/content/multilineeditor/plugins/MentionsPlugin.mjs";
 import { createCommandsPlugin } from "chrome://browser/content/multilineeditor/plugins/CommandsPlugin.mjs";
 import {
@@ -22,7 +21,6 @@ import {
 } from "chrome://browser/content/urlbar/SmartbarMentionUtils.mjs";
 
 /**
- * @import {MultilineEditor} from "chrome://browser/content/multilineeditor/multiline-editor.mjs"
  * @import {SmartbarInput} from "chrome://browser/content/urlbar/SmartbarInput.mjs"
  * @import {ContextMentionType} from "chrome://browser/content/urlbar/SmartbarMentionUtils.mjs"
  * @import {TabGroupColor} from "chrome://browser/content/tabbrowser/tabgroup.mjs"
@@ -745,20 +743,44 @@ function setupCommandsPlugin(editorElement, panelList) {
 }
 
 /**
- * Sets up the Smartbar editor element.
+ * Creates a Smartbar editor element.
  *
- * @param {MultilineEditor} editorElement
- *   The editor element from the Smartbar markup.
+ * @param {HTMLInputElement | MultilineEditor} inputElement
+ *   The input element to replace.
  * @returns {{
  *   input: MultilineEditor,
  *   editor: object
  * } | null}
- *   An object with the editor element and the adapter.
+ *   An object with the new editor element and the adapter.
  */
-export function createEditor(editorElement) {
-  if (!editorElement) {
+export function createEditor(inputElement) {
+  if (!inputElement) {
     return null;
   }
+
+  if (inputElement instanceof MultilineEditor) {
+    return {
+      input: inputElement,
+      editor: createEditorAdapter(inputElement),
+    };
+  }
+
+  const doc = inputElement.ownerDocument;
+  const editorElement = /** @type {MultilineEditor} */ (
+    doc.createElement("moz-multiline-editor")
+  );
+
+  // Copy attributes except those that don’t apply.
+  for (const attr of inputElement.attributes) {
+    if (attr.name == "type" || attr.name == "value") {
+      continue;
+    }
+    editorElement.setAttribute(attr.name, attr.value);
+  }
+
+  editorElement.className = inputElement.className;
+  editorElement.id = inputElement.id;
+  editorElement.value = inputElement.value ?? "";
 
   const isSidebarMode =
     window.browsingContext?.embedderElement?.id === lazy.AIWindowUI.BROWSER_ID;
@@ -769,6 +791,8 @@ export function createEditor(editorElement) {
       editorElement.showPlaceholderAnimation = !isSidebarMode;
     })
     .catch(console.error);
+
+  inputElement.replaceWith(editorElement);
 
   const container = editorElement.closest(".urlbar-input-container");
   const panelList = /** @type {SmartwindowPanelList} */ (

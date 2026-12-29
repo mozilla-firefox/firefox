@@ -17,8 +17,6 @@ const lazy = XPCOMUtils?.declareLazy({
 
 /**
  * @import {SmartbarInput, SapLocation} from "moz-src:///browser/components/urlbar/content/SmartbarInput.mjs"
- * @import {UrlbarInputBase} from "moz-src:///browser/components/urlbar/content/UrlbarInputBase.mjs"
- * @import {UrlbarInputProxy} from "moz-src:///browser/components/urlbar/actors/UrlbarParent.sys.mjs"
  */
 
 /**
@@ -278,18 +276,14 @@ export class UrlbarTelemetryUtils {
   }
 
   /**
-   * The smartbar-only telemetry fields, gathered from the live input. The chat
-   * fields are only set when the SAP is `smartbar`, so the input is a
-   * `SmartbarInput`.
+   * The smartbar-only telemetry fields, gathered from the live input. Only call
+   * this when the SAP is `smartbar`, so the input is a `SmartbarInput`.
    *
-   * @param {UrlbarInputBase | UrlbarInputProxy} input
-   *   The input. A proxy carries none of these fields.
+   * @param {object} input
+   *   The `SmartbarInput`.
    * @returns {SmartbarTelemetryData}
    */
   static smartbarData(input) {
-    if (!("sapLocation" in input)) {
-      return { chatId: "", intent: "", model: "", location: null };
-    }
     const smartbar = /** @type {SmartbarInput} */ (
       /** @type {unknown} */ (input)
     );
@@ -297,7 +291,7 @@ export class UrlbarTelemetryUtils {
       chatId: smartbar.conversationTelemetryInfo?.chat_id ?? "",
       intent: smartbar.smartbarAction ?? "",
       model: smartbar.modelName ?? "",
-      location: input.sapLocation ?? null,
+      location: smartbar.sapLocation ?? null,
     };
   }
 
