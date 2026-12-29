@@ -30,6 +30,13 @@ from . import serve
 
 here = os.path.abspath(os.path.dirname(__file__))
 
+# Low-overhead profiler configuration for profiles of failing tests.
+PROFILER_ENV = {
+    "MOZ_PROFILER_STARTUP": "1",
+    "MOZ_PROFILER_STARTUP_FEATURES": "js,screenshots,processcpu,ipcmessages,memory",
+    "MOZ_PROFILER_STARTUP_INTERVAL": "10",
+}
+
 
 def update_mozinfo(path=None):
     """Walk up directories to find mozinfo.json and update the info."""
@@ -778,6 +785,7 @@ class BaseMarionetteTestRunner:
             return rv
 
         self.result_callbacks.append(gather_debug)
+        self.result_callbacks.append(self._gather_profile)
 
         # testvars are set up in self.testvars property
         self._testvars = None
@@ -929,6 +937,13 @@ class BaseMarionetteTestRunner:
                 "bin": self.bin,
             })
 
+            if not mozinfo.info.get("tsan"):
+                kwargs["env"] = {
+                    key: value
+                    for key, value in PROFILER_ENV.items()
+                    if key not in os.environ
+                }
+
         if self.emulator:
             kwargs.update({
                 "avd_home": self.extra_kwargs.get("avd_home"),
@@ -978,6 +993,11 @@ class BaseMarionetteTestRunner:
         assert len(tests) > 0
         assert len(self.test_handlers) > 0
         self.reset_test_stats()
+
+        # The build configuration is needed before the application gets
+        # started, but the harness itself might not be located in the
+        # tests directory that contains the mozinfo.json file.
+        update_mozinfo(os.path.abspath(tests[0]))
 
     def _add_tests(self, tests):
         for test in tests:
@@ -1109,10 +1129,75 @@ class BaseMarionetteTestRunner:
                     raise
             finally:
                 self.cleanup()
+                self._symbolicate_profiles()
 
             # reraise previous interruption now
             if interrupted:
                 raise interrupted[1].with_traceback(interrupted[2])
+
+    def _gather_profile(self, test, status):
+        """Save a profile of the application to MOZ_UPLOAD_DIR for a failed test."""
+        if status not in ("ERROR", "FAIL"):
+            return
+
+        upload_dir = os.environ.get("MOZ_UPLOAD_DIR")
+        if not upload_dir:
+            return
+
+        marionette = test._marionette_weakref()
+        if marionette.instance is None or self.emulator or marionette.session is None:
+            return
+
+        name = f"{os.path.basename(test.filepath)}_{test._testMethodName}"
+        filename = f"profile_{name}.json.gz"
+        index = 2
+        while os.path.exists(os.path.join(upload_dir, filename)):
+            filename = f"profile_{name}-{index}.json.gz"
+            index += 1
+
+        try:
+            if self._save_profile(marionette, os.path.join(upload_dir, filename)):
+                self.logger.info(f"{test.id()} | profile uploaded in {filename}")
+        except Exception as exc:
+            self.logger.warning(f"Failed to save profile for failed test: {exc}")
+
+    def _save_profile(self, marionette, path):
+        """Save a gzipped profile of the application to the given path.
+
+        Returns False if the profiler is not active.
+        """
+        with marionette.using_context(marionette.CONTEXT_CHROME):
+            return marionette.execute_script(
+                """
+                const [path] = arguments;
+
+                return (async () => {
+                  if (!Services.profiler.IsActive()) {
+                    return false;
+                  }
+                  const { profile } =
+                    await Services.profiler.getProfileDataAsGzippedArrayBuffer();
+                  await IOUtils.write(path, new Uint8Array(profile));
+                  return true;
+                })();
+                """,
+                script_args=(path,),
+                script_timeout=120000,
+            )
+
+    def _symbolicate_profiles(self):
+        if "MOZ_AUTOMATION" not in os.environ:
+            return
+
+        try:
+            from mozgeckoprofiler import symbolicate_profiles
+        except ImportError:
+            self.logger.info(
+                "mozgeckoprofiler is not available, skipping symbolication"
+            )
+            return
+
+        symbolicate_profiles(symbol_dir=self.symbols_path)
 
     def _print_summary(self, tests):
         self.logger.info("\nSUMMARY\n-------")

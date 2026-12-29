@@ -23,3 +23,16 @@ class TestGeckoInstance(MarionetteTestCase):
         )
         self.assertRaises(NotImplementedError, GeckoInstance.create, bin="n/a")
         self.assertRaises(NotImplementedError, GeckoInstance.create, bin=None)
+
+    def test_env(self):
+        """Test that additional environment variables are passed to the application."""
+        instance = GeckoInstance.create(
+            app="fxdesktop",
+            bin="n/a",
+            gecko_log="-",
+            env={"MOZ_TEST_VARIABLE": "1", "MOZ_CRASHREPORTER": "0"},
+        )
+        env = instance._get_runner_args()["env"]
+        self.assertEqual(env["MOZ_TEST_VARIABLE"], "1")
+        # Environment variables required by the instance cannot be overridden
+        self.assertEqual(env["MOZ_CRASHREPORTER"], "1")

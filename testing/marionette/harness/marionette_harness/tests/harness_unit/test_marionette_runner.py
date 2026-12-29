@@ -11,6 +11,7 @@ import pytest
 
 from unittest.mock import Mock, patch, mock_open, sentinel, DEFAULT
 
+from marionette_harness.runner.base import PROFILER_ENV
 from marionette_harness.runtests import MarionetteTestRunner
 
 
@@ -243,6 +244,65 @@ def test_build_kwargs_with_emulator_or_address(
         expected_driver_args.assert_matches(built_kwargs)
     elif not address:
         expected_driver_args.assert_keys_not_in(built_kwargs)
+
+
+@pytest.mark.parametrize("tsan", [True, False])
+def test_build_kwargs_profiler_env(build_kwargs_using, monkeypatch, tsan):
+    monkeypatch.setitem(mozinfo.info, "tsan", tsan)
+    monkeypatch.setenv("MOZ_PROFILER_STARTUP_INTERVAL", "1")
+    built_kwargs = build_kwargs_using({"binary": "/path/to/firefox"})
+    if tsan:
+        assert "env" not in built_kwargs
+    else:
+        expected = dict(PROFILER_ENV)
+        del expected["MOZ_PROFILER_STARTUP_INTERVAL"]
+        assert built_kwargs["env"] == expected
+
+
+def test_build_kwargs_no_profiler_env_without_binary(build_kwargs_using):
+    built_kwargs = build_kwargs_using({"binary": None, "address": "host:123"})
+    assert "env" not in built_kwargs
+
+
+@pytest.fixture
+def failed_test(mock_marionette):
+    mock_marionette.instance = Mock()
+    mock_marionette.session = {}
+    mock_marionette.execute_script.return_value = True
+    test = Mock(filepath="/path/to/test_foo.py", _testMethodName="test_bar")
+    test._marionette_weakref.return_value = mock_marionette
+    return test
+
+
+@pytest.mark.parametrize("status", ["PASS", "SKIP"])
+def test_gather_profile_ignores_non_failures(
+    runner, failed_test, monkeypatch, tmp_path, status
+):
+    monkeypatch.setenv("MOZ_UPLOAD_DIR", str(tmp_path))
+    runner._gather_profile(failed_test, status)
+    failed_test._marionette_weakref().execute_script.assert_not_called()
+
+
+def test_gather_profile_requires_upload_dir(runner, failed_test, monkeypatch):
+    monkeypatch.delenv("MOZ_UPLOAD_DIR", raising=False)
+    runner._gather_profile(failed_test, "FAIL")
+    failed_test._marionette_weakref().execute_script.assert_not_called()
+
+
+@pytest.mark.parametrize("status", ["ERROR", "FAIL"])
+def test_gather_profile_for_failures(
+    runner, failed_test, monkeypatch, tmp_path, status
+):
+    monkeypatch.setenv("MOZ_UPLOAD_DIR", str(tmp_path))
+    (tmp_path / "profile_test_foo.py_test_bar.json.gz").touch()
+    runner._gather_profile(failed_test, status)
+
+    marionette = failed_test._marionette_weakref()
+    script_args = marionette.execute_script.call_args[1]["script_args"]
+    assert script_args == (str(tmp_path / "profile_test_foo.py_test_bar-2.json.gz"),)
+    runner.logger.info.assert_called_with(
+        f"{failed_test.id()} | profile uploaded in profile_test_foo.py_test_bar-2.json.gz"
+    )
 
 
 def test_parsing_testvars(mach_parsed_kwargs):
