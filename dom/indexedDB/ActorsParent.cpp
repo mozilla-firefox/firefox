@@ -3167,7 +3167,6 @@ class FactoryOp : public DatabaseOperationBase,
   int64_t mDirectoryLockId;
   const PersistenceType mPersistenceType;
   State mState;
-  bool mWaitingForPermissionRetry;
   bool mEnforcingQuota;
   const bool mDeleting;
   FlippedOnce<false> mInPrivateBrowsing;
@@ -15283,7 +15282,6 @@ FactoryOp::FactoryOp(SafeRefPtr<Factory> aFactory,
       mDirectoryLockId(-1),
       mPersistenceType(aPersistenceType),
       mState(State::Initial),
-      mWaitingForPermissionRetry(false),
       mEnforcingQuota(true),
       mDeleting(aDeleting) {
   AssertIsOnBackgroundThread();
