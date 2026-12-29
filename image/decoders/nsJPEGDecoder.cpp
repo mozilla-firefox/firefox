@@ -620,6 +620,7 @@ LexerTransition<nsJPEGDecoder::State> nsJPEGDecoder::ReadJPEGData(
                   (mInfo.input_scan_number == mInfo.output_scan_number)) {
                 mState = JPEG_DONE;
               } else {
+                ++mIntermediatePassCount;
                 mInfo.output_scanline = 0;
                 mPipe.ResetToFirstRow();
               }

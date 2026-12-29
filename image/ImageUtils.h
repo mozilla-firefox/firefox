@@ -76,6 +76,7 @@ using DecodeMetadataPromise = MozPromise<DecodeMetadataResult, nsresult, true>;
 using DecodeFrameCountPromise =
     MozPromise<DecodeFrameCountResult, nsresult, true>;
 using DecodeFramesPromise = MozPromise<DecodeFramesResult, nsresult, true>;
+using DecodePartialFramePromise = MozPromise<DecodedFrame, nsresult, true>;
 
 class AnonymousMetadataDecoderTask;
 class AnonymousFrameCountDecoderTask;
@@ -92,6 +93,12 @@ class AnonymousDecoder : public SupportsThreadSafeWeakPtr<AnonymousDecoder> {
 
   virtual RefPtr<DecodeFramesPromise> DecodeFrames(size_t aCount) = 0;
 
+  // Resolves with a copy of the frame currently being decoded, once it has more
+  // detail than the last copy returned. Rejects if the frame completes first.
+  // This does not start decoding, DecodeFrames must be called as well.
+  virtual RefPtr<DecodePartialFramePromise> DecodePartialFrame() = 0;
+
+  // Also cancels DecodePartialFrame.
   virtual void CancelDecodeFrames() = 0;
 
 #ifdef MOZ_REFCOUNTED_LEAK_CHECKING
@@ -117,6 +124,12 @@ class AnonymousDecoder : public SupportsThreadSafeWeakPtr<AnonymousDecoder> {
                                 RefPtr<gfx::SourceSurface>&& aSurface) = 0;
 
   virtual void OnFramesComplete() = 0;
+
+  virtual bool WantsPartialFrame() = 0;
+
+  // Returns true if the frame was used.
+  virtual bool OnPartialFrameAvailable(
+      RefPtr<gfx::SourceSurface>&& aSurface) = 0;
 
   friend class AnonymousMetadataDecoderTask;
   friend class AnonymousFrameCountDecoderTask;

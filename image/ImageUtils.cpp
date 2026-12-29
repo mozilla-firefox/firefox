@@ -189,7 +189,46 @@ class AnonymousFramesDecoderTask final : public AnonymousDecoderTask {
     mPendingOutputSize = Some(aSize);
   }
 
+  void CheckPartialFrame() {
+    MutexAutoLock lock(mDecoderMutex);
+    MaybeSendPartialFrame();
+  }
+
  protected:
+  void OnNeedMoreData() override MOZ_REQUIRES(mDecoderMutex) {
+    MaybeSendPartialFrame();
+  }
+
+  void MaybeSendPartialFrame() MOZ_REQUIRES(mDecoderMutex) {
+    const uint32_t passCount = mDecoder->GetIntermediatePassCount();
+    if (passCount == mSentPassCount || mDecoder->GetDecodeDone()) {
+      return;
+    }
+
+    RefPtr<AnonymousDecoder> owner(mOwner);
+    if (!owner || !owner->WantsPartialFrame()) {
+      return;
+    }
+
+    RefPtr<gfx::SourceSurface> surface =
+        mDecoder->GetCurrentFrame()->GetSourceSurface();
+    RefPtr<gfx::DataSourceSurface> data =
+        surface ? surface->GetDataSurface() : nullptr;
+    if (NS_WARN_IF(!data)) {
+      return;
+    }
+
+    // The decoder draws the next pass into the same surface.
+    RefPtr<gfx::SourceSurface> copy = gfx::Factory::CopyDataSourceSurface(data);
+    if (NS_WARN_IF(!copy)) {
+      return;
+    }
+
+    if (owner->OnPartialFrameAvailable(std::move(copy))) {
+      mSentPassCount = passCount;
+    }
+  }
+
   void PrepareDecoder() override MOZ_REQUIRES(mDecoderMutex) {
     if (mPendingOutputSize) {
       mDecoder->SetOutputSize(*mPendingOutputSize);
@@ -225,6 +264,7 @@ class AnonymousFramesDecoderTask final : public AnonymousDecoderTask {
   }
 
   Maybe<OrientedIntSize> mPendingOutputSize;
+  uint32_t mSentPassCount MOZ_GUARDED_BY(mDecoderMutex) = 0;
 };
 
 class AnonymousDecoderImpl final : public AnonymousDecoder {
@@ -305,6 +345,7 @@ class AnonymousDecoderImpl final : public AnonymousDecoder {
     mMetadataPromise.RejectIfExists(aResult, __func__);
     mFrameCountPromise.RejectIfExists(aResult, __func__);
     mFramesPromise.RejectIfExists(aResult, __func__);
+    mPartialFramePromise.RejectIfExists(aResult, __func__);
   }
 
   void OnMetadata(const ImageMetadata* aMetadata) override {
@@ -461,6 +502,7 @@ class AnonymousDecoderImpl final : public AnonymousDecoder {
 
     // Check if we have satisfied the number of requested frames.
     if (mFramesToDecode > mPendingFramesResult.mFrames.Length()) {
+      mPartialFramePromise.RejectIfExists(NS_ERROR_NOT_AVAILABLE, __func__);
       return true;
     }
 
@@ -468,6 +510,7 @@ class AnonymousDecoderImpl final : public AnonymousDecoder {
     if (!mFramesPromise.IsEmpty()) {
       mFramesPromise.Resolve(std::move(mPendingFramesResult), __func__);
     }
+    mPartialFramePromise.RejectIfExists(NS_ERROR_NOT_AVAILABLE, __func__);
     mFramesTaskRunning = false;
     return false;
   }
@@ -490,8 +533,28 @@ class AnonymousDecoderImpl final : public AnonymousDecoder {
     if (!mFramesPromise.IsEmpty()) {
       mFramesPromise.Resolve(std::move(mPendingFramesResult), __func__);
     }
+    mPartialFramePromise.RejectIfExists(NS_ERROR_NOT_AVAILABLE, __func__);
     mLastFrame = nullptr;
     mFramesTask = nullptr;
+  }
+
+  bool WantsPartialFrame() override {
+    MutexAutoLock lock(mMutex);
+    return !mPartialFramePromise.IsEmpty();
+  }
+
+  bool OnPartialFrameAvailable(RefPtr<gfx::SourceSurface>&& aSurface) override {
+    MutexAutoLock lock(mMutex);
+
+    if (mPartialFramePromise.IsEmpty()) {
+      return false;
+    }
+
+    MOZ_LOG(sLog, LogLevel::Debug,
+            ("[%p] AnonymousDecoderImpl::OnPartialFrameAvailable", this));
+    mPartialFramePromise.Resolve(
+        DecodedFrame{std::move(aSurface), FrameTimeout::Forever()}, __func__);
+    return true;
   }
 
   RefPtr<DecodeMetadataPromise> DecodeMetadata() override {
@@ -567,12 +630,34 @@ class AnonymousDecoderImpl final : public AnonymousDecoder {
     return mFramesPromise.Ensure(__func__);
   }
 
+  RefPtr<DecodePartialFramePromise> DecodePartialFrame() override {
+    MutexAutoLock lock(mMutex);
+
+    if (!mFramesTask) {
+      return DecodePartialFramePromise::CreateAndReject(NS_ERROR_NOT_AVAILABLE,
+                                                        __func__);
+    }
+
+    // The decoder may be waiting for data after drawing a pass that nobody
+    // wanted at the time.
+    if (mFramesTaskRunning) {
+      NS_DispatchBackgroundTask(
+          NS_NewRunnableFunction(
+              "AnonymousDecoderImpl::DecodePartialFrame",
+              [task = mFramesTask] { task->CheckPartialFrame(); }),
+          NS_DISPATCH_EVENT_MAY_BLOCK);
+    }
+
+    return mPartialFramePromise.Ensure(__func__);
+  }
+
   void CancelDecodeFrames() override {
     MutexAutoLock lock(mMutex);
     MOZ_LOG(sLog, LogLevel::Debug,
             ("[%p] AnonymousDecoderImpl::CancelDecodeFrames", this));
     mFramesToDecode = 0;
     mFramesPromise.RejectIfExists(NS_ERROR_ABORT, __func__);
+    mPartialFramePromise.RejectIfExists(NS_ERROR_ABORT, __func__);
   }
 
  private:
@@ -582,6 +667,8 @@ class AnonymousDecoderImpl final : public AnonymousDecoder {
   MozPromiseHolder<DecodeFrameCountPromise> mFrameCountPromise
       MOZ_GUARDED_BY(mMutex);
   MozPromiseHolder<DecodeFramesPromise> mFramesPromise MOZ_GUARDED_BY(mMutex);
+  MozPromiseHolder<DecodePartialFramePromise> mPartialFramePromise
+      MOZ_GUARDED_BY(mMutex);
   RefPtr<AnonymousFramesDecoderTask> mFramesTask MOZ_GUARDED_BY(mMutex);
   RefPtr<AnonymousMetadataDecoderTask> mMetadataTask MOZ_GUARDED_BY(mMutex);
   RefPtr<AnonymousFrameCountDecoderTask> mFrameCountTask MOZ_GUARDED_BY(mMutex);
