@@ -6,7 +6,7 @@
 const { ChatConversation } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/ChatConversation.sys.mjs"
 );
-const { MESSAGE_ROLE } = ChromeUtils.importESModule(
+const { AIWINDOW_EVENT, MESSAGE_ROLE } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/AIWindowConstants.sys.mjs"
 );
 const { Chat } = ChromeUtils.importESModule(
@@ -532,12 +532,13 @@ async function openSmartPageSidebar(win, smartPageUrl) {
   await SpecialPowers.spawn(smartPageBrowser, [], async () => {
     await content.customElements.whenDefined("aitab-page");
     const page = content.document.querySelector("aitab-page").wrappedJSObject;
-    await ContentTaskUtils.waitForCondition(
-      () => page.status != "loading",
-      "The Smart Page finishes loading"
+    await page.updateComplete;
+    await ContentTaskUtils.waitForMutationCondition(
+      Cu.unwaiveXrays(page.shadowRoot),
+      { childList: true },
+      () => page.shadowRoot.querySelector(".aitab-sheet, aitab-error")
     );
     Assert.equal(page.status, "ready", "The Smart Page is available");
-    await page.updateComplete;
     await Promise.all(
       [...page.shadowRoot.querySelectorAll("*")].map(
         element => element.updateComplete
@@ -613,10 +614,10 @@ add_task(async function test_chat_tool_call_reads_smartpage_and_sets_flags() {
     );
 
     const firstTurn = await mockEngine.captureRequest({ purpose: "chat" });
-    const conversation = await TestUtils.waitForCondition(
-      () => AIWindow.getActiveConversation(win),
-      "A fresh sidebar conversation exists"
-    );
+    const conversation = AIWindow.getActiveConversation(win);
+    if (!conversation) {
+      throw new Error("The sidebar request has no active conversation");
+    }
 
     Assert.equal(
       conversation.securityProperties.privateData,
@@ -645,13 +646,34 @@ add_task(async function test_chat_tool_call_reads_smartpage_and_sets_flags() {
     });
 
     const followup = await mockEngine.captureRequest({ purpose: "chat" });
-    const toolMessage = await TestUtils.waitForCondition(
-      () =>
-        conversation.messages.find(
-          message => message.role === MESSAGE_ROLE.TOOL
-        ),
-      "The tool adds a result to the sidebar conversation"
+    Assert.ok(
+      followup.request.args.some(
+        message =>
+          message.role === "tool" &&
+          message.tool_call_id === "call_read_smartpage" &&
+          message.content.includes(bodyText)
+      ),
+      "The model receives the stored page in the requested tool result"
     );
+    const finished = BrowserTestUtils.waitForEvent(
+      AIWindowUI.findAiWindow(sidebarBrowser),
+      AIWINDOW_EVENT.TURN_FINISHED,
+      false,
+      event => event.detail.conversationId === conversation.id
+    );
+    followup.respond("I read the stored page.");
+    Assert.equal((await finished).detail.outcome, "completed");
+    await mockEngine.respondTo({
+      purpose: "title-generation",
+      response: "Stored page",
+    });
+
+    const toolMessage = conversation.messages.find(
+      message => message.role === MESSAGE_ROLE.TOOL
+    );
+    if (!toolMessage) {
+      throw new Error("The completed sidebar turn has no tool result");
+    }
     Assert.equal(toolMessage.content.name, GetPageContentTool.name);
     Assert.ok(
       toolMessage.content.body[0].includes(bodyText),
@@ -668,12 +690,6 @@ add_task(async function test_chat_tool_call_reads_smartpage_and_sets_flags() {
       true,
       "The chat committed the untrusted-input flag"
     );
-
-    followup.respond("I read the stored page.");
-    await mockEngine.respondTo({
-      purpose: "title-generation",
-      response: "Stored page",
-    });
   } finally {
     await mockEngine.cleanupMocks();
     if (win) {

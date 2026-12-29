@@ -39,6 +39,7 @@ const {
   MONITOR_ERROR_CODES,
   TOTAL_NUM_MONITORS,
   TOTAL_NUM_URLS_IN_MONITOR,
+  MONITOR_BLOCKED_STATE_CHANGED_TOPIC,
   MONITOR_RUN_FAILED_TOPIC,
   trimAndFilterWatchUrls,
 } = ChromeUtils.importESModule(
@@ -65,6 +66,30 @@ function fakeAlertAction(action) {
     action,
     QueryInterface: ChromeUtils.generateQI(["nsIAlertAction"]),
   };
+}
+
+/**
+ * Invokes a notification action and waits for its real store operation.
+ *
+ * @param {object} observer - The notification's click observer.
+ * @param {string} action - The clicked action.
+ * @param {string} id - The expected target monitor.
+ * @param {string} method - The agent operation dispatched by the click.
+ */
+async function activateMonitorNotificationAction(observer, action, id, method) {
+  const operation = sinon.spy(MonitorAgent, method);
+  try {
+    observer.observe(fakeAlertAction(action), "alertclickcallback", "");
+    const call = operation.withArgs(id).firstCall;
+    if (!call) {
+      throw new Error(
+        `Action ${action} did not call ${method} on monitor ${id}`
+      );
+    }
+    await call.returnValue;
+  } finally {
+    operation.restore();
+  }
 }
 
 const MONITOR_STORE_REMOVE_DATABASE_ON_STARTUP_PREF =
@@ -314,12 +339,7 @@ async function runMonitorAgainstLatePage(mockEngineManager, lateContentMs) {
 
     // The baseline snapshot is captured in the background at creation and
     // goes through the same wait as the run.
-    const snapshot = await TestUtils.waitForCondition(
-      async () => (await MonitorAgent.listMonitors()).at(-1).initialSnapshot,
-      "Waiting for the initial snapshot capture",
-      200,
-      100
-    );
+    const snapshot = await waitForMonitorSnapshot(monitor.id);
 
     const runPromise = MonitorAgent.runNow(monitor.id);
     const { request, respond } = await mockEngineManager.captureRequest({
@@ -1893,22 +1913,18 @@ add_task(async function test_notification_snooze_action_defers_next_run() {
 
     await notifyMonitor(id, { conditionMet: true });
 
-    const observer = alertsMock.observers[0];
-    observer.observe(
-      fakeAlertAction(NOTIFICATION_ACTIONS.SNOOZE),
-      "alertclickcallback",
-      ""
+    await activateMonitorNotificationAction(
+      alertsMock.observers[0],
+      NOTIFICATION_ACTIONS.SNOOZE,
+      id,
+      "snoozeMonitor"
     );
-    await TestUtils.waitForCondition(async () => {
-      const monitor = (await MonitorAgent.listMonitors()).find(
-        m => m.id === id
-      );
-      return (
-        new Date(monitor.nextRunTime).getTime() - Date.now() > 12 * 3600000
-      );
-    }, "Snoozing pushes the next run roughly a day out");
-
-    const monitor = (await MonitorAgent.listMonitors()).find(m => m.id === id);
+    const monitor = await findMonitor(id);
+    Assert.greater(
+      Date.parse(monitor.nextRunTime) - Date.now(),
+      12 * 3600000,
+      "Snoozing pushes the next run roughly a day out"
+    );
     Assert.ok(monitor.enabled, "Snoozed monitor stays enabled");
 
     // Test notification close telemetry was recorded for snooze
@@ -1944,20 +1960,20 @@ add_task(async function test_notification_snooze_resumes_on_schedule() {
 
     await notifyMonitor(id, { conditionMet: true });
 
-    const observer = alertsMock.observers[0];
-    observer.observe(
-      fakeAlertAction(NOTIFICATION_ACTIONS.SNOOZE),
-      "alertclickcallback",
-      ""
+    await activateMonitorNotificationAction(
+      alertsMock.observers[0],
+      NOTIFICATION_ACTIONS.SNOOZE,
+      id,
+      "snoozeMonitor"
     );
 
-    await TestUtils.waitForCondition(async () => {
-      const m = (await MonitorAgent.listMonitors()).find(x => x.id === id);
-      return new Date(m.nextRunTime).getTime() - Date.now() > 12 * 3600000;
-    }, "Snoozing pushes the next run past the blackout window");
-
-    const m = (await MonitorAgent.listMonitors()).find(x => x.id === id);
+    const m = await findMonitor(id);
     const nextRun = new Date(m.nextRunTime);
+    Assert.greater(
+      nextRun.getTime() - Date.now(),
+      12 * 3600000,
+      "Snoozing pushes the next run past the blackout window"
+    );
     Assert.equal(
       nextRun.getHours(),
       9,
@@ -1993,20 +2009,17 @@ add_task(async function test_notification_dismiss_action_mutes_notifications() {
     await notifyMonitor(id, { conditionMet: true });
     Assert.equal(alertsMock.alerts.length, 1, "First matching run notifies");
 
-    const observer = alertsMock.observers[0];
-    observer.observe(
-      fakeAlertAction(NOTIFICATION_ACTIONS.DISMISS),
-      "alertclickcallback",
-      ""
+    await activateMonitorNotificationAction(
+      alertsMock.observers[0],
+      NOTIFICATION_ACTIONS.DISMISS,
+      id,
+      "muteMonitorNotifications"
     );
-    await TestUtils.waitForCondition(async () => {
-      const monitor = (await MonitorAgent.listMonitors()).find(
-        m => m.id === id
-      );
-      return monitor.notificationsMuted;
-    }, "Dismissing mutes the monitor's notifications");
-
-    const monitor = (await MonitorAgent.listMonitors()).find(m => m.id === id);
+    const monitor = await findMonitor(id);
+    Assert.ok(
+      monitor.notificationsMuted,
+      "Dismissing mutes the monitor's notifications"
+    );
     Assert.ok(monitor.enabled, "Dismissed monitor keeps running");
 
     // Test notification close telemetry was recorded for dismiss
@@ -2765,15 +2778,14 @@ add_task(async function test_expired_monitor_is_paused_on_startup_restore() {
     );
 
     // resuming from the notification turns it back on and restarts the clock
-    alertsMock.observers[0].observe(
-      fakeAlertAction(NOTIFICATION_ACTIONS.RESUME),
-      "alertclickcallback",
-      ""
+    await activateMonitorNotificationAction(
+      alertsMock.observers[0],
+      NOTIFICATION_ACTIONS.RESUME,
+      "stale-monitor",
+      "pauseMonitor"
     );
-    monitor = await TestUtils.waitForCondition(async () => {
-      const m = await findMonitor("stale-monitor");
-      return m.enabled ? m : null;
-    }, "The resume action re-enables the monitor");
+    monitor = await findMonitor("stale-monitor");
+    Assert.ok(monitor.enabled, "The resume action re-enables the monitor");
     Assert.equal(monitor.expiry, null, "Resuming clears the expiry");
     Assert.less(
       Date.now() - Date.parse(monitor.activeSince),
@@ -3087,6 +3099,7 @@ add_task(async function test_blocking_suspends_and_unblocking_resumes() {
   });
   const disposeSpy = sinon.spy(Monitor.prototype, "dispose");
   const scheduleSpy = sinon.spy(Monitor.prototype, "scheduleNextRun");
+  const blockChanged = sinon.spy(MonitorAgent, "onBlockedStateChanged");
 
   try {
     Assert.ok(!MonitorAgent.isBlocked, "The monitor agent starts unblocked");
@@ -3097,13 +3110,14 @@ add_task(async function test_blocking_suspends_and_unblocking_resumes() {
     );
 
     disposeSpy.resetHistory();
+    const blocked = TestUtils.topicObserved(
+      MONITOR_BLOCKED_STATE_CHANGED_TOPIC,
+      () => MonitorAgent.isBlocked
+    );
     await SpecialPowers.pushPrefEnv({
       set: [["browser.ai.control.smartWindow", "blocked"]],
     });
-    await TestUtils.waitForCondition(
-      () => disposeSpy.called,
-      "Blocking disposes the running monitors"
-    );
+    await blocked;
     Assert.ok(
       disposeSpy.calledWith(MONITOR_ERROR_CODES.CANCELED),
       "Monitors are canceled when blocked"
@@ -3114,14 +3128,18 @@ add_task(async function test_blocking_suspends_and_unblocking_resumes() {
     );
 
     scheduleSpy.resetHistory();
-    await SpecialPowers.popPrefEnv();
-    await TestUtils.waitForCondition(
-      () => scheduleSpy.called,
-      "Unblocking reschedules the monitors"
+    const unblocked = TestUtils.topicObserved(
+      MONITOR_BLOCKED_STATE_CHANGED_TOPIC,
+      () => !MonitorAgent.isBlocked
     );
+    await SpecialPowers.popPrefEnv();
+    await unblocked;
+    await blockChanged.lastCall.returnValue;
+    Assert.ok(scheduleSpy.called, "Unblocking reschedules the monitors");
   } finally {
     disposeSpy.restore();
     scheduleSpy.restore();
+    blockChanged.restore();
     await SpecialPowers.popPrefEnv();
     await resetMonitorAgentForTesting();
   }

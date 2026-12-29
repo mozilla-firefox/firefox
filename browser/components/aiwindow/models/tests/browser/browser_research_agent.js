@@ -619,16 +619,24 @@ add_task(
       );
 
       // 3. Real AI Controls kill switch dispatched via AIWindow.sys.mjs when smartWindow is blocked.
-      await SpecialPowers.pushPrefEnv({
-        set: [["browser.ai.control.smartWindow", "blocked"]],
-      });
-
-      await TestUtils.waitForCondition(
-        () =>
-          ResearchAgent.getReport(first.reportId)?.status ===
-          RESEARCH_STATUS.STOPPED,
-        "In-flight report is stopped when Smart Window is blocked by AI Controls"
-      );
+      const stopped = Promise.withResolvers();
+      const onUpdate = (_event, report) => {
+        if (
+          report.id === first.reportId &&
+          report.status === RESEARCH_STATUS.STOPPED
+        ) {
+          stopped.resolve();
+        }
+      };
+      ResearchAgent.on(RESEARCH_UPDATE_EVENT, onUpdate);
+      try {
+        await SpecialPowers.pushPrefEnv({
+          set: [["browser.ai.control.smartWindow", "blocked"]],
+        });
+        await stopped.promise;
+      } finally {
+        ResearchAgent.off(RESEARCH_UPDATE_EVENT, onUpdate);
+      }
 
       await Assert.rejects(
         ResearchAgent.startReport({ topic: "Blocked report" }),
