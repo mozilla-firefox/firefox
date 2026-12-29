@@ -12,6 +12,8 @@ head = "head_expiration.js"
 
 ["test_expire_favicons_pages.js"]
 
+["test_expire_shadowed_favicon_relations.js"]
+
 ["test_idle_daily.js"]
 
 ["test_interactions_expiration.js"]
