@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.537
- * pdfjsBuild = 3bba5bd73
+ * pdfjsVersion = 7.0.541
+ * pdfjsBuild = 7d3ced350
  */
 export const __webpack_esm_ids__ = ["openjpeg"],
 __webpack_esm_modules__ = {

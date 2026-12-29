@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.537
- * pdfjsBuild = 3bba5bd73
+ * pdfjsVersion = 7.0.541
+ * pdfjsBuild = 7d3ced350
  */
 
 ;// ./web/ui_utils.js
@@ -903,7 +903,7 @@ const {
 } = globalThis.pdfjsLib;
 
 ;// ./web/internal_evt.js
-const INTERNAL_EVT = "52e4c86e-b855-4166-9647-fa3cff917c20";
+const INTERNAL_EVT = "34be4e23-1398-4787-af86-592e01fc34da";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -9208,6 +9208,7 @@ class PDFThumbnailViewer {
   #thumbnailsPositions = null;
   #lastDraggedOverIndex = NaN;
   #selectedPages = null;
+  #selectionAnchor = null;
   #cancelSelectionRectangle = null;
   #draggedImageX = 0;
   #draggedImageY = 0;
@@ -9431,12 +9432,10 @@ class PDFThumbnailViewer {
       this.#toggleBar("status");
       const newPagesCount = this.#pagesMapper.pagesNumber;
       const insertedPagesCount = newPagesCount - pagesCount;
-      for (let i = insertAfter + 1, ii = insertAfter + 1 + insertedPagesCount; i < ii; i++) {
-        this._thumbnails[i].checkbox.checked = true;
-        this.#selectPage(i + 1, true);
-      }
       if (insertedPagesCount) {
-        this.#updateCurrentPage(insertAfter + 2, true);
+        const firstInsertedPage = insertAfter + 2;
+        this.#selectPages(firstInsertedPage, true, firstInsertedPage + insertedPagesCount - 1);
+        this.#updateCurrentPage(firstInsertedPage, true);
       }
     }, {
       once: true,
@@ -9466,6 +9465,7 @@ class PDFThumbnailViewer {
     const thumbnailView = this._thumbnails[this._currentPageNumber - 1];
     thumbnailView?.toggleCurrent(false);
     this._currentPageNumber = newPageNumber;
+    this.#selectionAnchor = null;
   }
   scrollThumbnailIntoView(pageNumber) {
     if (!this.pdfDocument) {
@@ -9505,7 +9505,6 @@ class PDFThumbnailViewer {
         thumbnailView.div.scrollIntoView(SCROLL_OPTIONS);
       }
     }
-    this._currentPageNumber = pageNumber;
   }
   get pagesRotation() {
     return this._pagesRotation;
@@ -9538,6 +9537,7 @@ class PDFThumbnailViewer {
   #resetView() {
     this.#cancelSelectionRectangle?.();
     this._thumbnails = [];
+    this.#selectionAnchor = null;
     this._currentPageNumber = 1;
     this._pageLabels = null;
     this._pagesRotation = 0;
@@ -9758,7 +9758,7 @@ class PDFThumbnailViewer {
     this.#lastDraggedOverIndex = startPageNumber - 1;
     if (!this.#selectedPages?.has(startPageNumber)) {
       this.#pageNumberToRemove = startPageNumber;
-      this.#selectPage(startPageNumber, true);
+      this.#selectPages(startPageNumber, true);
     }
     for (const selected of this.#selectedPages) {
       const thumbnail = this._thumbnails[selected - 1];
@@ -9820,8 +9820,6 @@ class PDFThumbnailViewer {
     }
     const selectedPages = this.#selectedPages;
     if (!isNaN(lastDraggedOverIndex) && isDropping && !(selectedPages.size === 1 && (selectedPages.has(lastDraggedOverIndex + 1) || selectedPages.has(lastDraggedOverIndex + 2)))) {
-      this._thumbnails[this._currentPageNumber - 1]?.toggleCurrent(false);
-      this._currentPageNumber = -1;
       const newIndex = lastDraggedOverIndex + 1;
       const pagesToMove = Array.from(selectedPages).sort((a, b) => a - b);
       const pagesMapper = this.#pagesMapper;
@@ -9843,7 +9841,7 @@ class PDFThumbnailViewer {
       });
     }
     if (!isNaN(this.#pageNumberToRemove)) {
-      this.#selectPage(this.#pageNumberToRemove, false);
+      this.#selectPages(this.#pageNumberToRemove, false);
       this.#pageNumberToRemove = NaN;
     }
   }
@@ -9881,7 +9879,7 @@ class PDFThumbnailViewer {
     this.#isCut = false;
     if (this.#savedThumbnails) {
       const currentThumb = this._thumbnails[this._currentPageNumber - 1];
-      currentThumb?.toggleCurrent(false);
+      this.#resetCurrentThumbnail(0);
       const fragment = document.createDocumentFragment();
       for (let i = 1, ii = this.#savedThumbnails.length; i <= ii; i++) {
         const thumbnail = this.#savedThumbnails[i - 1];
@@ -10307,8 +10305,8 @@ class PDFThumbnailViewer {
           break;
         case "Enter":
         case " ":
-          if (!isCheckbox) {
-            this.#goToPage(e);
+          if (!isCheckbox || e.key === " " && e.shiftKey) {
+            this.#activateThumbnail(e);
           }
           break;
         case "c":
@@ -10332,17 +10330,7 @@ class PDFThumbnailViewer {
           break;
       }
     });
-    this.container.addEventListener("click", e => {
-      const {
-        target
-      } = e;
-      if (target instanceof HTMLInputElement) {
-        const pageNumber = parseInt(target.parentElement.getAttribute("page-number"), 10);
-        this.#selectPage(pageNumber, target.checked);
-        return;
-      }
-      this.#goToPage(e);
-    });
+    this.container.addEventListener("click", this.#activateThumbnail.bind(this));
     this.#addDragListeners();
     if (this.#enableSplitMerge) {
       this.scrollableContainer.addEventListener("pointerdown", this.#onSelectionPointerDown.bind(this), {
@@ -10554,15 +10542,20 @@ class PDFThumbnailViewer {
       signal
     });
   }
-  #selectPage(pageNumber, checked) {
+  #selectPages(firstPage, checked, lastPage = firstPage) {
     if (this.#hasUndoBarVisible) {
       this.#dismissUndo(false);
     }
-    const set = this.#selectedPages ??= new Set();
-    if (checked) {
-      set.add(pageNumber);
-    } else {
-      set.delete(pageNumber);
+    const selectedPages = this.#selectedPages ??= new Set();
+    const start = Math.min(firstPage, lastPage);
+    const end = Math.max(firstPage, lastPage);
+    for (let i = start; i <= end; i++) {
+      if (checked) {
+        selectedPages.add(i);
+      } else {
+        selectedPages.delete(i);
+      }
+      this._thumbnails[i - 1].toggleSelected(checked);
     }
     this.#updateSelectionStatus();
   }
@@ -10801,12 +10794,28 @@ class PDFThumbnailViewer {
     this.#dragMarker = null;
     this.#lastDraggedOverIndex = NaN;
   }
-  #goToPage(e) {
-    const container = e.target.closest(".thumbnailImageContainer");
-    if (container) {
-      const pageNumber = parseInt(container.getAttribute("page-number"), 10);
-      this.linkService.goToPage(pageNumber);
+  #activateThumbnail(e) {
+    const control = e.target.closest(".thumbnailImageContainer, input[type=checkbox]");
+    if (!control) {
+      return;
+    }
+    const isCheckboxClick = control instanceof HTMLInputElement && e.type === "click";
+    if (!isCheckboxClick) {
       stopEvent(e);
+      if (e.shiftKey && e.repeat) {
+        return;
+      }
+    }
+    const pageNumber = Number(control.parentElement.getAttribute("page-number"));
+    const anchor = this.#selectionAnchor ?? this._currentPageNumber;
+    this.#selectionAnchor = pageNumber;
+    if (e.shiftKey && this.#enableSplitMerge && !this.#isInPasteMode) {
+      const checked = !this.#selectedPages?.has(pageNumber);
+      this.#selectPages(pageNumber, checked, anchor || pageNumber);
+    } else if (isCheckboxClick) {
+      this.#selectPages(pageNumber, control.checked);
+    } else {
+      this.linkService.goToPage(pageNumber);
     }
   }
   #focusThumbnailElement(thumbnail, focusCheckbox) {
@@ -13858,7 +13867,7 @@ class PDFViewer {
   #savedPageViews = null;
   #deletedPageNumbers = null;
   constructor(options) {
-    const viewerVersion = "7.0.537";
+    const viewerVersion = "7.0.541";
     if (version !== viewerVersion) {
       throw new Error(`The API version "${version}" does not match the Viewer version "${viewerVersion}".`);
     }
