@@ -70,11 +70,16 @@ class WakeLockJS final : public nsIObserver,
     DocHidden,
     PolicyDisallowed,
     PrefDisabled,
-    InternalFailure,
     PermissionDenied
   };
 
+  enum class RequestPhase { Initial, Pending };
+
   static nsLiteralCString GetRequestErrorMessage(RequestError aRv);
+
+  // Map our error types to how the spec rejects the promise.
+  static void RejectRequest(Promise* aPromise, RequestError aRv,
+                            RequestPhase aPhase);
 
   static RequestError WakeLockAllowedForDocument(Document* aDoc);
 

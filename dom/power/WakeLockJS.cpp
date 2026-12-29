@@ -45,8 +45,6 @@ nsLiteralCString WakeLockJS::GetRequestErrorMessage(RequestError aRv) {
       return "A permissions policy does not allow screen-wake-lock for the requesting document."_ns;
     case RequestError::PrefDisabled:
       return "The pref dom.screenwakelock.enabled is disabled."_ns;
-    case RequestError::InternalFailure:
-      return "A browser-internal error occured."_ns;
     case RequestError::PermissionDenied:
       return "Permission to request screen-wake-lock was denied."_ns;
     default:
@@ -55,26 +53,46 @@ nsLiteralCString WakeLockJS::GetRequestErrorMessage(RequestError aRv) {
   }
 }
 
+void WakeLockJS::RejectRequest(Promise* aPromise, RequestError aRv,
+                               RequestPhase aPhase) {
+  nsLiteralCString message = GetRequestErrorMessage(aRv);
+  switch (aRv) {
+    case RequestError::DocInactive:
+      if (aPhase == RequestPhase::Pending) {
+        aPromise->MaybeRejectWithAbortError(message);
+      } else {
+        aPromise->MaybeRejectWithInvalidStateError(message);
+      }
+      return;
+    case RequestError::DocHidden:
+      aPromise->MaybeRejectWithInvalidStateError(message);
+      return;
+    case RequestError::PermissionDenied:
+    case RequestError::PolicyDisallowed:
+    case RequestError::PrefDisabled:
+      aPromise->MaybeRejectWithNotAllowedError(message);
+      return;
+    case RequestError::Success:
+      MOZ_ASSERT_UNREACHABLE("Not an error");
+  }
+}
+
 // https://w3c.github.io/screen-wake-lock/#the-request-method steps 2-5
 WakeLockJS::RequestError WakeLockJS::WakeLockAllowedForDocument(
     Document* aDoc) {
-  if (!aDoc) {
-    return RequestError::InternalFailure;
+  // Step 2. check doc fully active
+  if (!aDoc || !aDoc->IsFullyActive()) {
+    return RequestError::DocInactive;
   }
 
-  // Step 2. check policy-controlled feature screen-wake-lock
+  // Step 3. check policy-controlled feature screen-wake-lock
   if (!PermissionsPolicyUtils::IsFeatureAllowed(aDoc, u"screen-wake-lock"_ns)) {
     return RequestError::PolicyDisallowed;
   }
 
-  // Step 3. Deny wake lock for user agent specific reasons
+  // Step 4. Deny wake lock for user agent specific reasons
   if (!StaticPrefs::dom_screenwakelock_enabled()) {
     return RequestError::PrefDisabled;
-  }
-
-  // Step 4 check doc active
-  if (!aDoc->IsActive()) {
-    return RequestError::DocInactive;
   }
 
   // Step 5. check doc visible
@@ -181,7 +199,7 @@ already_AddRefed<Promise> WakeLockJS::Request(WakeLockType aType,
   nsCOMPtr<Document> doc = mWindow->GetExtantDoc();
   RequestError rv = WakeLockAllowedForDocument(doc);
   if (rv != RequestError::Success) {
-    promise->MaybeRejectWithNotAllowedError(GetRequestErrorMessage(rv));
+    RejectRequest(promise, rv, RequestPhase::Initial);
     return promise.forget();
   }
 
@@ -197,8 +215,7 @@ already_AddRefed<Promise> WakeLockJS::Request(WakeLockType aType,
           MOZ_LOG(sLogger, LogLevel::Debug,
                   ("Resolved promise with wake lock sentinel"));
         } else {
-          promise->MaybeRejectWithNotAllowedError(
-              GetRequestErrorMessage(lockOrErr.unwrapErr()));
+          RejectRequest(promise, lockOrErr.unwrapErr(), RequestPhase::Pending);
         }
       }));
 
