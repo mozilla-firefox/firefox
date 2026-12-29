@@ -221,6 +221,10 @@ features:
         type: Boolean
         description: If true, listen to page will be enabled
         default: false
+      refactor-enabled:
+        type: Boolean
+        description: If true, listen to page will use the refactored implementation
+        default: false
 
     defaults:
       - channel: developer

@@ -349,6 +349,12 @@ class SecretSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFra
             onPreferenceChangeListener = SharedPreferenceUpdater()
         }
 
+        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_enable_listen_to_page_refactor).apply {
+            isVisible = Config.channel.isNightlyOrDebug
+            isChecked = settings.listenToPageRefactorEnabled
+            onPreferenceChangeListener = SharedPreferenceUpdater()
+        }
+
         requirePreference<SwitchPreferenceCompat>(R.string.pref_key_enable_weekly_privacy_notification).apply {
             isVisible = Config.channel.isNightlyOrDebug
             isChecked = settings.weeklyPrivacyNotificationFeatureFlagEnabled

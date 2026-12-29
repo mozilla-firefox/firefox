@@ -579,6 +579,7 @@
 
     <!-- Listen to page -->
     <string name="pref_key_enable_listen_to_page" translatable="false">pref_key_enable_listen_to_page</string>
+    <string name="pref_key_enable_listen_to_page_refactor" translatable="false">pref_key_enable_listen_to_page_refactor</string>
 
     <!-- Logins -->
     <string name="pref_key_logins_list_sort_order" translatable="false">pref_key_logins_list_sort_order</string>
