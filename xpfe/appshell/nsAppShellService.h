@@ -38,7 +38,6 @@ class nsAppShellService final : public nsIAppShellService, public nsIObserver {
   RefPtr<mozilla::AppWindow> mHiddenWindow;
   bool mXPCOMWillShutDown;
   bool mXPCOMShuttingDown;
-  uint16_t mModalWindowCount;
   uint32_t mScreenId;
 };
 

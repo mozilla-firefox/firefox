@@ -51,10 +51,7 @@ using mozilla::intl::LocaleService;
 class nsIAppShell;
 
 nsAppShellService::nsAppShellService()
-    : mXPCOMWillShutDown(false),
-      mXPCOMShuttingDown(false),
-      mModalWindowCount(0),
-      mScreenId(0) {
+    : mXPCOMWillShutDown(false), mXPCOMShuttingDown(false), mScreenId(0) {
   nsCOMPtr<nsIObserverService> obs = services::GetObserverService();
 
   if (obs) {
