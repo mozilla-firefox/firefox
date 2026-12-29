@@ -41,6 +41,9 @@ add_task(async function () {
         ok(cspJSON.includes("allowPDF"), "found script-src nonce value");
 
         // 4) Ensure the inherited CSP does not block a chrome: module.
+        pdfFrame.contentDocument.l10n.addResourceIds([
+          "toolkit/global/mozMessageBar.ftl",
+        ]);
         const chromeScriptLoaded = await new Promise(resolve => {
           const script = pdfFrame.contentDocument.createElement("script");
           script.type = "module";
