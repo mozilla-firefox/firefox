@@ -4627,7 +4627,6 @@ class HTMLEditor final : public EditorBase,
   bool mIsObjectResizingEnabled;
   bool mIsResizing;
   bool mPreserveRatio;
-  bool mResizedObjectIsAnImage;
 
   // absolute positioning
   bool mIsAbsolutelyPositioningEnabled;
@@ -4676,9 +4675,6 @@ class HTMLEditor final : public EditorBase,
   int32_t mYIncrementFactor;
   int32_t mWidthIncrementFactor;
   int32_t mHeightIncrementFactor;
-
-  int8_t mInfoXIncrement;
-  int8_t mInfoYIncrement;
 
   // absolute positioning
   int32_t mPositionedObjectX;

@@ -494,9 +494,6 @@ nsresult HTMLEditor::RefreshEditingUI() {
   if (IsObjectResizerEnabled() && focusElement &&
       HTMLEditUtils::IsSimplyEditableNode(*focusElement) &&
       focusElement != editingHost) {
-    if (nsGkAtoms::img == focusTagAtom) {
-      mResizedObjectIsAnImage = true;
-    }
     if (mResizedObject) {
       nsresult rv = RefreshResizersInternal();
       if (NS_FAILED(rv)) {

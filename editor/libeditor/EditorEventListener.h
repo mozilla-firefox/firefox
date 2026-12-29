@@ -125,8 +125,6 @@ class EditorEventListener : public nsIDOMEventListener {
 
   EditorBase* mEditorBase;  // weak
   RefPtr<nsCaret> mCaret;
-  bool mCommitText;
-  bool mInTransaction;
   bool mMouseDownOrUpConsumedByIME;
 #ifdef HANDLE_NATIVE_TEXT_DIRECTION_SWITCH
   bool mHaveBidiKeyboards;

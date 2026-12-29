@@ -97,8 +97,6 @@ MOZ_CAN_RUN_SCRIPT static void DoCommandCallback(Command aCommand,
 
 EditorEventListener::EditorEventListener()
     : mEditorBase(nullptr),
-      mCommitText(false),
-      mInTransaction(false),
       mMouseDownOrUpConsumedByIME(false)
 #ifdef HANDLE_NATIVE_TEXT_DIRECTION_SWITCH
       ,

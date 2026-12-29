@@ -221,7 +221,6 @@ HTMLEditor::HTMLEditor(const Document& /*aDocument*/)
           StaticPrefs::editor_resizing_enabled_by_default()),
       mIsResizing(false),
       mPreserveRatio(false),
-      mResizedObjectIsAnImage(false),
       mIsAbsolutelyPositioningEnabled(
           StaticPrefs::editor_positioning_enabled_by_default()),
       mResizedObjectIsAbsolutelyPositioned(false),
@@ -245,8 +244,6 @@ HTMLEditor::HTMLEditor(const Document& /*aDocument*/)
       mYIncrementFactor(0),
       mWidthIncrementFactor(0),
       mHeightIncrementFactor(0),
-      mInfoXIncrement(20),
-      mInfoYIncrement(20),
       mPositionedObjectX(0),
       mPositionedObjectY(0),
       mPositionedObjectWidth(0),

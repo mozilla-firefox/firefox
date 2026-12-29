@@ -902,10 +902,6 @@ class EditorBase : public nsIEditor,
     // to restore it.
     bool mRestoreContentEditableCount;
 
-    // If we explicitly normalized whitespaces around the changed range,
-    // set to true.
-    bool mDidNormalizeWhitespaces;
-
     // Set to true by default.  If somebody inserts an HTML fragment
     // intentionally, any empty elements shouldn't be cleaned up later.  In the
     // case this is set to false.
@@ -958,7 +954,6 @@ class EditorBase : public nsIEditor,
       mDidDeleteNonCollapsedRange = false;
       mDidDeleteEmptyParentBlocks = false;
       mRestoreContentEditableCount = false;
-      mDidNormalizeWhitespaces = false;
       mNeedsToCleanUpEmptyElements = true;
     }
 
