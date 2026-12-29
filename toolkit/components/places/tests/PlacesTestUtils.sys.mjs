@@ -199,6 +199,82 @@ export var PlacesTestUtils = Object.freeze({
   },
 
   /**
+   * Gets the urls of all the icons related to a page in the database, including
+   * the ones that can't be returned for it.
+   *
+   * @param {string|URL|nsIURI} pageURI
+   * @returns {Promise<string[]>} The icon urls, sorted.
+   */
+  async getIconUrlsForPage(pageURI) {
+    let url = lazy.PlacesUtils.toURI(pageURI).spec;
+    let db = await lazy.PlacesUtils.promiseDBConnection();
+    let rows = await db.executeCached(
+      `SELECT i.icon_url FROM moz_icons_to_pages
+       JOIN moz_icons i ON i.id = icon_id
+       JOIN moz_pages_w_icons p ON p.id = page_id
+       WHERE p.page_url_hash = hash(:url) AND p.page_url = :url
+       ORDER BY i.icon_url`,
+      { url }
+    );
+    return rows.map(r => r.getResultByName("icon_url"));
+  },
+
+  /**
+   * Relates already stored icons to a page in the database, bypassing the
+   * favicons service, for example to reproduce relations left by older
+   * versions.
+   *
+   * @param {string|URL|nsIURI} pageURI
+   *        The page, that must already have icons.
+   * @param {string[]} iconURLs
+   * @param {number} [expiration]
+   *        Expiration of the relations, in milliseconds from the epoch.
+   */
+  async addIconRelations(pageURI, iconURLs, expiration = 0) {
+    let url = lazy.PlacesUtils.toURI(pageURI).spec;
+    await lazy.PlacesUtils.withConnectionWrapper(
+      "PlacesTestUtils.addIconRelations",
+      db =>
+        db.execute(
+          `INSERT INTO moz_icons_to_pages (page_id, icon_id, expire_ms)
+           SELECT p.id, i.id, :expiration
+           FROM moz_pages_w_icons p, moz_icons i
+           WHERE p.page_url_hash = hash(:url) AND p.page_url = :url
+           AND i.icon_url IN carray(:iconURLs)`,
+          { url, iconURLs, expiration }
+        )
+    );
+  },
+
+  /**
+   * Removes relations between icons and a page from the database, bypassing
+   * the favicons service, so the icons stay stored even if left orphan.
+   *
+   * @param {string|URL|nsIURI} pageURI
+   * @param {string[]} [iconURLs]
+   *        The icons to unrelate. All of them if omitted.
+   */
+  async removeIconRelations(pageURI, iconURLs = null) {
+    let url = lazy.PlacesUtils.toURI(pageURI).spec;
+    await lazy.PlacesUtils.withConnectionWrapper(
+      "PlacesTestUtils.removeIconRelations",
+      db =>
+        db.execute(
+          `DELETE FROM moz_icons_to_pages
+           WHERE page_id = (SELECT id FROM moz_pages_w_icons
+                            WHERE page_url_hash = hash(:url)
+                            AND page_url = :url)
+           ${
+             iconURLs
+               ? "AND icon_id IN (SELECT id FROM moz_icons WHERE icon_url IN carray(:iconURLs))"
+               : ""
+           }`,
+          iconURLs ? { url, iconURLs } : { url }
+        )
+    );
+  },
+
+  /**
    * Get favicon data for given URL from database.
    *
    * @param {string|nsIURI} faviconURI
