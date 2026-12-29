@@ -14,6 +14,11 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/models/TelemetryQueue.sys.mjs",
   setInterval: "resource://gre/modules/Timer.sys.mjs",
   clearInterval: "resource://gre/modules/Timer.sys.mjs",
+  setTimeout: "resource://gre/modules/Timer.sys.mjs",
+  clearTimeout: "resource://gre/modules/Timer.sys.mjs",
+  conversationGapMs: {
+    pref: "browser.smartwindow.llmTelemetry.conversationGapMs",
+  },
   console() {
     return console.createInstance({
       logModule: "LLMTelemetry",
@@ -34,6 +39,8 @@ export class TelemetryScheduler {
   #intervalHandle = 0;
   #destroyed = false;
   #running = false;
+  #gapTimer = 0;
+  #gapResolve = null;
 
   static #instance = null;
 
@@ -157,7 +164,12 @@ export class TelemetryScheduler {
       const queue = lazy.TelemetryQueue.get();
 
       lazy.console.debug("Running LLM-telemetry");
+      let needsGap = false;
       for (const conversationObj of conversationsToRun) {
+        if (needsGap) {
+          await this.#waitBetweenConversations();
+          needsGap = false;
+        }
         if (this.#destroyed) {
           break;
         }
@@ -190,6 +202,7 @@ export class TelemetryScheduler {
           // be sent in between.
           const { unqueued, sent } = queue.enqueue(jobs);
           const sentNames = await sent;
+          needsGap = !!sentNames.length;
           if (sentNames.length) {
             await lazy.ChatStore.addLLMTelemetryPromptsCompleted(
               conversationObj.convId,
@@ -237,9 +250,30 @@ export class TelemetryScheduler {
     }
   };
 
+  /**
+   * Waits the configured gap before the next conversation is queued. Resolves
+   * early if the scheduler is destroyed.
+   *
+   * @returns {Promise<void>}
+   */
+  #waitBetweenConversations() {
+    return new Promise(resolve => {
+      this.#gapResolve = resolve;
+      this.#gapTimer = lazy.setTimeout(() => {
+        this.#gapTimer = 0;
+        this.#gapResolve = null;
+        resolve();
+      }, lazy.conversationGapMs);
+    });
+  }
+
   destroy() {
     this.#stopInterval();
     this.#destroyed = true;
+    lazy.clearTimeout(this.#gapTimer);
+    this.#gapTimer = 0;
+    this.#gapResolve?.();
+    this.#gapResolve = null;
     TelemetryScheduler.#instance = null;
     lazy.console.debug("Destroyed");
   }

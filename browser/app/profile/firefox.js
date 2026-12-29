@@ -2656,6 +2656,7 @@ pref("browser.smartwindow.telemetry.clientErrorCap", 20);
 // consecutive 429, and drops its jobs after maxRateLimitAttempts.
 // rateLimitCooldownUntil is runtime state (epoch seconds).
 pref("browser.smartwindow.llmTelemetry.requestGapMs", 4000);
+pref("browser.smartwindow.llmTelemetry.conversationGapMs", 180000);
 pref("browser.smartwindow.llmTelemetry.maxQueueLength", 200);
 pref("browser.smartwindow.llmTelemetry.maxRateLimitAttempts", 3);
 pref("browser.smartwindow.llmTelemetry.rateLimitBackoffMs", 60000);

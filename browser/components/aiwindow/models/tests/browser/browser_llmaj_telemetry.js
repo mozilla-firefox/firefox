@@ -26,6 +26,27 @@ const { ChatStore } = ChromeUtils.importESModule(
 // Mirrors the (non-exported) constant in TelemetryManager.sys.mjs.
 const LAST_RUN_PREF = "browser.smartwindow.lastLLMTelemetryRunTime";
 const REQUEST_GAP_PREF = "browser.smartwindow.llmTelemetry.requestGapMs";
+const CONVERSATION_GAP_PREF =
+  "browser.smartwindow.llmTelemetry.conversationGapMs";
+const ONE_HOUR_MS = 60 * 60 * 1000;
+
+/**
+ * Builds a pending-telemetry record as returned by
+ * ChatStore.getConversationsForTelemetry.
+ *
+ * @param {string} convId - Conversation id
+ * @returns {object}
+ */
+function pendingRecord(convId) {
+  return {
+    convId,
+    modelId: "model",
+    telemetryJobs: { wasSuccessful: 0 },
+    telemetryProbs: {},
+    promptsCompleted: {},
+    triggers: [],
+  };
+}
 
 /**
  * Replaces any scheduler started by the window with one that runs right away.
@@ -55,6 +76,62 @@ function startSchedulerNow(completed) {
     TelemetryScheduler.maybeInit();
   };
   return { finished, restore };
+}
+
+/**
+ * Stubs the scheduler's dependencies. By default every conversation loads,
+ * builds one job and sends it; tests reconfigure the returned stubs as needed
+ * before calling start(completed), which returns startSchedulerNow's
+ * `finished` promise.
+ *
+ * @param {object} options
+ * @param {string[]} options.convIds - Ids of the pending conversations
+ * @param {number} [options.gapMs] - Value for the conversation gap pref
+ * @returns {Promise<{stubs: object, start: Function, cleanup: Function}>}
+ *   The stubs, a function that starts the scheduler, and a function that
+ *   restores the scheduler, stubs and prefs.
+ */
+async function setupScheduler({ convIds, gapMs }) {
+  const sb = sinon.createSandbox();
+  const stubs = {
+    getPending: sb
+      .stub(ChatStore, "getConversationsForTelemetry")
+      .resolves(convIds.map(pendingRecord)),
+    findConversation: sb
+      .stub(ChatStore, "findConversationById")
+      .callsFake(async id => ({ id, currentTurnIndex: () => 0 })),
+    markProcessed: sb.stub(ChatStore, "markLLMTelemetryProcessed").resolves(),
+    addPromptsCompleted: sb
+      .stub(ChatStore, "addLLMTelemetryPromptsCompleted")
+      .resolves(),
+    buildJobs: sb
+      .stub(TelemetryEngine.prototype, "buildTelemetryJobs")
+      .resolves([{}]),
+    enqueue: sb.stub(TelemetryQueue.prototype, "enqueue").callsFake(jobs => ({
+      unqueued: [],
+      sent: Promise.resolve(jobs.length ? ["wasSuccessful"] : []),
+    })),
+  };
+  if (gapMs !== undefined) {
+    await SpecialPowers.pushPrefEnv({ set: [[CONVERSATION_GAP_PREF, gapMs]] });
+  }
+
+  let restoreScheduler = null;
+  return {
+    stubs,
+    start(completed) {
+      const { finished, restore } = startSchedulerNow(completed);
+      restoreScheduler = restore;
+      return finished;
+    },
+    async cleanup() {
+      restoreScheduler?.();
+      sb.restore();
+      if (gapMs !== undefined) {
+        await SpecialPowers.popPrefEnv();
+      }
+    },
+  };
 }
 
 add_task(async function test_updateLLMTelemetryRecord_merges_triggers() {
@@ -272,141 +349,186 @@ add_task(async function test_judge_model_is_recorded() {
 });
 
 add_task(async function test_scheduler_keeps_conversation_when_jobs_not_sent() {
-  const sb = sinon.createSandbox();
-  sb.stub(ChatStore, "getConversationsForTelemetry").resolves(
-    ["c1", "c2"].map(convId => ({
-      convId,
-      modelId: "model",
-      telemetryJobs: { wasSuccessful: 0 },
-      telemetryProbs: {},
-      promptsCompleted: {},
-      triggers: [],
-    }))
-  );
-  sb.stub(ChatStore, "findConversationById").callsFake(async id => ({
-    id,
-    currentTurnIndex: () => 0,
-  }));
-  const markStub = sb.stub(ChatStore, "markLLMTelemetryProcessed").resolves();
-  sb.stub(TelemetryEngine.prototype, "buildTelemetryJobs").resolves([{}]);
-  const enqueueStub = sb
-    .stub(TelemetryQueue.prototype, "enqueue")
-    .callsFake(() => ({ unqueued: [], sent: Promise.resolve([]) }));
+  const { stubs, start, cleanup } = await setupScheduler({
+    convIds: ["c1", "c2"],
+  });
+  stubs.enqueue.callsFake(() => ({ unqueued: [], sent: Promise.resolve([]) }));
 
-  const { finished, restore } = startSchedulerNow(() => enqueueStub.called);
+  const finished = start(() => stubs.enqueue.called);
   try {
     await finished;
     Assert.equal(
-      enqueueStub.callCount,
+      stubs.enqueue.callCount,
       1,
       "The run stops at the first conversation whose jobs weren't sent"
     );
     Assert.ok(
-      markStub.notCalled,
+      stubs.markProcessed.notCalled,
       "Unsent conversations stay queued for the next run"
     );
   } finally {
-    restore();
-    sb.restore();
+    await cleanup();
   }
 });
 
 add_task(async function test_scheduler_saves_prompts_sent_before_a_drop() {
-  const sb = sinon.createSandbox();
-  sb.stub(ChatStore, "getConversationsForTelemetry").resolves([
+  const { stubs, start, cleanup } = await setupScheduler({ convIds: [] });
+  stubs.getPending.resolves([
     {
-      convId: "c1",
-      modelId: "model",
+      ...pendingRecord("c1"),
       telemetryJobs: { first: 0, second: 0, third: 0 },
-      telemetryProbs: {},
       promptsCompleted: { third: 0 },
-      triggers: [],
     },
   ]);
-  sb.stub(ChatStore, "findConversationById").resolves({
-    id: "c1",
-    currentTurnIndex: () => 0,
-  });
-  const markStub = sb.stub(ChatStore, "markLLMTelemetryProcessed").resolves();
-  const completedStub = sb
-    .stub(ChatStore, "addLLMTelemetryPromptsCompleted")
-    .resolves();
-  const buildStub = sb
-    .stub(TelemetryEngine.prototype, "buildTelemetryJobs")
-    .resolves([{}, {}]);
-  sb.stub(TelemetryQueue.prototype, "enqueue").callsFake(() => ({
+  stubs.buildJobs.resolves([{}, {}]);
+  stubs.enqueue.callsFake(() => ({
     unqueued: [],
     sent: Promise.resolve(["first"]),
   }));
 
-  const { finished, restore } = startSchedulerNow(() => completedStub.called);
+  const finished = start(() => stubs.addPromptsCompleted.called);
   try {
     await finished;
     Assert.deepEqual(
-      buildStub.firstCall.args[1].telemetryNames,
+      stubs.buildJobs.firstCall.args[1].telemetryNames,
       ["first", "second"],
       "Prompts that were already sent aren't built again"
     );
     Assert.ok(
-      completedStub.calledWith("c1", { first: 0 }),
+      stubs.addPromptsCompleted.calledWith("c1", { first: 0 }),
       "The prompt that was sent is saved"
     );
     Assert.ok(
-      markStub.notCalled,
+      stubs.markProcessed.notCalled,
       "The conversation stays unprocessed while a prompt is unsent"
     );
   } finally {
-    restore();
-    sb.restore();
+    await cleanup();
   }
 });
 
 add_task(
   async function test_scheduler_marks_unloadable_conversation_processed() {
-    const sb = sinon.createSandbox();
-    sb.stub(ChatStore, "getConversationsForTelemetry").resolves(
+    const { stubs, start, cleanup } = await setupScheduler({ convIds: [] });
+    stubs.getPending.resolves(
       ["missing", "c2"].map(convId => ({
-        convId,
-        modelId: "model",
-        telemetryJobs: { wasSuccessful: 0 },
-        telemetryProbs: {},
-        promptsCompleted: {},
-        triggers: [],
+        ...pendingRecord(convId),
         turnIndex: 3,
       }))
     );
-    sb.stub(ChatStore, "findConversationById").callsFake(async id =>
+    stubs.findConversation.callsFake(async id =>
       id === "missing" ? null : { id, currentTurnIndex: () => 0 }
     );
-    const markStub = sb.stub(ChatStore, "markLLMTelemetryProcessed").resolves();
-    const runStub = sb
-      .stub(TelemetryEngine.prototype, "buildTelemetryJobs")
-      .resolves([]);
+    stubs.buildJobs.resolves([]);
 
-    const { finished, restore } = startSchedulerNow(() =>
-      markStub.calledWith("c2")
-    );
+    const finished = start(() => stubs.markProcessed.calledWith("c2"));
     try {
       await finished;
       Assert.ok(
-        markStub.calledWith("missing", { wasSuccessful: 0 }, 3),
+        stubs.markProcessed.calledWith("missing", { wasSuccessful: 0 }, 3),
         "A conversation that fails to load is marked processed so it can't block the queue"
       );
       Assert.equal(
-        runStub.callCount,
+        stubs.buildJobs.callCount,
         1,
         "Only the loadable conversation is evaluated"
       );
       Assert.ok(
-        markStub.calledWith("c2"),
+        stubs.markProcessed.calledWith("c2"),
         "The rest of the queue is still processed"
       );
     } finally {
-      restore();
-      sb.restore();
+      await cleanup();
     }
   }
 );
+
+add_task(async function test_scheduler_waits_between_conversations_it_sent() {
+  const { stubs, start, cleanup } = await setupScheduler({
+    convIds: ["c1", "c2"],
+    gapMs: ONE_HOUR_MS,
+  });
+
+  const finished = start(() => stubs.markProcessed.calledWith("c1"));
+  try {
+    await TestUtils.waitForCondition(
+      () => stubs.markProcessed.calledWith("c1"),
+      "the first conversation was sent"
+    );
+
+    // Destroying the scheduler ends the wait, so the run finishes without
+    // reaching the second conversation.
+    TelemetryScheduler.maybeInit().destroy();
+    await finished;
+
+    Assert.equal(
+      stubs.enqueue.callCount,
+      1,
+      "The second conversation isn't queued until the gap has passed"
+    );
+    Assert.ok(stubs.markProcessed.neverCalledWith("c2"), "c2 stays pending");
+  } finally {
+    await cleanup();
+  }
+});
+
+add_task(async function test_scheduler_resumes_after_conversation_gap() {
+  const GAP_MS = 300;
+  const { stubs, start, cleanup } = await setupScheduler({
+    convIds: ["c1", "c2"],
+    gapMs: GAP_MS,
+  });
+  const enqueueTimes = [];
+  stubs.enqueue.callsFake(() => {
+    enqueueTimes.push(ChromeUtils.now());
+    return { unqueued: [], sent: Promise.resolve(["wasSuccessful"]) };
+  });
+
+  const finished = start(() => stubs.markProcessed.calledWith("c2"));
+  try {
+    await finished;
+
+    Assert.equal(enqueueTimes.length, 2, "Both conversations were queued");
+    // Allow a little slack since timers can fire slightly early.
+    Assert.greaterOrEqual(
+      enqueueTimes[1] - enqueueTimes[0],
+      GAP_MS - 20,
+      "The second conversation waited for the gap"
+    );
+  } finally {
+    await cleanup();
+  }
+});
+
+add_task(async function test_scheduler_skips_gap_when_nothing_was_sent() {
+  const { stubs, start, cleanup } = await setupScheduler({
+    convIds: ["missing", "empty", "c3"],
+    gapMs: ONE_HOUR_MS,
+  });
+  stubs.findConversation.callsFake(async id =>
+    id === "missing" ? null : { id, currentTurnIndex: () => 0 }
+  );
+  stubs.buildJobs.callsFake(async conversation =>
+    conversation.id === "empty" ? [] : [{}]
+  );
+
+  // The gap is an hour, so reaching c3 at all means the scheduler didn't wait.
+  const finished = start(() => stubs.markProcessed.calledWith("c3"));
+  try {
+    await finished;
+
+    Assert.ok(
+      stubs.markProcessed.calledWith("missing"),
+      "A conversation that can't be loaded is marked processed"
+    );
+    Assert.ok(
+      stubs.markProcessed.calledWith("empty"),
+      "A conversation with no jobs is marked processed"
+    );
+  } finally {
+    await cleanup();
+  }
+});
 
 add_task(async function test_enqueueEventTelemetry_queues_matching_prompts() {
   const sb = sinon.createSandbox();
