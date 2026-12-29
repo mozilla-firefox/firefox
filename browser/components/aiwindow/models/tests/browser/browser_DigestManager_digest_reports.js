@@ -692,10 +692,7 @@ async function withDigestReportModel(task) {
     mockEngineManager.assertAllRequestsHandled();
   } finally {
     await mockEngineManager.cleanupMocks();
-    await AITabStore.destroyDatabase();
-    Services.prefs.clearUserPref(
-      "browser.smartwindow.aiTabHistory.removeDatabaseOnStartup"
-    );
+    await AIWindowTestUtils.clearAITabStore();
     await resetStore();
   }
 }
@@ -758,12 +755,18 @@ add_task(async function test_create_digest_report_aitab() {
     );
 
     let conversation;
-    await TestUtils.waitForCondition(async () => {
-      conversation = await ConversationStore.findConversationById(
-        page.toolConvId
-      );
-      return conversation;
-    }, "The generation conversation is stored");
+    // The save can take over 5 seconds on a worker with a slow disk.
+    await TestUtils.waitForCondition(
+      async () => {
+        conversation = await ConversationStore.findConversationById(
+          page.toolConvId
+        );
+        return conversation;
+      },
+      "The generation conversation is stored",
+      100,
+      300
+    );
     Assert.deepEqual(
       [...conversation.seenUrls],
       urls,

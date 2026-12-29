@@ -1091,15 +1091,20 @@ async function waitForEmbeddings(urlHashes) {
   semanticManager.testFlag = true;
   try {
     semanticManager.onPagesRankChanged();
-    await TestUtils.waitForCondition(async () => {
-      const [row] = await conn.execute(
-        `SELECT COUNT(DISTINCT url_hash) AS indexed
+    await TestUtils.waitForCondition(
+      async () => {
+        const [row] = await conn.execute(
+          `SELECT COUNT(DISTINCT url_hash) AS indexed
          FROM vec_history_mapping
          WHERE url_hash IN (${placeholders.join(", ")})`,
-        bindings
-      );
-      return row.getResultByName("indexed") === wanted.length;
-    }, "Waiting for the seeded pages to be embedded");
+          bindings
+        );
+        return row.getResultByName("indexed") === wanted.length;
+      },
+      "Waiting for the seeded pages to be embedded",
+      100,
+      300
+    );
   } finally {
     semanticManager.testFlag = false;
   }

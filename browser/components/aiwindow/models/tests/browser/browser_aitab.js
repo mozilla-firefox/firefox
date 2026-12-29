@@ -196,7 +196,7 @@ async function withAITab(task) {
     });
   } finally {
     await mockEngine.cleanupMocks();
-    await lazy.AITabStore.destroyDatabase();
+    await AIWindowTestUtils.clearAITabStore();
   }
 }
 

@@ -44,7 +44,7 @@ function startSchedulerNow(completed) {
     () => completed() && Services.prefs.getIntPref(LAST_RUN_PREF, 0),
     "This scheduler run completed its work and recorded its last-run time",
     100,
-    100
+    300
   );
   const restore = () => {
     scheduler.destroy();

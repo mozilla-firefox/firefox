@@ -234,7 +234,7 @@ add_task(async function test_generateAITab_success() {
   } finally {
     await mockEngine.cleanupMocks();
     await stopServing();
-    await lazy.AITabStore.destroyDatabase();
+    await AIWindowTestUtils.clearAITabStore();
   }
 });
 
@@ -278,7 +278,7 @@ add_task(async function test_generateAITab_renders_environment_placeholders() {
   } finally {
     await mockEngine.cleanupMocks();
     await stopServing();
-    await lazy.AITabStore.destroyDatabase();
+    await AIWindowTestUtils.clearAITabStore();
     await SpecialPowers.popPrefEnv();
   }
 });
@@ -351,7 +351,7 @@ add_task(async function test_generateAITab_telemetry_success() {
   } finally {
     await mockEngine.cleanupMocks();
     await stopServing();
-    await lazy.AITabStore.destroyDatabase();
+    await AIWindowTestUtils.clearAITabStore();
   }
 });
 
@@ -419,7 +419,7 @@ add_task(async function test_generateAITab_telemetry_conversions() {
   } finally {
     await mockEngine.cleanupMocks();
     await stopServing();
-    await lazy.AITabStore.destroyDatabase();
+    await AIWindowTestUtils.clearAITabStore();
   }
 });
 
@@ -465,7 +465,7 @@ add_task(async function test_generateAITab_includes_page_image() {
   } finally {
     await mockEngine.cleanupMocks();
     await stopServing();
-    await lazy.AITabStore.destroyDatabase();
+    await AIWindowTestUtils.clearAITabStore();
     await PlacesUtils.history.clear();
   }
 });
@@ -525,7 +525,7 @@ add_task(async function test_generateAITab_omits_image_for_denied_url() {
   } finally {
     await mockEngine.cleanupMocks();
     await stopServing();
-    await lazy.AITabStore.destroyDatabase();
+    await AIWindowTestUtils.clearAITabStore();
     await PlacesUtils.history.clear();
   }
 });
@@ -634,7 +634,7 @@ add_task(async function test_generateAITab_hydrates_link_favicons() {
   } finally {
     await mockEngine.cleanupMocks();
     await stopServing();
-    await lazy.AITabStore.destroyDatabase();
+    await AIWindowTestUtils.clearAITabStore();
     await PlacesUtils.history.clear();
   }
 });
@@ -710,7 +710,7 @@ add_task(async function test_generateAITab_hydrates_favicon_for_denied_url() {
   } finally {
     await mockEngine.cleanupMocks();
     await stopServing();
-    await lazy.AITabStore.destroyDatabase();
+    await AIWindowTestUtils.clearAITabStore();
     await PlacesUtils.history.clear();
   }
 });
@@ -772,7 +772,7 @@ add_task(async function test_generateAITab_rejects_invalid_page() {
   } finally {
     await mockEngine.cleanupMocks();
     await stopServing();
-    await lazy.AITabStore.destroyDatabase();
+    await AIWindowTestUtils.clearAITabStore();
   }
 });
 
@@ -867,7 +867,7 @@ add_task(async function test_generateAITab_corrects_invalid_page() {
       await lazy.ConversationStore.deleteConversationById(convId);
     }
     await stopServing();
-    await lazy.AITabStore.destroyDatabase();
+    await AIWindowTestUtils.clearAITabStore();
   }
 });
 
@@ -919,7 +919,7 @@ add_task(async function test_generateAITab_correction_lists_specific_errors() {
   } finally {
     await mockEngine.cleanupMocks();
     await stopServing();
-    await lazy.AITabStore.destroyDatabase();
+    await AIWindowTestUtils.clearAITabStore();
   }
 });
 
@@ -983,7 +983,7 @@ add_task(async function test_generateAITab_corrects_invalid_json() {
     } finally {
       await mockEngine.cleanupMocks();
       await stopServing();
-      await lazy.AITabStore.destroyDatabase();
+      await AIWindowTestUtils.clearAITabStore();
     }
   }
 });
@@ -1026,7 +1026,7 @@ add_task(async function test_generateAITab_does_not_retry_cut_off_reply() {
   } finally {
     await mockEngine.cleanupMocks();
     await stopServing();
-    await lazy.AITabStore.destroyDatabase();
+    await AIWindowTestUtils.clearAITabStore();
   }
 });
 
@@ -1053,7 +1053,7 @@ add_task(async function test_generateAITab_telemetry_thrown_error() {
   } finally {
     await mockEngine.cleanupMocks();
     await stopServing();
-    await lazy.AITabStore.destroyDatabase();
+    await AIWindowTestUtils.clearAITabStore();
   }
 });
 
@@ -1084,7 +1084,7 @@ add_task(async function test_generateAITab_slug_keeps_accented_letters() {
   } finally {
     await mockEngine.cleanupMocks();
     await cleanup();
-    await lazy.AITabStore.destroyDatabase();
+    await AIWindowTestUtils.clearAITabStore();
   }
 });
 
@@ -1161,7 +1161,7 @@ add_task(async function test_generateAITab_default_title_is_localized() {
     await mockEngine.cleanupMocks();
     await first.cleanup();
     await second.cleanup();
-    await lazy.AITabStore.destroyDatabase();
+    await AIWindowTestUtils.clearAITabStore();
   }
 });
 
@@ -1204,7 +1204,7 @@ add_task(async function test_createAITab_links_to_the_stored_page() {
     Assert.equal(toolUIData.properties.viewerURL, viewerURL);
   } finally {
     await mockEngine.cleanupMocks();
-    await lazy.AITabStore.destroyDatabase();
+    await AIWindowTestUtils.clearAITabStore();
     await stopServing();
   }
 });
@@ -1287,7 +1287,7 @@ add_task(async function test_createAITab_stores_the_page_in_its_ai_origin() {
     } finally {
       await mockEngine.cleanupMocks();
       await stopServing();
-      await lazy.AITabStore.destroyDatabase();
+      await AIWindowTestUtils.clearAITabStore();
       if (slug) {
         await clearAIOrigin(slug);
       }
@@ -1330,7 +1330,7 @@ add_task(async function test_createAITab_starts_from_an_empty_ai_origin() {
   } finally {
     await mockEngine.cleanupMocks();
     await stopServing();
-    await lazy.AITabStore.destroyDatabase();
+    await AIWindowTestUtils.clearAITabStore();
     await clearAIOrigin(slug);
     await SpecialPowers.popPrefEnv();
   }
@@ -1394,7 +1394,7 @@ add_task(async function test_modification_is_answered_by_the_model() {
       BrowserTestUtils.removeTab(pageTab);
     }
     await mockEngine.cleanupMocks();
-    await lazy.AITabStore.destroyDatabase();
+    await AIWindowTestUtils.clearAITabStore();
     await stopServing();
   }
 });
@@ -1471,7 +1471,7 @@ add_task(async function test_generateAITab_persists_its_tool_conversation() {
       await lazy.ConversationStore.deleteConversationById(convId);
     }
     await stopServing();
-    await lazy.AITabStore.destroyDatabase();
+    await AIWindowTestUtils.clearAITabStore();
   }
 });
 
@@ -1570,7 +1570,7 @@ add_task(async function test_closed_page_in_history_gets_url_token() {
     }
     await mockEngine.cleanupMocks();
     await PlacesUtils.history.clear();
-    await lazy.AITabStore.destroyDatabase();
+    await AIWindowTestUtils.clearAITabStore();
     await stopServing();
   }
 });
@@ -1662,7 +1662,7 @@ add_task(async function test_generateAITab_reserves_the_suggested_slug() {
     Assert.deepEqual(page.components.surface, GENERATED_SURFACE);
   } finally {
     await mockEngine.cleanupMocks();
-    await lazy.AITabStore.destroyDatabase();
+    await AIWindowTestUtils.clearAITabStore();
   }
 });
 
@@ -1695,7 +1695,7 @@ add_task(async function test_generateAITab_uses_a_prevalidated_slug() {
     );
   } finally {
     await mockEngine.cleanupMocks();
-    await lazy.AITabStore.destroyDatabase();
+    await AIWindowTestUtils.clearAITabStore();
   }
 });
 
@@ -1741,7 +1741,7 @@ add_task(async function test_generateAITab_failure_releases_the_slug() {
     lazy.AITabStore.releaseSlug(slug);
   } finally {
     await mockEngine.cleanupMocks();
-    await lazy.AITabStore.destroyDatabase();
+    await AIWindowTestUtils.clearAITabStore();
   }
 });
 
