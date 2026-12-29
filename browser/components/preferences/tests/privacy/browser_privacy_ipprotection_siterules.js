@@ -174,7 +174,7 @@ add_task(async function test_site_rules_button_opens_sub_pane() {
       is_element_visible(siteRulesButton, "Site rules button is shown");
       is(
         siteRulesButton.getAttribute("data-l10n-id"),
-        "ip-protection-site-rules-button-1",
+        "ip-protection-site-rules-button-2",
         "Site rules button uses the site rules string"
       );
 
