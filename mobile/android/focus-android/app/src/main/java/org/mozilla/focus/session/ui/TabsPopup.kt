@@ -4,60 +4,73 @@
 
 package org.mozilla.focus.session.ui
 
-import android.content.Context
-import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import android.widget.PopupWindow
-import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.findViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.findViewTreeSavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import mozilla.components.browser.state.selector.privateTabs
-import mozilla.components.browser.state.state.TabSessionState
+import mozilla.components.browser.state.state.BrowserState
 import org.mozilla.focus.Components
 import org.mozilla.focus.GleanMetrics.TabCount
-import org.mozilla.focus.databinding.PopupTabsBinding
+import org.mozilla.focus.ext.beautifyUrl
 import org.mozilla.focus.state.AppAction
+import org.mozilla.focus.ui.theme.FocusTheme
+
+private val PopupEndMargin = 40.dp
 
 /**
  * A [PopupWindow] that displays a list of open tabs, allowing the user to switch between, close, or create new browser
  * sessions.
  *
- * @param parentView The [ViewGroup] used to provide context for layout inflation.
+ * @param anchor The [View] providing the context of the pop-up's content.
  * @param components The app's [Components] instance used to access state, use cases, and dispatch actions.
  */
 class TabsPopup(
-    private val parentView: ViewGroup,
+    anchor: View,
     private val components: Components,
 ) : PopupWindow() {
-    private lateinit var binding: PopupTabsBinding
 
     init {
-        initializeLayout()
+        val state = components.store.state.toTabsPopupUiState()
+        contentView =
+            ComposeView(anchor.context).apply {
+                id = View.generateViewId()
+                setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+                setOnClickListener { dismiss() }
+                setContent {
+                    FocusTheme {
+                        TabsPopupContent(
+                            state = state,
+                            onAddNewTabClick = { addNewTab() },
+                            onTabClick = { selectSession(it) },
+                            onCloseTabClick = { closeSession(it) },
+                            onCloseOtherTabsClick = { closeOtherSessions() },
+                            modifier = Modifier.padding(end = PopupEndMargin),
+                        )
+                    }
+                }
+            }
+        isFocusable = true
+        width = ViewGroup.LayoutParams.WRAP_CONTENT
+        height = ViewGroup.LayoutParams.WRAP_CONTENT
+        animationStyle = 0
     }
 
-    private fun initializeLayout() {
-        val layoutInflater = parentView.context.getSystemService(Context.LAYOUT_INFLATER_SERVICE) as LayoutInflater
-        binding = PopupTabsBinding.inflate(layoutInflater, parentView, false)
-        val sessionsAdapter =
-            TabsAdapter(
-                tabList = components.store.state.privateTabs,
-                isCurrentSession = { tab -> isCurrentSession(tab) },
-                selectSession = { tab -> selectSession(tab) },
-                closeSession = { tab -> closeSession(tab) },
-                closeOtherSessions = { closeOtherSessions() },
-                addNewTab = { addNewTab() },
-            )
-
-        binding.sessions.apply {
-            adapter = sessionsAdapter
-            layoutManager = LinearLayoutManager(parentView.context)
-            setHasFixedSize(true)
+    override fun showAsDropDown(anchor: View, xoff: Int, yoff: Int, gravity: Int) {
+        super.showAsDropDown(anchor, xoff, yoff, gravity)
+        // Compose looks the owners up from the window's root, which the pop-up creates when shown and attaches later.
+        contentView.rootView.apply {
+            setViewTreeLifecycleOwner(anchor.findViewTreeLifecycleOwner())
+            setViewTreeSavedStateRegistryOwner(anchor.findViewTreeSavedStateRegistryOwner())
         }
-        contentView = binding.root
-        isFocusable = true
-        width = FrameLayout.LayoutParams.WRAP_CONTENT
-        height = FrameLayout.LayoutParams.WRAP_CONTENT
-        animationStyle = 0
-        binding.root.setOnClickListener { dismiss() }
     }
 
     override fun dismiss() {
@@ -71,25 +84,21 @@ class TabsPopup(
         components.appStore.dispatch(AppAction.HideTabs)
     }
 
-    private fun isCurrentSession(tab: TabSessionState): Boolean {
-        return components.store.state.selectedTabId == tab.id
-    }
-
-    private fun selectSession(tab: TabSessionState) {
-        components.tabsUseCases.selectTab.invoke(tab.id)
+    internal fun selectSession(tabId: String) {
+        components.tabsUseCases.selectTab.invoke(tabId)
         val openedTabs = components.store.state.tabs.size
         TabCount.sessionListItemTapped.record(TabCount.SessionListItemTappedExtra(openedTabs))
         dismiss()
     }
 
-    private fun closeSession(tab: TabSessionState) {
-        components.tabsUseCases.removeTab.invoke(tab.id, selectParentIfExists = false)
+    internal fun closeSession(tabId: String) {
+        components.tabsUseCases.removeTab.invoke(tabId, selectParentIfExists = false)
         val openedTabs = components.store.state.tabs.size
         TabCount.sessionListItemTapped.record(TabCount.SessionListItemTappedExtra(openedTabs))
         dismiss()
     }
 
-    private fun closeOtherSessions() {
+    internal fun closeOtherSessions() {
         val openedTabsIDs = components.store.state.tabs.map { it.id }
         val tabsToDelete = openedTabsIDs.filter { it != components.store.state.selectedTabId }
         components.tabsUseCases.removeTabs.invoke(tabsToDelete)
@@ -97,7 +106,7 @@ class TabsPopup(
         dismiss()
     }
 
-    private fun addNewTab() {
+    internal fun addNewTab() {
         val openedTabs = components.store.state.tabs.size
 
         val tabId = components.tabsUseCases.addTab(url = "", private = true)
@@ -108,3 +117,13 @@ class TabsPopup(
         dismiss()
     }
 }
+
+/** The private tabs of this state, titled with their URL when they have no title, and the selected tab. */
+internal fun BrowserState.toTabsPopupUiState() =
+    TabsPopupUiState(
+        tabs =
+            privateTabs.map { tab ->
+                TabsPopupItem(id = tab.id, title = tab.content.title.ifEmpty { tab.content.url.beautifyUrl() })
+            },
+        selectedTabId = selectedTabId,
+    )
