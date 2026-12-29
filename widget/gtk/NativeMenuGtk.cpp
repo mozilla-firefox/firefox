@@ -502,6 +502,11 @@ void NativeMenuGtk::ShowMenuAtPosition(nsIFrame* aClickedFrame,
   auto gdkPos = geckoWin->DevicePixelsToGdkPointRoundDown(
       LayoutDeviceIntPoint::Round(pos));
 
+  // Close the menu together with the window it was opened on.
+  g_signal_connect_object(geckoWin->GetGtkWidget(), "unrealize",
+                          G_CALLBACK(gtk_menu_popdown), mNativeMenu.get(),
+                          G_CONNECT_SWAPPED);
+
   mMenuModel->WillShow();
   const GdkRectangle rect = {gdkPos.x, gdkPos.y, 1, 1};
   auto openFn = GetPopupAtRectFn();
