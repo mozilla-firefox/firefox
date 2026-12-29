@@ -4027,7 +4027,7 @@ pref("browser.ipProtection.enabled", false);
 // Pref to track whether the user has opted out of using IP Protection
 pref("browser.ipProtection.optedOut", false);
 // Pref to enable the autoStart feature
-pref("browser.ipProtection.features.autoStart", true);
+pref("browser.ipProtection.features.autoStart", false);
 // Prefs to track the user turning on autostart preference
 pref("browser.ipProtection.autoStartEnabled", false);
 pref("browser.ipProtection.autoRestoreEnabled", false);

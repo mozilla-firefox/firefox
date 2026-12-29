@@ -19,7 +19,7 @@ know what you are doing.
 : Tracks whether the toolbar button was auto-placed next to the FxA button.
   Once true, the widget is not reinserted automatically after manual removal.
 
-`browser.ipProtection.features.autoStart` (boolean, default: `true`)
+`browser.ipProtection.features.autoStart` (boolean, default: `false`)
 
 : Feature flag enabling the auto-start capability.
 
