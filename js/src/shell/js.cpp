@@ -4390,14 +4390,6 @@ static bool CreateErrorReport(JSContext* cx, unsigned argc, Value* vp) {
 
 #define LAZY_STANDARD_CLASSES
 
-/* A class for easily testing the inner/outer object callbacks. */
-struct ComplexObject {
-  bool isInner;
-  bool frozen;
-  JSObject* inner;
-  JSObject* outer;
-};
-
 static bool sandbox_enumerate(JSContext* cx, JS::HandleObject obj,
                               JS::MutableHandleIdVector properties,
                               bool enumerableOnly) {
