@@ -703,14 +703,6 @@ class nsHtml5StreamParser final : public nsISupports {
   nsCOMPtr<nsIRunnable> mLoadFlusher;
 
   /**
-   * This runnable is distinct from the regular flushers to
-   * signal the intent of encoding commitment without having to
-   * protect mPendingEncodingCommitment in the executer with a
-   * mutex.
-   */
-  nsCOMPtr<nsIRunnable> mEncodingCommitter;
-
-  /**
    * The generict detector.
    */
   mozilla::UniquePtr<mozilla::EncodingDetector> mDetector;
