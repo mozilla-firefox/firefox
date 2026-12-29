@@ -43,6 +43,7 @@ const lazy = XPCOMUtils.declareLazy({
     pref: "browser.ml.pageExtractor.headlessTimeoutMs",
     default: 15000,
   },
+  pageSettleDelayMs: { pref: "browser.smartwindow.agent.pageSettleDelayMs" },
 });
 
 // So another page's product data isn't taken for this one's, or new data for a
@@ -55,35 +56,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // TODO: Move these constants to RS: https://bugzilla.mozilla.org/show_bug.cgi?id=2054153
 export const MAX_HISTORY_ENTRIES = 30;
 const MONITOR_RUN_TIMEOUT_MS = 5 * 60 * 1000;
-// How long monitor checks wait after load for client-rendered content.
-export const PAGE_SETTLE_DELAY_MS = 10 * 1000;
-let pageSettleDelayMs = PAGE_SETTLE_DELAY_MS;
 
-/**
- * @param {number} delayMs
- */
-export function setPageSettleDelayForTesting(delayMs) {
-  pageSettleDelayMs = delayMs;
-}
 // With the default settle delay, a headless load gets 50s on retry instead
 // of 25s. A longer browser.ml.pageExtractor.headlessTimeoutMs still wins.
 export const RETRY_PAGE_LOAD_TIMEOUT_MS = 40 * 1000;
-let retryPageLoadTimeoutForTestingMs = null;
 
-/**
- * @param {?number} timeoutMs - The retry's exact load timeout, or null to go
- *   back to the default.
- */
-export function setRetryPageLoadTimeoutForTesting(timeoutMs) {
-  retryPageLoadTimeoutForTestingMs = timeoutMs;
-}
-
-function retryPageLoadTimeoutMs() {
-  return (
-    retryPageLoadTimeoutForTestingMs ??
-    Math.max(RETRY_PAGE_LOAD_TIMEOUT_MS, lazy.headlessTimeoutMs)
-  );
-}
 // Cap on enabled monitors; paused monitors are not counted.
 export const TOTAL_NUM_MONITORS = 15;
 export const TOTAL_NUM_URLS_IN_MONITOR = 5;
@@ -1097,7 +1074,7 @@ async function readMonitorPages(urls, conversation, { signal, loadTimeoutMs }) {
         url_list: urls,
         includeMetadata: true,
         signal,
-        settleDelayMs: pageSettleDelayMs,
+        settleDelayMs: lazy.pageSettleDelayMs,
         loadTimeoutMs,
       },
       conversation
@@ -1139,7 +1116,13 @@ async function extractMonitorPageContent(
     const retried = await readMonitorPages(
       timedOutIndexes.map(index => urls[index]),
       conversation,
-      { signal, loadTimeoutMs: retryPageLoadTimeoutMs() }
+      {
+        signal,
+        loadTimeoutMs: Math.max(
+          RETRY_PAGE_LOAD_TIMEOUT_MS,
+          lazy.headlessTimeoutMs
+        ),
+      }
     );
     timedOutIndexes.forEach((resultIndex, retryIndex) => {
       results[resultIndex] = retried[retryIndex];

@@ -14,14 +14,10 @@ const { MonitorAgent } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/agents/MonitorAgent.sys.mjs"
 );
 
-const {
-  Monitor,
-  MONITOR_ERROR_CODES,
-  RETRY_PAGE_LOAD_TIMEOUT_MS,
-  setRetryPageLoadTimeoutForTesting,
-} = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/agents/Monitor.sys.mjs"
-);
+const { Monitor, MONITOR_ERROR_CODES, RETRY_PAGE_LOAD_TIMEOUT_MS } =
+  ChromeUtils.importESModule(
+    "moz-src:///browser/components/aiwindow/models/agents/Monitor.sys.mjs"
+  );
 
 const { GetPageContent } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/PageContent.sys.mjs"
@@ -85,9 +81,14 @@ const INITIAL_SNAPSHOT = {
  * @param {object} options
  * @param {number} options.stalledLoads
  * @param {number} options.loadTimeoutMs
+ * @param {number} [options.retryLoadTimeoutMs] - Replaces the longer timeout a
+ *   retry asks for.
  * @returns {{url: string, cleanup: () => Promise<void>}}
  */
-function serveSlowPage(html, { stalledLoads, loadTimeoutMs }) {
+function serveSlowPage(
+  html,
+  { stalledLoads, loadTimeoutMs, retryLoadTimeoutMs }
+) {
   const server = new HttpServer();
   const heldResponses = [];
   let requests = 0;
@@ -116,7 +117,9 @@ function serveSlowPage(html, { stalledLoads, loadTimeoutMs }) {
         options.urlString === url
           ? {
               ...options,
-              loadTimeoutMs: options.loadTimeoutMs ?? loadTimeoutMs,
+              loadTimeoutMs: options.loadTimeoutMs
+                ? (retryLoadTimeoutMs ?? options.loadTimeoutMs)
+                : loadTimeoutMs,
             }
           : options
       )
@@ -461,7 +464,6 @@ add_task(async function test_timed_out_page_is_retried() {
 add_task(async function test_page_timing_out_twice_fails_the_run() {
   const LOAD_TIMEOUT_MS = 300;
   const RETRY_LOAD_TIMEOUT_MS = 1500;
-  setRetryPageLoadTimeoutForTesting(RETRY_LOAD_TIMEOUT_MS);
   const mockEngineManager = new MockEngineManager();
   const slowPage = serveSlowPage(
     `
@@ -476,7 +478,11 @@ add_task(async function test_page_timing_out_twice_fails_the_run() {
       </body>
     </html>
   `,
-    { stalledLoads: Infinity, loadTimeoutMs: LOAD_TIMEOUT_MS }
+    {
+      stalledLoads: Infinity,
+      loadTimeoutMs: LOAD_TIMEOUT_MS,
+      retryLoadTimeoutMs: RETRY_LOAD_TIMEOUT_MS,
+    }
   );
   const getPageContentSpy = sinon.spy(GetPageContent, "getPageContent");
 
@@ -509,7 +515,6 @@ add_task(async function test_page_timing_out_twice_fails_the_run() {
     );
   } finally {
     getPageContentSpy.restore();
-    setRetryPageLoadTimeoutForTesting(null);
     await slowPage.cleanup();
     await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();
@@ -522,7 +527,6 @@ add_task(async function test_page_timing_out_twice_fails_the_run() {
  */
 add_task(
   async function test_timeout_and_unreadable_page_record_content_error() {
-    setRetryPageLoadTimeoutForTesting(300);
     const mockEngineManager = new MockEngineManager();
     const { url: emptyUrl, server: emptyServer } = serveHTML(`
     <!DOCTYPE html>
@@ -547,7 +551,7 @@ add_task(
       </body>
     </html>
   `,
-      { stalledLoads: Infinity, loadTimeoutMs: 300 }
+      { stalledLoads: Infinity, loadTimeoutMs: 300, retryLoadTimeoutMs: 300 }
     );
 
     try {
@@ -564,7 +568,6 @@ add_task(
         "A run where not every page timed out records the extraction error code"
       );
     } finally {
-      setRetryPageLoadTimeoutForTesting(null);
       await new Promise(resolve => emptyServer.stop(resolve));
       await slowPage.cleanup();
       await mockEngineManager.cleanupMocks();
@@ -687,7 +690,6 @@ add_task(async function test_retry_keeps_a_longer_pref_timeout() {
  * again for the check after the baseline failed.
  */
 add_task(async function test_run_without_baseline_reads_pages_once() {
-  setRetryPageLoadTimeoutForTesting(300);
   const mockEngineManager = new MockEngineManager();
   const slowPage = serveSlowPage(
     `
@@ -702,7 +704,7 @@ add_task(async function test_run_without_baseline_reads_pages_once() {
       </body>
     </html>
   `,
-    { stalledLoads: Infinity, loadTimeoutMs: 300 }
+    { stalledLoads: Infinity, loadTimeoutMs: 300, retryLoadTimeoutMs: 300 }
   );
   const getPageContentSpy = sinon.spy(GetPageContent, "getPageContent");
 
@@ -724,7 +726,6 @@ add_task(async function test_run_without_baseline_reads_pages_once() {
     );
   } finally {
     getPageContentSpy.restore();
-    setRetryPageLoadTimeoutForTesting(null);
     await slowPage.cleanup();
     await mockEngineManager.cleanupMocks();
     await resetMonitorAgentForTesting();

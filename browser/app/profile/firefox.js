@@ -2623,6 +2623,8 @@ pref("browser.smartwindow.agent.expiry.maxAgeDays", 90);
 // Lets "Write it for me" in the monitor create form fill in a generated task
 // name and condition.
 pref("browser.smartwindow.agent.suggestions.enabled", true);
+// How long monitor checks wait after a page loads for client-rendered content.
+pref("browser.smartwindow.agent.pageSettleDelayMs", 10000);
 // Gates the whole research agent, starting with the /research command.
 pref("browser.smartwindow.research.enabled", false);
 

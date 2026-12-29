@@ -219,7 +219,7 @@ add_task(async function test_run_single_url_monitor() {
       1,
       "The monitor was created"
     );
-    await MonitorAgent._waitForSnapshotForTesting(monitor.id);
+    await waitForMonitorSnapshot(monitor.id);
 
     // run the monitor now and check that the extracted page content is included in the prompt sent to the mock LLM
     const runPromise = MonitorAgent.runNow(monitor.id);
@@ -352,7 +352,7 @@ add_task(async function test_run_monitor_waits_for_late_content() {
   const NEVER_MS = 60 * 60 * 1000;
   const mockEngineManager = new MockEngineManager();
   try {
-    // head.js sets the delay to 0.
+    // browser.toml sets the delay to 0.
     const early = await runMonitorAgainstLatePage(mockEngineManager, NEVER_MS);
     Assert.ok(
       early.request.includes("Getting prices"),
@@ -363,7 +363,9 @@ add_task(async function test_run_monitor_waits_for_late_content() {
       "Without the wait the model request lacks the late content"
     );
 
-    setPageSettleDelayForTesting(SETTLE_DELAY_MS);
+    await SpecialPowers.pushPrefEnv({
+      set: [["browser.smartwindow.agent.pageSettleDelayMs", SETTLE_DELAY_MS]],
+    });
     const settled = await runMonitorAgainstLatePage(
       mockEngineManager,
       SETTLE_DELAY_MS
@@ -383,7 +385,7 @@ add_task(async function test_run_monitor_waits_for_late_content() {
     );
   } finally {
     await mockEngineManager.cleanupMocks();
-    setPageSettleDelayForTesting(0);
+    await SpecialPowers.popPrefEnv();
   }
 });
 
@@ -433,7 +435,7 @@ add_task(async function test_run_multiple_urls_monitor() {
       1,
       "The monitor was created"
     );
-    const snapshot = await MonitorAgent._waitForSnapshotForTesting(monitor.id);
+    const snapshot = await waitForMonitorSnapshot(monitor.id);
     Assert.ok(
       snapshot.pageContent.includes(longLink),
       "The snapshot keeps the original link target"
@@ -545,7 +547,7 @@ add_task(
         [url],
         "Tell me when the widget price drops below 10 dollars."
       );
-      await MonitorAgent._waitForSnapshotForTesting(monitor.id);
+      await waitForMonitorSnapshot(monitor.id);
       const runPromise = MonitorAgent.runNow(monitor.id);
       const { respond } = await mockEngineManager.captureRequest({
         purpose: PURPOSES.MONITOR,
@@ -1198,7 +1200,7 @@ add_task(async function test_monitor_only_watches_http_urls() {
       source: "test",
     });
     const [monitor] = await MonitorAgent.listMonitors();
-    await MonitorAgent._waitForSnapshotForTesting(monitor.id);
+    await waitForMonitorSnapshot(monitor.id);
 
     Assert.deepEqual(
       monitor.watchUrls,
@@ -2053,7 +2055,7 @@ add_task(
         [url],
         "Tell me when the price drops."
       );
-      await MonitorAgent._waitForSnapshotForTesting(id);
+      await waitForMonitorSnapshot(id);
       const [{ initialSnapshot: stored }] = await MonitorStore.listMonitors();
 
       Assert.ok(
@@ -2118,7 +2120,7 @@ add_task(async function test_initial_snapshot_refresh_on_definition_edit() {
       "Tell me when the price drops."
     );
 
-    const firstSnapshot = await MonitorAgent._waitForSnapshotForTesting(id);
+    const firstSnapshot = await waitForMonitorSnapshot(id);
     Assert.ok(
       firstSnapshot.pageContent.includes("The price is $299"),
       "The initial snapshot is the first page's content"
@@ -2140,7 +2142,7 @@ add_task(async function test_initial_snapshot_refresh_on_definition_edit() {
       title: "New title",
       monitorPrompt: "Tell me when the price drops below $200.",
     });
-    const editSnapshot = await MonitorAgent._waitForSnapshotForTesting(id);
+    const editSnapshot = await waitForMonitorSnapshot(id);
     Assert.notEqual(
       editSnapshot.capturedAt,
       firstSnapshot.capturedAt,
@@ -2153,7 +2155,7 @@ add_task(async function test_initial_snapshot_refresh_on_definition_edit() {
 
     // changing the watch URLs invalidates and re-captures the snapshot
     await MonitorAgent.updateMonitor(id, { watchUrls: [url2] });
-    const secondSnapshot = await MonitorAgent._waitForSnapshotForTesting(id);
+    const secondSnapshot = await waitForMonitorSnapshot(id);
     Assert.ok(
       !secondSnapshot.pageContent.includes("The price is $299"),
       "The re-captured snapshot no longer contains the old page's content"
@@ -2197,7 +2199,7 @@ add_task(async function test_mid_capture_url_edit_cancels_stale_snapshot() {
     // edit the watch URLs while the first capture is still hanging
     await MonitorAgent.updateMonitor(id, { watchUrls: [editedUrl] });
 
-    const snapshot = await MonitorAgent._waitForSnapshotForTesting(id);
+    const snapshot = await waitForMonitorSnapshot(id);
 
     // release the stalled request; the canceled first capture must not
     // replace the baseline that belongs to the edited URLs
@@ -2398,7 +2400,7 @@ add_task(async function test_snapshot_and_run_include_product_data() {
   try {
     await resetMonitorAgentForTesting();
     const { id } = await createMonitorWatching([url], "Size S is back");
-    const snapshot = await MonitorAgent._waitForSnapshotForTesting(id);
+    const snapshot = await waitForMonitorSnapshot(id);
     Assert.stringContains(
       snapshot.pageContent,
       "- S: 89.99 USD, OutOfStock",

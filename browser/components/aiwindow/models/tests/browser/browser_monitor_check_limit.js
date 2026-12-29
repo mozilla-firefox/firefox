@@ -87,7 +87,7 @@ async function refuseNextCheck(mockEngineManager, id, httpStatus, subcode) {
 
 async function createWatchedMonitor(url, prompt) {
   const monitor = await createMonitorWatching([url], prompt);
-  await MonitorAgent._waitForSnapshotForTesting(monitor.id);
+  await waitForMonitorSnapshot(monitor.id);
   return monitor;
 }
 

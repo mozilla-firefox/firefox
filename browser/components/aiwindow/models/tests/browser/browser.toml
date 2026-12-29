@@ -8,6 +8,8 @@ prefs = [
   # AIWindowTestUtils.openAIWindow only opens a Smart Window with this set,
   # and this directory's head.js doesn't set it.
   "browser.smartwindow.enabled=true",
+  # Monitor checks read the test pages without waiting for late content.
+  "browser.smartwindow.agent.pageSettleDelayMs=0",
 ]
 
 ["browser_DigestManager.js"]

@@ -7,9 +7,10 @@ const { MonitorAgent } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/agents/MonitorAgent.sys.mjs"
 );
 
-const { MONITOR_ERROR_CODES, TOTAL_NUM_MONITORS } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/aiwindow/models/agents/Monitor.sys.mjs"
-);
+const { Monitor, MONITOR_ERROR_CODES, TOTAL_NUM_MONITORS } =
+  ChromeUtils.importESModule(
+    "moz-src:///browser/components/aiwindow/models/agents/Monitor.sys.mjs"
+  );
 
 const MONITOR_STORE_REMOVE_DATABASE_ON_STARTUP_PREF =
   "browser.smartwindow.monitorStore.removeDatabaseOnStartup";
@@ -48,6 +49,8 @@ add_task(async function test_limit_number_of_active_monitors() {
     error.limit === TOTAL_NUM_MONITORS &&
     /Cannot have more than \d+ active monitors\./.test(error.message);
 
+  // The watched pages aren't served, so their snapshot captures can fail.
+  const captures = sinon.spy(Monitor.prototype, "ensureInitialSnapshot");
   try {
     await resetMonitorAgentForTesting();
     for (let i = 0; i < TOTAL_NUM_MONITORS; i++) {
@@ -87,9 +90,8 @@ add_task(async function test_limit_number_of_active_monitors() {
     await MonitorAgent.pauseMonitor(ids[0], false);
     Assert.equal(await activeCount(), TOTAL_NUM_MONITORS);
   } finally {
-    await Promise.allSettled(
-      ids.map(id => MonitorAgent._waitForSnapshotForTesting(id))
-    );
+    await Promise.allSettled(captures.returnValues);
+    captures.restore();
     await resetMonitorAgentForTesting();
   }
 });
