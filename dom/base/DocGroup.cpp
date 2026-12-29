@@ -249,6 +249,40 @@ nsresult DocGroup::RegisterMediaSourceURL(nsGlobalWindowInner* aWindow,
   return NS_OK;
 }
 
+/* static */
+bool DocGroup::CanAccessMediaSourceURL(Document* aForDocument,
+                                       const MediaSourceURLEntry& aEntry,
+                                       const nsACString& aURLSpec) {
+  nsGlobalWindowInner* urlOwner = aEntry.mOwner;
+  MOZ_ASSERT(urlOwner);
+  MOZ_ASSERT(urlOwner->PrincipalOrNull());
+  if (!aForDocument->NodePrincipal()->Subsumes(urlOwner->PrincipalOrNull())) {
+    return false;
+  }
+  if (!StaticPrefs::privacy_partition_bloburl_per_partition_key()) {
+    return true;
+  }
+  // Check same partition.
+  Document* ownerDoc = urlOwner->GetExtantDoc();
+  if (!ownerDoc) {
+    return false;
+  }
+  nsAutoString forPartition;
+  aForDocument->CookieJarSettings()->GetPartitionKey(forPartition);
+  nsAutoString ownerPartition;
+  ownerDoc->CookieJarSettings()->GetPartitionKey(ownerPartition);
+  if (forPartition.IsEmpty() || ownerPartition.IsEmpty() ||
+      forPartition.Equals(ownerPartition)) {
+    return true;
+  }
+  AutoTArray<nsString, 1> param;
+  CopyUTF8toUTF16(aURLSpec, *param.AppendElement());
+  nsContentUtils::ReportToConsole(nsIScriptError::errorFlag, "DOM"_ns,
+                                  aForDocument, PropertiesFile::DOM_PROPERTIES,
+                                  "PartitionKeyDifferentError", param);
+  return false;
+}
+
 bool DocGroup::UnregisterMediaSourceURL(const nsACString& aURL,
                                         bool aNotifyWindow) {
   auto removed = mMediaSourceURLs.Extract(aURL);
@@ -261,17 +295,27 @@ bool DocGroup::UnregisterMediaSourceURL(const nsACString& aURL,
   return removed.isSome();
 }
 
-already_AddRefed<MediaSource> DocGroup::LookupMediaSourceURL(nsIURI* aURI) {
+already_AddRefed<MediaSource> DocGroup::LookupMediaSourceURL(
+    Document* aForDocument, nsIURI* aURI) {
   MOZ_ASSERT(aURI && aURI->SchemeIs(BLOBURI_SCHEME));
 
   nsAutoCString spec;
   if (NS_WARN_IF(NS_FAILED(aURI->GetSpec(spec)))) {
     return nullptr;
   }
-  if (auto entry = mMediaSourceURLs.Lookup(spec)) {
-    return do_AddRef(entry->mMediaSource);
+  auto lookup = mMediaSourceURLs.Lookup(spec);
+  if (!lookup) {
+    return nullptr;
   }
-  return nullptr;
+  // The "top-level-self-fetch" case [1] is not handled specially
+  // (by skipping the access check) because Gecko's implementation of media
+  // documents does not support MediaSource URLs.
+  // [1]
+  // https://html.spec.whatwg.org/multipage/media.html#concept-media-load-resource
+  if (!CanAccessMediaSourceURL(aForDocument, lookup.Data(), spec)) {
+    return nullptr;
+  }
+  return do_AddRef(lookup->mMediaSource);
 }
 
 }  // namespace mozilla::dom
