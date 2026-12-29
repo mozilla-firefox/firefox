@@ -49,9 +49,13 @@ class SportsWidgetController(
     private val createShareThumbnail: suspend () -> Uri?,
     private val scope: CoroutineScope,
 ) {
-    /** Handles the user selecting the "Matches and Results" menu item by opening the club's matches page. */
-    fun handleSportsWidgetMatchesAndResultsClicked() {
-        recordMenuItemClicked(SportsWidgetMenuItem.RESULTS)
+    /**
+     * Handles the user selecting the "Matches and Results" menu item by opening the club's matches page.
+     *
+     * @param view [SportsWidgetView] that a menu item was triggered from.
+     */
+    fun handleSportsWidgetMatchesAndResultsClicked(view: SportsWidgetView) {
+        recordMenuItemClicked(item = SportsWidgetMenuItem.RESULTS, view = view)
 
         openMatchesPage()
     }
@@ -71,9 +75,13 @@ class SportsWidgetController(
         )
     }
 
-    /** Handles the user selecting the "Wallpapers" menu item by opening the wallpaper settings. */
-    fun handleSportsWidgetWallpapersClicked() {
-        recordMenuItemClicked(SportsWidgetMenuItem.WALLPAPERS)
+    /**
+     * Handles the user selecting the "Wallpapers" menu item by opening the wallpaper settings.
+     *
+     * @param view [SportsWidgetView] that a menu item was triggered from.
+     */
+    fun handleSportsWidgetWallpapersClicked(view: SportsWidgetView) {
+        recordMenuItemClicked(item = SportsWidgetMenuItem.WALLPAPERS, view = view)
 
         navController.nav(
             R.id.homeFragment,
@@ -94,9 +102,10 @@ class SportsWidgetController(
      * Handles the user selecting the "Share" menu item by sharing the club's matches page.
      *
      * @param label Label of the visible match card, shared as the message, or null when no match card is shown.
+     * @param view [SportsWidgetView] that a menu item was triggered from.
      */
-    fun handleSportsWidgetShareClicked(label: String?) {
-        recordMenuItemClicked(SportsWidgetMenuItem.SHARE)
+    fun handleSportsWidgetShareClicked(label: String?, view: SportsWidgetView) {
+        recordMenuItemClicked(item = SportsWidgetMenuItem.SHARE, view = view)
 
         val shareData = ShareData(title = shareTitle, text = label, url = WREXHAM_MATCHES_URL, private = false)
 
@@ -127,9 +136,13 @@ class SportsWidgetController(
         }
     }
 
-    /** Handles the user removing the sports widget from the homepage. */
-    fun handleSportsWidgetRemoved() {
-        recordMenuItemClicked(SportsWidgetMenuItem.REMOVE)
+    /**
+     * Handles the user removing the sports widget from the homepage.
+     *
+     * @param view [SportsWidgetView] that a menu item was triggered from.
+     */
+    fun handleSportsWidgetRemoved(view: SportsWidgetView) {
+        recordMenuItemClicked(item = SportsWidgetMenuItem.REMOVE, view = view)
         navController.nav(
             R.id.homeFragment,
             HomeFragmentDirections.actionGlobalHomeSettingsFragment(),
@@ -171,11 +184,14 @@ class SportsWidgetController(
         appStore.dispatch(AppAction.SportsWidgetAction.OnboardingVisibilityChanged(shouldShowOnboarding = false))
     }
 
-    private fun recordMenuItemClicked(item: SportsWidgetMenuItem) {
+    private fun recordMenuItemClicked(
+        item: SportsWidgetMenuItem,
+        view: SportsWidgetView,
+    ) {
         FootballWidget.menuItemClicked.record(
             FootballWidget.MenuItemClickedExtra(
                 club = FootballClub.WREXHAM.value,
-                view = SportsWidgetView.MATCHES.value,
+                view = view.value,
                 item = item.value,
             )
         )

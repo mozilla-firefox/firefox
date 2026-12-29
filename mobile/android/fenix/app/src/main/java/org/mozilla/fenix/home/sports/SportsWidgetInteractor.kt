@@ -7,14 +7,22 @@ package org.mozilla.fenix.home.sports
 /** Interface for sports widget user interactions on the homepage. */
 interface SportsWidgetInteractor {
 
-    /** Called when the user selects the "Matches and Results" menu item of the sports widget. */
-    fun onSportsWidgetMatchesAndResultsClicked()
+    /**
+     * Called when the user selects the "Matches and Results" menu item of the sports widget.
+     *
+     * @param view [SportsWidgetView] that a menu item was triggered from.
+     */
+    fun onSportsWidgetMatchesAndResultsClicked(view: SportsWidgetView)
 
     /** Called when the user clicks a match in the sports widget. */
     fun onSportsWidgetMatchClicked()
 
-    /** Called when the user selects the "Wallpapers" menu item of the sports widget. */
-    fun onSportsWidgetWallpapersClicked()
+    /**
+     * Called when the user selects the "Wallpapers" menu item of the sports widget.
+     *
+     * @param view [SportsWidgetView] that a menu item was triggered from.
+     */
+    fun onSportsWidgetWallpapersClicked(view: SportsWidgetView)
 
     /**
      * Called when the user selects the refresh button on the sports widget.
@@ -27,11 +35,16 @@ interface SportsWidgetInteractor {
      * Called when the user selects the "Share" menu item of the sports widget.
      *
      * @param label Label of the visible match card, or null when no match card is shown.
+     * @param view [SportsWidgetView] that a menu item was triggered from.
      */
-    fun onSportsWidgetShareClicked(label: String?)
+    fun onSportsWidgetShareClicked(label: String?, view: SportsWidgetView)
 
-    /** Called when the user removes the sports widget. */
-    fun onSportsWidgetRemoveClicked()
+    /**
+     * Called when the user removes the sports widget.
+     *
+     * @param view [SportsWidgetView] that a menu item was triggered from.
+     */
+    fun onSportsWidgetRemoveClicked(view: SportsWidgetView)
 
     /** Called when the user selects the "Full calendar" button on the sports widget. */
     fun onSportsWidgetFullCalendarClicked()

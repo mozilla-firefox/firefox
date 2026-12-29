@@ -31,6 +31,7 @@ import org.mozilla.fenix.home.sessioncontrol.DefaultSessionControlController
 import org.mozilla.fenix.home.sessioncontrol.SessionControlInteractor
 import org.mozilla.fenix.home.sports.LiveMatchRefreshSource
 import org.mozilla.fenix.home.sports.SportsWidgetController
+import org.mozilla.fenix.home.sports.SportsWidgetView
 import org.mozilla.fenix.home.termsofuse.PrivacyNoticeBannerController
 import org.mozilla.fenix.home.toolbar.ToolbarController
 import org.mozilla.fenix.home.topsites.AddShortcutEntryPoint
@@ -147,8 +148,8 @@ class SessionControlInteractorTest {
 
     @Test
     fun `WHEN onSportsWidgetMatchesAndResultsClicked is called THEN handleSportsWidgetMatchesAndResultsClicked is called`() {
-        interactor.onSportsWidgetMatchesAndResultsClicked()
-        verify { sportsWidgetController.handleSportsWidgetMatchesAndResultsClicked() }
+        interactor.onSportsWidgetMatchesAndResultsClicked(SportsWidgetView.MATCHES)
+        verify { sportsWidgetController.handleSportsWidgetMatchesAndResultsClicked(SportsWidgetView.MATCHES) }
     }
 
     @Test
@@ -159,20 +160,22 @@ class SessionControlInteractorTest {
 
     @Test
     fun `WHEN onSportsWidgetWallpapersClicked is called THEN handleSportsWidgetWallpapersClicked is called`() {
-        interactor.onSportsWidgetWallpapersClicked()
-        verify { sportsWidgetController.handleSportsWidgetWallpapersClicked() }
+        interactor.onSportsWidgetWallpapersClicked(SportsWidgetView.MATCHES)
+        verify { sportsWidgetController.handleSportsWidgetWallpapersClicked(SportsWidgetView.MATCHES) }
     }
 
     @Test
     fun `WHEN onSportsWidgetShareClicked is called THEN handleSportsWidgetShareClicked is called`() {
-        interactor.onSportsWidgetShareClicked("FA Cup")
-        verify { sportsWidgetController.handleSportsWidgetShareClicked("FA Cup") }
+        interactor.onSportsWidgetShareClicked(label = "FA Cup", view = SportsWidgetView.MATCHES)
+        verify {
+            sportsWidgetController.handleSportsWidgetShareClicked(label = "FA Cup", view = SportsWidgetView.MATCHES)
+        }
     }
 
     @Test
     fun `WHEN onSportsWidgetRemoveClicked is called THEN handleSportsWidgetRemoved is called`() {
-        interactor.onSportsWidgetRemoveClicked()
-        verify { sportsWidgetController.handleSportsWidgetRemoved() }
+        interactor.onSportsWidgetRemoveClicked(SportsWidgetView.MATCHES)
+        verify { sportsWidgetController.handleSportsWidgetRemoved(SportsWidgetView.MATCHES) }
     }
 
     @Test

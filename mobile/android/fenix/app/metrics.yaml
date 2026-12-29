@@ -18852,11 +18852,13 @@ football_widget:
       view:
         type: string
         description: |
-          Where the menu item was triggered from. Possible values: onboarding, matches
+          Where the menu item was triggered from. Possible values: offboarding, matches
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2093912
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2104615
     data_reviews:
       - https://phabricator.services.mozilla.com/D348305
+      - https://phabricator.services.mozilla.com/D353712
     data_sensitivity:
       - interaction
     notification_emails:
