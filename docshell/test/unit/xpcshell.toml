@@ -25,6 +25,7 @@ skip-if = [
 ]
 
 ["test_allowJavascript.js"]
+firefox-appdir = "browser"
 support-files = [
   "AllowJavascriptChild.sys.mjs",
   "AllowJavascriptParent.sys.mjs",
@@ -37,3 +38,4 @@ support-files = [
 ["test_privacy_transition.js"]
 
 ["test_subframe_stop_after_parent_error.js"]
+firefox-appdir = "browser"
