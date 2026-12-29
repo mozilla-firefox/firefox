@@ -145,6 +145,9 @@ class JS_PUBLIC_API Value;
 //    shifted tag occupies only the top 16 bits: AArch64 materializes the tag,
 //    or a Value with a small payload, without a movk for bits 32-47. The odd
 //    type codes below the GC things are unused so that these can be even.
+// 8. Object is the highest tag, so a Value is an object exactly when its bits
+//    are at least the shifted Object tag, and adding the negated shifted tag
+//    to an object leaves the payload and carries out.
 //
 // [1]:
 // https://wingolog.org/archives/2011/05/18/value-representation-in-javascript-implementations#969f63bbe4eb912778c9da85feb0f5763e7a7862
@@ -171,10 +174,10 @@ enum JSValueType : uint8_t {
   JSVAL_TYPE_BOOLEAN = 0x08,
   JSVAL_TYPE_MAGIC = 0x0a,
   JSVAL_TYPE_PRIVATE_GCTHING = 0x0b,
-  JSVAL_TYPE_OBJECT = 0x0c,
+  JSVAL_TYPE_SYMBOL = 0x0c,
   JSVAL_TYPE_BIGINT = 0x0d,
   JSVAL_TYPE_STRING = 0x0e,
-  JSVAL_TYPE_SYMBOL = 0x0f,
+  JSVAL_TYPE_OBJECT = 0x0f,
 
   // This type never appears in a Value; it's only an out-of-band value.
   JSVAL_TYPE_UNKNOWN = 0x20
@@ -860,7 +863,14 @@ class Value {
 
   bool isBigInt() const { return toTag() == JSVAL_TAG_BIGINT; }
 
-  bool isObject() const { return toTag() == JSVAL_TAG_OBJECT; }
+  bool isObject() const {
+#if defined(JS_NUNBOX32)
+    return toTag() == JSVAL_TAG_OBJECT;
+#elif defined(JS_PUNBOX64)
+    static_assert(JSVAL_TYPE_OBJECT == 0x0f, "Object must be the highest tag");
+    return asBits_ >= JSVAL_SHIFTED_TAG_OBJECT;
+#endif
+  }
 
   bool isPrimitive() const { return !isObject(); }
 
@@ -1049,7 +1059,7 @@ class Value {
     }
 
     JSValueType type = extractNonDoubleType();
-    MOZ_ASSERT(type <= JSVAL_TYPE_SYMBOL);
+    MOZ_ASSERT(type <= JSVAL_TYPE_OBJECT);
     return JS::ValueType(type);
   }
 
