@@ -59,9 +59,11 @@ class BlobURL final : public mozilla::net::nsSimpleURI {
 
   // Get the principal used by this BlobURL.
   // Only ever set if OriginPart() == "null".
-  // NOTE: This will be null for all MediaStream URLs.
+  // NOTE: This will be null for all MediaSource URLs.
   nsIPrincipal* GetNullOriginPrincipal();
 
+  // Revoked status if created for a Blob.
+  // Always true for MediaSource URLs, regardless of revocation.
   bool Revoked() const { return mRevoked; }
 
   NS_IMETHOD Mutate(nsIURIMutator** _retval) override;

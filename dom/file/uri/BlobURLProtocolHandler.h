@@ -34,6 +34,11 @@ class BlobURLNullOriginEntry;
 class ContentParent;
 class MediaSource;
 
+// Methods for dealing with blob URLs.
+// For most methods, only URLs created for Blobs are supported.
+// Only CreateNewURI(), GenerateURIString(), GetURIPrefix(), and
+// IsBlobURLValid() support URLs for MediaSource objects.
+// For MediaSource URLs, see DocGroup::LookupMediaSourceURL() et al.
 class BlobURLProtocolHandler final : public nsIProtocolHandler,
                                      public nsSupportsWeakReference {
  public:
