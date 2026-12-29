@@ -138,7 +138,8 @@ void js::gc::MarkingTracerT<opts>::eagerlyMarkChildren(
     // process barriers during rope flattening. See the assignment of base in
     // JSRope::flattenInternal's finish_node section.
     if (StringFlags::isRope(flags)) {
-      MOZ_ASSERT(!JS::RuntimeHeapIsMajorCollecting());
+      MOZ_ASSERT_IF(!hasOption(gc::MarkingOptions::ConcurrentMarking),
+                    !JS::RuntimeHeapIsMajorCollecting());
       break;
     }
 
