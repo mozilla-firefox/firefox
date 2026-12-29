@@ -145,10 +145,6 @@ class Service : public mozIStorageService,
    */
   void minimizeMemory();
 
-  nsCOMPtr<nsIFile> mProfileStorageFile;
-
-  nsCOMPtr<nsIMemoryReporter> mStorageSQLiteReporter;
-
   static Service* gService;
 
   DataMutex<glean::sqlite_store::SlowStatementsObject> mSlowStatements;
