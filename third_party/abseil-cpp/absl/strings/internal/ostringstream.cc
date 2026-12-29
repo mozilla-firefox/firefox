@@ -31,6 +31,7 @@ namespace strings_internal {
 OStringStream::OStringStream(std::string* str)
     : std::ostream(&buf_), buf_(str) {}
 
+#ifndef __GLIBCXX__  // mozilla - needs GLIBCXX_3.4.21
 OStringStream::OStringStream(OStringStream&& that)
     : std::ostream(std::move(static_cast<std::ostream&>(that))),
       buf_(that.buf_) {
@@ -43,6 +44,7 @@ OStringStream& OStringStream::operator=(OStringStream&& that) {
   rdbuf(&buf_);
   return *this;
 }
+#endif
 
 OStringStream::~OStringStream() = default;
 
