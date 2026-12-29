@@ -42,19 +42,11 @@ add_task(async function test_expire_multiple_associations() {
   const PAGE_URL = "http://example.com/page2";
   await PlacesTestUtils.addVisits(PAGE_URL);
 
-  let icons = [
-    SMALLPNG_DATA_URI,
-    SMALLSVG_DATA_URI,
-    await readFileDataAsDataURL(
-      do_get_file("favicon-normal32.png"),
-      "image/png"
-    ),
-  ];
-  for (let [i, dataURL] of icons.entries()) {
+  for (let i = 1; i <= 3; i++) {
     await PlacesTestUtils.setFaviconForPage(
       PAGE_URL,
       `http://example.com/icon${i}.png`,
-      dataURL
+      SMALLPNG_DATA_URI
     );
   }
 
