@@ -361,7 +361,6 @@ nsDocShell::nsDocShell(BrowsingContext* aBrowsingContext,
       mFiredUnloadEvent(false),
       mFiredCrossDocPageSwap(false),
       mEODForCurrentDocument(false),
-      mURIResultedInDocument(false),
       mIsBeingDestroyed(false),
       mIsExecutingOnLoadHandler(false),
       mInvisible(false),
@@ -7190,7 +7189,6 @@ nsresult nsDocShell::CreateDocumentViewer(const nsACString& aContentType,
   // we've created a new document so go ahead and call
   // OnNewURI(), but don't fire OnLocationChange()
   // notifications before we've called Embed(). See bug 284993.
-  mURIResultedInDocument = true;
   bool errorOnLocationChangeNeeded = false;
   nsCOMPtr<nsIChannel> failedChannel = mFailedChannel;
   nsCOMPtr<nsIURI> failedURI;
@@ -8278,8 +8276,6 @@ nsresult nsDocShell::HandleSameDocumentNavigation(
     mLoadType = aLoadState->LoadType();
   }
 
-  mURIResultedInDocument = true;
-
   // we need to assign aLoadState->SHEntry() to mLoadingEntry right here, so
   // that on History loads, SetCurrentURI() called from OnNewURI() will send
   // proper onLocationChange() notifications to the browser to update
@@ -8884,7 +8880,6 @@ nsresult nsDocShell::InternalLoad(nsDocShellLoadState* aLoadState,
 
   mAllowKeywordFixup = aLoadState->HasInternalLoadFlags(
       INTERNAL_LOAD_FLAGS_ALLOW_THIRD_PARTY_FIXUP);
-  mURIResultedInDocument = false;  // reset the clock...
 
   // If container is an iframe element and will lazy load element steps given
   // container returns true, then stop intersection-observing a lazy loading
