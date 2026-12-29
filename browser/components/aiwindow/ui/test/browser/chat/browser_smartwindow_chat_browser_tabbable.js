@@ -16,12 +16,12 @@ describe("#aichat-browser in the tab order", () => {
     // <browser> as a 0-height tab stop between the New Chat button and the
     // smartbar. Verify it is now skipped while no chat is active.
     it("is skipped while no chat is active", async () => {
+      await getAichatBrowser(browser);
       const result = await SpecialPowers.spawn(browser, [], async () => {
         const aiWindow = content.document.querySelector("ai-window");
-        const aichatBrowser = await ContentTaskUtils.waitForCondition(
-          () => aiWindow.shadowRoot?.querySelector("#aichat-browser"),
-          "Wait for #aichat-browser"
-        );
+        await aiWindow.updateComplete;
+        const aichatBrowser =
+          aiWindow.shadowRoot.querySelector("#aichat-browser");
         return {
           chatActive: aiWindow.classList.contains("chat-active"),
           tabindex: aichatBrowser.getAttribute("tabindex"),
@@ -93,16 +93,16 @@ describe("#aichat-browser in the tab order", () => {
     });
 
     it("rejoins after a /watch command", async () => {
+      await getAichatBrowser(sidebarBrowser);
       await SpecialPowers.spawn(sidebarBrowser, [], async () => {
         const aiWindow = content.document.querySelector("ai-window");
         Assert.ok(
           !aiWindow.classList.contains("chat-active"),
           "Sidebar starts without the chat layout active"
         );
-        const aichatBrowser = await ContentTaskUtils.waitForCondition(
-          () => aiWindow.shadowRoot?.querySelector("#aichat-browser"),
-          "Wait for #aichat-browser"
-        );
+        await aiWindow.updateComplete;
+        const aichatBrowser =
+          aiWindow.shadowRoot.querySelector("#aichat-browser");
         Assert.equal(
           aichatBrowser.getAttribute("tabindex"),
           "-1",

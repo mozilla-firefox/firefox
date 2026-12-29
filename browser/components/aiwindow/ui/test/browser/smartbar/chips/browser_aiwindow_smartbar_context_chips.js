@@ -195,11 +195,12 @@ describe("Smartbar context chips in the full page", () => {
     );
     await typeInSmartbar(browser, "tell me a joke");
 
+    const cleared = promiseSmartbarDraftCleared(browser);
     await submitSmartbar(browser);
+    await cleared;
 
-    const chipsAfterSubmit = await waitForSmartbarCleared(browser);
     Assert.equal(
-      chipsAfterSubmit.websites.length,
+      chipContainer.websites.length,
       0,
       "Context mentions should be cleared after chat submit"
     );
@@ -210,10 +211,8 @@ describe("Smartbar context chips in the full page", () => {
     smartbar.isSidebarMode = true;
 
     Assert.ok(chipContainer, "Website chip container exists");
-    await TestUtils.waitForCondition(
-      () => chipContainer.websites?.length === 1,
-      "Wait for the default chip"
-    );
+    await chipContainer.updateComplete;
+    Assert.equal(chipContainer.websites.length, 1, "The default chip is shown");
     Assert.equal(
       chipContainer.websites[0].url,
       "chrome://browser/content/aiwindow/aiWindow.html",
@@ -231,13 +230,14 @@ describe("Smartbar context chips in the sidebar", () => {
   beforeEach(async () => {
     await openOnlyAIWindowTab(win);
     ({ sidebarBrowser } = await openAIWindowSidebar(win, "about:blank"));
-    smartbar = await TestUtils.waitForCondition(
-      () => sidebarBrowser.contentDocument.querySelector("ai-window")?.smartbar,
-      "Sidebar smartbar should be loaded"
-    );
+    smartbar = await waitForSmartbar(sidebarBrowser);
     chipContainer = smartbar.querySelector(".smartbar-context-chips-header");
-    await TestUtils.waitForCondition(
-      () => chipContainer.websites?.length === 1,
+    await chipContainer.updateComplete;
+    await waitForChange(
+      chipContainer.shadowRoot,
+      () =>
+        chipContainer.shadowRoot.querySelectorAll("smartwindow-chip").length ===
+        1,
       "Wait for the implicit current-tab chip"
     );
   });
@@ -270,18 +270,19 @@ describe("Smartbar context chips in the sidebar", () => {
       2,
       "Should have implicit chip plus one explicit chip"
     );
-    await typeInSmartbar(sidebarBrowser, "tell me a joke");
+    smartbar.value = "tell me a joke";
 
-    await submitSmartbar(sidebarBrowser);
+    const cleared = promiseSmartbarDraftCleared(sidebarBrowser);
+    await submitSmartbar(sidebarBrowser, { useButton: true });
+    await cleared;
 
-    const chipsAfterSubmit = await waitForSmartbarCleared(sidebarBrowser);
     Assert.equal(
-      chipsAfterSubmit.websites.length,
+      chipContainer.websites.length,
       1,
       "Only the implicit chip should remain after chat submit"
     );
     Assert.equal(
-      chipsAfterSubmit.websites[0].url,
+      chipContainer.websites[0].url,
       implicitUrl,
       "Remaining chip should be the implicit current-tab chip"
     );
@@ -294,13 +295,14 @@ describe("Smartbar context chips in the sidebar", () => {
       0,
       "Implicit chip should be removed"
     );
-    await typeInSmartbar(sidebarBrowser, "tell me a joke");
+    smartbar.value = "tell me a joke";
 
-    await submitSmartbar(sidebarBrowser);
+    const cleared = promiseSmartbarDraftCleared(sidebarBrowser);
+    await submitSmartbar(sidebarBrowser, { useButton: true });
+    await cleared;
 
-    const chipsAfterSubmit = await waitForSmartbarCleared(sidebarBrowser);
     Assert.equal(
-      chipsAfterSubmit.websites.length,
+      chipContainer.websites.length,
       0,
       "Implicit chip should stay removed after chat submit"
     );
@@ -346,19 +348,4 @@ async function addFirstPanelTab(smartbar) {
     smartbar,
     "panel-list panel-item:not(.panel-section-header)"
   );
-}
-
-/**
- * Waits for a submit to commit, which empties the Smartbar.
- *
- * @param {MozBrowser} browser - The browser hosting the ai-window
- * @returns {Promise<Element>} The Smartbar's context chips header.
- */
-async function waitForSmartbarCleared(browser) {
-  const aiWindow = browser.contentDocument.querySelector("ai-window");
-  await TestUtils.waitForCondition(
-    () => aiWindow.smartbar?.value === "",
-    "Wait for the Smartbar to clear after submit"
-  );
-  return aiWindow.smartbar.querySelector(".smartbar-context-chips-header");
 }

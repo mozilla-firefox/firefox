@@ -156,8 +156,15 @@ function checkAges(extra, { memoryAge, lastVisitAge, since }) {
  *
  * @param {object} sb - Sinon sandbox, owned and restored by the caller
  * @param {number} memoryCount
+ * @param {object} [options]
+ * @param {boolean} [options.stubToken] - Stub the auth token if the mock
+ *   engine does not already own it.
  */
-async function stubResumeActivityGenerationPool(sb, memoryCount) {
+async function stubResumeActivityGenerationPool(
+  sb,
+  memoryCount,
+  { stubToken = true } = {}
+) {
   const suffix = memoryIdSuffix();
   const urls = Array.from({ length: memoryCount }, (_, i) => ({
     url: `https://example.com/pool-${i}`,
@@ -169,6 +176,8 @@ async function stubResumeActivityGenerationPool(sb, memoryCount) {
     id: `pool-memory-${i}-${suffix}`,
     memory_summary: `Research topic ${i}`,
     strength: i * 4.25,
+    lifetime_accessed_count: 0,
+    recent_accessed_counts: {},
     created_at: Date.now() - i * 24 * 60 * 60 * 1000,
     component_summaries: Array.from({ length: i }, () => ({
       memory_summary: "Merged topic",
@@ -184,7 +193,12 @@ async function stubResumeActivityGenerationPool(sb, memoryCount) {
     headline: `Pick up ${memory.memory_summary}`,
     status: "Continue",
   }));
-  return _stubResumeActivityGenerationCore(sb, { memories, journeys, urls });
+  return _stubResumeActivityGenerationCore(sb, {
+    memories,
+    journeys,
+    urls,
+    stubToken,
+  });
 }
 
 /**
@@ -195,8 +209,46 @@ async function stubResumeActivityGenerationPool(sb, memoryCount) {
  */
 async function clickResumeCardMenuItem(card, l10nId) {
   const menu = card.shadowRoot.querySelector("panel-list");
+  const button = card.shadowRoot.querySelector(".resume-card-menu-button");
+  // The menu closes on scroll, so let the scroll event fire before opening it.
+  button.scrollIntoView({ block: "center" });
+  await new Promise(resolve =>
+    button.documentGlobal.requestAnimationFrame(resolve)
+  );
   const shown = BrowserTestUtils.waitForEvent(menu, "shown");
-  synthesizeClick(card.shadowRoot.querySelector(".resume-card-menu-button"));
+  synthesizeClick(button);
   await shown;
-  synthesizeClick(menu.querySelector(`panel-item[data-l10n-id="${l10nId}"]`));
+
+  const { journeyId } = card;
+  const eventType =
+    l10nId === "aiwindow-resume-card-dismiss-menu"
+      ? "smartwindow-resume-card:dismiss"
+      : "smartwindow-resume-card:menu-item-selected";
+  const selected = BrowserTestUtils.waitForEvent(
+    card,
+    eventType,
+    false,
+    ({ detail }) => detail.journeyId === journeyId
+  );
+  menu.querySelector(`panel-item[data-l10n-id="${l10nId}"]`).click();
+  await selected;
+}
+
+/**
+ * Awaits the frame in which a settled resume section records its display.
+ *
+ * @param {Element} aiWindow - The page that owns the resume section.
+ * @returns {Promise<object[]>} Display events for this page.
+ */
+async function waitForResumeSectionDisplayed(aiWindow) {
+  await aiWindow.resumeCardsSettled;
+  await aiWindow.updateComplete;
+  const section = aiWindow.shadowRoot.querySelector(
+    "smartwindow-resume-section"
+  );
+  await section.updateComplete;
+  await new Promise(resolve =>
+    section.documentGlobal.requestAnimationFrame(resolve)
+  );
+  return pageEvents("resumeCardsDisplayed", aiWindow);
 }

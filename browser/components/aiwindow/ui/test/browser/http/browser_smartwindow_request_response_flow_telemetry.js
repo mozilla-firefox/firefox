@@ -16,21 +16,19 @@ describe("SmartWindowRequestResponseTelemetry", () => {
     await MockOpenAIServer.withChatWindow(
       { streamChunks: ["Reply from mock."], streamChunkDelayMs: 25 },
       async ({ browser, buildStub }) => {
+        const aiWindow = await AIWindowUI.waitForAiWindowReady(browser);
+
         // -- Turn 1 --
         await typeInSmartbar(browser, "first message");
+        const turn1Finished = promiseChatTurnFinished(aiWindow);
         await submitSmartbar(browser);
-        await TestUtils.waitForCondition(
-          () => Glean.smartWindow.modelResponse.testGetValue()?.length >= 1,
-          "Wait for turn 1 model_response"
-        );
+        await turn1Finished;
 
         // -- Turn 2 --
         await typeInSmartbar(browser, "second message");
+        const turn2Finished = promiseChatTurnFinished(aiWindow);
         await submitSmartbar(browser);
-        await TestUtils.waitForCondition(
-          () => Glean.smartWindow.modelResponse.testGetValue()?.length >= 2,
-          "Wait for turn 2 model_response"
-        );
+        await turn2Finished;
 
         // -- Verify chat_submit events --
         const chatSubmits = Glean.smartWindow.chatSubmit.testGetValue();

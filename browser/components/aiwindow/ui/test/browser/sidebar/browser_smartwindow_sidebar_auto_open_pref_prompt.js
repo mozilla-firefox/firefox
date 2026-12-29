@@ -79,12 +79,7 @@ describe("sidebar auto-open pref prompt", () => {
         "Wait for the sidebar to open"
       );
 
-      const sidebarBrowser = win.document.getElementById("ai-window-browser");
-      return TestUtils.waitForCondition(() => {
-        const el =
-          sidebarBrowser.contentDocument?.querySelector("ai-window:defined");
-        return el?.conversation ? el : null;
-      }, "Sidebar ai-window should be loaded with a conversation");
+      return waitForSidebarAIWindow(win);
     }
 
     it("resets the empty-close count when closing below the trigger", async () => {
@@ -272,17 +267,17 @@ describe("sidebar auto-open pref prompt", () => {
 
       await dismissResultCallout(win);
 
-      await TestUtils.waitForCondition(
-        () =>
-          lazy.ASRouter.state.messageImpressions
-            .SMARTWINDOW_SIDEBAR_AUTO_OPEN_PROMPT.length,
-        "First impression should be recorded"
+      Assert.equal(
+        lazy.ASRouter.state.messageImpressions
+          .SMARTWINDOW_SIDEBAR_AUTO_OPEN_PROMPT?.length,
+        1,
+        "The dismissed callout recorded its first impression"
       );
 
       EventUtils.synthesizeMouseAtCenter(askButton, {}, win); // open
-      await TestUtils.waitForCondition(() => AIWindowUI.isSidebarOpen(win));
+      await waitForSidebarOpen(win);
       EventUtils.synthesizeMouseAtCenter(askButton, {}, win); // close
-      await TestUtils.waitForCondition(() => !AIWindowUI.isSidebarOpen(win));
+      await waitForSidebarClosed(win);
 
       Assert.equal(
         lazy.ASRouter.state.messageImpressions
@@ -362,8 +357,10 @@ async function triggerAutoOpenPrompt(win, askButton) {
 
   for (const { expectedOpen } of clicks) {
     EventUtils.synthesizeMouseAtCenter(askButton, {}, win);
-    await TestUtils.waitForCondition(
-      () => AIWindowUI.isSidebarOpen(win) === expectedOpen
-    );
+    if (expectedOpen) {
+      await waitForSidebarOpen(win);
+    } else {
+      await waitForSidebarClosed(win);
+    }
   }
 }

@@ -10,43 +10,37 @@ const PREF_MEMORIES_HISTORY =
 
 describe("Memories button with stored memories", () => {
   const sandbox = useSandbox();
-  let getAllMemories;
+  let lookup;
 
   beforeEach(() => {
-    getAllMemories = sandbox
-      .stub(MemoriesManager, "getAllMemories")
-      .resolves([{ memory_summary: "test memory" }]);
+    sandbox.stub(MemoriesManager, "getAllMemories").callsFake(async () => {
+      lookup?.resolve();
+      return [{ memory_summary: "test memory" }];
+    });
   });
 
   const page = useSharedAIWindow({ engine: true });
 
   describe("in the sidebar", () => {
-    let sidebarBrowser;
+    let button;
 
     beforeEach(async () => {
-      ({ sidebarBrowser } = await page.openSidebar());
-      await TestUtils.waitForCondition(
-        () => getMemoriesButton(sidebarBrowser),
-        "Wait for the sidebar's memories button"
-      );
+      const { sidebarBrowser } = await page.openSidebar();
+      button = await getMemoriesButton(sidebarBrowser);
     });
 
     describe("with the memories prefs turned off", () => {
       let pushed = false;
 
       beforeEach(async () => {
-        getAllMemories.resetHistory();
-        // Turning the prefs off once the page is open runs the button's
-        // pref observer against the stub.
+        lookup = Promise.withResolvers();
         await turnMemoriesPrefsOff();
         pushed = true;
-        await TestUtils.waitForCondition(
-          () => getAllMemories.called,
-          "Wait for the pref change to look up stored memories"
-        );
+        await lookup.promise;
       });
 
       afterEach(async () => {
+        lookup = null;
         if (pushed) {
           await SpecialPowers.popPrefEnv();
           pushed = false;
@@ -54,52 +48,37 @@ describe("Memories button with stored memories", () => {
       });
 
       it("is shown", async () => {
-        await TestUtils.waitForCondition(
-          () => getMemoriesButton(sidebarBrowser)?.show === true,
-          "Sidebar: shown when prefs off but memories exist"
-        );
-
-        Assert.ok(true, "Shown when prefs off but memories exist");
+        await assertMemoriesButtonShown(button, "Shown with stored memories");
       });
 
       it("stays shown once the prefs are turned back on", async () => {
         Services.prefs.setBoolPref(PREF_MEMORIES_CONVERSATION, true);
         Services.prefs.setBoolPref(PREF_MEMORIES_HISTORY, true);
 
-        await TestUtils.waitForCondition(
-          () => getMemoriesButton(sidebarBrowser)?.show === true,
-          "Sidebar: shown when prefs on"
-        );
-        Assert.ok(true, "Shown when prefs on");
+        await assertMemoriesButtonShown(button, "Shown when prefs are on");
       });
     });
   });
 
   describe("on the full page", () => {
-    let browser;
+    let button;
 
     beforeEach(async () => {
-      browser = page.browser;
-      await TestUtils.waitForCondition(
-        () => getMemoriesButton(browser),
-        "Wait for the full page's memories button"
-      );
+      button = await getMemoriesButton(page.browser);
     });
 
     describe("with the memories prefs turned off", () => {
       let pushed = false;
 
       beforeEach(async () => {
-        getAllMemories.resetHistory();
+        lookup = Promise.withResolvers();
         await turnMemoriesPrefsOff();
         pushed = true;
-        await TestUtils.waitForCondition(
-          () => getAllMemories.called,
-          "Wait for the pref change to look up stored memories"
-        );
+        await lookup.promise;
       });
 
       afterEach(async () => {
+        lookup = null;
         if (pushed) {
           await SpecialPowers.popPrefEnv();
           pushed = false;
@@ -107,23 +86,14 @@ describe("Memories button with stored memories", () => {
       });
 
       it("is shown", async () => {
-        await TestUtils.waitForCondition(
-          () => getMemoriesButton(browser)?.show === true,
-          "Fullpage: shown when prefs off but memories exist"
-        );
-
-        Assert.ok(true, "Shown when prefs off but memories exist");
+        await assertMemoriesButtonShown(button, "Shown with stored memories");
       });
 
       it("stays shown once the prefs are turned back on", async () => {
         Services.prefs.setBoolPref(PREF_MEMORIES_CONVERSATION, true);
         Services.prefs.setBoolPref(PREF_MEMORIES_HISTORY, true);
 
-        await TestUtils.waitForCondition(
-          () => getMemoriesButton(browser)?.show === true,
-          "Fullpage: shown when prefs on"
-        );
-        Assert.ok(true, "Shown when prefs on");
+        await assertMemoriesButtonShown(button, "Shown when prefs are on");
       });
     });
   });
@@ -131,11 +101,29 @@ describe("Memories button with stored memories", () => {
 
 /**
  * @param {MozBrowser} browser - A Smart Window full page or sidebar browser
- * @returns {?Element} Its memories-icon-button
+ * @returns {Promise<Element>} Its memories-icon-button
  */
-function getMemoriesButton(browser) {
-  const aiWindow = browser.contentDocument?.querySelector("ai-window");
-  return aiWindow?.shadowRoot?.querySelector("memories-icon-button");
+async function getMemoriesButton(browser) {
+  const aiWindow = await AIWindowUI.waitForAiWindowReady(browser);
+  const button = aiWindow.smartbar.querySelector("memories-icon-button");
+  await button.updateComplete;
+  return button;
+}
+
+/**
+ * Checks that the rendered memories control is visible.
+ *
+ * @param {Element} button
+ * @param {string} message
+ */
+async function assertMemoriesButtonShown(button, message) {
+  await waitForAttribute(
+    button,
+    "show",
+    () => button.hasAttribute("show"),
+    message
+  );
+  Assert.ok(!button.hidden, message);
 }
 
 /**

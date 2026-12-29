@@ -88,23 +88,40 @@ async function assertFirstActionLogTelemetry({
   searchManager,
   sandbox,
 }) {
-  const aiWindow = browser.contentDocument.querySelector("ai-window");
-  const firstCharacterDisplayed = sandbox.spy(
+  const aiWindow = await AIWindowUI.waitForAiWindowReady(browser);
+  await getAichatBrowser(browser);
+  const waitForFirstCharacter = observeTelemetryHandler(
+    sandbox,
     aiWindow,
     "onFirstCharacterDisplayed"
+  );
+  const waitForActionLog = observeTelemetryHandler(
+    sandbox,
+    aiWindow,
+    "onFirstActionLogDisplayed"
   );
   Services.fog.testResetFOG();
 
   info(`${location}: Submit a turn without any action log`);
   await typeInSmartbar(browser, "hello");
   await submitSmartbar(browser);
-  await engineManager.respondTo({ purpose: "chat", response: "Hello." });
-  await TestUtils.waitForCondition(
-    () => Glean.smartWindow.modelResponse.testGetValue()?.length === 1,
+  const hello = await engineManager.captureRequest({ purpose: "chat" });
+  const helloReply = aiWindow.conversation.messages.at(-1);
+  const helloRendered = waitForFirstCharacter(
+    ({ conversationId, messageId }) =>
+      conversationId === aiWindow.conversationId && messageId === helloReply.id
+  );
+  const helloFinished = promiseTelemetryTurnFinished(browser);
+  hello.respond("Hello.");
+  await Promise.all([helloFinished, helloRendered]);
+  Assert.equal(
+    Glean.smartWindow.modelResponse.testGetValue()?.length,
+    1,
     "The text-only response completes"
   );
-  await TestUtils.waitForCondition(
-    () => Glean.smartWindow.timeToFirstCharacter.testGetValue()?.length === 1,
+  Assert.equal(
+    Glean.smartWindow.timeToFirstCharacter.testGetValue()?.length,
+    1,
     "The text-only response records its first rendered character before the next turn"
   );
   Assert.equal(
@@ -170,6 +187,19 @@ async function assertFirstActionLogTelemetry({
       index + 1,
       "Unrelated conversations, old turns, unknown messages, and user messages cannot record first-character latency"
     );
+    const actionLogShown = waitForActionLog(
+      ({ conversationId, turnIndex }) =>
+        conversationId === requestEvent.extra.chat_id &&
+        turnIndex === initialAssistant.turnIndex
+    );
+    const preambleShown =
+      index === 1
+        ? waitForFirstCharacter(
+            ({ conversationId, messageId }) =>
+              conversationId === requestEvent.extra.chat_id &&
+              messageId === initialAssistant.id
+          )
+        : null;
     pendingRequest.respond({
       text: index === 1 ? "Let me check." : "",
       toolCalls: [
@@ -186,10 +216,10 @@ async function assertFirstActionLogTelemetry({
       ],
     });
 
-    await TestUtils.waitForCondition(
-      () =>
-        Glean.smartWindow.timeToFirstActionLog.testGetValue()?.length ===
-        index + 1,
+    await actionLogShown;
+    Assert.equal(
+      Glean.smartWindow.timeToFirstActionLog.testGetValue()?.length,
+      index + 1,
       "The first visible action log records an event"
     );
     if (tool === "search_the_web") {
@@ -244,37 +274,31 @@ async function assertFirstActionLogTelemetry({
       "Latency is an integer number of milliseconds"
     );
 
-    if (index === 1) {
-      await TestUtils.waitForCondition(
-        () =>
-          Glean.smartWindow.timeToFirstCharacter.testGetValue()?.length ===
-          index + 2,
+    if (preambleShown) {
+      await preambleShown;
+      Assert.equal(
+        Glean.smartWindow.timeToFirstCharacter.testGetValue()?.length,
+        index + 2,
         "The preamble records first-character telemetry before the tool follow-up"
       );
     }
 
-    await engineManager.respondTo({ purpose: "chat", response: "Done." });
-    await TestUtils.waitForCondition(
-      () =>
-        Glean.smartWindow.modelResponse.testGetValue()?.length === index + 2,
+    const followUp = await engineManager.captureRequest({ purpose: "chat" });
+    const turnFinished = promiseTelemetryTurnFinished(browser);
+    const followUpShown = waitForFirstCharacter(
+      ({ conversationId, messageId }) =>
+        conversationId === request.extra.chat_id &&
+        messageId ===
+          aiWindow.conversation.messages.findLast(
+            message => message.role === initialAssistant.role
+          ).id
+    );
+    followUp.respond("Done.");
+    await Promise.all([turnFinished, followUpShown]);
+    Assert.equal(
+      Glean.smartWindow.modelResponse.testGetValue()?.length,
+      index + 2,
       "The tool response completes"
-    );
-    await TestUtils.waitForCondition(
-      () =>
-        Glean.smartWindow.timeToFirstCharacter.testGetValue()?.length ===
-        index + 2,
-      "First-character telemetry also records independently"
-    );
-    const replyMessage = aiWindow.conversation.messages.findLast(
-      message => message.role === initialAssistant.role
-    );
-    await TestUtils.waitForCondition(
-      () =>
-        firstCharacterDisplayed.calledWithMatch({
-          conversationId: request.extra.chat_id,
-          messageId: replyMessage.id,
-        }),
-      "The rendered tool follow-up reaches the first-character handler"
     );
     Assert.equal(
       Glean.smartWindow.timeToFirstCharacter.testGetValue().length,
@@ -307,4 +331,34 @@ async function assertFirstActionLogTelemetry({
       "Tool completion, response text, and old turns do not duplicate the event"
     );
   }
+}
+
+/**
+ * Watches a display notification from chat content while its handler records
+ * telemetry normally.
+ *
+ * @param {object} sandbox - The test's Sinon sandbox.
+ * @param {Element} aiWindow - The page that receives the notification.
+ * @param {string} method - The production notification handler.
+ * @returns {Function} Registers a predicate for the next matching call.
+ */
+function observeTelemetryHandler(sandbox, aiWindow, method) {
+  const pending = new Set();
+  const original = aiWindow[method];
+  sandbox.stub(aiWindow, method).callsFake(function (detail) {
+    original.call(this, detail);
+    for (const listener of pending) {
+      listener(detail);
+    }
+  });
+  return matches =>
+    new Promise(resolve => {
+      const listener = detail => {
+        if (matches(detail)) {
+          pending.delete(listener);
+          resolve(detail);
+        }
+      };
+      pending.add(listener);
+    });
 }

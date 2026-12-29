@@ -72,45 +72,22 @@ async function dispatchToChatContent(browser, events) {
  */
 async function sendChatTurn(browser, mockEngineManager, prompt, reply) {
   const aichatBrowser = await getAichatBrowser(browser);
-  const repliesBefore = await SpecialPowers.spawn(aichatBrowser, [], () => {
-    const chatContent = content.document.querySelector("ai-chat-content");
-    return (
-      chatContent?.shadowRoot?.querySelectorAll(".chat-bubble-assistant")
-        .length ?? 0
-    );
-  });
-
   await typeInSmartbar(browser, prompt);
+  const rendered = promiseAssistantMessageRendered(browser);
+
   await submitSmartbar(browser);
   await mockEngineManager.respondTo({ purpose: "chat", response: reply });
+  await rendered;
 
+  // Drain the rAF chain inside #scrollUserMessageIntoView so a pending
+  // scrollIntoView for the last user message fires before the test reads
+  // or sets the scroll position.
   await SpecialPowers.spawn(
     aichatBrowser,
-    [repliesBefore + 1],
-    async expected => {
-      await content.customElements.whenDefined("ai-chat-content");
-      const chatContent = content.document.querySelector("ai-chat-content");
-      await ContentTaskUtils.waitForMutationCondition(
-        chatContent.shadowRoot,
-        { childList: true, subtree: true },
-        () => {
-          const bubbles = chatContent.shadowRoot.querySelectorAll(
-            ".chat-bubble-assistant"
-          );
-          return (
-            bubbles.length >= expected &&
-            bubbles[bubbles.length - 1].querySelector(
-              "assistant-message-footer"
-            )
-          );
-        }
-      );
-      // Drain the rAF chain inside #scrollUserMessageIntoView so a pending
-      // scrollIntoView for the last user message fires before the test reads
-      // or sets the scroll position.
-      await new Promise(r =>
+    [],
+    () =>
+      new Promise(r =>
         content.requestAnimationFrame(() => content.requestAnimationFrame(r))
-      );
-    }
+      )
   );
 }

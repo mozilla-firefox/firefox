@@ -61,10 +61,6 @@ describe("Smartbar context menu on an adaptive autofill", () => {
       "origin_id",
       { url: ADAPTIVE_URL }
     );
-    await TestUtils.waitForCondition(
-      async () => (await getBlockPagesUntil(originId)) > Date.now(),
-      "block_pages_until_ms should be set after smartbar context-menu dismiss"
-    );
     Assert.greater(
       await getBlockPagesUntil(originId),
       Date.now(),
@@ -78,10 +74,6 @@ describe("Smartbar context menu on an adaptive autofill", () => {
       "urlbar-input-remove-from-history"
     );
 
-    await TestUtils.waitForCondition(
-      async () => !(await lazy.PlacesUtils.history.fetch(ADAPTIVE_URL)),
-      "URL should be removed from history after Forget"
-    );
     Assert.equal(
       await lazy.PlacesUtils.history.fetch(ADAPTIVE_URL),
       null,
@@ -116,36 +108,45 @@ async function addAdaptiveHistoryEntry(url, input, useCount = 3) {
  * @param {string} anonid - The context menu item's anonid
  */
 async function triggerContextMenuCommand(browser, anonid) {
-  await SpecialPowers.spawn(browser, [anonid], async itemAnonid => {
-    const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = aiWindowElement.smartbar;
-    const menupopup = content.EditContextMenu.popup;
+  const { smartbar } = await AIWindowUI.waitForAiWindowReady(browser);
+  const win = browser.contentWindow;
+  const menupopup = win.EditContextMenu.popup;
+  Assert.equal(
+    smartbar._resultForCurrentValue?.autofill?.type,
+    "adaptive_url",
+    "The current query returned an adaptive URL heuristic"
+  );
 
-    await ContentTaskUtils.waitForCondition(
-      () => smartbar._resultForCurrentValue?.autofill?.type === "adaptive_url",
-      "Wait for adaptive_url autofill heuristic"
-    );
+  // A real contextmenu event runs the popupshowing logic that enables items.
+  const popupShown = BrowserTestUtils.waitForEvent(menupopup, "popupshown");
+  EventUtils.synthesizeMouseAtCenter(
+    smartbar.inputField,
+    { type: "contextmenu", button: 2 },
+    win
+  );
+  await popupShown;
 
-    // Mirror UrlbarTestUtils.activateContextMenuItem: open the popup with a
-    // real contextmenu event so popupshowing visibility logic runs, then
-    // activate the item the same way a click would.
-    const popupShown = ContentTaskUtils.waitForEvent(menupopup, "popupshown");
-    EventUtils.synthesizeMouseAtCenter(
-      smartbar.inputField,
-      { type: "contextmenu", button: 2 },
-      content
-    );
-    await popupShown;
-    // On Mac sometimes the menuitems are not ready.
-    await new Promise(content.requestAnimationFrame);
-    await ContentTaskUtils.waitForCondition(
-      () => menupopup.state === "open",
-      "Wait for context menu to be fully open"
-    );
-
-    const item = menupopup.querySelector(`[anonid="${itemAnonid}"]`);
-    menupopup.activateItem(item);
-  });
+  const refreshed = Promise.withResolvers();
+  const listener = {
+    onQueryStarted(context) {
+      if (context.searchString === SEARCH_STRING && !context.allowAutofill) {
+        refreshed.resolve();
+      }
+    },
+  };
+  smartbar.controller.addListener(listener);
+  onTestFinished(() => smartbar.controller.removeListener(listener));
+  const item = await waitForChange(
+    menupopup,
+    () => {
+      const command = menupopup.querySelector('[anonid="' + anonid + '"]');
+      return command && !command.hidden && !command.disabled && command;
+    },
+    "The requested autofill menu command is enabled"
+  );
+  item.doCommand();
+  menupopup.hidePopup();
+  await refreshed.promise;
 }
 
 /**

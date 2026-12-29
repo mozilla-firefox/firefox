@@ -26,3 +26,41 @@ async function deleteAllDigests() {
     await DigestStore.deleteDigest(id);
   }
 }
+
+/**
+ * Waits for a popover to report its new state.
+ *
+ * @param {HTMLElement} popover
+ * @param {"open"|"closed"} state
+ * @returns {Promise<Event>}
+ */
+function waitForPopoverState(popover, state) {
+  return BrowserTestUtils.waitForEvent(
+    popover,
+    "toggle",
+    false,
+    event => event.newState === state
+  );
+}
+
+/**
+ * Waits for the digest settings form to open.
+ *
+ * @param {Document} doc - The page that opens the form.
+ * @returns {Promise<{modal: Element, form: Element}>}
+ */
+async function waitForDigestForm(doc) {
+  const modal = await waitForChange(
+    doc.body,
+    () => doc.body.querySelector("smartwindow-digest-modal"),
+    "The digest modal is added"
+  );
+  await doc.defaultView.customElements.whenDefined("smartwindow-digest-modal");
+  const form = await waitForChange(
+    modal.shadowRoot,
+    () => modal.shadowRoot.querySelector("smartwindow-digest-form"),
+    "The digest form renders"
+  );
+  await form.updateComplete;
+  return { modal, form };
+}

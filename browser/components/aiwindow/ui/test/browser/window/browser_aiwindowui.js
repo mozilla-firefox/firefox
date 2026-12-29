@@ -141,10 +141,7 @@ describe("AIWindowUI", () => {
         "https://example.com/"
       );
 
-      await TestUtils.waitForCondition(
-        () => AIWindowUI.isSidebarOpen(win),
-        "Sidebar should auto-open for returning user"
-      );
+      await waitForSidebarOpen(win);
       Assert.ok(AIWindowUI.isSidebarOpen(win), "Sidebar should be open");
     });
   });

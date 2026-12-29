@@ -109,39 +109,38 @@ async function startAITabGeneration(win, mockEngine) {
  *   a spinner, or null without a card.
  */
 async function contentReadAITabCard(state) {
-  const read = async () => {
-    const chatContent = content.document.querySelector("ai-chat-content");
-    const card = chatContent?.shadowRoot?.querySelector("aitab-tool-ui");
-    if (!card) {
-      return null;
-    }
-    const cardElement = card.wrappedJSObject || card;
-    await cardElement.updateComplete;
-    return {
-      state: cardElement.state,
-      heading:
-        card.shadowRoot.querySelector(".card-title span")?.dataset.l10nId,
-      title: card.shadowRoot.querySelector(".page-title")?.textContent.trim(),
-      hasTitleLink: !!card.shadowRoot.querySelector("a.page-title"),
-      buttonCount: card.shadowRoot.querySelectorAll("moz-button").length,
-      hasSpinner: !!chatContent.shadowRoot.querySelector(
-        "chat-assistant-loader"
-      ),
-    };
+  const chatContent = () => content.document.querySelector("ai-chat-content");
+  const findCard = () =>
+    chatContent()?.shadowRoot?.querySelector("aitab-tool-ui");
+  const matchesState = () => {
+    const card = findCard();
+    return (card?.wrappedJSObject ?? card)?.state === state;
   };
-  if (!state) {
-    return read();
+  if (state && !matchesState()) {
+    await ContentTaskUtils.waitForEvent(
+      content.document,
+      "aitab-tool-ui:state-changed",
+      false,
+      matchesState,
+      true
+    );
   }
-  // A fresh window's first card can take over 5 seconds on slow builds.
-  return ContentTaskUtils.waitForCondition(
-    async () => {
-      const card = await read();
-      return card?.state === state ? card : false;
-    },
-    `Wait for the AITab ${state} state`,
-    100,
-    300
-  );
+  const card = findCard();
+  if (!card) {
+    return null;
+  }
+  const cardElement = card.wrappedJSObject || card;
+  await cardElement.updateComplete;
+  return {
+    state: cardElement.state,
+    heading: card.shadowRoot.querySelector(".card-title span")?.dataset.l10nId,
+    title: card.shadowRoot.querySelector(".page-title")?.textContent.trim(),
+    hasTitleLink: !!card.shadowRoot.querySelector("a.page-title"),
+    buttonCount: card.shadowRoot.querySelectorAll("moz-button").length,
+    hasSpinner: !!chatContent().shadowRoot.querySelector(
+      "chat-assistant-loader"
+    ),
+  };
 }
 
 /**
@@ -168,6 +167,24 @@ async function waitForAITabCardState(browser, state) {
 }
 
 /**
+ * Waits for an AI Tab card in the conversation to render a state.
+ *
+ * @param {AIWindow} aiWindow - The Smart Window hosting the card.
+ * @param {string} conversationId - The conversation to watch.
+ * @param {string} state - The expected rendered state.
+ * @returns {Promise<CustomEvent>} The parent-validated render event.
+ */
+function promiseAITabCardStateChanged(aiWindow, conversationId, state) {
+  return BrowserTestUtils.waitForEvent(
+    aiWindow,
+    AIWINDOW_EVENT.AITAB_CARD_STATE_CHANGED,
+    false,
+    ({ detail }) =>
+      detail.conversationId === conversationId && detail.state === state
+  );
+}
+
+/**
  * Waits for the action log to show a row.
  *
  * @param {MozBrowser} browser - The browser hosting the ai-window.
@@ -177,29 +194,30 @@ async function waitForAITabCardState(browser, state) {
  */
 async function waitForAITabActionLog(browser, label) {
   const chatBrowser = await getAichatBrowser(browser);
-  return SpecialPowers.spawn(chatBrowser, [label], expectedLabel =>
-    ContentTaskUtils.waitForCondition(async () => {
-      const chatContent = content.document.querySelector("ai-chat-content");
-      const log = chatContent?.shadowRoot?.querySelector("ai-action-result");
-      if (!log) {
-        return false;
-      }
-      const logElement = log.wrappedJSObject || log;
-      await logElement.updateComplete;
-      const rowLabels = logElement.rows.map(row => row.labelL10nId);
-      if (!rowLabels.includes(expectedLabel)) {
-        return false;
-      }
-      return {
-        isLoading: logElement.isLoading,
-        rowLabels,
-        hasCard: !!chatContent.shadowRoot.querySelector("aitab-tool-ui"),
-        hasSpinner: !!chatContent.shadowRoot.querySelector(
-          "chat-assistant-loader"
-        ),
-      };
-    }, `Wait for the AITab action log row ${expectedLabel}`)
-  );
+  return SpecialPowers.spawn(chatBrowser, [label], async expectedLabel => {
+    const chatContent = content.document.querySelector("ai-chat-content");
+    const chatRoot = chatContent.shadowRoot;
+    const findLog = () => chatRoot.querySelector("ai-action-result");
+    await ContentTaskUtils.waitForMutationCondition(
+      chatRoot,
+      { childList: true, subtree: true },
+      findLog
+    );
+    const log = findLog().wrappedJSObject;
+    await log.updateComplete;
+    const rowLabels = () => log.rows.map(row => row.labelL10nId);
+    await ContentTaskUtils.waitForMutationCondition(
+      Cu.unwaiveXrays(log.shadowRoot),
+      { childList: true, attributes: true, subtree: true },
+      () => rowLabels().includes(expectedLabel)
+    );
+    return {
+      isLoading: log.isLoading,
+      rowLabels: rowLabels(),
+      hasCard: !!chatRoot.querySelector("aitab-tool-ui"),
+      hasSpinner: !!chatRoot.querySelector("chat-assistant-loader"),
+    };
+  });
 }
 
 /**
@@ -214,6 +232,6 @@ async function clickCompletedAITabTitle(browser) {
     const card = chatContent.shadowRoot.querySelector("aitab-tool-ui");
     await card.wrappedJSObject.updateComplete;
     const link = card.shadowRoot.querySelector("a.page-title");
-    content.setTimeout(() => link.click());
+    link.click();
   });
 }

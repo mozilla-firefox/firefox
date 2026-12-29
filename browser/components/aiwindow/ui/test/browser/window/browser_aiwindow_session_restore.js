@@ -3,10 +3,6 @@
 
 "use strict";
 
-const { sinon } = ChromeUtils.importESModule(
-  "resource://testing-common/Sinon.sys.mjs"
-);
-
 describe("AI Window session restore", () => {
   let win, browser, mockConversation, findStub;
 
@@ -23,7 +19,7 @@ describe("AI Window session restore", () => {
     findStub = null;
   });
 
-  const page = useAIWindowPerTest();
+  const page = useAIWindowPerTest({ engine: true });
 
   beforeEach(() => {
     ({ win, browser } = page);
@@ -36,40 +32,46 @@ describe("AI Window session restore", () => {
     });
 
     it("should restore conversation from window.history.state.conversationId", async () => {
-      // Clear the attribute set during initial load so that #getPendingConversationId
-      // falls through to history.state, which is what session restore actually provides.
+      await AIWindowUI.waitForAiWindowReady(browser);
+      // Simulate session restore, which provides the ID in history.state.
       browser.removeAttribute("data-conversation-id");
-
-      // Simulate what session restore does: restore a history entry with conversationId.
-      await SpecialPowers.spawn(
+      browser.contentWindow.history.replaceState(
+        { conversationId: mockConversation.id },
+        ""
+      );
+      const lookup = Promise.withResolvers();
+      onTestFinished(() => lookup.resolve(mockConversation));
+      findStub.withArgs(mockConversation.id).returns(lookup.promise);
+      const readyEvent = BrowserTestUtils.waitForEvent(
+        win,
+        AIWINDOW_EVENT.READY,
+        false,
+        ({ detail }) =>
+          detail.mode === "fullpage" && detail.tab === win.gBrowser.selectedTab
+      );
+      const loaded = BrowserTestUtils.browserLoaded(
         browser,
-        [mockConversation.id],
-        async convId => {
-          content.history.replaceState({ conversationId: convId }, "");
-        }
+        false,
+        AIWINDOW_URL
       );
 
-      // Reload to trigger connectedCallback, which calls #loadPendingConversation and reads history.state.
       browser.reload();
-      await BrowserTestUtils.browserLoaded(browser, false, AIWINDOW_URL);
+      await loaded;
+      const ready = AIWindowUI.waitForAiWindowReady(browser);
+      lookup.resolve(mockConversation);
 
-      await TestUtils.waitForCondition(
-        () => findStub.calledWith(mockConversation.id),
-        "findConversationById should be called with the history.state conversation ID"
+      const [{ detail }, aiWindow] = await Promise.all([readyEvent, ready]);
+      Assert.equal(
+        detail.conversationId,
+        mockConversation.id,
+        "The ready event should report the restored conversation"
       );
-
       Assert.ok(
-        findStub.calledWith(mockConversation.id),
-        "Should restore conversation from window.history.state.conversationId"
-      );
-
-      const title = await SpecialPowers.spawn(
-        browser,
-        [],
-        () => content.document.title
+        aiWindow.smartbar.inputField,
+        "The Smartbar should be initialized"
       );
       Assert.equal(
-        title,
+        browser.contentDocument.title,
         mockConversation.title,
         "Document title should be set to the restored conversation title"
       );
@@ -79,7 +81,7 @@ describe("AI Window session restore", () => {
       const contentWin = browser.contentWindow;
       const opened = BrowserTestUtils.waitForEvent(
         win,
-        "ai-window:opened-conversation"
+        AIWINDOW_EVENT.OPENED_CONVERSATION
       );
 
       // Open a conversation with messages by dispatching OpenConversation with detail.
@@ -110,11 +112,6 @@ describe("AI Window session restore", () => {
     let sidebarBrowser;
 
     beforeEach(async () => {
-      sb.stub(Chat, "fetchWithHistory").callsFake(async ({ conversation }) => {
-        await ChatStore.updateConversation(conversation);
-      });
-      sb.stub(openAIEngine, "build").resolves({});
-
       // Replace the outer stub with a spy so findConversationById still calls
       // through to the real implementation, which lets us assert on the actual
       // restored conversation.
@@ -124,16 +121,7 @@ describe("AI Window session restore", () => {
       BrowserTestUtils.startLoadingURIString(browser, "https://example.com/");
       await BrowserTestUtils.browserLoaded(browser);
 
-      sidebarBrowser = await waitForChange(
-        win.document.getElementById("ai-window-box"),
-        () => win.document.getElementById("ai-window-browser"),
-        "Sidebar browser should be in the DOM"
-      );
-      await TestUtils.waitForCondition(
-        () =>
-          sidebarBrowser.contentDocument?.querySelector("ai-window:defined"),
-        "Sidebar ai-window should be loaded"
-      );
+      sidebarBrowser = await waitForMountedSidebarBrowser(win);
     });
 
     afterEach(() => {
@@ -143,15 +131,20 @@ describe("AI Window session restore", () => {
 
     it("should restore conversation when toggling from Smart to Classic and back to Smart", async () => {
       await typeInSmartbar(sidebarBrowser, "hello");
-      await submitSmartbar(sidebarBrowser);
-
-      // Wait for fetchWithHistory to be called and for the conversation to be
-      // persisted before toggling, so findConversationById can find it.
-      await TestUtils.waitForCondition(
-        () => Chat.fetchWithHistory.called,
-        "fetchWithHistory should be called after submit"
+      const aiWindow = AIWindowUI.findAiWindow(sidebarBrowser);
+      const { conversationId } = aiWindow;
+      const saved = TestUtils.topicObserved(
+        AIWINDOW_TOPIC.CONVERSATION_SAVED,
+        (_, id) => id === conversationId
       );
-      await Chat.fetchWithHistory.returnValues[0];
+      const finished = promiseChatTurnFinished(aiWindow);
+      await submitSmartbar(sidebarBrowser);
+      await page.engine.respondTo({
+        purpose: "chat",
+        response: "Response from assistant",
+      });
+      const [, { detail }] = await Promise.all([saved, finished]);
+      Assert.equal(detail.outcome, "completed", "The original turn completed");
 
       AIWindow.toggleAIWindow(win, false);
 
@@ -162,19 +155,26 @@ describe("AI Window session restore", () => {
 
       findStub.resetHistory();
 
+      const restored = promiseSidebarConversationRestored(
+        win,
+        win.gBrowser.selectedTab,
+        conversationId
+      );
       AIWindow.toggleAIWindow(win, true);
+      await restored;
 
-      await TestUtils.waitForCondition(
-        () => findStub.called,
+      Assert.ok(
+        findStub.calledWith(conversationId),
         "findConversationById should be called to restore the conversation"
       );
-
-      await TestUtils.waitForCondition(
-        () => AIWindowUI.isSidebarOpen(win),
+      Assert.ok(
+        AIWindowUI.isSidebarOpen(win),
         "Sidebar should reopen with the restored conversation after toggling back to Smart"
       );
 
-      const restoredConversation = await findStub.returnValues.at(-1);
+      const restoredConversation = getChatConversation(
+        win.document.getElementById(AIWindowUI.BROWSER_ID)
+      );
       Assert.ok(
         restoredConversation?.messages?.some(m => m.content?.body === "hello"),
         "Restored conversation should contain the submitted 'hello' message"
@@ -194,23 +194,33 @@ describe("AI Window session restore", () => {
     it("should open a fresh chat on a new tab and restore the conversation when switching back", async () => {
       const tabA = win.gBrowser.selectedTab;
 
-      // Simulate a sidebar conversation on tab A.
-      win.dispatchEvent(
-        new win.CustomEvent("ai-window:opened-conversation", {
-          detail: {
-            mode: "sidebar",
-            conversationId: mockConversation.id,
-            conversation: mockConversation,
-            tab: tabA,
-          },
-        })
+      const sidebarBrowser = await waitForMountedSidebarBrowser(win);
+      await AIWindowUI.openSidebar(win, mockConversation);
+      Assert.equal(
+        getChatConversation(sidebarBrowser)?.id,
+        mockConversation.id,
+        "Tab A has its conversation in the sidebar"
       );
 
       // Open a new tab with no conversation.
-      await page.openTab("https://example.org/");
-
-      await TestUtils.waitForCondition(
-        () => AIWindowUI.isSidebarOpen(win),
+      const tabB = await page.openTab("https://example.org/", {
+        background: true,
+      });
+      const freshChat = BrowserTestUtils.waitForEvent(
+        win,
+        AIWINDOW_EVENT.CONVERSATION_CHANGED,
+        false,
+        ({ detail }) =>
+          detail.mode === "sidebar" &&
+          detail.tab === tabB &&
+          detail.conversation.messageCount === 0,
+        true
+      );
+      await BrowserTestUtils.switchTab(win.gBrowser, tabB);
+      await freshChat;
+      await waitForSidebarOpen(win);
+      Assert.ok(
+        AIWindowUI.isSidebarOpen(win),
         "Sidebar should remain open when switching to new tab with no state"
       );
 
@@ -220,151 +230,149 @@ describe("AI Window session restore", () => {
       // First close the sidebar if it's open, then open it to simulate user interaction
       if (AIWindowUI.isSidebarOpen(win)) {
         AIWindowUI.closeSidebar(win);
-        await TestUtils.waitForCondition(
-          () => !AIWindowUI.isSidebarOpen(win),
-          "Sidebar should close first"
-        );
+        await waitForSidebarClosed(win);
       }
-      AIWindowUI.openSidebar(win);
+      await AIWindowUI.openSidebar(win);
+      await waitForSidebarOpen(win);
 
-      await TestUtils.waitForCondition(
-        () => AIWindowUI.isSidebarOpen(win),
-        "Sidebar should open after Ask button click"
+      const freshConversation = getChatConversation(sidebarBrowser);
+      Assert.ok(freshConversation, "The new tab has a sidebar conversation");
+      Assert.notEqual(
+        freshConversation?.id,
+        mockConversation.id,
+        "The new tab has a different conversation"
       );
-
       Assert.ok(
         !findStub.calledWith(mockConversation.id),
         "Should not load the previous tab's conversation in the new tab's sidebar"
       );
 
       // Switch back to tab A — its sidebar conversation should be restored.
-      win.gBrowser.selectedTab = tabA;
-
-      await TestUtils.waitForCondition(
-        () => AIWindowUI.isSidebarOpen(win),
-        "Sidebar should reopen when switching back to tab A"
+      const reopened = BrowserTestUtils.waitForEvent(
+        win,
+        AIWINDOW_EVENT.OPENED_CONVERSATION,
+        false,
+        ({ detail }) =>
+          detail.mode === "sidebar" &&
+          detail.tab === tabA &&
+          detail.conversationId === mockConversation.id,
+        true
       );
+      await BrowserTestUtils.switchTab(win.gBrowser, tabA);
+      await reopened;
 
       Assert.ok(
         AIWindowUI.isSidebarOpen(win),
-        "Sidebar should be open with tab A's conversation after switching back"
+        "Sidebar should be open after switching back to tab A"
+      );
+      Assert.equal(
+        getChatConversation(sidebarBrowser)?.id,
+        mockConversation.id,
+        "Tab A's conversation is restored in the sidebar"
       );
     });
   });
 });
 
 describe("AI Window session restore of a reopened closed tab", () => {
-  let win, convId;
-
   const tabs = useTabs();
-
   const page = useAIWindowPerTest({ engine: true });
 
   usePrefs([["browser.smartwindow.sidebar.openByDefault", true]]);
 
-  beforeEach(async () => {
-    win = page.win;
-
-    await closeRecordedTab();
-
+  it("restores the tab's conversation after reopening a closed tab", async () => {
+    const { win, engine } = page;
+    const convId = await closeRecordedSidebarTab(win, engine);
     Assert.equal(
       SessionStore.getClosedTabCountForWindow(win),
       1,
       "Closed tab should be recorded by SessionStore"
     );
 
-    tabs.track(SessionStore.undoCloseTab(win, 0, win));
-  });
-
-  async function getSidebarBrowser() {
-    const sidebarBrowser = await waitForChange(
-      win.document.getElementById("ai-window-box"),
-      () => win.document.getElementById("ai-window-browser"),
-      "Sidebar browser should be in the DOM"
-    );
-    await TestUtils.waitForCondition(
-      () => sidebarBrowser.contentDocument?.querySelector("ai-window:defined"),
-      "Sidebar ai-window should be loaded"
-    );
-    return sidebarBrowser;
-  }
-
-  // Drives a real conversation through the sidebar smartbar, then closes the
-  // tab so SessionStore records a closed tab "Reopen Closed Tab" can restore.
-  async function closeRecordedTab() {
-    const tab = await BrowserTestUtils.openNewForegroundTab(
-      win.gBrowser,
-      "https://example.com/"
-    );
-    const sidebarBrowser = await getSidebarBrowser();
-
-    await typeInSmartbar(sidebarBrowser, "hello");
-    await submitSmartbar(sidebarBrowser);
-    await page.engine.respondTo({
-      purpose: "chat",
-      response: "Response from assistant",
-    });
-
-    convId = await getConversationId(sidebarBrowser);
-
-    await TabStateFlusher.flush(tab.linkedBrowser);
-
-    const sessionUpdate = BrowserTestUtils.waitForSessionStoreUpdate(tab);
-    BrowserTestUtils.removeTab(tab);
-    await sessionUpdate;
-  }
-
-  it("restores the tab's conversation after reopening a closed tab", async () => {
-    // Wait for the restored tab to finish loading example.com. By then the
-    // restore and read path has had its chance to reopen the conversation
-    await BrowserTestUtils.browserLoaded(
-      win.gBrowser.selectedBrowser,
+    let reopenedTab;
+    const restored = BrowserTestUtils.waitForEvent(
+      win,
+      AIWINDOW_EVENT.CONVERSATION_RESTORED,
       false,
-      "https://example.com/"
+      ({ detail }) =>
+        detail.mode === "sidebar" &&
+        detail.tab === reopenedTab &&
+        detail.conversationId === convId
     );
 
-    const sidebarBrowser = await getSidebarBrowser();
+    reopenedTab = tabs.track(SessionStore.undoCloseTab(win, 0, win));
+    await restored;
 
-    // the restored conversation should reload its messages into the sidebar
+    const sidebarBrowser = await waitForMountedSidebarBrowser(win);
     const aichatBrowser = await getAichatBrowser(sidebarBrowser);
-    const messages = await SpecialPowers.spawn(aichatBrowser, [], async () => {
-      await ContentTaskUtils.waitForMutationCondition(
-        content.document,
-        { childList: true, subtree: true },
-        () => content.document.querySelector("ai-chat-content")
-      );
+    const messages = await SpecialPowers.spawn(aichatBrowser, [], () => {
       const chatRoot =
         content.document.querySelector("ai-chat-content").shadowRoot;
-      await ContentTaskUtils.waitForMutationCondition(
-        chatRoot,
-        { childList: true, subtree: true },
-        () => chatRoot.querySelectorAll("ai-chat-message").length === 2
-      );
-      const messageEls = chatRoot.querySelectorAll("ai-chat-message");
-      return Array.from(messageEls, el => {
-        const elJS = el.wrappedJSObject || el;
+      return Array.from(chatRoot.querySelectorAll("ai-chat-message"), el => {
+        const elJS = el.wrappedJSObject ?? el;
         return { role: elJS.role, message: elJS.message };
       });
     });
 
-    const reloadedConvId = await getConversationId(sidebarBrowser);
     Assert.equal(
-      reloadedConvId,
+      AIWindowUI.findAiWindow(sidebarBrowser).conversationId,
       convId,
       "Reopened tab should restore its conversation id"
     );
-
-    Assert.equal(messages[0].role, "user", "First message is the user turn");
-    Assert.equal(messages[0].message, "hello", "user turn restored");
-    Assert.equal(
-      messages[1].role,
-      "assistant",
-      "Second message is the assistant turn"
-    );
-    Assert.equal(
-      messages[1].message,
-      "Response from assistant",
-      "assistant turn restored"
+    Assert.deepEqual(
+      messages,
+      [
+        { role: "user", message: "hello" },
+        { role: "assistant", message: "Response from assistant" },
+      ],
+      "Restored transcript contains the user and assistant turns in order"
     );
   });
 });
+
+/**
+ * @param {ChromeWindow} win
+ * @returns {Promise<MozBrowser>} The initialized sidebar browser.
+ */
+async function waitForMountedSidebarBrowser(win) {
+  const sidebarBrowser = await waitForChange(
+    win.document.getElementById("ai-window-box"),
+    () => win.document.getElementById("ai-window-browser"),
+    "Sidebar browser should be in the DOM"
+  );
+  await AIWindowUI.waitForAiWindowReady(sidebarBrowser);
+  return sidebarBrowser;
+}
+
+/**
+ * Drives a chat in the sidebar and closes its tab so SessionStore records it.
+ *
+ * @param {ChromeWindow} win
+ * @param {MockEngineManager} engine
+ * @returns {Promise<string>} The closed tab's conversation ID.
+ */
+async function closeRecordedSidebarTab(win, engine) {
+  const tab = await BrowserTestUtils.openNewForegroundTab(
+    win.gBrowser,
+    "https://example.com/"
+  );
+  const sidebarBrowser = await waitForMountedSidebarBrowser(win);
+
+  await typeInSmartbar(sidebarBrowser, "hello");
+  const aiWindow = AIWindowUI.findAiWindow(sidebarBrowser);
+  const finished = promiseChatTurnFinished(aiWindow);
+  await submitSmartbar(sidebarBrowser);
+  await engine.respondTo({
+    purpose: "chat",
+    response: "Response from assistant",
+  });
+  const { detail } = await finished;
+  Assert.equal(detail.outcome, "completed", "The sidebar turn completed");
+
+  const convId = aiWindow.conversationId;
+  await TabStateFlusher.flush(tab.linkedBrowser);
+  const sessionUpdate = BrowserTestUtils.waitForSessionStoreUpdate(tab);
+  BrowserTestUtils.removeTab(tab);
+  await sessionUpdate;
+  return convId;
+}

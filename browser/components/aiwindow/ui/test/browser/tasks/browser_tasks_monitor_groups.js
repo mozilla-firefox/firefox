@@ -150,9 +150,10 @@ describe("when the Tasks page lists monitors", () => {
         );
 
         toggle.click();
-        await ContentTaskUtils.waitForCondition(
-          () => !active.expanded,
-          "The group collapses once the hiding animation finishes"
+        await ContentTaskUtils.waitForMutationCondition(
+          toggle,
+          { attributeFilter: ["aria-expanded"] },
+          () => toggle.getAttribute("aria-expanded") === "false"
         );
         await active.updateComplete;
         Assert.equal(visibleCards(), 5, "Five active monitors show again");

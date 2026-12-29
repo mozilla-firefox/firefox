@@ -169,40 +169,30 @@ describe("Smartbar suggestions view", () => {
       await waitForSmartbarAction(browser, "chat");
       await stubLoadURL(browser, { captureURL: true });
 
-      const committedAction = await SpecialPowers.spawn(
-        browser,
-        [testUrl],
-        async url => {
-          const { UrlbarShared } = ChromeUtils.importESModule(
-            "chrome://browser/content/urlbar/UrlbarShared.mjs"
-          );
-          const aiWindowElement = content.document.querySelector("ai-window");
-          const smartbar = aiWindowElement.smartbar;
-
-          const urlRow = await ContentTaskUtils.waitForCondition(() => {
-            for (const row of smartbar.querySelectorAll(".urlbarView-row")) {
-              const res = smartbar.view.getResultFromElement(row);
-              if (
-                res?.type === UrlbarShared.RESULT_TYPE.URL &&
-                res.payload.url === url
-              ) {
-                return row;
-              }
-            }
-            return null;
-          }, "Wait for the navigation URL suggestion row");
-
-          const committed = ContentTaskUtils.waitForEvent(
-            smartbar,
-            "smartbar-commit"
-          );
-
-          EventUtils.synthesizeMouseAtCenter(urlRow, {}, content);
-
-          const { detail } = await committed;
-          return detail.action;
-        }
+      const { UrlbarShared } = ChromeUtils.importESModule(
+        "chrome://browser/content/urlbar/UrlbarShared.mjs"
       );
+      const { smartbar } = await AIWindowUI.waitForAiWindowReady(browser);
+      const urlRow = await waitForChange(
+        smartbar.querySelector(".urlbarView-results"),
+        () =>
+          [...smartbar.querySelectorAll(".urlbarView-row")].find(row => {
+            const result = smartbar.view.getResultFromElement(row);
+            return (
+              result?.type === UrlbarShared.RESULT_TYPE.URL &&
+              result.payload.url === testUrl
+            );
+          }),
+        "Wait for the navigation URL suggestion row"
+      );
+      const committed = BrowserTestUtils.waitForEvent(
+        smartbar,
+        "smartbar-commit"
+      );
+      EventUtils.synthesizeMouseAtCenter(urlRow, {}, browser.contentWindow);
+      const {
+        detail: { action: committedAction },
+      } = await committed;
 
       Assert.equal(
         committedAction,

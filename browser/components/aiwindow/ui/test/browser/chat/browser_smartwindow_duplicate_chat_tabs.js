@@ -38,9 +38,11 @@ describe("duplicate Smart Window chat tabs", () => {
 
   // A new tab's empty conversation only reaches the tab state once the page
   // has connected, so wait for it before judging the tab.
-  function waitForNoConversation(tab) {
-    return TestUtils.waitForCondition(
-      () => AIWindow.getChatTabConversationId(tab) === null,
+  async function assertNoConversation(tab) {
+    await AIWindowUI.waitForAiWindowReady(tab.linkedBrowser);
+    Assert.strictEqual(
+      AIWindow.getChatTabConversationId(tab),
+      null,
       "The tab is known to hold only an empty conversation"
     );
   }
@@ -51,6 +53,7 @@ describe("duplicate Smart Window chat tabs", () => {
       page.win.gBrowser,
       AIWINDOW_URL
     );
+    await AIWindowUI.waitForAiWindowReady(tab.linkedBrowser);
     if (conversationId) {
       attachConversation(tab, conversationId);
     }
@@ -67,7 +70,7 @@ describe("duplicate Smart Window chat tabs", () => {
       "a",
       "A chat tab is identified by its conversation"
     );
-    await waitForNoConversation(newTab);
+    await assertNoConversation(newTab);
     Assert.deepEqual(
       page.win.gBrowser.getAllDuplicateTabsToClose(),
       [],
@@ -98,7 +101,7 @@ describe("duplicate Smart Window chat tabs", () => {
   it("still treats empty new tabs and web pages as duplicates", async () => {
     const newTab = page.win.gBrowser.selectedTab;
     const secondNewTab = await openChatTab();
-    await waitForNoConversation(secondNewTab);
+    await assertNoConversation(secondNewTab);
     Assert.deepEqual(
       page.win.gBrowser.getAllDuplicateTabsToClose(),
       [newTab],

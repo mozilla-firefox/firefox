@@ -75,12 +75,20 @@ describe("Storage metrics", () => {
         sources: ["session"],
       });
 
-      await TestUtils.waitForCondition(
-        () =>
-          Glean.smartWindow.memoriesCount.history.testGetValue() === 1 &&
-          Glean.smartWindow.memoriesCount.conversation.testGetValue() === 1 &&
-          Glean.smartWindow.memoriesCount.session.testGetValue() === 1,
-        "memories_count should record history, conversation and session counts"
+      Assert.equal(
+        Glean.smartWindow.memoriesCount.history.testGetValue(),
+        1,
+        "memories_count records one history memory"
+      );
+      Assert.equal(
+        Glean.smartWindow.memoriesCount.conversation.testGetValue(),
+        1,
+        "memories_count records one conversation memory"
+      );
+      Assert.equal(
+        Glean.smartWindow.memoriesCount.session.testGetValue(),
+        1,
+        "memories_count records one session memory"
       );
     });
 

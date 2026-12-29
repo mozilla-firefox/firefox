@@ -7,30 +7,30 @@ const SHADOW_DOM_TEST_URL =
   "https://example.com/browser/browser/components/aiwindow/ui/test/browser/smartformfill/test_smartformfill_shadow_dom.html";
 
 async function waitForFocusedShadowForm(browser, selector, check, message) {
-  await SpecialPowers.spawn(browser, [selector], async fieldSelector => {
+  const actor = getSmartFormFillActor(browser);
+  await actor.sendQuery("SmartFormFill:GetFocusedForm");
+  await SimpleTest.promiseFocus(browser);
+  await SpecialPowers.spawn(browser, [selector], fieldSelector => {
     const input = content.document
       .querySelector("#form-host")
       .shadowRoot.querySelector(fieldSelector);
     const autocompleteActor =
       input.documentGlobal.windowGlobalChild.getActor("AutoComplete");
 
-    await ContentTaskUtils.waitForCondition(
-      () =>
-        [...autocompleteActor.providersByInput(input)].some(
-          provider => provider.actorName === "SmartFormFill"
-        ),
-      "Waiting for Smart Form Fill to register for the shadow-root field"
-    );
-
+    if (
+      ![...autocompleteActor.providersByInput(input)].some(
+        provider => provider.actorName === "SmartFormFill"
+      )
+    ) {
+      throw new Error(`Smart Form Fill did not register for ${fieldSelector}`);
+    }
     input.focus();
   });
 
-  const actor = getSmartFormFillActor(browser);
-  let formData;
-  await TestUtils.waitForCondition(async () => {
-    formData = await actor.sendQuery("SmartFormFill:GetFocusedForm");
-    return formData && check(formData);
-  }, message);
+  const formData = await actor.sendQuery("SmartFormFill:GetFocusedForm");
+  if (!formData || !check(formData)) {
+    throw new Error(message);
+  }
 
   return formData;
 }
@@ -45,6 +45,7 @@ describe("Smart Form Fill shadow DOM integration", () => {
     browser = testContext.win.gBrowser.selectedBrowser;
 
     await promiseNavigateAndLoad(browser, SHADOW_DOM_TEST_URL);
+    await waitForSidebarReady(testContext.win);
 
     const initialFormData = await waitForFocusedShadowForm(
       browser,

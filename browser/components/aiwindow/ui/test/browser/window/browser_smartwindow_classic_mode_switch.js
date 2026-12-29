@@ -18,15 +18,15 @@ describe("Switching a Smart Window to Classic", () => {
     beforeEach(async () => {
       const browser = win.gBrowser.selectedBrowser;
       await typeInSmartbar(browser, "hello");
+      const finished = promiseChatTurnFinished(page.aiWindow);
       await submitSmartbar(browser);
       await page.engine.respondTo({ purpose: "chat", response: "Mock" });
-      await SpecialPowers.spawn(browser, [], async () => {
-        const el = content.document.querySelector("ai-window");
-        await ContentTaskUtils.waitForCondition(
-          () => el.conversationMessageCount > 0,
-          "Wait for chat response before navigating"
-        );
-      });
+      const { detail } = await finished;
+      Assert.equal(
+        detail.outcome,
+        "completed",
+        "The Smart Window turn completed"
+      );
       await promiseNavigateAndLoad(browser, "https://example.com/");
     });
 
@@ -42,7 +42,7 @@ describe("Switching a Smart Window to Classic", () => {
     });
 
     it("stops listening for context chips in Classic mode", () => {
-      const type = "ai-window:context-chips-changed";
+      const type = AIWINDOW_EVENT.CONTEXT_CHIPS_CHANGED;
       Assert.ok(
         Services.els.hasListenersFor(win, type),
         "Smart mode tracks chips"
@@ -81,9 +81,7 @@ describe("Switching a Smart Window to Classic", () => {
       const newTab = await page.openTab(AIWINDOW_URL, { background: true });
 
       await BrowserTestUtils.switchTab(win.gBrowser, newTab);
-      await TestUtils.waitForTick();
       await BrowserTestUtils.switchTab(win.gBrowser, originalTab);
-      await TestUtils.waitForTick();
 
       Assert.ok(
         !AIWindowUI.isSidebarOpen(win),

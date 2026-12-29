@@ -10,7 +10,7 @@ describe("Smartbar CTA dropdown", () => {
 
   beforeEach(async () => {
     browser = page.browser;
-    aiWindow = await AIWindowUI.waitForAiWindow(browser);
+    aiWindow = await AIWindowUI.waitForAiWindowReady(browser);
   });
 
   /**
@@ -29,7 +29,7 @@ describe("Smartbar CTA dropdown", () => {
     const moreButton = menuRoot.querySelector(
       "[data-l10n-id='aiwindow-fullpage-more']"
     );
-    await waitForVisible(moreButton, "The chat header's more button");
+    await waitForRenderedWidth(moreButton);
     const headerShown = BrowserTestUtils.waitForEvent(headerPanel, "shown");
     EventUtils.synthesizeMouseAtCenter(moreButton, {}, browser.contentWindow);
     await headerShown;
@@ -68,10 +68,8 @@ async function startChat(browser, aiWindow, mockEngineManager) {
     () => aiWindow.classList.contains("chat-active"),
     "chat-active should be applied after the first reply"
   );
-  await TestUtils.waitForCondition(
-    () => aiWindow.smartbar?.value === "",
-    "Wait for the Smartbar to clear after submit"
-  );
+  await waitForSmartbarIdle(browser);
+  Assert.equal(aiWindow.smartbar.value, "", "The Smartbar clears after submit");
 }
 
 /**
@@ -81,12 +79,9 @@ async function startChat(browser, aiWindow, mockEngineManager) {
  * @returns {Promise<ShadowRoot>} The history menu's shadow root.
  */
 async function getChatHeaderMenuRoot(aiWindow) {
-  await TestUtils.waitForCondition(
-    () =>
-      aiWindow.shadowRoot?.querySelector("smartwindow-more-menu")?.shadowRoot,
-    "Wait for the chat header menu to render"
-  );
-  return aiWindow.shadowRoot.querySelector("smartwindow-more-menu").shadowRoot;
+  const menu = aiWindow.shadowRoot.querySelector("smartwindow-more-menu");
+  await menu.updateComplete;
+  return menu.shadowRoot;
 }
 
 /**
@@ -98,28 +93,16 @@ async function getChatHeaderMenuRoot(aiWindow) {
  */
 async function getSmartbarCta(aiWindow) {
   const inputCta = aiWindow.smartbar.querySelector("input-cta");
-  const mozButton = await TestUtils.waitForCondition(
-    () => inputCta.shadowRoot?.querySelector("moz-button"),
-    "Wait for the CTA button"
+  await waitForAttribute(
+    inputCta,
+    "action",
+    () => inputCta.action && inputCta.action !== "stop",
+    "The CTA has a split action"
   );
-  const chevron = await TestUtils.waitForCondition(
-    () => mozButton.shadowRoot?.querySelector("#chevron-button"),
-    "Wait for the CTA split button chevron"
-  );
-  await waitForVisible(chevron, "The CTA split button chevron");
+  await inputCta.updateComplete;
+  const mozButton = inputCta.shadowRoot.querySelector("moz-button");
+  await mozButton.updateComplete;
+  const chevron = mozButton.shadowRoot.querySelector("#chevron-button");
+  await waitForRenderedWidth(chevron);
   return { panel: inputCta.shadowRoot.querySelector("panel-list"), chevron };
-}
-
-/**
- * Waits for an element to lay out with a non-zero box, so a synthesized click
- * on it can't miss.
- *
- * @param {Element} element
- * @param {string} name - What the element is, for the failure message.
- */
-async function waitForVisible(element, name) {
-  await TestUtils.waitForCondition(() => {
-    const { width, height } = element.getBoundingClientRect();
-    return width > 0 && height > 0;
-  }, `${name} should be visible`);
 }

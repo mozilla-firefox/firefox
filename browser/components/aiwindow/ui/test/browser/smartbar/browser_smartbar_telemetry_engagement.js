@@ -60,23 +60,24 @@ describe("Smartbar engagement telemetry", () => {
       );
       await waitForSmartbarAction(browser, "chat");
 
-      await SpecialPowers.spawn(
-        browser,
-        [UrlbarShared.RESULT_TYPE.SEARCH],
-        async searchResultType => {
-          const smartbar = content.document.querySelector("ai-window").smartbar;
-          const fallbackRow = await ContentTaskUtils.waitForCondition(
-            () =>
-              [...smartbar.querySelectorAll(".urlbarView-row")].find(
-                row =>
-                  row.result?.providerName == "UrlbarProviderAiChat" &&
-                  row.result.type == searchResultType
-              ),
-            "Wait for the AiChat search fallback row to render"
-          );
-          EventUtils.synthesizeMouseAtCenter(fallbackRow, {}, content);
-        }
+      const { smartbar } = await AIWindowUI.waitForAiWindowReady(browser);
+      const fallbackRow = await waitForChange(
+        smartbar.querySelector(".urlbarView-results"),
+        () =>
+          [...smartbar.querySelectorAll(".urlbarView-row")].find(
+            row =>
+              row.result?.providerName === "UrlbarProviderAiChat" &&
+              row.result.type === UrlbarShared.RESULT_TYPE.SEARCH
+          ),
+        "Wait for the AiChat search fallback row to render"
       );
+      const committed = promiseSmartbarCommit(browser);
+      EventUtils.synthesizeMouseAtCenter(
+        fallbackRow,
+        {},
+        browser.contentWindow
+      );
+      await committed;
 
       const events = Glean.urlbar.engagement.testGetValue() ?? [];
       const smartbarEvent = events.find(e => e.extra.sap === "smartbar");

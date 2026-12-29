@@ -376,9 +376,10 @@ describe("Monitor creation on the Tasks page", () => {
               }
             );
 
-            await ContentTaskUtils.waitForCondition(
-              () => !startButton.disabled,
-              "Start button should be enabled"
+            await ContentTaskUtils.waitForMutationCondition(
+              startButton,
+              { attributeFilter: ["disabled"] },
+              () => !startButton.disabled
             );
 
             startButton.click();
@@ -394,9 +395,13 @@ describe("Monitor creation on the Tasks page", () => {
               () => !aiTasks.shadowRoot.querySelector("dialog[open]")
             );
 
-            await ContentTaskUtils.waitForCondition(
-              () => aiTasksJS.monitors && aiTasksJS.monitors.length > count,
-              "Monitor list should update"
+            const display =
+              aiTasks.shadowRoot.querySelector("monitors-display");
+            await display.wrappedJSObject.updateComplete;
+            await ContentTaskUtils.waitForMutationCondition(
+              display.shadowRoot,
+              { childList: true, attributes: true, subtree: true },
+              () => aiTasksJS.monitors.length > count
             );
 
             Assert.equal(
@@ -449,9 +454,18 @@ describe("Monitor creation on the Tasks page", () => {
         // The actor freezes _constants once it responds, while the defaults are a
         // plain copy. Wait for that so we assert on the resolved region value
         // rather than the default constant.
-        await ContentTaskUtils.waitForCondition(
-          () => Object.isFrozen(aiTasksJS._constants),
-          "Constants should resolve from the actor"
+        if (!Object.isFrozen(aiTasksJS._constants)) {
+          await ContentTaskUtils.waitForEvent(
+            aiTasks,
+            "SmartWindowTasks:RequestConstants:Response",
+            false,
+            event => event.detail.success,
+            true
+          );
+        }
+        Assert.ok(
+          Object.isFrozen(aiTasksJS._constants),
+          "Constants are resolved from the actor"
         );
 
         Assert.ok(
@@ -647,9 +661,18 @@ describe("Monitor creation on the Tasks page", () => {
         // The actor freezes _constants once it responds, while the defaults are a
         // plain copy. Wait for that so we assert on the resolved region value
         // rather than the default constant.
-        await ContentTaskUtils.waitForCondition(
-          () => Object.isFrozen(aiTasksJS._constants),
-          "Constants should resolve from the actor"
+        if (!Object.isFrozen(aiTasksJS._constants)) {
+          await ContentTaskUtils.waitForEvent(
+            aiTasks,
+            "SmartWindowTasks:RequestConstants:Response",
+            false,
+            event => event.detail.success,
+            true
+          );
+        }
+        Assert.ok(
+          Object.isFrozen(aiTasksJS._constants),
+          "Constants are resolved from the actor"
         );
 
         Assert.ok(
@@ -703,9 +726,18 @@ describe("Monitor creation on the Tasks page", () => {
         const aiTasks = content.document.querySelector("ai-tasks");
         const aiTasksJS = aiTasks.wrappedJSObject || aiTasks;
 
-        await ContentTaskUtils.waitForCondition(
-          () => Object.isFrozen(aiTasksJS._constants),
-          "Constants should resolve from the actor"
+        if (!Object.isFrozen(aiTasksJS._constants)) {
+          await ContentTaskUtils.waitForEvent(
+            aiTasks,
+            "SmartWindowTasks:RequestConstants:Response",
+            false,
+            event => event.detail.success,
+            true
+          );
+        }
+        Assert.ok(
+          Object.isFrozen(aiTasksJS._constants),
+          "Constants are resolved from the actor"
         );
 
         Assert.ok(

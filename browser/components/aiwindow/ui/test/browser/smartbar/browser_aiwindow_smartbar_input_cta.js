@@ -28,11 +28,7 @@ describe("Smartbar input CTA", () => {
   });
 
   it("labels Search with the default engine", async () => {
-    await TestUtils.waitForCondition(
-      () => inputCta.searchEngineInfo.name,
-      "Wait for the default search engine info to populate"
-    );
-    const searchEngineName = inputCta.searchEngineInfo.name;
+    const searchEngineName = await waitForDisplayedSearchEngine(inputCta);
 
     inputCta.action = "search";
     await inputCta.updateComplete;
@@ -54,8 +50,9 @@ describe("Smartbar input CTA", () => {
   });
 
   it("lists the search engines", async () => {
-    await TestUtils.waitForCondition(
-      () => !!inputCta.searchEngines.length,
+    await waitForChange(
+      inputCta.shadowRoot,
+      () => inputCta.shadowRoot.querySelector('panel-item[icon="engine"]'),
       "Wait for the search engines list to populate"
     );
 
@@ -188,9 +185,13 @@ describe("Smartbar input CTA", () => {
   });
 
   it("shows search for a search query until it is cleared", async () => {
-    const query = "Search for weather";
+    const query = "Search for the museum opening hours this Saturday";
 
-    await typeInSmartbar(browser, query);
+    // UrlbarProviderAiChat reuses the last intent for a related string within
+    // its debounce window, so typing can keep a prefix's intent; search() runs
+    // a single query.
+    smartbar.search(query);
+    await smartbar.lastQueryContextPromise;
 
     await waitForAttribute(
       inputCta,
@@ -208,16 +209,23 @@ describe("Smartbar input CTA", () => {
   });
 
   it("shows chat for a question until it is cleared", async () => {
-    const query = "Hello, how are you?";
+    const query = "Can you help me plan a weekend trip?";
 
-    await typeInSmartbar(browser, query);
-
-    await waitForAttribute(
-      inputCta,
-      "action",
-      () => inputCta.action == "chat",
-      `The CTA shows chat for "${query}"`
+    smartbar.search(query);
+    const context = await smartbar.lastQueryContextPromise;
+    Assert.equal(
+      context.searchString,
+      query,
+      "The query covers the full question"
     );
+    Assert.equal(
+      context.results[0]?.type,
+      UrlbarShared.RESULT_TYPE.AI_CHAT,
+      "The question produced a Chat result"
+    );
+    await inputCta.updateComplete;
+
+    Assert.equal(inputCta.action, "chat", `The CTA shows chat for "${query}"`);
     await clearSmartbarByBackspace(browser, smartbar, query.length);
     await waitForAttribute(
       inputCta,
@@ -274,11 +282,17 @@ describe("Smartbar input CTA", () => {
     it("navigates once the chat provider finishes without a result", async () => {
       smartbar.focus();
       EventUtils.sendString("mozilla.com", browser.contentWindow);
-      await TestUtils.waitForCondition(() => {
-        const row = smartbar.querySelector(".urlbarView-row");
-        const result = row && smartbar.view.getResultFromElement(row);
-        return result?.heuristic && result.type == UrlbarShared.RESULT_TYPE.URL;
-      }, "Wait for the URL heuristic while the chat provider is held");
+      await waitForChange(
+        smartbar.querySelector(".urlbarView-results"),
+        () => {
+          const row = smartbar.querySelector(".urlbarView-row");
+          const result = row && smartbar.view.getResultFromElement(row);
+          return (
+            result?.heuristic && result.type == UrlbarShared.RESULT_TYPE.URL
+          );
+        },
+        "Wait for the URL heuristic while the chat provider is held"
+      );
       Assert.notEqual(
         inputCta.action,
         "navigate",
@@ -287,8 +301,10 @@ describe("Smartbar input CTA", () => {
 
       releaseChat();
 
-      await TestUtils.waitForCondition(
-        () => inputCta.action == "navigate",
+      await waitForAttribute(
+        inputCta,
+        "action",
+        () => inputCta.action === "navigate",
         "The button navigates once the chat provider finishes without a result"
       );
     });
@@ -324,8 +340,14 @@ describe("Smartbar input CTA", () => {
     it("searches with the default engine", async () => {
       await stubOpenSERP(browser);
       await typeInSmartbar(browser, "kittens playing");
-      await TestUtils.waitForCondition(
-        () => inputCta.searchEngines.some(e => e.name === engineName),
+      await waitForChange(
+        inputCta.shadowRoot,
+        () =>
+          [
+            ...inputCta.shadowRoot.querySelectorAll(
+              'panel-item[icon="engine"]'
+            ),
+          ].some(item => item.textContent.includes(engineName)),
         "Wait for the installed engine in the CTA submenu"
       );
       // Picking the installed engine from "Search with…" locks "search" and
@@ -333,10 +355,7 @@ describe("Smartbar input CTA", () => {
       await selectSmartbarSearchEngine(browser, engineName);
       await waitForSmartbarAction(browser, "search");
       // The CTA icon reflects the picked engine, confirming the selection.
-      await TestUtils.waitForCondition(
-        () => inputCta.searchEngineInfo?.name === engineName,
-        "Wait for the CTA to show the picked engine"
-      );
+      await waitForDisplayedSearchEngine(inputCta, engineName);
       // Remove the remembered engine before submitting: #submitSearch must
       // fall back to the default engine rather than failing.
       await searchExtension.unload();
@@ -387,23 +406,32 @@ describe("Smartbar input CTA", () => {
       await selectExplicitSmartbarAction(browser, "search");
       await waitForSmartbarAction(browser, "search");
       await stubLoadURL(browser, { captureURL: true });
-      const rowIndex = await TestUtils.waitForCondition(() => {
-        const rows = [...smartbar.querySelectorAll(".urlbarView-row")];
-        const index = rows.findIndex(row => {
-          const res = smartbar.view.getResultFromElement(row);
-          return (
-            res?.type === UrlbarShared.RESULT_TYPE.URL &&
-            res.payload.url === testUrl
-          );
-        });
-        return index === -1 ? false : index;
-      }, "Wait for the seeded URL suggestion row");
+      const row = await waitForChange(
+        smartbar.querySelector(".urlbarView-results"),
+        () =>
+          [...smartbar.querySelectorAll(".urlbarView-row")].find(resultRow => {
+            const result = smartbar.view.getResultFromElement(resultRow);
+            return (
+              result?.type === UrlbarShared.RESULT_TYPE.URL &&
+              result.payload.url === testUrl
+            );
+          }),
+        "Wait for the seeded URL suggestion row"
+      );
+      const rowIndex = [
+        ...smartbar.querySelectorAll(".urlbarView-row"),
+      ].indexOf(row);
       // Keyboard-selecting the row sets the value from the result, so it is
       // safe to pick on Enter.
       smartbar.view.selectedRowIndex = rowIndex;
-      await TestUtils.waitForCondition(
-        () => smartbar.value === testUrl && !smartbar.valueIsTyped,
-        "Selecting the row should reflect its value into the input"
+      Assert.equal(
+        smartbar.value,
+        testUrl,
+        "The input reflects the selected URL"
+      );
+      Assert.ok(
+        !smartbar.valueIsTyped,
+        "The selected value is not typed input"
       );
 
       smartbar.inputField.focus();
@@ -494,15 +522,34 @@ describe("Smartbar input CTA", () => {
  * @returns {Promise<{browser: MozBrowser, smartbar: Element, inputCta: Element}>}
  */
 async function getInputCta(browser) {
-  const smartbar = await TestUtils.waitForCondition(
-    () => browser.contentDocument?.querySelector("ai-window")?.smartbar,
-    "Wait for the Smartbar"
+  const { smartbar } = await AIWindowUI.waitForAiWindowReady(browser);
+  const inputCta = smartbar.querySelector("input-cta");
+  await inputCta.updateComplete;
+  return { browser, smartbar, inputCta };
+}
+
+/**
+ * @param {Element} inputCta - The Smartbar CTA showing the search engine.
+ * @param {string} [expectedName] - The selected engine's name, if specified.
+ * @returns {Promise<string>} The displayed search engine name.
+ */
+function waitForDisplayedSearchEngine(inputCta, expectedName) {
+  const { shadowRoot } = inputCta;
+  return waitForChange(
+    shadowRoot,
+    () => {
+      const label = shadowRoot.querySelector('panel-item[icon="search"]');
+      const { searchEngineName } = JSON.parse(
+        label?.getAttribute("data-l10n-args") ?? "{}"
+      );
+      return (
+        searchEngineName &&
+        (!expectedName || searchEngineName === expectedName) &&
+        searchEngineName
+      );
+    },
+    "The CTA reflects its search engine in the menu"
   );
-  return {
-    browser,
-    smartbar,
-    inputCta: smartbar.querySelector("input-cta"),
-  };
 }
 
 /**
@@ -513,10 +560,15 @@ async function getInputCta(browser) {
  * @param {number} length - The length of the text to delete.
  */
 async function clearSmartbarByBackspace(browser, smartbar, length) {
+  if (!browser.contentDocument.hasFocus()) {
+    await SimpleTest.promiseFocus(browser);
+  }
+  smartbar.inputField.focus();
   const emptied = BrowserTestUtils.waitForEvent(smartbar.inputField, "input");
   smartbar.setSelectionRange(0, length);
   EventUtils.sendKey("BACK_SPACE", browser.contentWindow);
   await emptied;
+  Assert.equal(smartbar.value, "", "Backspace cleared the Smartbar");
   await smartbar.lastQueryContextPromise;
 }
 
@@ -527,15 +579,10 @@ async function clearSmartbarByBackspace(browser, smartbar, length) {
  * @param {string} [engineName] - The engine to pick. Defaults to the first.
  */
 async function selectSmartbarSearchEngine(browser, engineName) {
-  const inputCta = BrowserTestUtils.querySelectorDeep(
-    browser.contentDocument,
-    "input-cta"
-  );
-  const mozButton = BrowserTestUtils.querySelectorDeep(inputCta, "moz-button");
-  const chevronButton = await TestUtils.waitForCondition(
-    () => mozButton.shadowRoot?.querySelector("#chevron-button"),
-    "Wait for the chevron button"
-  );
+  const { inputCta } = await getInputCta(browser);
+  const mozButton = inputCta.shadowRoot.querySelector("moz-button");
+  await mozButton.updateComplete;
+  const chevronButton = mozButton.shadowRoot.querySelector("#chevron-button");
   const [mainPanel, searchSubpanel] =
     inputCta.shadowRoot.querySelectorAll("panel-list");
 

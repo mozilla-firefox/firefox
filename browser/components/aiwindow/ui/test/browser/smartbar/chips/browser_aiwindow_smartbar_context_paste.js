@@ -91,12 +91,14 @@ describe("Smartbar text context menu", () => {
     Assert.ok(!pasteItem.disabled, "Paste menu item is enabled");
     const paste = sb.spy(smartbar.inputField, "paste");
 
-    activateMenuCommand(menupopup, "edit-contextmenu-paste");
-
-    await TestUtils.waitForCondition(
-      () => editor.value == PASTE_TEXT,
-      `Smartbar value should equal "${PASTE_TEXT}" after context-menu paste`
+    const pasted = BrowserTestUtils.waitForEvent(
+      smartbar.inputField,
+      "input",
+      false,
+      () => editor.value === PASTE_TEXT
     );
+    activateMenuCommand(menupopup, "edit-contextmenu-paste");
+    await pasted;
     Assert.equal(
       editor.value,
       PASTE_TEXT,
@@ -179,11 +181,14 @@ async function setupSmartbar(browser) {
     "The Smartbar editor renders"
   );
 
-  smartbar.focus();
-  await TestUtils.waitForCondition(
-    () => smartbar.matches(":focus-within"),
-    "Wait for Smartbar to be focused"
-  );
+  if (!smartbar.matches(":focus-within")) {
+    const focused = BrowserTestUtils.waitForEvent(
+      smartbar.inputField,
+      "focusin"
+    );
+    smartbar.focus();
+    await focused;
+  }
 
   const menupopup = smartbar.documentGlobal.EditContextMenu.popup;
   return { editor, smartbar, menupopup };

@@ -96,7 +96,6 @@ const PROMPT = "what should I look at next?";
 const LONG_PROMPT = "Summarize the following passage. ".repeat(300);
 const DEEP_CONVERSATION_TURNS = 5;
 const QUERY_CONTEXT_TIMEOUT_MS = 30000;
-const MESSAGE_COMPLETE_EVENT = "chat-conversation:message-complete";
 
 const METRIC = "ttft-overhead";
 
@@ -182,34 +181,21 @@ async function applyWindowState(windowState) {
   if (windowState !== "cold") {
     return;
   }
+  const shutdowns = ChromeUtils.getAllDOMProcesses()
+    .filter(process => process.remoteType === "inference")
+    .map(process =>
+      TestUtils.topicObserved(
+        "ipc:content-shutdown",
+        (_subject, id) => id === String(process.childID)
+      )
+    );
   await EngineProcess.destroyMLEngine();
-  await TestUtils.waitForCondition(
-    () => EngineProcess.areAllEnginesTerminated(),
-    "Wait for the inference engines to terminate"
+  await Promise.all(shutdowns);
+  Assert.ok(
+    EngineProcess.areAllEnginesTerminated(),
+    "The inference processes have shut down"
   );
   MemoryStore._clearEmbeddingsCache();
-}
-
-/**
- * @param {MozBrowser} browser - The browser hosting ai-window.
- * @returns {Element} The ai-window element, which runs in the parent process.
- */
-function aiWindowElement(browser) {
-  return browser.contentDocument.querySelector("ai-window");
-}
-
-/**
- * @param {ChatConversation} conversation - The conversation being answered.
- * @returns {Promise<void>} Resolves when the next assistant message completes.
- */
-function promiseMessageComplete(conversation) {
-  return new Promise(resolve => {
-    const onComplete = () => {
-      conversation.off(MESSAGE_COMPLETE_EVENT, onComplete);
-      resolve();
-    };
-    conversation.on(MESSAGE_COMPLETE_EVENT, onComplete);
-  });
 }
 
 /**
@@ -221,15 +207,12 @@ function promiseMessageComplete(conversation) {
  * @param {string} text - The prompt to submit.
  */
 async function runTurn(browser, text) {
+  const aiWindow = await AIWindowUI.waitForAiWindowReady(browser);
   await SpecialPowers.spawn(
     browser,
     [text, QUERY_CONTEXT_TIMEOUT_MS],
     async (prompt, timeoutMs) => {
-      const aiWindow = content.document.querySelector("ai-window");
-      const bar = await ContentTaskUtils.waitForCondition(() => {
-        const el = aiWindow.smartbar;
-        return el && el.inputField && el;
-      }, "Wait for the smartbar");
+      const { smartbar: bar } = content.document.querySelector("ai-window");
       bar.value = prompt.slice(0, -1);
       bar.inputField.focus();
       EventUtils.sendString(prompt.slice(-1), content);
@@ -256,28 +239,25 @@ async function runTurn(browser, text) {
   await AIWindowTestUtils.waitForSmartbarAction(browser, "chat");
 
   // The action dropdown keeps focus, so the input is refocused before Enter.
-  await SpecialPowers.spawn(browser, [], async () => {
-    const aiWindow = content.document.querySelector("ai-window");
-    const bar = aiWindow.smartbar;
-    bar.inputField.focus();
-    await ContentTaskUtils.waitForCondition(
-      () => bar.matches(":focus-within"),
-      "Wait for the smartbar to accept focus"
-    );
-  });
+  const input = aiWindow.smartbar.inputField;
+  const focused = input.matches(":focus")
+    ? Promise.resolve()
+    : BrowserTestUtils.waitForEvent(input, "focusin");
+  input.focus();
+  await focused;
 
-  const aiWindow = aiWindowElement(browser);
-  const messageComplete = promiseMessageComplete(aiWindow.conversation);
+  const { conversationId } = aiWindow;
+  const turnFinished = BrowserTestUtils.waitForEvent(
+    aiWindow,
+    AIWINDOW_EVENT.TURN_FINISHED,
+    false,
+    ({ detail }) => detail.conversationId === conversationId
+  );
   await SpecialPowers.spawn(browser, [], () => {
     EventUtils.synthesizeKey("KEY_Enter", {}, content);
   });
-  await messageComplete;
-  // The turnaround marker is recorded after the message completes and before
-  // the window stops generating.
-  await TestUtils.waitForCondition(
-    () => !aiWindow.isGenerating,
-    "Wait for the turn to finish"
-  );
+  // The turnaround marker is recorded before the turn finishes.
+  await turnFinished;
 }
 
 /**

@@ -24,11 +24,9 @@ describe("SmartWindowRequestResponseTelemetry", () => {
     const browser = win.gBrowser.selectedBrowser;
 
     await typeInSmartbar(browser, "trigger engine error");
+    const turnFinished = promiseTelemetryTurnFinished(browser);
     await submitSmartbar(browser);
-    await TestUtils.waitForCondition(
-      () => Glean.smartWindow.modelResponse.testGetValue()?.length > 0,
-      "Wait for model_response event with error"
-    );
+    await turnFinished;
 
     const responseEvents = Glean.smartWindow.modelResponse.testGetValue();
     const chatId = responseEvents[0].extra.chat_id;
@@ -58,11 +56,9 @@ describe("SmartWindowRequestResponseTelemetry", () => {
     const browser = win.gBrowser.selectedBrowser;
 
     await typeInSmartbar(browser, "trigger error");
+    const turnFinished = promiseTelemetryTurnFinished(browser);
     await submitSmartbar(browser);
-    await TestUtils.waitForCondition(
-      () => Glean.smartWindow.modelResponse.testGetValue()?.length > 0,
-      "Wait for model_response event with error"
-    );
+    await turnFinished;
 
     const requestEvents = Glean.smartWindow.modelRequest.testGetValue();
     Assert.equal(
@@ -337,11 +333,9 @@ async function assertBuildErrorTelemetry(
   buildStub.rejects(error);
 
   await typeInSmartbar(browser, "trigger error");
+  const turnFinished = promiseTelemetryTurnFinished(browser);
   await submitSmartbar(browser);
-  await TestUtils.waitForCondition(
-    () => Glean.smartWindow.modelResponse.testGetValue()?.length > 0,
-    `Wait for model_response event for ${expectedName}`
-  );
+  await turnFinished;
 
   const events = Glean.smartWindow.modelResponse.testGetValue();
   Assert.equal(

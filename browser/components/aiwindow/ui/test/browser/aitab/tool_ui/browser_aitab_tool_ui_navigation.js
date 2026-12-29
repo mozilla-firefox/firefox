@@ -31,6 +31,7 @@ describe("AITab ToolUI navigation", () => {
 
     await clickReadyAITabAction(chatTab.linkedBrowser, OPEN_HERE_BUTTON_INDEX);
     await loaded;
+    await waitForAITabHeading(chatTab, "Lisbon hotels");
 
     Assert.equal(win.gBrowser.tabs.length, initialTabCount);
     Assert.equal(win.gBrowser.selectedTab, chatTab);
@@ -42,17 +43,7 @@ describe("AITab ToolUI navigation", () => {
     const unrelatedTab = BrowserTestUtils.addTab(win.gBrowser, "about:blank", {
       index: Array.from(win.gBrowser.tabs).indexOf(chatTab) + 1,
     });
-    const opened = BrowserTestUtils.waitForNewTab(
-      win.gBrowser,
-      viewerURL,
-      true
-    );
-
-    await clickReadyAITabAction(
-      chatTab.linkedBrowser,
-      OPEN_NEW_TAB_BUTTON_INDEX
-    );
-    const newTab = await opened;
+    const newTab = await openInNewTab(chatTab, viewerURL);
 
     Assert.equal(win.gBrowser.tabs.length, initialTabCount + 2);
     Assert.notEqual(newTab, chatTab);
@@ -73,16 +64,7 @@ describe("AITab ToolUI navigation", () => {
 
   it("opens a new tab from the completed title when the page is closed", async () => {
     const { win } = context;
-    const opened = BrowserTestUtils.waitForNewTab(
-      win.gBrowser,
-      viewerURL,
-      true
-    );
-    await clickReadyAITabAction(
-      chatTab.linkedBrowser,
-      OPEN_NEW_TAB_BUTTON_INDEX
-    );
-    const pageTab = await opened;
+    const pageTab = await openInNewTab(chatTab, viewerURL);
 
     await BrowserTestUtils.switchTab(win.gBrowser, chatTab);
     await waitForAITabCardState(chatTab.linkedBrowser, STATE_COMPLETE);
@@ -95,6 +77,7 @@ describe("AITab ToolUI navigation", () => {
     );
     await clickCompletedAITabTitle(chatTab.linkedBrowser);
     const newTab = await reopened;
+    await waitForAITabHeading(newTab, "Lisbon hotels");
 
     Assert.equal(win.gBrowser.tabs.length, initialTabCount + 1);
     Assert.equal(win.gBrowser.selectedTab, newTab);
@@ -102,16 +85,7 @@ describe("AITab ToolUI navigation", () => {
 
   it("focuses the matching tab from the completed title when the page is open", async () => {
     const { win } = context;
-    const opened = BrowserTestUtils.waitForNewTab(
-      win.gBrowser,
-      viewerURL,
-      true
-    );
-    await clickReadyAITabAction(
-      chatTab.linkedBrowser,
-      OPEN_NEW_TAB_BUTTON_INDEX
-    );
-    const pageTab = await opened;
+    const pageTab = await openInNewTab(chatTab, viewerURL);
 
     await BrowserTestUtils.switchTab(win.gBrowser, chatTab);
     await waitForAITabCardState(chatTab.linkedBrowser, STATE_COMPLETE);
@@ -142,6 +116,25 @@ const OPEN_HERE_BUTTON_INDEX = 0;
 const OPEN_NEW_TAB_BUTTON_INDEX = 1;
 
 /**
+ * Opens the generated page and waits for its stored content to render.
+ *
+ * @param {MozTabbrowserTab} chatTab - The tab containing the card.
+ * @param {string} viewerURL - The generated page URL.
+ * @returns {Promise<MozTabbrowserTab>} The new page tab.
+ */
+async function openInNewTab(chatTab, viewerURL) {
+  const opened = BrowserTestUtils.waitForNewTab(
+    chatTab.documentGlobal.gBrowser,
+    viewerURL,
+    true
+  );
+  await clickReadyAITabAction(chatTab.linkedBrowser, OPEN_NEW_TAB_BUTTON_INDEX);
+  const tab = await opened;
+  await waitForAITabHeading(tab, "Lisbon hotels");
+  return tab;
+}
+
+/**
  * Clicks one of the ready AITab card's buttons, letting the chat handle the
  * open request.
  *
@@ -154,6 +147,6 @@ async function clickReadyAITabAction(browser, buttonIndex) {
     const chatContent = content.document.querySelector("ai-chat-content");
     const card = chatContent.shadowRoot.querySelector("aitab-tool-ui");
     const button = card.shadowRoot.querySelectorAll("moz-button")[index];
-    content.setTimeout(() => button.click());
+    button.click();
   });
 }

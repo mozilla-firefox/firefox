@@ -97,15 +97,16 @@ describe("Create AI Tab menu triggers in a Smart Window", () => {
       const created = AIWindow.createAITab(page.win, [TEST_URL], "tab_list");
       await page.engine.captureRequest({ purpose: "aitab" });
       const bar = getAITabNotification(gTab, "aitab-creating");
-      await TestUtils.waitForCondition(
-        () => !bar._clickjackingDelayActive,
-        "Wait for the infobar buttons to accept clicks"
+      const stop = bar.buttonContainer.querySelector(
+        'moz-button[data-l10n-id="smartwindow-aitab-creating-notification-stop"]'
       );
-      bar.buttonContainer
-        .querySelector(
-          'moz-button[data-l10n-id="smartwindow-aitab-creating-notification-stop"]'
-        )
-        .click();
+      await waitForAttribute(
+        stop,
+        "disabled",
+        () => !stop.disabled,
+        "The Stop button accepts clicks"
+      );
+      stop.click();
       await created;
       Assert.ok(
         !getAITabNotification(gTab, "aitab-creating"),

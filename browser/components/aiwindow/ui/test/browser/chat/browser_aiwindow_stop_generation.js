@@ -23,12 +23,22 @@ describe("stopping generation from the Smartbar", () => {
 
   it("shows the stop button during generation", async () => {
     await typeInSmartbar(browser, "test message");
+    const started = BrowserTestUtils.waitForEvent(
+      page.aiWindow,
+      AIWINDOW_EVENT.TURN_STARTED
+    );
 
     await submitSmartbar(browser);
 
-    await waitForStopButton(browser);
+    const { detail } = await started;
+    await page.aiWindow.updateComplete;
     Assert.equal(
-      await getCtaAction(browser),
+      detail.conversationId,
+      page.aiWindow.conversationId,
+      "The started turn belongs to the chat being shown"
+    );
+    Assert.equal(
+      page.smartbar.querySelector("input-cta").getAttribute("action"),
       "stop",
       "Stop button should be visible during generation"
     );
@@ -40,24 +50,17 @@ describe("stopping generation from the Smartbar", () => {
     await waitForStopButton(browser);
     await typeInSmartbar(browser, "second message");
 
+    const finished = promiseChatTurnFinished(page.aiWindow);
     await page.engine.respondTo({
       purpose: "chat",
       response: ["Hello", " from", " mock."],
     });
+    const { detail } = await finished;
+    await page.aiWindow.updateComplete;
 
-    const action = await SpecialPowers.spawn(browser, [], async () => {
-      const inputCta = content.document
-        .querySelector("ai-window")
-        .smartbar.querySelector("input-cta");
-      await ContentTaskUtils.waitForMutationCondition(
-        inputCta,
-        { attributes: true, attributeFilter: ["action"] },
-        () => inputCta.getAttribute("action") !== "stop"
-      );
-      return inputCta.getAttribute("action");
-    });
+    Assert.equal(detail.outcome, "completed", "The model finished the turn");
     Assert.equal(
-      action,
+      page.smartbar.querySelector("input-cta").getAttribute("action"),
       "chat",
       "Smartbar CTA should show current action after generation completes"
     );
@@ -69,7 +72,11 @@ describe("stopping generation from the Smartbar", () => {
       await submitSmartbar(browser);
       await waitForStopButton(browser);
 
+      const finished = promiseChatTurnFinished(page.aiWindow);
       await submitSmartbar(browser, { useButton: true });
+
+      const { detail } = await finished;
+      Assert.equal(detail.outcome, "stopped", "Clicking Stop ends the turn");
     });
 
     it("replaces the stop button", async () => {
@@ -101,10 +108,11 @@ describe("stopping generation from the Smartbar", () => {
             find
           );
           const chatContent = find();
-          await ContentTaskUtils.waitForCondition(
-            () =>
-              !chatContent.shadowRoot?.querySelector("chat-assistant-loader"),
-            "Loading spinner should be dismissed after stop"
+          await chatContent.updateComplete;
+          await ContentTaskUtils.waitForMutationCondition(
+            chatContent.shadowRoot,
+            { childList: true, subtree: true },
+            () => !chatContent.shadowRoot.querySelector("chat-assistant-loader")
           );
           return !chatContent.shadowRoot?.querySelector(
             "chat-assistant-loader"
@@ -130,18 +138,5 @@ async function waitForStopButton(browser) {
     "action",
     () => inputCta.getAttribute("action") == "stop",
     "Wait for stop button to appear"
-  );
-}
-
-/**
- * @param {MozBrowser} browser
- * @returns {Promise<?string>} The action the Smartbar's input-cta shows.
- */
-function getCtaAction(browser) {
-  return SpecialPowers.spawn(browser, [], () =>
-    content.document
-      .querySelector("ai-window")
-      .smartbar.querySelector("input-cta")
-      .getAttribute("action")
   );
 }

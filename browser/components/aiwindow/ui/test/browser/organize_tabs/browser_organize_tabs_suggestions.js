@@ -28,7 +28,9 @@ describe("Auto Tab Grouping toolbar button", () => {
       const button = win.document.getElementById(
         "smartwindow-group-tabs-button"
       );
-      await TestUtils.waitForCondition(
+      await waitForAttribute(
+        button,
+        "hidden",
         () => BrowserTestUtils.isVisible(button),
         "Group tabs button is visible on a content tab with the pref on"
       );
@@ -47,8 +49,9 @@ describe("Auto Tab Grouping toolbar button", () => {
 
       const groupsBefore = win.gBrowser.tabGroups.length;
       createAll.click();
-      await TestUtils.waitForCondition(
-        () => win.gBrowser.tabGroups.length === groupsBefore + 2,
+      Assert.equal(
+        win.gBrowser.tabGroups.length,
+        groupsBefore + 2,
         "Clicking 'Create all suggested groups' created both groups"
       );
 
@@ -89,8 +92,11 @@ describe("Auto Tab Grouping toolbar button", () => {
       const button = win.document.getElementById(
         "smartwindow-group-tabs-button"
       );
-      await TestUtils.waitForCondition(() =>
-        BrowserTestUtils.isVisible(button)
+      await waitForAttribute(
+        button,
+        "hidden",
+        () => BrowserTestUtils.isVisible(button),
+        "The Organize Tabs button is visible"
       );
 
       EventUtils.synthesizeMouseAtCenter(button, {}, win);
@@ -195,8 +201,9 @@ describe("Auto Tab Grouping toolbar button", () => {
 
       const groupsBefore = win.gBrowser.tabGroups.length;
       panel.querySelector(".swgt-create-all").click();
-      await TestUtils.waitForCondition(
-        () => win.gBrowser.tabGroups.length === groupsBefore + 2,
+      Assert.equal(
+        win.gBrowser.tabGroups.length,
+        groupsBefore + 2,
         "Both groups created"
       );
 

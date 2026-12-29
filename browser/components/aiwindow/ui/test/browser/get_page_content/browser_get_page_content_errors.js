@@ -13,47 +13,30 @@ describe("Get Page Content errors", () => {
     await typeInSmartbar(sidebarBrowser, "What does that page say?");
     await submitSmartbar(sidebarBrowser);
 
-    conversation = await TestUtils.waitForCondition(
-      () => getChatConversation(sidebarBrowser),
-      "The Smartbar submission creates a conversation"
-    );
+    conversation = getChatConversation(sidebarBrowser);
   });
 
   afterEach(() => {
     conversation = null;
   });
 
+  async function getToolResult(url) {
+    const callId = await testWindow.engine.respondToWithToolCall({
+      toolName: GetPageContentTool.name,
+      toolParams: { url_list: [url] },
+    });
+    await testWindow.engine.captureRequest({ purpose: "chat" });
+    return conversation.messages.find(
+      message =>
+        message.role === MESSAGE_ROLE.TOOL &&
+        message.content?.name === GetPageContentTool.name &&
+        message.content.tool_call_id === callId
+    );
+  }
+
   it("reports the correct URL when a stored Smart Page is missing", async () => {
     const missing = "about:smartpage?page=missing-content-test";
-
-    await testWindow.engine.respondTo({
-      purpose: "chat",
-      response: {
-        text: "",
-        tokens: null,
-        isPrompt: false,
-        toolCalls: [
-          {
-            id: "call_missing_smartpage",
-            function: {
-              name: GetPageContentTool.name,
-              arguments: JSON.stringify({ url_list: [missing] }),
-            },
-          },
-        ],
-      },
-    });
-
-    const toolMessage = await TestUtils.waitForCondition(
-      () =>
-        conversation.messages.find(
-          message =>
-            message.role === MESSAGE_ROLE.TOOL &&
-            message.content?.name === GetPageContentTool.name &&
-            !message.content.body?.pending
-        ),
-      "The missing Smart Page result reaches the conversation"
-    );
+    const toolMessage = await getToolResult(missing);
 
     Assert.deepEqual(
       toolMessage.content.body,
@@ -63,34 +46,7 @@ describe("Get Page Content errors", () => {
   });
 
   it("blocks other about URLs", async () => {
-    await testWindow.engine.respondTo({
-      purpose: "chat",
-      response: {
-        text: "",
-        tokens: null,
-        isPrompt: false,
-        toolCalls: [
-          {
-            id: "call_blocked_about_url",
-            function: {
-              name: GetPageContentTool.name,
-              arguments: JSON.stringify({ url_list: ["about:config"] }),
-            },
-          },
-        ],
-      },
-    });
-
-    const toolMessage = await TestUtils.waitForCondition(
-      () =>
-        conversation.messages.find(
-          message =>
-            message.role === MESSAGE_ROLE.TOOL &&
-            message.content?.name === GetPageContentTool.name &&
-            !message.content.body?.pending
-        ),
-      "The blocked URL result reaches the conversation"
-    );
+    const toolMessage = await getToolResult("about:config");
 
     Assert.deepEqual(
       toolMessage.content.body,

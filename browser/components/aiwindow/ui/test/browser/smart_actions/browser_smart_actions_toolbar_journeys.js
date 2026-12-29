@@ -335,15 +335,9 @@ describe("Suggestions toolbar journeys", () => {
         actions: labels.map(label => ({ type: "search", label })),
       })
     );
-    const aiWindow = await AIWindowUI.waitForAiWindow(
-      win.document.getElementById(AIWindowUI.BROWSER_ID)
-    );
-    await TestUtils.waitForCondition(
-      () =>
-        aiWindow.conversation.transientStarters?.some(
-          ({ text }) => text === labels[2]
-        ),
-      "The third search starts in the sidebar"
+    // The third search starts in the sidebar.
+    await waitForSidebarStarters(win, starters =>
+      starters.some(({ text }) => text === labels[2])
     );
     const engines = page.engine.createEngine.callCount;
 
@@ -355,10 +349,15 @@ describe("Suggestions toolbar journeys", () => {
       () => suggestionLabels(win).includes(labels[2]),
       "The third search moves into the bar"
     );
-    await TestUtils.waitForCondition(() => {
-      const items = aiWindow.conversation.transientStarters;
-      return items?.length === 1 && items[0].text === labels[3];
-    }, "The sidebar keeps the fourth search");
+    const kept = await waitForSidebarStarters(
+      win,
+      starters => !starters.some(({ text }) => text === labels[2])
+    );
+    Assert.deepEqual(
+      kept.map(({ text }) => text),
+      [labels[3]],
+      "The sidebar keeps the fourth search"
+    );
     Assert.equal(
       page.engine.createEngine.callCount,
       engines,
@@ -410,18 +409,9 @@ describe("Suggestions toolbar journeys", () => {
       await AIWindowUI.openSidebar(page.win);
       onTestFinished(() => AIWindowUI.closeSidebar(page.win));
 
-      const sidebarBrowser = page.win.document.getElementById(
-        AIWindowUI.BROWSER_ID
-      );
-      const aiWindow = await AIWindowUI.waitForAiWindow(sidebarBrowser);
-      await TestUtils.waitForCondition(
-        () => aiWindow.conversation.transientStarters?.length,
-        "The sidebar's starters settle"
-      );
+      const starters = await waitForSidebarStarters(page.win);
       Assert.ok(
-        !aiWindow.conversation.transientStarters.some(
-          ({ type }) => type == "resume"
-        ),
+        !starters.some(({ type }) => type == "resume"),
         "The sidebar leaves the journey to the bar"
       );
     });

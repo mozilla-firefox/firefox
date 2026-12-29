@@ -234,7 +234,8 @@ describe("Monitor button", () => {
     afterEach(async () => {
       await SpecialPowers.popPrefEnv();
       Services.locale.availableLocales = originalAvailable;
-      await TestUtils.waitForCondition(
+      await waitForChange(
+        win.document.getElementById("nav-bar"),
         () => getMonitorButton(win),
         "Waiting for the monitor button to be restored"
       );
@@ -243,7 +244,8 @@ describe("Monitor button", () => {
     it("goes away once the locale leaves the market", async () => {
       Services.locale.requestedLocales = ["fr"];
 
-      await TestUtils.waitForCondition(
+      await waitForChange(
+        win.document.getElementById("nav-bar"),
         () => !getMonitorButton(win),
         "Monitor button goes away once the app locale leaves the market"
       );
@@ -251,14 +253,16 @@ describe("Monitor button", () => {
 
     it("comes back when the locale returns to the market", async () => {
       Services.locale.requestedLocales = ["fr"];
-      await TestUtils.waitForCondition(
+      await waitForChange(
+        win.document.getElementById("nav-bar"),
         () => !getMonitorButton(win),
         "Waiting for the monitor button to go away"
       );
 
       Services.locale.requestedLocales = ["en-US"];
 
-      await TestUtils.waitForCondition(
+      await waitForChange(
+        win.document.getElementById("nav-bar"),
         () => getMonitorButton(win),
         "Monitor button comes back when the app locale returns to the market"
       );

@@ -30,6 +30,9 @@ const lazy = XPCOMUtils.declareLazy({
 
 const INPUTS_SELECTOR = "input, textarea";
 
+// Lets a page finish a burst of changes before its forms are read again.
+const FORM_UPDATE_DELAY_MS = 300;
+
 const PASSWORD_AUTOCOMPLETE_FIELD_NAMES = [
   "current-password",
   "new-password",
@@ -275,6 +278,7 @@ export class SmartFormFillDocument {
    * @type {number | null}
    */
   #formUpdateTimeout;
+  #pendingFormUpdate = null;
 
   /**
    * Creates a manager for a document.
@@ -397,6 +401,8 @@ export class SmartFormFillDocument {
 
     this.#formUpdateTimeout = null;
     this.#formUpdateAffectedGroupsMap = null;
+    this.#pendingFormUpdate?.resolve();
+    this.#pendingFormUpdate = null;
   }
 
   /**
@@ -423,12 +429,29 @@ export class SmartFormFillDocument {
   /**
    * Gets the focused form and its empty field IDs. Null when the focused
    * field belongs to no tracked form, or to one that no longer has enough
-   * fields the user can edit for Smart Form Fill to handle it.
+   * fields the user can edit for Smart Form Fill to handle it. Queued
+   * document changes are applied first, unless the page keeps making more.
    *
-   * @returns {FocusedForm | null}
+   * @returns {Promise<FocusedForm | null>}
    */
-  getFocusedForm() {
-    const field = this.#getFocusedField();
+  async getFocusedForm() {
+    // Focus can move to another form during the wait, or the page can replace
+    // the field.
+    let field = this.#getFocusedField();
+    if (this.#pendingFormUpdate) {
+      await Promise.race([
+        this.#pendingFormUpdate.promise,
+        new Promise(resolve =>
+          this.#doc.defaultView.setTimeout(resolve, FORM_UPDATE_DELAY_MS)
+        ),
+      ]);
+    }
+    if (this.#destroyed) {
+      return null;
+    }
+    if (!field?.isConnected) {
+      field = this.#getFocusedField();
+    }
     if (!field) {
       return null;
     }
@@ -1472,14 +1495,20 @@ export class SmartFormFillDocument {
       ...affectedGroups,
     ]);
 
+    this.#pendingFormUpdate ??= Promise.withResolvers();
     this.#formUpdateTimeout = this.#doc.defaultView.setTimeout(() => {
       const groups = this.#formUpdateAffectedGroupsMap;
+      const pendingUpdate = this.#pendingFormUpdate;
       this.#formUpdateAffectedGroupsMap = null;
-
       this.#formUpdateTimeout = null;
+      this.#pendingFormUpdate = null;
 
-      this.#triggerFormUpdate(groups);
-    }, 300);
+      try {
+        this.#triggerFormUpdate(groups);
+      } finally {
+        pendingUpdate.resolve();
+      }
+    }, FORM_UPDATE_DELAY_MS);
   }
 
   /**

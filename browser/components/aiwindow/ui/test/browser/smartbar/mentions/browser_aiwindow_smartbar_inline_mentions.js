@@ -78,14 +78,36 @@ describe("Smartbar inline mentions", () => {
   });
 
   it("inserts a mention when Enter is pressed on a suggestion", async () => {
+    const { smartbar } = await AIWindowUI.waitForAiWindowReady(browser);
+    const list = smartbar.querySelector("smartwindow-panel-list");
+    await list.updateComplete;
+    const panel = list.shadowRoot.querySelector("panel-list");
+    const shown = BrowserTestUtils.waitForEvent(
+      panel,
+      "shown",
+      false,
+      event => event.target === panel,
+      true
+    );
     await typeInSmartbar(browser, "@");
-    await waitForPanelOpen(browser);
+    await shown;
 
-    await BrowserTestUtils.synthesizeKey("KEY_ArrowDown", {}, browser);
-    await BrowserTestUtils.synthesizeKey("KEY_Enter", {}, browser);
+    const win = browser.contentWindow;
+    EventUtils.synthesizeKey("KEY_ArrowDown", {}, win);
+    const focused = list.shadowRoot.activeElement;
+    if (!panel.contains(focused) || !focused.matches("panel-item")) {
+      throw new Error("ArrowDown did not focus a mention suggestion");
+    }
 
+    const editor = smartbar.querySelector("moz-multiline-editor");
+    const inserted = waitForChange(
+      editor.shadowRoot,
+      () => editor.shadowRoot.querySelector("smartwindow-chip"),
+      "The selected mention renders in the editor"
+    );
+    EventUtils.synthesizeKey("KEY_Enter", {}, win);
     Assert.ok(
-      await waitForMentionInserted(browser),
+      await inserted,
       "Editor should contain a mention after pressing Enter"
     );
   });
@@ -103,11 +125,14 @@ describe("Smartbar inline mentions", () => {
         .shadowRoot.querySelector("panel-list");
       const before = smartbar.value;
 
-      EventUtils.sendString("p", content);
-      await ContentTaskUtils.waitForCondition(
-        () => smartbar.value == before + "p",
-        "A filter letter reaches the editor while the mention panel is open"
+      const typed = ContentTaskUtils.waitForEvent(
+        smartbar.inputField,
+        "input",
+        false,
+        () => smartbar.value === before + "p"
       );
+      EventUtils.sendString("p", content);
+      await typed;
 
       let active = content.document.activeElement;
       while (active?.shadowRoot?.activeElement) {
@@ -389,9 +414,12 @@ describe("Smartbar inline mentions", () => {
         shadow.querySelector(".panel-tab-group-item panel-item").click();
 
         const editor = smartbar.querySelector("moz-multiline-editor");
-        await ContentTaskUtils.waitForCondition(
-          () => editor.getAllMentions().length,
-          "the tab group mention is inserted"
+        await ContentTaskUtils.waitForMutationCondition(
+          editor.shadowRoot,
+          { childList: true, subtree: true },
+          () =>
+            editor.getAllMentions().length &&
+            editor.shadowRoot.querySelector("smartwindow-chip")
         );
         const [mention] = editor.getAllMentions();
         return {

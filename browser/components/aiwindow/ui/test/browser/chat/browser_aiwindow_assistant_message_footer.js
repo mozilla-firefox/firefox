@@ -178,31 +178,32 @@ describe("assistant-message-footer in a Smart Window chat", () => {
   });
 
   it("shows up once the reply's last chunk arrives", async () => {
+    const aichatBrowser = await getAichatBrowser(browser);
     await typeInSmartbar(browser, "hello");
+    const rendered = promiseAssistantMessageRendered(browser);
     await submitSmartbar(browser);
-
-    await mock.engine.respondTo({
-      purpose: "chat",
-      response: "Hello from mock.",
+    const { respond } = await mock.engine.captureRequest({ purpose: "chat" });
+    await SpecialPowers.spawn(aichatBrowser, [], () => {
+      const root = content.document.querySelector("ai-chat-content").shadowRoot;
+      Assert.equal(
+        root.querySelector("assistant-message-footer"),
+        null,
+        "The pending reply has no footer"
+      );
     });
 
-    const aichatBrowser = await getAichatBrowser(browser);
-    await SpecialPowers.spawn(aichatBrowser, [], async () => {
-      await ContentTaskUtils.waitForCondition(
-        () => content.document.querySelector("ai-chat-content")?.shadowRoot,
-        "Wait for ai-chat-content to render"
-      );
-      const chatContent = content.document.querySelector("ai-chat-content");
+    respond("Hello from mock.");
+    const {
+      detail: { messageId },
+    } = await rendered;
 
-      await ContentTaskUtils.waitForMutationCondition(
-        chatContent.shadowRoot,
-        { childList: true, subtree: true },
-        () => chatContent.shadowRoot.querySelector("assistant-message-footer")
-      );
-
+    await SpecialPowers.spawn(aichatBrowser, [messageId], id => {
+      const root = content.document.querySelector("ai-chat-content").shadowRoot;
       Assert.ok(
-        chatContent.shadowRoot.querySelector("assistant-message-footer"),
-        "assistant chat bubble should have the footer when message is complete"
+        [...root.querySelectorAll("assistant-message-footer")].some(
+          footer => (footer.wrappedJSObject ?? footer).messageId === id
+        ),
+        "The rendered reply has its footer"
       );
     });
   });

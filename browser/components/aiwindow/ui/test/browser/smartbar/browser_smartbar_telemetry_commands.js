@@ -143,17 +143,19 @@ describe("Smartbar agent command telemetry", () => {
     await typeInSmartbar(browser, "/watch");
     await waitForPanelItem(browser);
 
-    await SpecialPowers.spawn(browser, [], async () => {
-      const smartbar = content.document.querySelector("ai-window").smartbar;
-      smartbar.inputField.focus();
-      for (let i = 0; i < "/watch".length; i++) {
-        EventUtils.synthesizeKey("KEY_Backspace", {}, content);
-      }
-      await ContentTaskUtils.waitForCondition(
-        () => !smartbar.untrimmedValue,
-        "Wait for the command to be cleared from the input"
-      );
-    });
+    const { smartbar } = await AIWindowUI.waitForAiWindowReady(browser);
+    const { inputField } = smartbar;
+    inputField.focus();
+    const cleared = BrowserTestUtils.waitForEvent(
+      inputField,
+      "input",
+      false,
+      () => !smartbar.untrimmedValue
+    );
+    for (let i = 0; i < "/watch".length; i++) {
+      EventUtils.synthesizeKey("KEY_Backspace", {}, browser.contentWindow);
+    }
+    await cleared;
 
     const events = Glean.smartWindow.agentCommandRemove.testGetValue();
     Assert.equal(

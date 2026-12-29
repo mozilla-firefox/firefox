@@ -26,10 +26,7 @@ describe("smartwindow-confirmation-modal", () => {
   async function click(target) {
     await target.updateComplete;
     target.scrollIntoView({ block: "center" });
-    await TestUtils.waitForCondition(
-      () => target.getBoundingClientRect().width,
-      "The target has rendered"
-    );
+    await waitForRenderedWidth(target);
     await new Promise(resolve => win.requestAnimationFrame(resolve));
     EventUtils.synthesizeMouseAtCenter(target, {}, win);
   }
@@ -127,11 +124,11 @@ describe("smartwindow-confirmation-modal", () => {
         "smartwindow-confirmation-card:cancel"
       );
       await SimpleTest.promiseFocus(win);
-      await TestUtils.waitForCondition(
-        () => card().shadowRoot?.activeElement == inCard(".cancel-button"),
+      Assert.equal(
+        card().shadowRoot.activeElement,
+        inCard(".cancel-button"),
         "Cancel has focus"
       );
-      await new Promise(resolve => win.requestAnimationFrame(resolve));
       const closed = waitForClosed("Enter closes the modal");
       EventUtils.synthesizeKey("KEY_Enter", {}, win);
       await Promise.all([cancelled, closed]);

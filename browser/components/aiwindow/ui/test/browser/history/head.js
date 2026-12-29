@@ -188,23 +188,6 @@ async function mockResponseWithSearchBrowsingHistory(
 }
 
 /**
- * Waits for and returns the recorded Glean events for a
- * History Thumbnail grid metric.
- *
- * @param {"historyDisplayed" | "historyClick"} metric
- *
- * @returns {Promise<Array<object>>} The recorded events
- */
-async function waitForHistoryTelemetry(metric) {
-  let events;
-  await TestUtils.waitForCondition(() => {
-    events = Glean.smartWindow[metric].testGetValue();
-    return events?.length;
-  }, `Wait for ${metric} telemetry event`);
-  return events;
-}
-
-/**
  * Clicks the nth item in the ai-chat-grid items
  *
  * @param {MozBrowser} browser The browser containing the chat area, fullpage or

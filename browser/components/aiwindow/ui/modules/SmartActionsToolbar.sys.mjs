@@ -7,6 +7,7 @@
  */
 
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
+import { AIWINDOW_EVENT } from "moz-src:///browser/components/aiwindow/ui/modules/AIWindowConstants.sys.mjs";
 import {
   ACTION_TYPES,
   actionLabel,
@@ -204,7 +205,18 @@ class ToolbarWindow {
         updateIfComparing();
       }
     };
-    win.addEventListener("ai-window:sidebar-toggle", this.update);
+    this.onStartersVisibilityChanged = ({ detail }) => {
+      if (detail.mode == "sidebar") {
+        SmartActionsToolbar.update(win);
+      }
+    };
+    win.addEventListener(AIWINDOW_EVENT.SIDEBAR_TOGGLE, this.update);
+    // Takes the chats back from the sidebar when it stops showing starters, as
+    // when its chat starts, and gives them to it when it shows them again.
+    win.addEventListener(
+      AIWINDOW_EVENT.STARTERS_VISIBILITY_CHANGED,
+      this.onStartersVisibilityChanged
+    );
   }
 
   /** @type {?SuggestionRequests} */
@@ -297,26 +309,16 @@ class ToolbarWindow {
   uninit() {
     this.#requests?.clear();
     this.followNavigation(false);
-    this.win.removeEventListener("ai-window:sidebar-toggle", this.update);
+    this.win.removeEventListener(AIWINDOW_EVENT.SIDEBAR_TOGGLE, this.update);
+    this.win.removeEventListener(
+      AIWINDOW_EVENT.STARTERS_VISIBILITY_CHANGED,
+      this.onStartersVisibilityChanged
+    );
   }
 }
 
 /** @type {WeakMap<ChromeWindow, ToolbarWindow>} */
 const windowStates = new WeakMap();
-
-let observingChanges = false;
-
-/**
- * Takes the chats back from the sidebar when it stops showing starters, as
- * when its chat starts, and gives them to it when it shows them again.
- *
- * @param {ChromeWindow} win
- */
-function onSidebarStartersChanged(win) {
-  if (windowStates.has(win)) {
-    SmartActionsToolbar.update(win);
-  }
-}
 
 /**
  * Lets the window's sidebar show the bar's share of the suggestions again.
@@ -1105,13 +1107,6 @@ export const SmartActionsToolbar = {
       state.reset({ keepAnswers: lazy.enabled && lazy.AIWindow.isEnabled });
       render(win);
       return;
-    }
-    if (!observingChanges) {
-      observingChanges = true;
-      Services.obs.addObserver(
-        onSidebarStartersChanged,
-        "smartwindow-sidebar-starters-changed"
-      );
     }
     const page = listen ? contextKey(browser) : null;
     const outdated = listen && isOutdated(browser, state.requests.get(page));

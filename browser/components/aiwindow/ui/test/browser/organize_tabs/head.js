@@ -53,10 +53,15 @@ async function addWebTabs(win, paths = ["a", "b", "c", "d"]) {
   );
   // Clustering skips a tab that is still busy or untitled, and both can
   // outlast the load event.
-  await TestUtils.waitForCondition(() => {
-    const candidates = AutoTabGroupingSuggestions.getCandidateTabs(win);
-    return tabs.every(tab => candidates.includes(tab));
-  }, "Every added tab is clusterable");
+  await Promise.all(
+    tabs.map(tab =>
+      waitForChange(
+        tab,
+        () => AutoTabGroupingSuggestions.getCandidateTabs(win).includes(tab),
+        "The added tab is clusterable"
+      )
+    )
+  );
 }
 
 async function navigateToContent(win, url = "https://example.com/") {
@@ -76,18 +81,68 @@ async function openGroupingWindowWithTabs() {
   return win;
 }
 
+/**
+ * @param {ChromeWindow} win - The window opening the Organize Tabs panel.
+ * @returns {Promise<XULElement>} The open panel.
+ */
+async function promiseGroupingPanelShown(win) {
+  const { target } = await BrowserTestUtils.waitForEvent(
+    win.document,
+    "popupshown",
+    true,
+    event => event.target.id === "smartwindow-group-tabs-panel"
+  );
+  return target;
+}
+
+/**
+ * @param {XULElement} panel - The Organize Tabs panel opening its flyout.
+ * @returns {Promise<XULElement>} The open flyout with its content rendered.
+ */
+async function promiseGroupingFlyoutShown(panel) {
+  const { target } = await BrowserTestUtils.waitForEvent(
+    panel.ownerDocument,
+    "popupshown",
+    true,
+    event => event.target === panel._flyoutPanel
+  );
+  await target._flyoutEl.updateComplete;
+  return target;
+}
+
+/**
+ * @param {XULElement} panel - The Organize Tabs panel closing its flyout.
+ * @returns {Promise<Event>} The flyout's popuphidden event.
+ */
+function promiseGroupingFlyoutHidden(panel) {
+  return BrowserTestUtils.waitForEvent(
+    panel._flyoutPanel,
+    "popuphidden",
+    false,
+    event => event.target === panel._flyoutPanel
+  );
+}
+
+/**
+ * @param {XULElement} panel - The Organize Tabs panel.
+ * @param {string} selector - The element inside the flyout receiving focus.
+ * @returns {Promise<Event>} The matching focus event.
+ */
+function promiseGroupingFlyoutFocus(panel, selector) {
+  return BrowserTestUtils.waitForEvent(
+    panel.ownerDocument,
+    "focusin",
+    true,
+    event =>
+      panel._flyoutPanel?.contains(event.target) &&
+      event.target.matches(selector)
+  );
+}
+
 async function openPanel(win) {
+  const shown = promiseGroupingPanelShown(win);
   AutoTabGrouping.toggleGroupTabsPanel(win);
-  const panel = await waitForChange(
-    win.document.getElementById("mainPopupSet"),
-    () => win.document.getElementById("smartwindow-group-tabs-panel"),
-    "The panel is added"
-  );
-  await TestUtils.waitForCondition(
-    () => panel.state === "open",
-    "Panel finished opening"
-  );
-  return panel;
+  return shown;
 }
 
 async function openPanelWithSuggestions(win) {

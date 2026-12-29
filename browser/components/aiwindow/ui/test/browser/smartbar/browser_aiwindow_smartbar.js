@@ -20,13 +20,9 @@ describe("Smartbar in the Smart Window", () => {
   let browser;
   let smartbar;
 
-  beforeEach(async () => {
-    aiWindow = page.browser.contentDocument.querySelector("ai-window");
-    browser = page.browser;
-    smartbar = await TestUtils.waitForCondition(
-      () => aiWindow.smartbar,
-      "Wait for the Smartbar"
-    );
+  beforeEach(() => {
+    ({ browser, aiWindow } = page);
+    ({ smartbar } = aiWindow);
   });
 
   describe("with a mocked model", () => {
@@ -204,9 +200,13 @@ describe("Smartbar in the Smart Window", () => {
   });
 
   it("clears after a search submit", async () => {
-    const searchQuery = "search for cats";
+    const searchQuery = "Search for tickets to the botanical garden";
     await stubLoadURL(browser);
-    await typeInSmartbar(browser, searchQuery);
+    // UrlbarProviderAiChat reuses the last intent for a related string within
+    // its debounce window, so typing can keep a prefix's intent; search() runs
+    // a single query.
+    smartbar.search(searchQuery);
+    await smartbar.lastQueryContextPromise;
     await waitForSmartbarAction(browser, "search");
     await assertSmartbarValue(
       browser,
@@ -214,8 +214,12 @@ describe("Smartbar in the Smart Window", () => {
       "Smartbar should have value"
     );
 
+    const committed = promiseSmartbarCommit(browser);
     await submitSmartbar(browser, { useButton: true, action: null });
 
+    const { action, value } = await committed;
+    Assert.equal(action, "search", "The CTA committed a search");
+    Assert.equal(value, searchQuery, "The search uses the entered terms");
     await assertSmartbarValue(browser, "", "Smartbar should be cleared");
   });
 
@@ -285,17 +289,14 @@ describe("Smartbar in the Smart Window", () => {
  * @returns {Promise<{prompts: Element, smartbarSlot: Element}>}
  */
 async function getPromptsAndSmartbarSlot(browser) {
-  const aiWindow = await TestUtils.waitForCondition(
-    () => browser.contentDocument?.querySelector("ai-window"),
-    "Wait for ai-window element"
+  const { shadowRoot } = await AIWindowUI.waitForAiWindowReady(browser);
+  return waitForChange(
+    shadowRoot,
+    () => {
+      const prompts = shadowRoot.querySelector("smartwindow-prompts");
+      const smartbarSlot = shadowRoot.querySelector("#smartbar-slot");
+      return prompts && smartbarSlot && { prompts, smartbarSlot };
+    },
+    "Wait for prompts and the Smartbar slot"
   );
-  const prompts = await TestUtils.waitForCondition(
-    () => aiWindow.shadowRoot?.querySelector("smartwindow-prompts"),
-    "Wait for smartwindow-prompts"
-  );
-  const smartbarSlot = await TestUtils.waitForCondition(
-    () => aiWindow.shadowRoot?.querySelector("#smartbar-slot"),
-    "Wait for #smartbar-slot"
-  );
-  return { prompts, smartbarSlot };
 }

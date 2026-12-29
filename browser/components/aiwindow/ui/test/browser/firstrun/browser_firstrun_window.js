@@ -76,14 +76,15 @@ describe("Before first run completes", () => {
 
     it("shows first run in the same tab when where is current", async () => {
       const tabCount = gBrowser.tabs.length;
-      await AIWindow.launchWindow(gBrowser.selectedBrowser, false, "other", {
+      const browser = gBrowser.selectedBrowser;
+      const loaded = BrowserTestUtils.browserLoaded(browser, {
+        wantLoad: FIRSTRUN_URL,
+      });
+      await AIWindow.launchWindow(browser, false, "other", {
         where: "current",
       });
 
-      await TestUtils.waitForCondition(
-        () => gBrowser.selectedBrowser.currentURI.spec === FIRSTRUN_URL,
-        "Should navigate to firstrun.html"
-      );
+      await loaded;
       Assert.equal(
         gBrowser.selectedBrowser.currentURI.spec,
         FIRSTRUN_URL,
@@ -96,11 +97,18 @@ describe("Before first run completes", () => {
     it("opens first run in a new tab by default", async () => {
       const tabCount = gBrowser.tabs.length;
 
+      const opened = BrowserTestUtils.waitForNewTab(
+        gBrowser,
+        FIRSTRUN_URL,
+        true
+      );
       await AIWindow.launchWindow(gBrowser.selectedBrowser);
 
-      await TestUtils.waitForCondition(
-        () => gBrowser.selectedBrowser.currentURI.spec === FIRSTRUN_URL,
-        "Should navigate to firstrun.html"
+      await opened;
+      Assert.equal(
+        gBrowser.selectedBrowser.currentURI.spec,
+        FIRSTRUN_URL,
+        "First run is selected"
       );
       Assert.equal(
         gBrowser.tabs.length,
@@ -150,6 +158,15 @@ describe("Before first run completes", () => {
       button.click();
       await viewShownPromise;
 
+      const opened = BrowserTestUtils.waitForNewTab(
+        gBrowser,
+        FIRSTRUN_URL,
+        true
+      );
+      const hidden = BrowserTestUtils.waitForPopupEvent(
+        PanelUI.panel,
+        "hidden"
+      );
       view.querySelector("#ai-window-switch-ai").click();
 
       await waitForAttribute(
@@ -158,10 +175,7 @@ describe("Before first run completes", () => {
         () => document.documentElement.hasAttribute("ai-window"),
         "Wait for the window to switch to a Smart Window"
       );
-      await TestUtils.waitForCondition(
-        () => gBrowser.selectedBrowser.currentURI.spec === FIRSTRUN_URL,
-        "Should navigate to firstrun.html"
-      );
+      await opened;
       Assert.equal(
         gBrowser.selectedBrowser.currentURI.spec,
         FIRSTRUN_URL,
@@ -178,9 +192,11 @@ describe("Before first run completes", () => {
         "https://example.com/",
         "The original page is preserved"
       );
-      await TestUtils.waitForCondition(
-        () => PanelUI.panel.state === "closed",
-        "Panel should close after switching"
+      await hidden;
+      Assert.equal(
+        PanelUI.panel.state,
+        "closed",
+        "Panel closes after switching"
       );
     });
 

@@ -194,14 +194,15 @@ describe("followup tokens", () => {
 
       const aichatBrowser = await getAichatBrowser(browser);
       await SpecialPowers.spawn(aichatBrowser, [], async () => {
-        await ContentTaskUtils.waitForCondition(
-          () =>
-            content.document
-              .querySelector("ai-chat-content")
-              ?.shadowRoot?.querySelectorAll("ai-chat-message").length >= 2,
-          "Saved conversation messages should be rendered in ai-chat-content"
-        );
         const chatContent = content.document.querySelector("ai-chat-content");
+        await chatContent.updateComplete;
+        await ContentTaskUtils.waitForMutationCondition(
+          chatContent.shadowRoot,
+          { childList: true, subtree: true },
+          () =>
+            chatContent.shadowRoot.querySelectorAll("ai-chat-message").length >=
+            2
+        );
         const renderedMessages = [
           ...chatContent.shadowRoot.querySelectorAll("ai-chat-message"),
         ];

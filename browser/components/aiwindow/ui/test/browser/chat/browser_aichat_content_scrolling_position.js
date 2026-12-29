@@ -58,21 +58,18 @@ describe("sidebar chat scroll position after switching tabs", () => {
       }
     );
 
-    await switchAwayAndBack(win, sidebarBrowser, chatTab, conversationId);
+    await switchAwayAndBack(win, chatTab, conversationId);
 
-    await SpecialPowers.spawn(
-      aichatBrowser,
-      [targetScrollTop],
-      async expected => {
-        const wrapper = content.document
-          .querySelector("ai-chat-content")
-          .shadowRoot.querySelector(".chat-content-wrapper");
-        await ContentTaskUtils.waitForCondition(
-          () => Math.abs(wrapper.scrollTop - expected) <= 1,
-          `The conversation's scrollTop should be restored to ${expected}`
-        );
-      }
-    );
+    await SpecialPowers.spawn(aichatBrowser, [targetScrollTop], expected => {
+      const wrapper = content.document
+        .querySelector("ai-chat-content")
+        .shadowRoot.querySelector(".chat-content-wrapper");
+      Assert.lessOrEqual(
+        Math.abs(wrapper.scrollTop - expected),
+        1,
+        `The conversation's scrollTop should be restored to ${expected}`
+      );
+    });
   });
 
   it("scrolls a chat left at the bottom to the bottom of its content", async () => {
@@ -84,10 +81,10 @@ describe("sidebar chat scroll position after switching tabs", () => {
       wrapper.scrollTop = wrapper.scrollHeight;
     });
 
-    await switchAwayAndBack(win, sidebarBrowser, chatTab, conversationId);
+    await switchAwayAndBack(win, chatTab, conversationId);
 
     // wasAtBottom should send us to the bottom of the actual content.
-    await SpecialPowers.spawn(aichatBrowser, [], async () => {
+    await SpecialPowers.spawn(aichatBrowser, [], () => {
       const chatContent = content.document.querySelector("ai-chat-content");
       const wrapper = chatContent.shadowRoot.querySelector(
         ".chat-content-wrapper"
@@ -95,15 +92,14 @@ describe("sidebar chat scroll position after switching tabs", () => {
       const innerWrapper = chatContent.shadowRoot.querySelector(
         ".chat-inner-wrapper"
       );
-      await ContentTaskUtils.waitForCondition(() => {
-        const lastChild = innerWrapper.lastElementChild;
-        if (!lastChild) {
-          return false;
-        }
-        const lastChildRect = lastChild.getBoundingClientRect();
-        const wrapperRect = wrapper.getBoundingClientRect();
-        return lastChildRect.bottom <= wrapperRect.bottom + 5;
-      }, "Last actual content should align with viewport bottom");
+      const lastChildRect =
+        innerWrapper.lastElementChild.getBoundingClientRect();
+      const wrapperRect = wrapper.getBoundingClientRect();
+      Assert.lessOrEqual(
+        Math.abs(lastChildRect.bottom - wrapperRect.bottom),
+        5,
+        "Last actual content should align with viewport bottom"
+      );
     });
   });
 });
@@ -114,23 +110,34 @@ describe("sidebar chat scroll position after switching tabs", () => {
  * the chat's tab.
  *
  * @param {ChromeWindow} win
- * @param {MozBrowser} sidebarBrowser
  * @param {MozTabbrowserTab} chatTab - The tab the chat was sent from
  * @param {string} conversationId - The chat's conversation id
  */
-async function switchAwayAndBack(win, sidebarBrowser, chatTab, conversationId) {
-  await BrowserTestUtils.openNewForegroundTab(
-    win.gBrowser,
-    "https://example.com/"
+async function switchAwayAndBack(win, chatTab, conversationId) {
+  const otherTab = await useTabs().open("https://example.com/", {
+    win,
+    background: true,
+  });
+  const changed = BrowserTestUtils.waitForEvent(
+    win,
+    AIWINDOW_EVENT.CONVERSATION_CHANGED,
+    false,
+    ({ detail }) => detail.mode === "sidebar" && detail.tab === otherTab
   );
-  await TestUtils.waitForCondition(
-    async () => (await getConversationId(sidebarBrowser)) !== conversationId,
-    "Sidebar should switch away from the chat"
+  await BrowserTestUtils.switchTab(win.gBrowser, otherTab);
+  const { detail } = await changed;
+  Assert.notEqual(
+    detail.conversationId,
+    conversationId,
+    "The sidebar changes chats"
+  );
+
+  const restored = promiseSidebarConversationRestored(
+    win,
+    chatTab,
+    conversationId
   );
 
   await BrowserTestUtils.switchTab(win.gBrowser, chatTab);
-  await TestUtils.waitForCondition(
-    async () => (await getConversationId(sidebarBrowser)) === conversationId,
-    "Sidebar should restore the chat"
-  );
+  await restored;
 }

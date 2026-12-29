@@ -29,8 +29,9 @@ describe("Auto Tab Grouping toolbar button", () => {
 
       const groupsBefore = win.gBrowser.tabGroups.length;
       panel.querySelector(".swgt-suggestion").click();
-      await TestUtils.waitForCondition(
-        () => win.gBrowser.tabGroups.length === groupsBefore + 1,
+      Assert.equal(
+        win.gBrowser.tabGroups.length,
+        groupsBefore + 1,
         "Clicking one suggestion created one group"
       );
 
@@ -53,14 +54,19 @@ describe("Auto Tab Grouping toolbar button", () => {
         1,
         "The created group is listed under 'Just created'"
       );
-      await TestUtils.waitForCondition(
-        () => win.document.activeElement === remaining,
+      if (win.document.activeElement !== remaining) {
+        await BrowserTestUtils.waitForEvent(remaining, "focus");
+      }
+      Assert.equal(
+        win.document.activeElement,
+        remaining,
         "Focus moves to the suggestion that took its place"
       );
 
       remaining.click();
-      await TestUtils.waitForCondition(
-        () => win.gBrowser.tabGroups.length === groupsBefore + 2,
+      Assert.equal(
+        win.gBrowser.tabGroups.length,
+        groupsBefore + 2,
         "The second suggestion created the second group without reopening"
       );
       const accepted = Glean.smartWindow.autoTabGroupAccepted.testGetValue();
@@ -77,8 +83,9 @@ describe("Auto Tab Grouping toolbar button", () => {
       const groupsBefore = win.gBrowser.tabGroups.length;
       const tabsBefore = win.gBrowser.tabs.length;
       panel.querySelector(".swgt-create-all").click();
-      await TestUtils.waitForCondition(
-        () => win.gBrowser.tabGroups.length === groupsBefore + 2,
+      Assert.equal(
+        win.gBrowser.tabGroups.length,
+        groupsBefore + 2,
         "Both groups created"
       );
       await waitForChange(
@@ -123,8 +130,11 @@ describe("Auto Tab Grouping toolbar button", () => {
         ungroup,
         "The 'Ungroup' row can take focus"
       );
+      const card = panel.querySelector(".swgt-card");
+      const cardFocused = BrowserTestUtils.waitForEvent(card, "focus");
       ungroup.click();
-      await TestUtils.waitForCondition(
+      await waitForChange(
+        win.gBrowser.tabContainer,
         () => win.gBrowser.tabGroups.length === groupsBefore,
         "Ungroup reverses every created group"
       );
@@ -157,8 +167,10 @@ describe("Auto Tab Grouping toolbar button", () => {
         () => !panel.querySelectorAll(".swgt-recent-row").length,
         "The 'Just created' list is cleared"
       );
-      await TestUtils.waitForCondition(
-        () => win.document.activeElement === panel.querySelector(".swgt-card"),
+      await cardFocused;
+      Assert.equal(
+        win.document.activeElement,
+        card,
         "Focus lands on the card once the 'Ungroup' row it was on is gone"
       );
     });

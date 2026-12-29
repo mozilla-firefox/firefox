@@ -265,24 +265,14 @@ async function openTabSelector(win, browser, actor) {
   const dialogManager = win.gBrowser
     .getTabDialogBox(browser)
     .getTabDialogManager();
+  const opened = waitForFormFillDialog(dialogManager, "ai-sff-tab-selector");
   const edited = actor.onAutoCompleteEntrySelected("SmartFormFill:EditSources");
-
-  // The request gives up rather than throwing when the form is not ready for
-  // it, which without this would only show as a wait for a dialog that is
-  // never coming.
-  const opened = await Promise.race([
-    edited.then(() => false),
-    TestUtils.waitForCondition(() => dialogManager._dialogs.length === 1)
-      .then(() => true)
-      .catch(() => false),
-  ]);
-  Assert.ok(
-    opened,
-    "Expected editing the sources to open the tab selector, it gave up instead"
-  );
-
-  const dialog = dialogManager._dialogs[0];
-  await dialog._dialogReady;
+  const dialog = await Promise.race([opened, edited.then(() => null)]);
+  if (!dialog) {
+    throw new Error(
+      "Editing the sources completed without opening the tab selector"
+    );
+  }
 
   const dialogWindow = dialog._frame.contentWindow;
   const tabSelector = dialogWindow.document.querySelector(

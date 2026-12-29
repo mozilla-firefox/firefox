@@ -32,10 +32,7 @@ describe("smartwindow-digest-modal", () => {
 
   async function click(target) {
     target.scrollIntoView({ block: "center" });
-    await TestUtils.waitForCondition(
-      () => target.getBoundingClientRect().width,
-      "The target has rendered"
-    );
+    await waitForRenderedWidth(target);
     EventUtils.synthesizeMouseAtCenter(target, {}, win);
   }
 

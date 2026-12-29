@@ -71,8 +71,9 @@ describe("AITab ToolUI failure cleanup", () => {
       ["smartwindow-aitab-creating-an-aitab-failed"],
       "The failure replaces the pending row"
     );
-    await TestUtils.waitForCondition(
-      async () => (await readAITabCard(browser)) === null,
+    Assert.equal(
+      await readAITabCard(browser),
+      null,
       "The failed generation shows no AITab card"
     );
 

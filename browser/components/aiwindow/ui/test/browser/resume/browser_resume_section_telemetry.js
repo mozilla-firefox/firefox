@@ -38,7 +38,7 @@ describe("Resume section telemetry", () => {
     });
 
     it("records the collapsed section once", async () => {
-      const events = await waitForDisplayed(aiWindow);
+      const events = await waitForResumeSectionDisplayed(aiWindow);
 
       Assert.equal(events.length, 1, "The section is recorded once");
       Assert.deepEqual(
@@ -88,7 +88,7 @@ describe("Resume section telemetry", () => {
 
     // Removing a card triggers the initial-impression update path.
     it("is not recorded again when a card is removed", async () => {
-      await waitForDisplayed(aiWindow);
+      await waitForResumeSectionDisplayed(aiWindow);
       const card = section.shadowRoot.querySelector("smartwindow-resume-card");
 
       await clickResumeCardMenuItem(card, "aiwindow-resume-card-dismiss-menu");
@@ -119,7 +119,7 @@ describe("Resume section telemetry", () => {
       stubs = await stubResumeActivityGeneration(sandbox);
       aiWindow = await openOnlyAIWindowTab(win);
       ({ section } = await waitForResumeCard(aiWindow));
-      await waitForDisplayed(aiWindow);
+      await waitForResumeSectionDisplayed(aiWindow);
     });
 
     useTelemetry();
@@ -158,7 +158,7 @@ describe("Resume section telemetry", () => {
       const aiWindow = await openOnlyAIWindowTab(win);
       await waitForResumeCard(aiWindow);
 
-      const events = await waitForDisplayed(aiWindow);
+      const events = await waitForResumeSectionDisplayed(aiWindow);
 
       Assert.equal(events.length, 1, "The section is recorded once");
       Assert.equal(
@@ -179,7 +179,7 @@ describe("Resume section telemetry", () => {
     });
 
     it("records the empty state", async () => {
-      const [event] = await waitForDisplayed(aiWindow);
+      const [event] = await waitForResumeSectionDisplayed(aiWindow);
 
       Assert.equal(
         event.extra.state,
@@ -190,7 +190,7 @@ describe("Resume section telemetry", () => {
     });
 
     it("records hide_section when the empty section is hidden", async () => {
-      await waitForDisplayed(aiWindow);
+      await waitForResumeSectionDisplayed(aiWindow);
       const section = aiWindow.shadowRoot.querySelector(
         "smartwindow-resume-section"
       );
@@ -208,14 +208,3 @@ describe("Resume section telemetry", () => {
     });
   });
 });
-
-/**
- * @param {Element} aiWindow
- * @returns {Promise<object[]>} The page's displayed events, once it has one.
- */
-function waitForDisplayed(aiWindow) {
-  return TestUtils.waitForCondition(() => {
-    const events = pageEvents("resumeCardsDisplayed", aiWindow);
-    return events.length && events;
-  }, "Wait for the resume cards displayed event");
-}

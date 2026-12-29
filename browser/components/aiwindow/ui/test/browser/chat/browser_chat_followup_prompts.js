@@ -38,12 +38,13 @@ describe("chat follow-up suggestions", () => {
             followUpSuggestions: followUps,
           });
 
-          const buttons = await ContentTaskUtils.waitForCondition(() => {
-            const found = chatContent.shadowRoot
-              .querySelector("smartwindow-prompts")
-              ?.shadowRoot?.querySelectorAll(".sw-prompt-button");
-            return found?.length && found;
-          }, "The follow-up prompts render");
+          await chatContent.updateComplete;
+          const prompts = chatContent.shadowRoot.querySelector(
+            "smartwindow-prompts"
+          );
+          await prompts.updateComplete;
+          const buttons =
+            prompts.shadowRoot.querySelectorAll(".sw-prompt-button");
           return Array.from(buttons, button => button.textContent.trim());
         }
       );

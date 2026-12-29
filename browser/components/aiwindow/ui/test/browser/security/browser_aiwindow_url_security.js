@@ -133,7 +133,8 @@ describe("Link unfurling in a Smart Window chat", () => {
   it("discloses links that aren't in the seen URLs the actor pushes", async () => {
     const testConversationId = "test-integration-conv-" + Date.now();
     const testMessageId = "test-integration-msg";
-    const innerBC = (await getAichatBrowser(browser)).browsingContext;
+    const aichatBrowser = await getAichatBrowser(browser);
+    const innerBC = aichatBrowser.browsingContext;
     Assert.equal(
       innerBC.currentURI.spec,
       "about:aichatcontent",
@@ -145,33 +146,41 @@ describe("Link unfurling in a Smart Window chat", () => {
       "Inner browser should have privilegedabout remote type."
     );
     await SpecialPowers.spawn(innerBC, [], async () => {
-      await ContentTaskUtils.waitForMutationCondition(
-        content.document,
-        { childList: true, subtree: true },
-        () => content.document.querySelector("ai-chat-content")
-      );
       const chatContent = content.document.querySelector("ai-chat-content");
-      Assert.ok(chatContent, "ai-chat-content should exist");
-      await ContentTaskUtils.waitForCondition(
-        () => chatContent.shadowRoot?.querySelector(".chat-content-wrapper"),
-        "ai-chat-content shadow DOM should be rendered"
+      await chatContent.wrappedJSObject.updateComplete;
+      Assert.ok(
+        chatContent.shadowRoot.querySelector(".chat-content-wrapper"),
+        "The ready chat content has rendered its wrapper"
       );
     });
 
+    const seenUrlsPushed = BrowserTestUtils.waitForContentEvent(
+      aichatBrowser,
+      "aiChatContentActor:seen-urls",
+      true,
+      event => event.detail.conversationId.startsWith("test-integration-conv-"),
+      true
+    );
     innerBC.currentWindowGlobal
       .getActor("AIChatContent")
       .dispatchSeenUrlsToChatContent({
         conversationId: testConversationId,
         seenUrls: new Set([SEEN_URL]),
       });
+    await seenUrlsPushed;
     await SpecialPowers.spawn(
       innerBC,
       [UNSEEN_URL, SEEN_URL, testConversationId, testMessageId],
-      async (unseen, seen, convId, messageId) => {
+      (unseen, seen, convId, messageId) => {
         const chatContent = content.document.querySelector("ai-chat-content");
-        await ContentTaskUtils.waitForCondition(
-          () => chatContent.wrappedJSObject.seenUrls?.size > 0,
-          "seenUrls should be pushed via actor chain"
+        Assert.equal(
+          chatContent.wrappedJSObject.conversationId,
+          convId,
+          "The actor updated seen URLs for this conversation"
+        );
+        Assert.ok(
+          chatContent.wrappedJSObject.seenUrls.has(seen),
+          "The seen URL was pushed through the actor chain"
         );
         const detail = Cu.cloneInto(
           {
@@ -294,21 +303,43 @@ function waitForRenderedLinks(target, messageId, expected) {
     [messageId, expected],
     async (id, { anchors, labels }) => {
       const selector = `ai-chat-message[data-message-id="${id}"]`;
-      const assistantDiv = await ContentTaskUtils.waitForCondition(() => {
-        const message =
-          content.document.querySelector(selector) ??
-          content.document
-            .querySelector("ai-chat-content")
-            ?.shadowRoot?.querySelector(selector);
-        const div = (message?.shadowRoot ?? message)?.querySelector(
-          ".message-assistant"
-        );
-        return (
-          div?.querySelectorAll("a[href]").length === anchors &&
-          div.querySelectorAll(".untrusted-link-label").length === labels &&
-          div
-        );
-      }, `Wait for ${anchors} links and ${labels} disclosure labels`);
+      const standaloneMessage = content.document.querySelector(selector);
+      const root = standaloneMessage
+        ? standaloneMessage.parentNode
+        : content.document.querySelector("ai-chat-content").shadowRoot;
+      const getMessage = () => root.querySelector(selector);
+      await ContentTaskUtils.waitForMutationCondition(
+        root,
+        {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["data-message-id"],
+        },
+        getMessage
+      );
+      const message = getMessage();
+      await (message.wrappedJSObject ?? message).updateComplete;
+      const messageRoot = message.shadowRoot;
+      const getAssistantDiv = () =>
+        messageRoot.querySelector(".message-assistant");
+      await ContentTaskUtils.waitForMutationCondition(
+        messageRoot,
+        {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          characterData: true,
+        },
+        () => {
+          const div = getAssistantDiv();
+          return (
+            div?.querySelectorAll("a[href]").length === anchors &&
+            div.querySelectorAll(".untrusted-link-label").length === labels
+          );
+        }
+      );
+      const assistantDiv = getAssistantDiv();
       return {
         anchors: Array.from(assistantDiv.querySelectorAll("a"), a => ({
           href: a.getAttribute("href"),

@@ -29,7 +29,8 @@ not be refactored to Mochia unless explicitly asked to refactor to Mochia.
   `openAIEngine.build`. Tests of the real engine or HTTP layer go in `http/`
   with `MockOpenAIServer`.
 - Don't add `*ForTesting` exports or test-only hooks to production modules,
-  even where older code has them.
+  even where older code has them. The lifecycle events and promise getters
+  below, which features can use too, are fine.
 - Don't sleep, including through `content.setTimeout` or `win.setTimeout`.
   Wait for the state the test asserts, not one production code may pass
   through or skip.
@@ -38,10 +39,36 @@ not be refactored to Mochia unless explicitly asked to refactor to Mochia.
   page runs in the parent process: wait on it from the test with
   `waitForChange` or `waitForAttribute`, through `page.aiWindow`, not inside a
   `SpecialPowers.spawn`. Inside a spawn into a content process, such as the
-  chat, use `ContentTaskUtils.waitForMutationCondition`. Poll with
-  `waitForCondition` through nested shadow roots or unreflected properties.
+  chat, use `ContentTaskUtils.waitForMutationCondition`. For an unreflected
+  property or nested shadow roots, prefer a lifecycle event or the component's
+  update promise. Use `waitForCondition` only if no signal covers the change.
 - Assert on Fluent IDs, not English text. Cover edge cases such as empty,
   very long and malformed input.
+
+### Waiting for Smart Window work
+
+Register the wait before the action. Match the tab and conversation, and the
+load, turn or message ID when more than one operation can finish. Capture
+these values before switching tabs. If the action creates a tab, compare the
+event's tab with the one the action opened.
+
+- Use `waitForSidebarOpen` for the slide and `waitForSidebarReady` before
+  interacting with the Smartbar. Use `promiseSidebarTabStateApplied` for a
+  restored draft and `promiseSidebarConversationRestored` for the transcript.
+- Use `promiseStartersSettled` or `promiseSidebarStarters` to identify the
+  load. Check its outcome. A published set can be empty or have the same
+  size as the previous set. A `canceled` load can leave another load pending.
+  When only the starters shown matter, not which load they came from, use
+  `waitForSidebarStarters`.
+- Use `promiseChatTurnFinished` for a turn and assert its outcome.
+  `waitForSmartbarIdle` can return before a submitted turn starts. For a
+  visible reply, wait for `promiseAssistantMessageRendered` before checking
+  the chat. For stored state, use `waitForSavedChat`, which checks the saved
+  contents.
+- For other changes, wait for an event in `AIWINDOW_EVENT`. Add new
+  `ai-window:*` event names there, with a production listener.
+
+To prove something didn't happen, let the turn finish and check its outcome.
 
 ### Test design
 

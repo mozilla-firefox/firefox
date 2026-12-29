@@ -3,6 +3,10 @@
 
 "use strict";
 
+const { SmartWindowTelemetry } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/SmartWindowTelemetry.sys.mjs"
+);
+
 PromiseTestUtils.allowMatchingRejectionsGlobally(
   /conversationState\.map is not a function/
 );
@@ -32,7 +36,7 @@ describe("Smart Window client_error telemetry", () => {
       chatId = aiWindow.conversationId.toString();
     });
 
-    it("records an uncaught error with its file and line", async () => {
+    it("records an uncaught error with its file and line", () => {
       Assert.ok(aiWindow.isConnected, "ai-window is connected");
       const view = browser.contentDocument.defaultView;
       // The file and line are read from the Error object, not from the
@@ -47,10 +51,7 @@ describe("Smart Window client_error telemetry", () => {
         new view.ErrorEvent("error", { error, message: "boom from chrome" })
       );
 
-      const events = await waitForChatEvents(
-        Glean.smartWindow.clientError,
-        chatId
-      );
+      const events = chatEvents(Glean.smartWindow.clientError, chatId);
       const event = events.findLast(e => e.extra.name === "TypeError");
       Assert.ok(event, "client_error event for our synthetic error recorded");
       const extra = event.extra;
@@ -70,7 +71,7 @@ describe("Smart Window client_error telemetry", () => {
       Assert.equal(extra.location, "home", "location populated from ai-window");
     });
 
-    it("records an unhandled rejection", async () => {
+    it("records an unhandled rejection", () => {
       const view = browser.contentDocument.defaultView;
       const reason = new view.Error("rejected reason");
 
@@ -82,10 +83,7 @@ describe("Smart Window client_error telemetry", () => {
         })
       );
 
-      const events = await waitForChatEvents(
-        Glean.smartWindow.clientError,
-        chatId
-      );
+      const events = chatEvents(Glean.smartWindow.clientError, chatId);
       const event = events.findLast(e => e.extra.name === "Error");
       Assert.ok(event, "client_error for rejected promise recorded");
       Assert.equal(event.extra.source, "uncaught", "source uncaught");
@@ -96,7 +94,7 @@ describe("Smart Window client_error telemetry", () => {
       );
     });
 
-    it("classifies an error thrown from inside Lit as lit-render", async () => {
+    it("classifies an error thrown from inside Lit as lit-render", () => {
       const view = browser.contentDocument.defaultView;
       const litError = new view.TypeError("render exploded");
       litError.stack =
@@ -105,10 +103,7 @@ describe("Smart Window client_error telemetry", () => {
 
       view.dispatchEvent(new view.ErrorEvent("error", { error: litError }));
 
-      const events = await waitForChatEvents(
-        Glean.smartWindow.clientError,
-        chatId
-      );
+      const events = chatEvents(Glean.smartWindow.clientError, chatId);
       const event = events.findLast(e => e.extra.source === "lit-render");
       Assert.ok(event, "client_error for lit error recorded");
       Assert.equal(
@@ -126,6 +121,7 @@ describe("Smart Window client_error telemetry", () => {
 
   describe("on a chat content page without a Smart Window", () => {
     const tabs = useTabs();
+    const sandbox = useSandbox();
     let browser;
     let recordedBefore;
 
@@ -136,6 +132,7 @@ describe("Smart Window client_error telemetry", () => {
     });
 
     it("relays an error the chat content dispatches", async () => {
+      const recorded = promiseClientErrorRecorded(sandbox, "markdown");
       await SpecialPowers.spawn(browser, [], async () => {
         await content.customElements.whenDefined("ai-chat-content");
         const chatContent = content.document.querySelector("ai-chat-content");
@@ -157,10 +154,8 @@ describe("Smart Window client_error telemetry", () => {
         );
       });
 
-      const events = await waitForClientErrorsSince(
-        recordedBefore,
-        "Wait for client_error relayed from chat content"
-      );
+      await recorded;
+      const events = clientErrorsSince(recordedBefore);
       const event = events.findLast(e => e.extra.source === "markdown");
       Assert.ok(event, "markdown client_error relayed from content");
       Assert.equal(event.extra.name, "SyntaxError", "name forwarded");
@@ -178,6 +173,7 @@ describe("Smart Window client_error telemetry", () => {
     });
 
     it("relays the message key the chat content names", async () => {
+      const recorded = promiseClientErrorRecorded(sandbox, "message-data");
       await SpecialPowers.spawn(browser, [], async () => {
         await content.customElements.whenDefined("ai-chat-content");
         const chatContent = content.document.querySelector("ai-chat-content");
@@ -200,10 +196,8 @@ describe("Smart Window client_error telemetry", () => {
         );
       });
 
-      const events = await waitForClientErrorsSince(
-        recordedBefore,
-        "Wait for client_error relayed from chat content"
-      );
+      await recorded;
+      const events = clientErrorsSince(recordedBefore);
       const event = events.findLast(e => e.extra.source === "message-data");
       Assert.ok(event, "message-data client_error relayed from content");
       Assert.equal(
@@ -214,6 +208,7 @@ describe("Smart Window client_error telemetry", () => {
     });
 
     it("records an uncaught error in the chat content window", async () => {
+      const recorded = promiseClientErrorRecorded(sandbox, "uncaught");
       await SpecialPowers.spawn(browser, [], async () => {
         await content.customElements.whenDefined("ai-chat-content");
         const view = content.window;
@@ -222,10 +217,8 @@ describe("Smart Window client_error telemetry", () => {
         view.dispatchEvent(new view.ErrorEvent("error", { error: err }));
       });
 
-      const events = await waitForClientErrorsSince(
-        recordedBefore,
-        "Wait for client_error from chat content window listener"
-      );
+      await recorded;
+      const events = clientErrorsSince(recordedBefore);
       const event = events.findLast(e => e.extra.source === "uncaught");
       Assert.ok(event, "client_error for content window error recorded");
       Assert.equal(event.extra.source, "uncaught", "source uncaught");
@@ -237,6 +230,7 @@ describe("Smart Window client_error telemetry", () => {
     });
 
     it("records malformed message data without Smart Window context", async () => {
+      const recorded = promiseClientErrorRecorded(sandbox, "message-data");
       await SpecialPowers.spawn(browser, [], async () => {
         await content.customElements.whenDefined("ai-chat-content");
         const chatContent = content.document.querySelector("ai-chat-content");
@@ -249,10 +243,8 @@ describe("Smart Window client_error telemetry", () => {
         );
       });
 
-      const events = await waitForClientErrorsSince(
-        recordedBefore,
-        "Wait for client_error from malformed message data"
-      );
+      await recorded;
+      const events = clientErrorsSince(recordedBefore);
       const event = events.findLast(e => e.extra.source === "message-data");
       Assert.ok(event, "client_error for malformed message data recorded");
       Assert.equal(
@@ -269,6 +261,7 @@ describe("Smart Window client_error telemetry", () => {
     });
 
     it("records repeated malformed message data once", async () => {
+      const recorded = promiseClientErrorRecorded(sandbox, "message-data");
       await SpecialPowers.spawn(browser, [], async () => {
         await content.customElements.whenDefined("ai-chat-content");
         const chatContent = content.document.querySelector("ai-chat-content");
@@ -283,10 +276,8 @@ describe("Smart Window client_error telemetry", () => {
         }
       });
 
-      const events = await waitForClientErrorsSince(
-        recordedBefore,
-        "Wait for client_error from malformed message data"
-      );
+      await recorded;
+      const events = clientErrorsSince(recordedBefore);
       const messageDataEvents = events.filter(
         e => e.extra.source === "message-data"
       );
@@ -298,6 +289,7 @@ describe("Smart Window client_error telemetry", () => {
     });
 
     it("records a Lit render failure", async () => {
+      const recorded = promiseClientErrorRecorded(sandbox, "lit-render");
       await SpecialPowers.spawn(browser, [], async () => {
         await content.customElements.whenDefined("ai-chat-content");
         const chatContent = content.document.querySelector("ai-chat-content");
@@ -310,10 +302,8 @@ describe("Smart Window client_error telemetry", () => {
         chatContentJS.requestUpdate();
       });
 
-      const events = await waitForClientErrorsSince(
-        recordedBefore,
-        "Wait for client_error from Lit render failure"
-      );
+      await recorded;
+      const events = clientErrorsSince(recordedBefore);
       const event = events.findLast(e => e.extra.source === "lit-render");
       Assert.ok(event, "client_error for Lit render failure recorded");
       Assert.equal(
@@ -329,6 +319,7 @@ describe("Smart Window client_error telemetry", () => {
     });
 
     it("records a markdown failure once and not as lit-render", async () => {
+      const recorded = promiseClientErrorRecorded(sandbox, "markdown");
       await SpecialPowers.spawn(browser, [], async () => {
         await content.customElements.whenDefined("ai-chat-message");
         // Patch setHTML on the page's own (content-realm) Element prototype,
@@ -364,10 +355,8 @@ describe("Smart Window client_error telemetry", () => {
         }
       });
 
-      const events = await TestUtils.waitForCondition(() => {
-        const recorded = clientErrorsSince(recordedBefore);
-        return recorded.some(e => e.extra.source === "markdown") && recorded;
-      }, "Wait for client_error from markdown failure");
+      await recorded;
+      const events = clientErrorsSince(recordedBefore);
       const markdownEvents = events.filter(e => e.extra.source === "markdown");
       Assert.equal(
         markdownEvents.length,
@@ -414,15 +403,22 @@ function clientErrorsSince(recordedBefore) {
 }
 
 /**
- * @param {number} recordedBefore - countClientErrors() before the test's
- *   action.
- * @param {string} message - Shown if no event is recorded.
- * @returns {Promise<object[]>} The client_error events recorded since, once
- *   there are any.
+ * Waits for the parent to record the error reported by chat content.
+ *
+ * @param {object} sandbox - The active test's Sinon sandbox.
+ * @param {string} source - The error source expected from the actor.
+ * @returns {Promise<void>}
  */
-function waitForClientErrorsSince(recordedBefore, message) {
-  return TestUtils.waitForCondition(() => {
-    const events = clientErrorsSince(recordedBefore);
-    return events.length && events;
-  }, message);
+function promiseClientErrorRecorded(sandbox, source) {
+  const { promise, resolve } = Promise.withResolvers();
+  const record = SmartWindowTelemetry.recordClientErrorDetail;
+  sandbox
+    .stub(SmartWindowTelemetry, "recordClientErrorDetail")
+    .callsFake(function (detail, context) {
+      record.call(this, detail, context);
+      if (detail.source === source && !context?.chat_id) {
+        resolve();
+      }
+    });
+  return promise;
 }

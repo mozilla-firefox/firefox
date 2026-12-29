@@ -1123,12 +1123,9 @@ async function typeLocalizedWatchCommand(locale, keywords, value) {
  * @param {string} text - Text expected in an assistant message body
  */
 async function waitForModelText(chat, text) {
-  await TestUtils.waitForCondition(
-    () =>
-      chat.sidebarBrowser.contentDocument
-        .querySelector("ai-window")
-        ?.conversation?.messages.some(m => m.content?.body?.includes?.(text)),
-    `Waiting for the chat to record "${text}" for the model`
+  await waitForWatchChatMessage(
+    chat,
+    m => typeof m.content?.body === "string" && m.content.body.includes(text)
   );
 }
 

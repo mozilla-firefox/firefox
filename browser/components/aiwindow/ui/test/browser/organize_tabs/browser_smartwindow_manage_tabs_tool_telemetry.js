@@ -80,7 +80,8 @@ describe("manage_tabs telemetry funnel", () => {
       )
     );
 
-    await TestUtils.waitForCondition(
+    await waitForChange(
+      page.win.gBrowser.tabContainer,
       () => !page.win.gBrowser.tabs.includes(tab),
       "The targeted tab is really closed"
     );

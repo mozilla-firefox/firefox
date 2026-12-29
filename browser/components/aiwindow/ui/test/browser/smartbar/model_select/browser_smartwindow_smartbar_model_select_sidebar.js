@@ -57,6 +57,45 @@ describe("Smartbar model select", () => {
       await waitForSelectedModel(browserSidebar, newModel);
     });
 
+    it("restores the draft, chips and model in a new sidebar document", async () => {
+      const tab = await page.openTab("https://example.org/");
+      const browser = await waitForSidebarReady(sidebarWin);
+      await waitForSelectedModel(
+        browser,
+        FALLBACK_MODELS[DEFAULT_MODEL_CHOICE_ID].model
+      );
+      await switchSmartbarModel(browser, "1");
+      const original = AIWindowUI.findAiWindow(browser);
+      const chip = {
+        type: "tab",
+        url: "https://example.net/",
+        label: "Example",
+      };
+      original.smartbar.addContextMention(chip);
+      await typeInSmartbar(browser, "draft");
+      AIWindowUI.closeSidebar(sidebarWin);
+      browser.remove();
+
+      const applied = promiseSidebarTabStateApplied(sidebarWin, tab);
+      await AIWindowUI.openSidebar(sidebarWin);
+      await applied;
+
+      const restoredBrowser = await waitForSidebarReady(sidebarWin);
+      const restored = AIWindowUI.findAiWindow(restoredBrowser);
+      Assert.notEqual(restoredBrowser, browser, "A new sidebar was created");
+      Assert.equal(restored.smartbar.value, "draft", "The draft is restored");
+      Assert.deepEqual(
+        restored.smartbar.contextChips.map(item => item.url),
+        [chip.url],
+        "The chip is restored"
+      );
+      Assert.equal(
+        restored.selectedModelId,
+        FALLBACK_MODELS[1].model,
+        "The tab's model is restored"
+      );
+    });
+
     it("keeps a tab's model switch across tab switches", async () => {
       const tabA = await BrowserTestUtils.openNewForegroundTab(
         sidebarWin.gBrowser,

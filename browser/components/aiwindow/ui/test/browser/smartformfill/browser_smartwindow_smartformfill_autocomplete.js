@@ -48,7 +48,7 @@ function getSourcesValue(row) {
 /**
  * Moves the pointer over an autocomplete row and waits for the autofill
  * preview to settle. A row only reacts to a move once the popup's throttling
- * window has passed, so reset it before each attempt.
+ * window has passed, so reset it before moving the pointer.
  *
  * @param {Window} win AI Window owning the popup.
  * @param {XULPopupElement} popup Autocomplete popup.
@@ -59,13 +59,15 @@ async function hoverRow(win, popup, item) {
     "formautofill-preview-complete"
   );
 
-  await TestUtils.waitForCondition(() => {
-    popup.mLastMoveTime = 0;
-    EventUtils.synthesizeMouseAtCenter(item, { type: "mousemove" }, win);
-    return item.hasAttribute("selected");
-  }, "Waiting for the hovered row to be pointer-selected");
-
-  await previewSettled;
+  const selected = waitForAttribute(
+    item,
+    "selected",
+    () => item.hasAttribute("selected"),
+    "The hovered row is pointer-selected"
+  );
+  popup.mLastMoveTime = 0;
+  EventUtils.synthesizeMouseAtCenter(item, { type: "mousemove" }, win);
+  await Promise.all([selected, previewSettled]);
 }
 
 /**

@@ -40,46 +40,6 @@ function chatEvents(metric, chatId) {
 }
 
 /**
- * @param {object} metric - A Glean event metric.
- * @param {string} chatId - The page's conversation id.
- * @returns {Promise<object[]>} The page's events, once it has any.
- */
-function waitForChatEvents(metric, chatId) {
-  return TestUtils.waitForCondition(() => {
-    const events = chatEvents(metric, chatId);
-    return events.length && events;
-  }, "Wait for the page's telemetry events");
-}
-
-/**
- * Submits `value` through the page's smartbar.
- *
- * @param {MozBrowser} browser
- * @param {string} value
- * @param {string} action - The smartbar action, such as "chat".
- */
-async function dispatchSmartbarCommit(browser, value, action) {
-  const doc = browser.contentDocument;
-  const aiWindow = await waitForChange(
-    doc,
-    () => doc.querySelector("ai-window"),
-    "Wait for the ai-window element"
-  );
-  const smartbar = await TestUtils.waitForCondition(
-    () => aiWindow.smartbar,
-    "Wait for Smartbar to be rendered"
-  );
-
-  smartbar.ownerDocument.dispatchEvent(
-    new browser.contentWindow.CustomEvent("smartbar-commit", {
-      detail: { value, action },
-      bubbles: true,
-      composed: true,
-    })
-  );
-}
-
-/**
  * Hard-deletes every memory, so a test starts from an empty store.
  */
 async function clearMemories() {

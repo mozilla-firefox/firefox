@@ -25,14 +25,12 @@ describe("Smartbar focus with the accessibility theme", () => {
 
   beforeEach(async () => {
     await resetSmartbar(browser);
+    await AIWindowUI.waitForAiWindowReady(browser);
     let prefersContrast;
     ({ prefersContrast, forcedColors, focusOutlineColor } =
       await SpecialPowers.spawn(browser, [], async () => {
         const aiWindowElement = content.document.querySelector("ai-window");
-        const smartbar = await ContentTaskUtils.waitForCondition(
-          () => aiWindowElement.smartbar,
-          "Wait for Smartbar to be rendered"
-        );
+        const { smartbar } = aiWindowElement;
         const probe = content.document.createElement("div");
         probe.style.outlineColor = "var(--focus-outline-color)";
         smartbar.querySelector(".urlbar-background").append(probe);

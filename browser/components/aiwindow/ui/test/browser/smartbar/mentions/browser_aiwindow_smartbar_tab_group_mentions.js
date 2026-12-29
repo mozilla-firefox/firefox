@@ -323,10 +323,6 @@ async function removeSmartbarContextChip(browser, label) {
 async function getUserMessageChipTypes(browser, messageIndex) {
   const aichatBrowser = await getAichatBrowser(browser);
   return SpecialPowers.spawn(aichatBrowser, [messageIndex], async msgIndex => {
-    await ContentTaskUtils.waitForCondition(
-      () => content.document.querySelector("ai-chat-content")?.shadowRoot,
-      "Wait for ai-chat-content to render"
-    );
     const chatContent = content.document.querySelector("ai-chat-content");
     const chipContainer = () =>
       chatContent.shadowRoot.querySelectorAll(

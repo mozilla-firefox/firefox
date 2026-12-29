@@ -55,11 +55,14 @@ export class AIChatContentChild extends JSWindowActorChild {
     "AIChatContent:DispatchNewChat",
     "AIChatContent:AccountSignIn",
     "AIChatContent:ToolUIUpdate",
+    "aitab-tool-ui:state-changed",
     "AIChatContent:RequestAssets",
     "AIChatContent:HistoryGridRender",
     "AIChatContent:HistoryGridItemClick",
     "AIChatContent:FirstCharacterDisplayed",
     "AIChatContent:FirstActionLogDisplayed",
+    "AIChatContent:AssistantMessageRendered",
+    "AIChatContent:ConversationRestored",
     "AIChatContent:ClientError",
   ]);
 

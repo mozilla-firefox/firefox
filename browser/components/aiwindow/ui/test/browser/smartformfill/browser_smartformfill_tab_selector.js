@@ -31,29 +31,23 @@ async function getSmartFormFillRow(popup) {
 }
 
 async function openTabSelector(win, browser, row) {
-  const editButton = row.renderRoot.querySelector(
+  const selectedRow = await pointerSelectSmartFormFillRow(
+    win,
+    row.closest("panel")
+  );
+  const editButton = selectedRow.renderRoot.querySelector(
     "moz-button.secondary-action"
   );
-
   Assert.ok(editButton, "The edit-sources button should be available");
 
-  const item = row.closest("richlistitem");
-  Assert.ok(item, "The Smart Form Fill autocomplete item should be available");
-
-  EventUtils.synthesizeMouseAtCenter(row, { type: "mousemove" }, win);
-  await waitForAttribute(
-    item,
-    "selected",
-    () => item.hasAttribute("selected"),
-    "Waiting for the Smart Form Fill row to be pointer-selected"
-  );
+  const opened = waitForTabSelector(win, browser);
   EventUtils.synthesizeMouseAtCenter(editButton.buttonEl, {}, win);
-
-  return waitForTabSelector(win, browser);
+  return opened;
 }
 
 /**
- * Waits for the source editor to open and finish rendering.
+ * Waits for the source editor to open and finish rendering. Call it before
+ * the action that opens the editor.
  *
  * @param {Window} win AI Window containing the form.
  * @param {MozBrowser} browser Browser containing the form.
@@ -63,13 +57,10 @@ async function waitForTabSelector(win, browser) {
   const dialogManager = win.gBrowser
     .getTabDialogBox(browser)
     .getTabDialogManager();
-  await TestUtils.waitForCondition(
-    () => dialogManager._dialogs.length === 1,
-    "Waiting for the tab-selector dialog"
+  const dialog = await waitForFormFillDialog(
+    dialogManager,
+    "ai-sff-tab-selector"
   );
-
-  const dialog = dialogManager._dialogs[0];
-  await dialog._dialogReady;
 
   const dialogWindow = dialog._frame.contentWindow;
   const tabSelector = dialogWindow.document.querySelector(
@@ -157,13 +148,18 @@ async function closeDialogAndWaitForAutocomplete(
   closeDialog
 ) {
   const popupShown = BrowserTestUtils.waitForPopupEvent(popup, "shown");
+  const dialog = dialogManager.dialogs.find(candidate =>
+    candidate._frame.contentDocument.querySelector("ai-sff-tab-selector")
+  );
+  const closed = BrowserTestUtils.waitForEvent(
+    dialogManager._dialogStack,
+    "dialogclose",
+    false,
+    event => event.detail.dialog === dialog
+  );
   closeDialog();
 
-  await TestUtils.waitForCondition(
-    () => !dialogManager._dialogs.length,
-    "Waiting for the tab-selector dialog to close"
-  );
-  await popupShown;
+  await Promise.all([closed, popupShown]);
 
   return getSmartFormFillRow(popup);
 }
@@ -509,9 +505,10 @@ describe("Smart Form Fill tab selector", () => {
       "Edit Sources should keep its keyboard selection"
     );
 
+    const tabSelectorOpened = waitForTabSelector(win, browser);
     await BrowserTestUtils.synthesizeKey("VK_RETURN", {}, browser);
     const { dialogManager, dialogWindow, tabSelector } =
-      await waitForTabSelector(win, browser);
+      await tabSelectorOpened;
     const [dialog] = dialogManager._dialogs;
     await toggleTab(tabSelector, SOURCE_URL);
     await toggleTab(tabSelector, OTHER_SOURCE_URL);
