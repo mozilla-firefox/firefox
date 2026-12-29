@@ -142,9 +142,9 @@ know what you are doing.
 
 : Stores the bandwidth quota reset date.
 
-`browser.ipProtection.bandwidthWarningDismissedThreshold` (integer)
+`browser.ipProtection.bandwidthWarningDismissedThreshold` (string, default: `""`)
 
-: Bandwidth threshold percentage at which the user last dismissed the low-bandwidth warning.
+: JSON object (`{ infobar: <number> }`) storing the highest bandwidth warning threshold (75 or 90) at which the user dismissed the low-bandwidth infobar.
 
 `browser.ipProtection.egressLocation` (string, default: `""`)
 

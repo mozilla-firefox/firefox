@@ -160,15 +160,14 @@ class IPPUsageHelperSingleton extends EventTarget {
         ""
       );
       if (!prefValue) {
-        return { infobar: 0, panel: 0 };
+        return { infobar: 0 };
       }
       const obj = JSON.parse(prefValue);
       return {
         infobar: typeof obj.infobar === "number" ? obj.infobar : 0,
-        panel: typeof obj.panel === "number" ? obj.panel : 0,
       };
     } catch {
-      return { infobar: 0, panel: 0 };
+      return { infobar: 0 };
     }
   }
 

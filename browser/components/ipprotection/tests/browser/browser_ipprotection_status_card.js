@@ -77,7 +77,7 @@ add_task(async function test_status_card_disconnected() {
   Assert.ok(statusBoxEl, "Status box should be present");
   await checkStatusBoxAriaLabel(statusBoxEl);
 
-  checkBandwidth(content.bandwidthUsageEl, mockBandwidthUsage);
+  await checkBandwidth(content.bandwidthUsageEl, mockBandwidthUsage);
 
   const turnOnButtonEl = statusCard.actionButtonEl;
   Assert.ok(turnOnButtonEl, "Button to turn on VPN should be present");
@@ -110,7 +110,7 @@ add_task(async function test_status_card_connected() {
   Assert.ok(statusBoxEl, "Status box should be present");
   await checkStatusBoxAriaLabel(statusBoxEl);
 
-  checkBandwidth(content.bandwidthUsageEl, mockBandwidthUsage);
+  await checkBandwidth(content.bandwidthUsageEl, mockBandwidthUsage);
 
   const turnOffVPNButtonEl = statusCard.actionButtonEl;
   Assert.ok(turnOffVPNButtonEl, "Button to turn off VPN should be present");
@@ -260,7 +260,7 @@ add_task(async function test_status_card_excluded() {
     "Status box should have excluded type"
   );
 
-  checkBandwidth(content.bandwidthUsageEl, mockBandwidthUsage);
+  await checkBandwidth(content.bandwidthUsageEl, mockBandwidthUsage);
 
   const turnOffVPNButtonEl = statusCard.actionButtonEl;
   Assert.ok(turnOffVPNButtonEl, "Button to turn off VPN should be present");
@@ -349,7 +349,7 @@ add_task(async function test_status_card_connecting() {
     "Status box should have connecting type"
   );
 
-  checkBandwidth(content.bandwidthUsageEl, mockBandwidthUsage);
+  await checkBandwidth(content.bandwidthUsageEl, mockBandwidthUsage);
 
   const button = statusCard.actionButtonEl;
   Assert.ok(
@@ -515,7 +515,7 @@ add_task(async function test_bandwidth_states() {
     let statusBoxEl = statusCard.statusBoxEl;
     Assert.ok(statusBoxEl, "Status box should be present");
 
-    checkBandwidth(content.bandwidthUsageEl, mockUsage);
+    await checkBandwidth(content.bandwidthUsageEl, mockUsage);
 
     const turnOffVPNButtonEl = statusCard.actionButtonEl;
     Assert.ok(turnOffVPNButtonEl, "Button to turn off VPN should be present");
@@ -643,6 +643,11 @@ add_task(async function test_unlimited_bandwidth_promo() {
     "ipprotection-unlimited-bandwidth-promo",
     "Promo string should be shown"
   );
+  Assert.equal(
+    content.shadowRoot.querySelector(".unlimited-bandwidth-icon")?.src,
+    "chrome://browser/content/ipprotection/assets/unlimited-20.svg",
+    "Unlimited icon should be shown"
+  );
   Assert.deepEqual(
     JSON.parse(bandwidthEl.getAttribute("data-l10n-args")),
     { endDate: new Date(2027, 0, 31).getTime() },
@@ -680,6 +685,11 @@ add_task(async function test_unlimited_bandwidth_upgraded() {
     bandwidthEl.getAttribute("data-l10n-id"),
     "ipprotection-unlimited-bandwidth-upgraded",
     "Upgraded string should be shown"
+  );
+  Assert.equal(
+    content.shadowRoot.querySelector(".unlimited-bandwidth-icon")?.src,
+    "chrome://browser/content/ipprotection/assets/unlimited-20.svg",
+    "Unlimited icon should be shown"
   );
   Assert.ok(
     !bandwidthEl.hasAttribute("data-l10n-args"),

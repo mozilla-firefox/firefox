@@ -8,6 +8,76 @@
   --progress-color: var(--icon-color-success);
 }
 
+:host([numeric]) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-small);
+}
+
+#bandwidth-warning-icon {
+  flex-shrink: 0;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  -moz-context-properties: fill;
+  fill: var(--icon-color-warning);
+}
+
+#bandwidth-promo-button {
+  --button-content-alignment: start;
+  --button-font-weight: var(--font-weight);
+  --button-padding: var(--space-small);
+  --focus-outline-offset: calc(-1 * var(--focus-outline-width));
+  width: 100%;
+}
+
+#bandwidth-progress-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  background: url("chrome://browser/content/ipprotection/assets/progress-ring.svg") no-repeat center;
+  -moz-context-properties: fill;
+  fill: var(--icon-color);
+}
+
+#bandwidth-progress-inner {
+  --bandwidth-remaining-pcent: 100%;
+  width: var(--icon-size-small);
+  height: var(--icon-size-small);
+  background: conic-gradient(var(--icon-color) var(--bandwidth-remaining-pcent), transparent var(--bandwidth-remaining-pcent));
+  border-radius: var(--border-radius-circle);
+}
+
+@media (forced-colors) {
+  #bandwidth-warning-icon,
+  #bandwidth-progress-icon {
+    fill: currentColor;
+  }
+
+  #bandwidth-progress-inner {
+    background: conic-gradient(currentColor var(--bandwidth-remaining-pcent), transparent var(--bandwidth-remaining-pcent));
+  }
+}
+
+.promo-button-content {
+  display: flex;
+  align-items: center;
+  gap: var(--space-small);
+  text-align: start;
+}
+
+.promo-button-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xxsmall);
+}
+
+#promo-button-message {
+  color: var(--text-color-deemphasized);
+}
+
 .container {
   display: flex;
   flex-direction: column;

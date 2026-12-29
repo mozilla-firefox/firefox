@@ -36,8 +36,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///toolkit/components/ipprotection/IPProtectionService.sys.mjs",
   IPProtection:
     "moz-src:///browser/components/ipprotection/IPProtection.sys.mjs",
-  IPProtectionInfobarManager:
-    "moz-src:///browser/components/ipprotection/IPProtectionInfobarManager.sys.mjs",
   IPProtectionStates:
     "moz-src:///toolkit/components/ipprotection/IPProtectionService.sys.mjs",
   PanelMultiView:
@@ -57,8 +55,6 @@ import {
 import { getSitePrincipal } from "chrome://browser/content/ipprotection/ipprotection-utils.mjs";
 
 const BANDWIDTH_THRESHOLD_PREF = "browser.ipProtection.bandwidthThreshold";
-const BANDWIDTH_WARNING_DISMISSED_PREF =
-  "browser.ipProtection.bandwidthWarningDismissedThreshold";
 const BANDWIDTH_RESET_DATE_PREF = "browser.ipProtection.bandwidthResetDate";
 const LOCATION_UNLOCK_MESSAGE_DISMISSED_PREF =
   "browser.ipProtection.locationUnlockMessageDismissed";
@@ -492,7 +488,6 @@ export class IPProtectionPanel {
       hasUpgraded: lazy.IPProtectionService.authProvider.hasUpgraded,
       upgradeNotAvailable: lazy.UPGRADE_NOT_AVAILABLE,
       onboardingMessage: "",
-      bandwidthWarning: false,
       paused: lazy.IPPProxyManager.state === lazy.IPPProxyStates.PAUSED,
       isSiteExceptionsEnabled: this.isExceptionsFeatureEnabled,
       isSiteInclusionsEnabled: this.isInclusionsFeatureEnabled,
@@ -794,15 +789,10 @@ export class IPProtectionPanel {
       canSetDefaultBrowser: this.canSetDefaultBrowser(),
       isSiteExceptionsEnabled: this.isExceptionsFeatureEnabled,
       isSiteInclusionsEnabled: this.isInclusionsFeatureEnabled,
-      bandwidthWarning: this.#shouldShowBandwidthWarning(),
       autoStartPrompt: this.#getAutoStartPrompt(),
       showAdditionalLocationConfirmation:
         shouldShowAdditionalLocationConfirmation,
     });
-
-    if (this.state.bandwidthWarning) {
-      lazy.IPProtectionInfobarManager.hideInfobars({ triggeredByPanel: true });
-    }
 
     if (this.panel) {
       this.updateState();
@@ -1115,10 +1105,6 @@ export class IPProtectionPanel {
       "IPProtection:UserDisableVPNForSite",
       this.handleEvent
     );
-    doc.addEventListener(
-      "IPProtection:DismissBandwidthWarning",
-      this.handleEvent
-    );
     doc.addEventListener("IPProtection:UserShowLocations", this.handleEvent);
     doc.addEventListener("IPProtection:UserSelectLocation", this.handleEvent);
     doc.addEventListener("IPProtection:SetDefaultBrowser", this.handleEvent);
@@ -1151,10 +1137,6 @@ export class IPProtectionPanel {
     );
     doc.removeEventListener(
       "IPProtection:UserDisableVPNForSite",
-      this.handleEvent
-    );
-    doc.removeEventListener(
-      "IPProtection:DismissBandwidthWarning",
       this.handleEvent
     );
     doc.removeEventListener("IPProtection:UserShowLocations", this.handleEvent);
@@ -1248,19 +1230,6 @@ export class IPProtectionPanel {
     );
   }
 
-  #shouldShowBandwidthWarning() {
-    const state = lazy.IPPUsageHelper.state;
-    let threshold = 0;
-    if (state === "warning-75-percent") {
-      threshold = 75;
-    } else if (state === "warning-90-percent") {
-      threshold = 90;
-    } else {
-      return false;
-    }
-    return lazy.IPPUsageHelper.getDismissedThresholds().panel < threshold;
-  }
-
   async #shouldShowAdditionalLocationConfirmation() {
     if (lazy.IPProtectionService.state !== lazy.IPProtectionStates.READY) {
       return false;
@@ -1328,10 +1297,6 @@ export class IPProtectionPanel {
       this.handlePrefChange
     );
     Services.prefs.addObserver(EGRESS_LOCATION_PREF, this.handlePrefChange);
-    Services.prefs.addObserver(
-      BANDWIDTH_WARNING_DISMISSED_PREF,
-      this.handlePrefChange
-    );
     Services.prefs.addObserver(AUTOSTART_PREF, this.handlePrefChange);
   }
 
@@ -1341,10 +1306,6 @@ export class IPProtectionPanel {
       this.handlePrefChange
     );
     Services.prefs.removeObserver(EGRESS_LOCATION_PREF, this.handlePrefChange);
-    Services.prefs.removeObserver(
-      BANDWIDTH_WARNING_DISMISSED_PREF,
-      this.handlePrefChange
-    );
     Services.prefs.removeObserver(AUTOSTART_PREF, this.handlePrefChange);
   }
 
@@ -1355,11 +1316,6 @@ export class IPProtectionPanel {
           location:
             Services.prefs.getStringPref(EGRESS_LOCATION_PREF, "") || null,
         });
-        return;
-      case BANDWIDTH_WARNING_DISMISSED_PREF:
-        if (!this.#shouldShowBandwidthWarning()) {
-          this.setState({ bandwidthWarning: false });
-        }
         return;
       case AUTOSTART_PREF:
         this.setState({ autoStartPrompt: this.#getAutoStartPrompt() });
@@ -1539,25 +1495,6 @@ export class IPProtectionPanel {
     }
   }
 
-  #handleDismissBandwidthWarnings() {
-    const state = lazy.IPPUsageHelper.state;
-    let threshold = 0;
-    if (state === "warning-75-percent") {
-      threshold = 75;
-    } else if (state === "warning-90-percent") {
-      threshold = 90;
-    }
-    if (threshold > 0) {
-      const current = lazy.IPPUsageHelper.getDismissedThresholds();
-      if (threshold > current.panel) {
-        lazy.IPPUsageHelper.setDismissedThresholds({
-          ...current,
-          panel: threshold,
-        });
-      }
-    }
-  }
-
   #handleBandwidthThreshold(usage) {
     const remainingPercent = Number(usage.remaining) / Number(usage.max);
     const upsellThreshold = (1 - BANDWIDTH.FIRST_THRESHOLD) * 100;
@@ -1672,10 +1609,6 @@ export class IPProtectionPanel {
         isEnrolling: lazy.IPProtectionService.authProvider.isEnrolling,
         bandwidthUsage: this.#getBandwidthUsage(),
         bandwidthUnlimited: this.#isBandwidthUnlimited(),
-        bandwidthWarning:
-          lazy.IPProtectionService.state === lazy.IPProtectionStates.READY
-            ? this.#shouldShowBandwidthWarning()
-            : false,
         paused,
         showSiteInclusionPrompt:
           this.state.showSiteInclusionPrompt && !errorType && !paused,
@@ -1711,9 +1644,6 @@ export class IPProtectionPanel {
         lazy.IPPPrincipalRules.EXCLUDED
       );
       Glean.ipprotection.exclusionToggled.record({ excluded: true });
-    } else if (event.type == "IPProtection:DismissBandwidthWarning") {
-      this.#handleDismissBandwidthWarnings();
-      this.setState({ bandwidthWarning: false });
     } else if (event.type == "IPPProxyManager:UsageChanged") {
       const usage = event.detail.usage;
       if (!usage) {
@@ -1726,7 +1656,6 @@ export class IPProtectionPanel {
         this.setState({
           bandwidthUsage: null,
           bandwidthUnlimited: true,
-          bandwidthWarning: false,
         });
         return;
       }
@@ -1747,7 +1676,6 @@ export class IPProtectionPanel {
     } else if (event.type == "IPPUsageHelper:StateChanged") {
       this.setState({
         bandwidthUnlimited: this.#isBandwidthUnlimited(),
-        bandwidthWarning: this.#shouldShowBandwidthWarning(),
       });
     } else if (event.type == "IPProtection:UserShowLocations") {
       Glean.ipprotection.locationSelectorButtonClicked.record();

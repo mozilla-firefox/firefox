@@ -4068,8 +4068,8 @@ pref("browser.ipProtection.egressLocation", "");
 pref("browser.ipProtection.locationUnlockMessageDismissed", false);
 // Pref that flips at 50%, 75%, and 90% bandwidth usage thresholds
 pref("browser.ipProtection.bandwidthThreshold", 0);
-// Tracks the highest bandwidth warning threshold (75 or 90) dismissed per surface.
-// Stored as JSON: { infobar: <number>, panel: <number> }. Reset when bandwidth resets.
+// Tracks the highest bandwidth warning infobar threshold (75 or 90) dismissed.
+// Stored as JSON: { infobar: <number> }. Reset when bandwidth resets.
 pref("browser.ipProtection.bandwidthWarningDismissedThreshold", "");
 
 // Pref to enable aboug:glean redesign.

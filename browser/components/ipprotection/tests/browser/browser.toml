@@ -26,6 +26,8 @@ prefs = [
 
 ["browser_ipprotection_bandwidth_precision.js"]
 
+["browser_ipprotection_bandwidth_promo.js"]
+
 ["browser_ipprotection_confirmation_hints_site_exclusion.js"]
 
 ["browser_ipprotection_confirmation_hints_site_inclusion.js"]
