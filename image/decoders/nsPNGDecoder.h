@@ -25,6 +25,10 @@ class nsPNGDecoder : public Decoder {
 
   DecoderType GetType() const override { return DecoderType::PNG; }
 
+  uint32_t GetIntermediatePassCount() const override {
+    return mIntermediatePassCount;
+  }
+
  protected:
   nsresult InitInternal() override;
   nsresult FinishInternal() override;
@@ -121,6 +125,8 @@ class nsPNGDecoder : public Decoder {
 
   // The number of frames we've finished.
   uint32_t mNumFrames;
+
+  uint32_t mIntermediatePassCount = 0;
 
   // libpng callbacks
   // We put these in the class so that they can access protected members.

@@ -21,6 +21,22 @@ function splitScans(bytes) {
   return chunks;
 }
 
+// Splits a PNG before each IDAT chunk. Each pass of four-colors-interlaced.png
+// is in its own chunk.
+function splitPasses(bytes) {
+  const view = new DataView(bytes.buffer);
+  const chunks = [];
+  let start = 0;
+  for (let i = 8; i < bytes.length; i += view.getUint32(i) + 12) {
+    if (String.fromCharCode(...bytes.slice(i + 4, i + 8)) == 'IDAT') {
+      chunks.push(bytes.slice(start, i));
+      start = i;
+    }
+  }
+  chunks.push(bytes.slice(start));
+  return chunks;
+}
+
 async function createDecoder(t, chunks, type) {
   assert_implements_optional(
       await ImageDecoder.isTypeSupported(type),
@@ -101,6 +117,12 @@ promise_test(async t => {
 }, 'Progressive JPEG yields partial images when completeFramesOnly is false.');
 
 promise_test(async t => {
+  const chunks = splitPasses(await fetchBytes('four-colors-interlaced.png'));
+  assert_equals(chunks.length, 8, 'image has seven passes');
+  await testPartialImages(await createDecoder(t, chunks, 'image/png'));
+}, 'Interlaced PNG yields partial images when completeFramesOnly is false.');
+
+promise_test(async t => {
   const {decoder, send} = await createProgressiveDecoder(t);
 
   const completePromise = decoder.decode({completeFramesOnly: true});
@@ -153,6 +175,10 @@ promise_test(
     t => testOnlyCompleteImage(
         t, '/images/arrow-oriented-upright.jpg', 'image/jpeg'),
     'Baseline JPEG only yields a complete image.');
+
+promise_test(
+    t => testOnlyCompleteImage(t, 'four-colors.png', 'image/png'),
+    'Non-interlaced PNG only yields a complete image.');
 
 promise_test(async t => {
   const bytes = await fetchBytes('four-colors-flip.gif');

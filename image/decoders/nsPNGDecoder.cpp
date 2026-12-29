@@ -907,6 +907,11 @@ void nsPNGDecoder::row_callback(png_structp png_ptr, png_bytep new_row,
     png_progressive_combine_row(png_ptr, rowToWrite, new_row);
 
     decoder->WriteRow(rowToWrite);
+
+    if (row_num == height - 1 && pass < PNG_INTERLACE_ADAM7_PASSES - 1 &&
+        !decoder->HasAnimation()) {
+      ++decoder->mIntermediatePassCount;
+    }
   } else {
     decoder->WriteRow(new_row);
   }
