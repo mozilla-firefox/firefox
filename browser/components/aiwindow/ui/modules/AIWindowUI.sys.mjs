@@ -192,6 +192,7 @@ export const AIWindowUI = {
    * @param {boolean} collapse
    * @param {object} [options]
    * @param {boolean} [options.animate=true] Whether to slide instead of committing instantly.
+   * @returns {Promise<void>} Settles when the transition finishes or is superseded.
    */
   _setSidebarCollapsed(win, box, splitter, collapse, { animate = true } = {}) {
     box._aiWindowOpen = !collapse;
@@ -213,10 +214,10 @@ export const AIWindowUI = {
     if (!animate || reduceMotion) {
       this._cancelSidebarAnimation(box);
       this._commitSidebarCollapsed(win, box, splitter, collapse);
-      return;
+      return Promise.resolve();
     }
 
-    this._animateSidebarToggle(win, box, splitter, collapse);
+    return this._animateSidebarToggle(win, box, splitter, collapse);
   },
 
   _commitSidebarCollapsed(win, box, splitter, collapse) {
@@ -282,7 +283,7 @@ export const AIWindowUI = {
 
     if (boxRect.width <= 0 || clipAmount <= 0) {
       this._commitSidebarCollapsed(win, box, splitter, collapse);
-      return;
+      return Promise.resolve();
     }
 
     // Take the box out of flow, pinned where it sits, so the content area can
@@ -320,15 +321,15 @@ export const AIWindowUI = {
     ];
     gSidebarAnimations.set(box, animations);
 
-    Promise.allSettled(animations.map(animation => animation.finished)).then(
-      () => {
-        if (gSidebarAnimations.get(box) !== animations) {
-          return;
-        }
-        gSidebarAnimations.delete(box);
-        this._commitSidebarCollapsed(win, box, splitter, collapse);
+    return Promise.allSettled(
+      animations.map(animation => animation.finished)
+    ).then(() => {
+      if (gSidebarAnimations.get(box) !== animations) {
+        return;
       }
-    );
+      gSidebarAnimations.delete(box);
+      this._commitSidebarCollapsed(win, box, splitter, collapse);
+    });
   },
 
   /**
@@ -593,8 +594,9 @@ export const AIWindowUI = {
     }
     const { chromeDoc, box, splitter } = nodes;
 
+    const tab = win.gBrowser.selectedTab;
     this.ensureBrowserIsAppended(chromeDoc, box);
-    this._setSidebarCollapsed(win, box, splitter, false);
+    const transition = this._setSidebarCollapsed(win, box, splitter, false);
     lazy.AIWindowToolbarButtons.setAskButtonExpanded(win, true);
 
     // Dispatch event to notify tab state manager that sidebar was toggled
@@ -608,7 +610,11 @@ export const AIWindowUI = {
       })
     );
 
-    this.focusSidebar(win);
+    transition.then(() => {
+      if (win.gBrowser.selectedTab === tab && !gSidebarAnimations.has(box)) {
+        this.focusSidebar(win);
+      }
+    });
 
     return true;
   },

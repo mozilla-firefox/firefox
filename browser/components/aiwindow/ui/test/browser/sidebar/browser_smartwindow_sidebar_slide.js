@@ -56,11 +56,18 @@ describe("Smart Window sidebar slide animation", () => {
   });
 
   it("slides open from the Ask button", async () => {
+    const { smartbar } = await waitForSidebarAIWindow(win);
     AIWindowUI.closeSidebar(win);
+    await SimpleTest.promiseFocus(win.gBrowser.selectedBrowser);
+    const events = [];
     const shown = BrowserTestUtils.waitForEvent(
       win,
       AIWINDOW_EVENT.SIDEBAR_SHOWN
-    );
+    ).then(() => events.push("shown"));
+    const focused = BrowserTestUtils.waitForEvent(
+      smartbar.inputField,
+      "focusin"
+    ).then(() => events.push("focused"));
 
     AIWindowUI.toggleSidebar(win);
 
@@ -69,7 +76,9 @@ describe("Smart Window sidebar slide animation", () => {
       0,
       "Opening via the Ask button should animate"
     );
-    await shown;
+    await Promise.all([shown, focused]);
+    Assert.deepEqual(events, ["shown", "focused"], "Focus follows the slide");
+    Assert.ok(smartbar.matches(":focus-within"), "The Smartbar has focus");
   });
 
   it("closes instantly on a sourceless close", async () => {
