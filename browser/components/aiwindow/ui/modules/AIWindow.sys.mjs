@@ -35,6 +35,8 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/ui/modules/AITabCreationNotification.sys.mjs",
   getAllModelsData:
     "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs",
+  getTabWithURL:
+    "moz-src:///browser/components/aiwindow/models/TabUtils.sys.mjs",
   AIWindowTabStatesManager:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindowTabStatesManager.sys.mjs",
   AIWindowMenu:
@@ -656,34 +658,35 @@ export const AIWindow = {
 
   /**
    * Creates a Smart Page from the given tabs without involving a chat. The
-   * selected tab shows its progress in an infobar, then offers to open it or
-   * says it could not be created. Closing that tab or its window stops
-   * creation.
+   * window shows its progress in an infobar, then offers to open it or says it
+   * could not be created. Closing the window stops creation.
    *
    * @param {Window} win
    * @param {string[]} urls - Non-http(s) URLs are dropped since the model
    *   cannot read them.
    * @param {"tab_list"|"tab_group"|"toolbar"} source - Where the page was
    *   requested from, for telemetry.
-   * @param {{ focus?: string, title?: string }} [options] - What the page
-   *   focuses on, like "Plan a weekend in Lisbon", and what to call it while it
-   *   is created, which isn't shown yet.
+   * @param {object} [options]
+   * @param {string} [options.focus] - What the page focuses on, like "Plan a
+   *   weekend in Lisbon".
+   * @param {string} [options.title] - What to call the page while it is
+   *   created. Defaults to the title of the most recently used source page.
    */
-  async createAITab(win, urls, source, { focus } = {}) {
+  async createAITab(win, urls, source, { focus, title } = {}) {
     const pageUrls = lazy.AITab.selectContextUrls(urls);
     if (!pageUrls.length) {
       return;
     }
 
-    const tab = win.gBrowser.selectedTab;
     const generation = new AbortController();
     const stop = () => generation.abort();
-    const listeners = new AbortController();
-    tab.addEventListener("TabClose", stop, { signal: listeners.signal });
-    win.addEventListener("unload", stop, { signal: listeners.signal });
+    win.addEventListener("unload", stop);
 
-    const notification = new lazy.AITabCreationNotification(tab);
-    await notification.showCreating({ onStop: stop });
+    const notification = new lazy.AITabCreationNotification(win);
+    await notification.showCreating({
+      onStop: stop,
+      title: title ?? lazy.getTabWithURL(pageUrls[0])?.label,
+    });
 
     // A conversation of its own, so the page is built from these tabs alone
     // and none of the user's chats ends up owning it.
@@ -699,7 +702,7 @@ export const AIWindow = {
     } catch (error) {
       console.error("Failed to create a Smart Page:", error);
     } finally {
-      listeners.abort();
+      win.removeEventListener("unload", stop);
     }
 
     if (generation.signal.aborted) {
