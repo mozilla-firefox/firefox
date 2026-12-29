@@ -128,10 +128,7 @@ class MainActivityNavigation(
 
     /** Show content of about:crashes */
     override fun showCrashList() {
-        navigateTo<CrashListFragment>(
-            tag = CrashListFragment.FRAGMENT_TAG,
-            args = Bundle().apply { putBoolean("show_all", true) },
-        )
+        navigateTo<CrashListFragment>(tag = CrashListFragment.FRAGMENT_TAG)
     }
 
     /**

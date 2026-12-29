@@ -5,21 +5,31 @@
 package org.mozilla.focus.fragment
 
 import android.content.Intent
-import android.os.Bundle
-import android.view.View
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.core.net.toUri
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
-import mozilla.components.lib.crash.CrashReporter
-import mozilla.components.lib.crash.ui.AbstractCrashListFragment
+import mozilla.components.compose.base.theme.AcornTheme
+import mozilla.components.lib.crash.R as crashR
+import mozilla.components.lib.crash.ui.CrashList
 import org.mozilla.focus.ext.components
+import org.mozilla.focus.settings.BaseComposeFragment
 
 /** Fragment showing list of past crashes. */
-class CrashListFragment : AbstractCrashListFragment() {
-    override val reporter: CrashReporter by lazy { requireContext().components.crashReporter }
+class CrashListFragment : BaseComposeFragment() {
+    override val titleRes: Int = crashR.string.mozac_lib_crash_activity_title
 
-    override fun onCrashServiceSelected(url: String) {
+    @Composable
+    override fun Content() {
+        AcornTheme(colorScheme = MaterialTheme.colorScheme) {
+            CrashList(
+                crashReporter = requireContext().components.crashReporter,
+                onCrashReportClick = ::openCrashReport,
+            )
+        }
+    }
+
+    /** Opens the crash report at [url] in Focus and closes the current screen. */
+    internal fun openCrashReport(url: String) {
         val intent =
             Intent(Intent.ACTION_VIEW).apply {
                 data = url.toUri()
@@ -29,25 +39,7 @@ class CrashListFragment : AbstractCrashListFragment() {
         requireActivity().finish()
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-        val showAll = arguments?.getBoolean(ARG_SHOW_ALL, false) ?: false
-
-        if (showAll) {
-            val originalTopPadding = view.paddingTop
-
-            ViewCompat.setOnApplyWindowInsetsListener(view) { _, windowInsets ->
-                val systemBarsInsets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-                view.updatePadding(top = originalTopPadding + systemBarsInsets.top)
-
-                windowInsets
-            }
-        }
-    }
-
     companion object {
         const val FRAGMENT_TAG = "crash-list-fragment"
-        const val ARG_SHOW_ALL = "show_all"
     }
 }
