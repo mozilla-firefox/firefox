@@ -11,6 +11,8 @@
     <!-- TODO: Bug 1798404 - in-content/common.css can be removed once we have a better
       solution for token variables for the new widgets -->
     <link rel="stylesheet" href="chrome://global/skin/in-content/common.css" />
+    <!-- Real messages avoid unknown-id errors. -->
+    <link rel="localization" href="toolkit/neterror/netError.ftl" />
     <script
       type="module"
       src="chrome://global/content/elements/moz-support-link.mjs"
@@ -22,7 +24,7 @@
       <a
         id="testElement"
         is="moz-support-link"
-        data-l10n-id="test"
+        data-l10n-id="neterror-learn-more-link"
         support-page="support-test"
         >testElement</a
       >
@@ -30,7 +32,7 @@
       <a
         id="testElement2"
         is="moz-support-link"
-        data-l10n-id="test2"
+        data-l10n-id="neterror-search-cta-learn-more"
         support-page="support-test"
         utm-content="utmcontent-test"
         >testElement2</a
@@ -46,7 +48,7 @@
       <a
         id="testElement4"
         is="moz-support-link"
-        data-l10n-id="test4"
+        data-l10n-id="certerror-coop-learn-more"
         data-l10n-name="name"
         support-page="support-test"
       ></a>
@@ -139,7 +141,7 @@
         // Ensure all the semantics of the primary link are present
         let supportLink = document.getElementById("testElement");
         assertBasicProperties(supportLink, {
-          l10nId: "test",
+          l10nId: "neterror-learn-more-link",
           supportPage,
           supportUrl,
         });
@@ -147,7 +149,7 @@
         // Ensure AMO support link has the correct values
         let supportLinkAMO = document.getElementById("testElement2");
         assertBasicProperties(supportLinkAMO, {
-          l10nId: "test2",
+          l10nId: "neterror-search-cta-learn-more",
           supportPage,
           supportUrl,
           utmContent: "utmcontent-test",
@@ -165,7 +167,7 @@
         // Ensure data-l10n-id and data-l10n-name are not overwritten by the component
         let linkWithNameAndId = document.getElementById("testElement4");
         assertBasicProperties(linkWithNameAndId, {
-          l10nId: "test4",
+          l10nId: "certerror-coop-learn-more",
           l10nName: "name",
           supportPage,
           supportUrl,
@@ -196,7 +198,7 @@
         // Ensure created support link behaves as expected
         let mozSupportLink = customElements.get("moz-support-link");
         let supportUrl = mozSupportLink.SUPPORT_URL;
-        let l10nId = "constructedElement";
+        let l10nId = "certerror-coep-learn-more";
         let content = document.getElementById("content");
         let utmSupportLink = document.createElement("a", {
           is: "moz-support-link",

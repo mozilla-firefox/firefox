@@ -22,6 +22,16 @@
 const NOTIFICATION_LOCAL_NAME = "notification-message"
 SimpleTest.waitForExplicitFinish();
 
+// Real messages avoid errors for unknown ids or missing variables. The test
+// only checks that ids and args reach the elements.
+MozXULElement.insertFTLIfNeeded("toolkit/passwordmgr/passwordmgr.ftl");
+
+const L10N_ID_BUTTON = "password-manager-save-password-button-allow";
+// Takes a $host variable.
+const L10N_ID_BUTTON_WITH_ARGS = "password-manager-save-password-message";
+const L10N_ID_SUPPORT_LINK = "password-manager-confirm-password-change";
+const L10N_ID_SUPPORT_LINK_WITH_LABEL = "password-manager-select-username";
+
 var testtag_notificationbox_buttons = [
   {
     label: "Button 1",
@@ -46,11 +56,11 @@ var testtag_notificationbox_buttons_nopopup = [
 
 let testtag_notificationbox_button_l10n = [
   {
-    "l10n-id": "test-id"
+    "l10n-id": L10N_ID_BUTTON
   },
   {
-    "l10n-id": "test-id-with-args",
-    "l10n-args": { hostName: "example" }
+    "l10n-id": L10N_ID_BUTTON_WITH_ARGS,
+    "l10n-args": { host: "example" }
   }
 ];
 
@@ -77,12 +87,12 @@ var testtag_notificationbox_supportpage = [
   },
   {
     supportPage: "test3",
-    "l10n-id": "more-specific-id",
+    "l10n-id": L10N_ID_SUPPORT_LINK,
   },
   {
     supportPage: "test4",
     label: "legacy label call",
-    "l10n-id": "modern-fluent-id"
+    "l10n-id": L10N_ID_SUPPORT_LINK_WITH_LABEL
   }
 ];
 
@@ -192,11 +202,11 @@ var tests =
       }, testtag_notificationbox_button_l10n);
       SimpleTest.is(ntf && ntf.localName == NOTIFICATION_LOCAL_NAME, true, "append notification");
       const [button, buttonWithArgs] = ntf.buttonContainer.querySelectorAll(".notification-button");
-      SimpleTest.is(button.dataset.l10nId, "test-id", "create notification button with correctly assigned l10n id");
+      SimpleTest.is(button.dataset.l10nId, L10N_ID_BUTTON, "create notification button with correctly assigned l10n id");
       SimpleTest.ok(!button.hasAttribute("data-l10n-args"), "button without l10n-args has no data-l10n-args");
       SimpleTest.isDeeply(
         document.l10n.getAttributes(buttonWithArgs),
-        { id: "test-id-with-args", args: { hostName: "example" } },
+        { id: L10N_ID_BUTTON_WITH_ARGS, args: { host: "example" } },
         "create notification button with correctly assigned l10n id and args"
       );
       return ntf;
@@ -507,12 +517,12 @@ var tests =
 
       link = link.nextElementSibling;
       SimpleTest.is(link.localName, "a", "link 3 is an anchor");
-      SimpleTest.is(link.dataset.l10nId, "more-specific-id", "link 3 Fluent ID is the passed l10n-id");
+      SimpleTest.is(link.dataset.l10nId, L10N_ID_SUPPORT_LINK, "link 3 Fluent ID is the passed l10n-id");
       SimpleTest.ok(link.href.endsWith("/test3"), "link 3 href is set");
 
       link = link.nextElementSibling;
       SimpleTest.is(link.localName, "a", "link 4 is an anchor");
-      SimpleTest.is(link.dataset.l10nId, "modern-fluent-id", "link 4 Fluent ID is the passed l10n-id");
+      SimpleTest.is(link.dataset.l10nId, L10N_ID_SUPPORT_LINK_WITH_LABEL, "link 4 Fluent ID is the passed l10n-id");
       SimpleTest.ok(!link.value, "label is not assigned to value when using supportPage");
       SimpleTest.ok(link.href.endsWith("/test4"), "link 4 href is set");
 
