@@ -86,7 +86,12 @@ class NoNetworkAccessStartupTests {
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2240721
-    @Ignore("Failing, see https://bugzilla.mozilla.org/show_bug.cgi?id=1987355")
+    @Converted(
+        replacedBy =
+            ["org.mozilla.fenix.ui.efficiency.tests.NoNetworkAccessStartupTest#testSignInPageWithNoNetworkConnection"],
+        bug = 2111723,
+        since = "2026-12",
+    )
     @SdkSuppress(minSdkVersion = 34)
     @SmokeTest
     @Test

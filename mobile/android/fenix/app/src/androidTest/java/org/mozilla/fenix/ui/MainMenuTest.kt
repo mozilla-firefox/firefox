@@ -8,6 +8,10 @@ package org.mozilla.fenix.ui
 
 import androidx.compose.ui.test.junit4.v2.AndroidComposeTestRule as AndroidComposeTestRuleV2
 import androidx.test.rule.ActivityTestRule
+import mozilla.components.concept.llm.CloudLlmProvider
+import mozilla.components.feature.summarize.fakes.FakeCloudProvider
+import mozilla.components.feature.summarize.fakes.FakeLlm
+import org.junit.After
 import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
@@ -16,6 +20,7 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.customannotations.Converted
 import org.mozilla.fenix.customannotations.SkipLeaks
 import org.mozilla.fenix.customannotations.SmokeTest
+import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.helpers.AppAndSystemHelper.clickSystemHomeScreenShortcutAddButton
 import org.mozilla.fenix.helpers.DataGenerationHelper.createCustomTabIntent
 import org.mozilla.fenix.helpers.DataGenerationHelper.getStringResource
@@ -30,6 +35,7 @@ import org.mozilla.fenix.helpers.TestAssetHelper.getGenericAsset
 import org.mozilla.fenix.helpers.TestAssetHelper.pdfFormAsset
 import org.mozilla.fenix.helpers.TestAssetHelper.refreshAsset
 import org.mozilla.fenix.helpers.TestAssetHelper.waitingTimeVeryShort
+import org.mozilla.fenix.helpers.TestHelper.appContext
 import org.mozilla.fenix.helpers.TestHelper.closeApp
 import org.mozilla.fenix.helpers.TestHelper.exitMenu
 import org.mozilla.fenix.helpers.TestHelper.restartApp
@@ -69,6 +75,11 @@ class MainMenuTest {
         )
 
     @get:Rule(order = 2) val memoryLeaksRule = DetectMemoryLeaksRule(composeTestRule = { composeTestRule })
+
+    @After
+    fun tearDown() {
+        appContext.components.llm.providerOverride = null
+    }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/3080113
     @Converted(
@@ -674,28 +685,36 @@ class MainMenuTest {
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/4036011
-    @Ignore("Will be fixed in bug 2059592")
+    @Converted(
+        replacedBy =
+            [
+                "org.mozilla.fenix.ui.efficiency.tests.SettingsPageSummariesTest#verifyTheMoreMainMenuSummarizePageButtonFunctionalityTest"
+            ],
+        bug = 2111723,
+        since = "2026-12",
+    )
     @SmokeTest
     @Test
     fun verifyTheMoreMainMenuSummarizePageButtonFunctionalityTest() {
+        // A ready provider with a streaming fake LLM bypasses the sign-in gate and produces a real summary.
+        appContext.components.llm.providerOverride =
+            FakeCloudProvider(preparedState = CloudLlmProvider.State.Ready(FakeLlm.successful))
+
         composeTestRule.activityRule.applySettingsExceptions {
-            it.hasSeenShakeToSummarizeToolbarCfr = false
+            it.hasSeenShakeToSummarizeToolbarCfr = true
         }
 
         val articlePage = mockWebServer.articleSummaryAsset
 
         navigationToolbar(composeTestRule) {}
-            .enterURLAndEnterToBrowser(articlePage.url) {
-                waitForPageToLoad()
-                clickTheDismissButtonOnSummarizeCFR()
-            }
+            .enterURLAndEnterToBrowser(articlePage.url) {}
             .openThreeDotMenu {
                 clickTheMoreButton()
                 verifySummarizePageButton()
             }
             .clickSummarizePageButton {
                 composeTestRule.waitForIdle()
-                verifyTheSummarizedBottomSheet()
+                verifyTheSummarizedBottomSheet(isSuccessful = true)
             }
     }
 }

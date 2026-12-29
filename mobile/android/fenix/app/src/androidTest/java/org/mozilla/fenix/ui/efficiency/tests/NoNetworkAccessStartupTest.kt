@@ -4,15 +4,18 @@
 
 package org.mozilla.fenix.ui.efficiency.tests
 
+import androidx.test.filters.SdkSuppress
 import mozilla.components.browser.errorpages.R as errorpagesR
 import org.junit.After
 import org.junit.Test
 import org.mozilla.fenix.customannotations.Critical
+import org.mozilla.fenix.customannotations.SmokeTest
 import org.mozilla.fenix.helpers.AppAndSystemHelper.setNetworkEnabled
 import org.mozilla.fenix.helpers.DataGenerationHelper.getStringResource
 import org.mozilla.fenix.ui.efficiency.helpers.BaseTest
 import org.mozilla.fenix.ui.efficiency.selectors.BrowserPageSelectors
 import org.mozilla.fenix.ui.efficiency.selectors.MainMenuSelectors
+import org.mozilla.fenix.ui.efficiency.selectors.SettingsTurnOnSyncSelectors
 
 class NoNetworkAccessStartupTest : BaseTest() {
 
@@ -47,5 +50,16 @@ class NoNetworkAccessStartupTest : BaseTest() {
                 BrowserPageSelectors.CONNECTION_FAILURE_ERROR_TITLE
             }
         )
+    }
+
+    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/2240721
+    @SdkSuppress(minSdkVersion = 34)
+    @SmokeTest
+    @Test
+    fun testSignInPageWithNoNetworkConnection() {
+        setNetworkEnabled(false)
+
+        on.settingsTurnOnSync.navigateToPage().mozClick(SettingsTurnOnSyncSelectors.USE_EMAIL_INSTEAD_BUTTON)
+        on.customTabs.verifyUrl("accounts.firefox.com")
     }
 }

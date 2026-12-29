@@ -1607,7 +1607,20 @@ class BrowserRobot(private val composeTestRule: ComposeTestRule) {
                 TAG,
                 "verifyTheSummarizedBottomSheet: Trying to verify that the \"Summary by Firefox\" bottom sheet is displayed.",
             )
-            composeTestRule.summarizedBottomSheet().assertIsDisplayed()
+            composeTestRule.waitUntilAtLeastOneExists(
+                hasContentDescription(
+                    getStringResource(summarizeR.string.mozac_feature_summarize_feedback_good_content_description)
+                ),
+                waitingTimeLong,
+            )
+            composeTestRule
+                .onNodeWithText(
+                    getStringResource(
+                        summarizeR.string.mozac_feature_summarize_summary_model,
+                        getStringResource(summarizeR.string.mozac_summarize_fake_llm_name),
+                    )
+                )
+                .assertIsDisplayed()
             Log.i(
                 TAG,
                 "verifyTheSummarizedBottomSheet: Verified that the \"Summary by Firefox\" bottom sheet is displayed.",
@@ -2156,7 +2169,5 @@ private fun ComposeTestRule.summarizeCFRMessage() =
     onNodeWithText(getStringResource(R.string.browser_toolbar_summarize_cfr_description))
 
 private fun ComposeTestRule.summarizeCFDismissButton() = onNodeWithTag("cfr.dismiss")
-
-private fun ComposeTestRule.summarizedBottomSheet() = onNodeWithText("Summary by Firefox")
 
 private fun ComposeTestRule.summarizeErrorMessage() = onNodeWithText("Try again later.")

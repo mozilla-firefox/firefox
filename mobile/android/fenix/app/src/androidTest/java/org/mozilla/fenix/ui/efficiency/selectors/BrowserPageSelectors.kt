@@ -431,6 +431,13 @@ object BrowserPageSelectors : SelectorContainer {
             groups = setOf(Group.TRANSLATION_BANNER),
         )
 
+    val TOUCH_OUTSIDE_AREA =
+        Selector(
+            strategy = SelectorStrategy.UIAUTOMATOR_WITH_RES_ID,
+            value = "touch_outside",
+            description = "Touch outside area",
+        )
+
     val ADDED_TO_SHORTCUTS_SNACKBAR_TEXT =
         Selector(
             strategy = SelectorStrategy.UIAUTOMATOR_WITH_TEXT,
@@ -937,6 +944,17 @@ object BrowserPageSelectors : SelectorContainer {
             strategy = SelectorStrategy.COMPOSE_BY_CONTENT_DESCRIPTION,
             value = getStringResource(summarizeR.string.mozac_feature_summarize_feedback_good_content_description),
             description = "Summarized page 'good summary' feedback button",
+        )
+
+    // A line of the rendered summary, matched by substring. RichText renders the streamed markdown into Compose Text
+    // nodes (emphasis like *bold* keeps "bold" as the node's text), so a substring match reads the visible summary
+    // regardless of how the lines are split across nodes.
+    @Suppress("FunctionName")
+    fun SUMMARY_CONTENT(text: String = "") =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT_SUBSTRING,
+            value = text,
+            description = "Summary content '$text'",
         )
 
     // The embedded summarize settings opened from the summary's settings icon (SettingsAppBar + settings content).

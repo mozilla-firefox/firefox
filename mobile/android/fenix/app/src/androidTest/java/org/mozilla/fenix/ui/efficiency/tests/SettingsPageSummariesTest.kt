@@ -194,4 +194,33 @@ class SettingsPageSummariesTest : BaseTest() {
             .mozVerify(SettingsPageSummariesSelectors.GESTURES_SUB_HEADER)
             .mozVerify(SettingsPageSummariesSelectors.SHAKE_TO_SUMMARIZE_OPTION)
     }
+
+    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/4036011
+    @SmokeTest
+    @Test
+    fun verifyTheMoreMainMenuSummarizePageButtonFunctionalityTest() {
+        // A ready provider with a streaming fake LLM bypasses the sign-in gate and produces a real summary.
+        appContext.components.llm.providerOverride =
+            FakeCloudProvider(preparedState = CloudLlmProvider.State.Ready(FakeLlm.successful))
+        registerCleanup("summarizeProvider") { appContext.components.llm.providerOverride = null }
+
+        composeRule.activityRule.applySettingsExceptions {
+            it.hasSeenShakeToSummarizeToolbarCfr = true
+        }
+
+        val defaultWebPage = mockWebServer.articleSummaryAsset
+
+        on.browserPage.navigateToPage(defaultWebPage.url.toString())
+        on.mainMenu
+            .navigateToPage()
+            .mozClick(MainMenuSelectors.MORE_BUTTON)
+            .mozVerify(MainMenuSelectors.SUMMARIZE_PAGE_BUTTON)
+            .mozClick(MainMenuSelectors.SUMMARIZE_PAGE_BUTTON)
+        on.browserPage
+            .mozVerify(BrowserPageSelectors.SUMMARIZED_PAGE_FEEDBACK_GOOD_BUTTON, timeout = waitingTimeLong)
+            .mozVerifyElementsByGroup(BrowserPageSelectors.Group.SUMMARIZED_PAGE_BOTTOM_SHEET)
+            .mozVerify(BrowserPageSelectors.SUMMARY_CONTENT("This is the article"))
+            .mozVerify(BrowserPageSelectors.SUMMARY_CONTENT("This is some content"))
+            .mozVerify(BrowserPageSelectors.SUMMARY_CONTENT("This is some bold content"))
+    }
 }
