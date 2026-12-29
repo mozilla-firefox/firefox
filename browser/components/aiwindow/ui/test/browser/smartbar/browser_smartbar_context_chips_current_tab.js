@@ -39,9 +39,7 @@ describe("Smartbar current tab context chip", () => {
       WEBSITE_TITLE_PAGE
     );
 
-    await waitForAttribute(
-      page.win.gBrowser.selectedTab,
-      "label",
+    await TestUtils.waitForCondition(
       () => page.win.gBrowser.selectedTab.label === "Website Title",
       "Wait for tab title to update to 'Website Title'"
     );

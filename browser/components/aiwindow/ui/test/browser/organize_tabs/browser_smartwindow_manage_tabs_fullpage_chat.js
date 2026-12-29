@@ -69,8 +69,7 @@ describe("manage_tabs from a full-page chat", () => {
       })
     );
 
-    await waitForChange(
-      page.win.gBrowser.tabContainer,
+    await TestUtils.waitForCondition(
       () => requested.tab.group,
       "The requested tab is grouped"
     );
@@ -105,13 +104,13 @@ describe("manage_tabs from a full-page chat", () => {
 
     const aichatBrowser = await getAichatBrowser(browser);
     const rows = await SpecialPowers.spawn(aichatBrowser, [], async () => {
-      const root = content.document.querySelector("ai-chat-content").shadowRoot;
-      await ContentTaskUtils.waitForMutationCondition(
-        root,
-        { childList: true, subtree: true },
-        () => root.querySelector("ai-website-confirmation")
+      const card = await ContentTaskUtils.waitForCondition(
+        () =>
+          content.document
+            .querySelector("ai-chat-content")
+            ?.shadowRoot?.querySelector("ai-website-confirmation"),
+        "Wait for the group card"
       );
-      const card = root.querySelector("ai-website-confirmation");
       await card.updateComplete;
       return Array.from(
         card.shadowRoot.querySelectorAll("ai-website-select"),
@@ -129,8 +128,7 @@ describe("manage_tabs from a full-page chat", () => {
 
     await confirmTabGroup(aichatBrowser, { chatTab });
 
-    await waitForChange(
-      page.win.gBrowser.tabContainer,
+    await TestUtils.waitForCondition(
       () => requested.tab.group,
       "The requested tab is grouped"
     );
@@ -214,8 +212,7 @@ describe("manage_tabs from a full-page chat", () => {
         })
       );
 
-      await waitForChange(
-        page.win.gBrowser.tabContainer,
+      await TestUtils.waitForCondition(
         () => requested.tab.group,
         "The requested tab is grouped"
       );
@@ -273,11 +270,9 @@ describe("manage_tabs from a full-page chat", () => {
     );
 
     const reply = "Reply from mock.";
-    const rendered = promiseReplyRendered(browser, reply);
     followUp.respond(reply);
-    await rendered;
 
-    await assertReplyShown(browser, reply);
+    await waitForReply(browser, reply);
   });
 
   it("ends the turn without a follow-up while a card is shown", async () => {
@@ -384,11 +379,9 @@ describe("manage_tabs from a full-page chat", () => {
     );
 
     const reply = "Reply from mock.";
-    const rendered = promiseReplyRendered(browser, reply);
     followUp.respond(reply);
-    await rendered;
 
-    await assertReplyShown(browser, reply);
+    await waitForReply(browser, reply);
     Assert.ok(
       page.win.gBrowser.tabs.includes(chatTab) && !chatTab.closing,
       "The chat tab stays open"
@@ -409,8 +402,7 @@ describe("manage_tabs from a full-page chat", () => {
 
     await confirmTabGroup(aichatBrowser, { chatTab });
 
-    await waitForChange(
-      page.win.gBrowser.tabContainer,
+    await TestUtils.waitForCondition(
       () => first.tab.group,
       "The pinned tabs are grouped"
     );
@@ -427,15 +419,9 @@ describe("manage_tabs from a full-page chat", () => {
 
     await undoTabGroup(aichatBrowser);
 
-    await Promise.all(
-      [first.tab, second.tab, chatTab].map(tab =>
-        waitForAttribute(
-          tab,
-          "pinned",
-          () => tab.pinned,
-          "Undo pins the tab again"
-        )
-      )
+    await TestUtils.waitForCondition(
+      () => first.tab.pinned && second.tab.pinned && chatTab.pinned,
+      "Undo pins the tabs again"
     );
     Assert.ok(
       !first.tab.group && !second.tab.group && !chatTab.group,
@@ -463,8 +449,7 @@ describe("manage_tabs from a full-page chat", () => {
 
     await confirmTabGroup(aichatBrowser);
 
-    await waitForChange(
-      page.win.gBrowser.tabContainer,
+    await TestUtils.waitForCondition(
       () => ungrouped.tab.group,
       "The ungrouped tab is grouped"
     );
@@ -490,16 +475,14 @@ describe("manage_tabs from a full-page chat", () => {
       [kept.tab],
       "The old group keeps its other tab"
     );
-    await waitForChange(
-      page.win.gBrowser.tabContainer,
+    await TestUtils.waitForCondition(
       () => !loneGroup.isConnected,
       "The emptied group is removed"
     );
 
     await undoTabGroup(aichatBrowser);
 
-    await waitForChange(
-      page.win.gBrowser.tabContainer,
+    await TestUtils.waitForCondition(
       () => !ungrouped.tab.group,
       "Undo ungroups the new group"
     );
@@ -522,7 +505,6 @@ describe("manage_tabs from a full-page chat", () => {
  *   follows it with how to answer it
  */
 async function askWithOpenTabs(browser, mockEngineManager) {
-  await getAichatBrowser(browser);
   await typeInSmartbar(browser, "hello");
   await submitSmartbar(browser);
   const { conversation } = browser.contentDocument.querySelector("ai-window");
@@ -589,45 +571,27 @@ async function captureFollowUpRequest(mockEngineManager, browser) {
 }
 
 /**
- * @param {MozBrowser} browser - The chat tab's browser.
- * @param {string} reply - The expected assistant reply.
- * @returns {Promise<Event>} The render acknowledgement for the expected reply.
- */
-function promiseReplyRendered(browser, reply) {
-  const aiWindow = AIWindowUI.findAiWindow(browser);
-  const { conversation, conversationId } = aiWindow;
-  return BrowserTestUtils.waitForEvent(
-    aiWindow,
-    AIWINDOW_EVENT.ASSISTANT_MESSAGE_RENDERED,
-    false,
-    ({ detail }) =>
-      detail.conversationId === conversationId &&
-      conversation.messages.some(
-        message =>
-          message.id === detail.messageId && message.content.body === reply
-      )
-  );
-}
-
-/**
- * Checks the rendered assistant reply.
+ * Waits for an assistant reply to render in the chat.
  *
  * @param {MozBrowser} browser - The chat tab's browser
  * @param {string} reply
  */
-async function assertReplyShown(browser, reply) {
+async function waitForReply(browser, reply) {
   const aichatBrowser = await getAichatBrowser(browser);
-  await SpecialPowers.spawn(aichatBrowser, [reply], text => {
-    const chatRoot =
-      content.document.querySelector("ai-chat-content").shadowRoot;
-    Assert.ok(
-      [...chatRoot.querySelectorAll("ai-chat-message")].some(
-        message =>
-          message.wrappedJSObject.role === "assistant" &&
-          message.wrappedJSObject.message === text &&
-          message.shadowRoot.querySelector(".message-assistant, .message-user")
-      ),
-      "The expected reply is shown in the chat"
+  await SpecialPowers.spawn(aichatBrowser, [reply], async text => {
+    await ContentTaskUtils.waitForCondition(
+      () =>
+        Array.from(
+          content.document
+            .querySelector("ai-chat-content")
+            ?.shadowRoot?.querySelectorAll("ai-chat-message") ?? []
+        ).some(
+          el =>
+            el.wrappedJSObject.role === "assistant" &&
+            el.wrappedJSObject.message === text &&
+            el.shadowRoot?.querySelector(".message-assistant, .message-user")
+        ),
+      "The reply is shown in the chat"
     );
   });
 }
@@ -702,13 +666,13 @@ async function confirmTabGroup(aichatBrowser, { chatTab = null } = {}) {
     aichatBrowser,
     [chatTab && AIWINDOW_URL],
     async chatUrl => {
-      const root = content.document.querySelector("ai-chat-content").shadowRoot;
-      await ContentTaskUtils.waitForMutationCondition(
-        root,
-        { childList: true, subtree: true },
-        () => root.querySelector("ai-website-confirmation")
+      const card = await ContentTaskUtils.waitForCondition(
+        () =>
+          content.document
+            .querySelector("ai-chat-content")
+            ?.shadowRoot?.querySelector("ai-website-confirmation"),
+        "Wait for the group card"
       );
-      const card = root.querySelector("ai-website-confirmation");
       await card.updateComplete;
       if (chatUrl) {
         const chatRow = Array.from(
@@ -718,10 +682,9 @@ async function confirmTabGroup(aichatBrowser, { chatTab = null } = {}) {
           .querySelector("moz-checkbox")
           .shadowRoot.querySelector("input")
           .click();
-        await ContentTaskUtils.waitForMutationCondition(
-          chatRow,
-          { attributes: true, attributeFilter: ["checked"] },
-          () => chatRow.hasAttribute("checked")
+        await ContentTaskUtils.waitForCondition(
+          () => chatRow.wrappedJSObject.checked,
+          "The chat tab is checked"
         );
         await card.updateComplete;
       }
@@ -737,13 +700,13 @@ async function confirmTabGroup(aichatBrowser, { chatTab = null } = {}) {
  */
 async function undoTabGroup(aichatBrowser) {
   await SpecialPowers.spawn(aichatBrowser, [], async () => {
-    const root = content.document.querySelector("ai-chat-content").shadowRoot;
-    await ContentTaskUtils.waitForMutationCondition(
-      root,
-      { childList: true, subtree: true },
-      () => root.querySelector("ai-action-confirmation")
+    const card = await ContentTaskUtils.waitForCondition(
+      () =>
+        content.document
+          .querySelector("ai-chat-content")
+          ?.shadowRoot?.querySelector("ai-action-confirmation"),
+      "Wait for the action confirmation card"
     );
-    const card = root.querySelector("ai-action-confirmation");
     await card.updateComplete;
     card.shadowRoot.querySelector(".action-confirmation-undo").click();
   });

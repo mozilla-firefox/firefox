@@ -26,7 +26,6 @@ describe("Organize Tabs callout", () => {
   });
 
   it("opens the panel from its primary action", async () => {
-    const shown = promiseGroupingPanelShown(page.win);
     await SpecialMessageActions.handleAction(
       {
         type: "OPEN_ORGANIZE_TABS_PANEL",
@@ -35,7 +34,18 @@ describe("Organize Tabs callout", () => {
       page.browser
     );
 
-    await shown;
+    await waitForChange(
+      page.win.document.getElementById("mainPopupSet"),
+      () => page.win.document.getElementById("smartwindow-group-tabs-panel"),
+      "The callout's primary action opened the Organize Tabs panel"
+    );
+    const panel = page.win.document.getElementById(
+      "smartwindow-group-tabs-panel"
+    );
+    await TestUtils.waitForCondition(
+      () => panel.state === "open",
+      "The panel finished opening"
+    );
     const opened = Glean.smartWindow.autoTabGroupMenuOpened.testGetValue();
     Assert.equal(opened?.length, 1, "One 'menu opened' event recorded");
     Assert.equal(

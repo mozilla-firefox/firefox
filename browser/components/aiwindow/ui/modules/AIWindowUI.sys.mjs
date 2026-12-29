@@ -8,7 +8,6 @@ import {
   AIWINDOW_URL,
   AIWindow,
 } from "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs";
-import { AIWINDOW_EVENT } from "moz-src:///browser/components/aiwindow/ui/modules/AIWindowConstants.sys.mjs";
 import { getSmartPageName } from "chrome://browser/content/aiwindow/modules/TrustedInternalURLs.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
@@ -192,7 +191,6 @@ export const AIWindowUI = {
    * @param {boolean} collapse
    * @param {object} [options]
    * @param {boolean} [options.animate=true] Whether to slide instead of committing instantly.
-   * @returns {Promise<void>} Settles when the transition finishes or is superseded.
    */
   _setSidebarCollapsed(win, box, splitter, collapse, { animate = true } = {}) {
     box._aiWindowOpen = !collapse;
@@ -213,25 +211,20 @@ export const AIWindowUI = {
     ).matches;
     if (!animate || reduceMotion) {
       this._cancelSidebarAnimation(box);
-      this._commitSidebarCollapsed(win, box, splitter, collapse);
-      return Promise.resolve();
+      this._commitSidebarCollapsed(box, splitter, collapse);
+      return;
     }
 
-    return this._animateSidebarToggle(win, box, splitter, collapse);
+    this._animateSidebarToggle(win, box, splitter, collapse);
   },
 
-  _commitSidebarCollapsed(win, box, splitter, collapse) {
+  _commitSidebarCollapsed(box, splitter, collapse) {
     this._clearSidebarAnimationStyles(box);
     box.collapsed = collapse;
     splitter.collapsed = collapse;
     if (!collapse) {
       box.parentElement.collapsed = false;
     }
-    win.dispatchEvent(
-      new win.CustomEvent(
-        collapse ? AIWINDOW_EVENT.SIDEBAR_HIDDEN : AIWINDOW_EVENT.SIDEBAR_SHOWN
-      )
-    );
   },
 
   _clearSidebarAnimationStyles(box) {
@@ -282,8 +275,8 @@ export const AIWindowUI = {
       : tabboxRect.left - (browserRect.left + paddingLeft);
 
     if (boxRect.width <= 0 || clipAmount <= 0) {
-      this._commitSidebarCollapsed(win, box, splitter, collapse);
-      return Promise.resolve();
+      this._commitSidebarCollapsed(box, splitter, collapse);
+      return;
     }
 
     // Take the box out of flow, pinned where it sits, so the content area can
@@ -321,15 +314,15 @@ export const AIWindowUI = {
     ];
     gSidebarAnimations.set(box, animations);
 
-    return Promise.allSettled(
-      animations.map(animation => animation.finished)
-    ).then(() => {
-      if (gSidebarAnimations.get(box) !== animations) {
-        return;
+    Promise.allSettled(animations.map(animation => animation.finished)).then(
+      () => {
+        if (gSidebarAnimations.get(box) !== animations) {
+          return;
+        }
+        gSidebarAnimations.delete(box);
+        this._commitSidebarCollapsed(box, splitter, collapse);
       }
-      gSidebarAnimations.delete(box);
-      this._commitSidebarCollapsed(win, box, splitter, collapse);
-    });
+    );
   },
 
   /**
@@ -405,7 +398,7 @@ export const AIWindowUI = {
 
     // Dispatch event to notify tab state manager that sidebar was toggled
     win.dispatchEvent(
-      new win.CustomEvent(AIWINDOW_EVENT.SIDEBAR_TOGGLE, {
+      new win.CustomEvent("ai-window:sidebar-toggle", {
         detail: {
           tab: win.gBrowser.selectedTab,
           isOpen: true,
@@ -464,21 +457,6 @@ export const AIWindowUI = {
   },
 
   /**
-   * Waits for the Smartbar and initial conversation of the Smart Window page.
-   *
-   * @param {XULElement} aiBrowser
-   * @returns {Promise<?AIWindow>} The ready element, or null if it went away.
-   */
-  async waitForAiWindowReady(aiBrowser) {
-    const aiWindow = await this.waitForAiWindow(aiBrowser);
-    await aiWindow?.ready;
-    return aiWindow?.isConnected &&
-      aiWindow.ownerDocument === aiBrowser.contentDocument
-      ? aiWindow
-      : null;
-  },
-
-  /**
    * Finds the ai-window element of a browser showing the Smart Window page,
    * without waiting for it as `waitForAiWindow()` does.
    *
@@ -511,21 +489,14 @@ export const AIWindowUI = {
       return false;
     }
 
-    const tab = win.gBrowser.selectedTab;
     aiBrowser.focus();
 
     const aiWindowElement = await this.waitForAiWindow(aiBrowser);
-    if (
-      !aiWindowElement ||
-      !this.isSidebarOpen(win) ||
-      win.gBrowser.selectedTab !== tab
-    ) {
+    if (!this.isSidebarOpen(win)) {
       return false;
     }
 
-    // Not awaited, since chats wait for this, and a hidden window's sidebar has
-    // no Smartbar until it's shown.
-    aiWindowElement.focusSmartbar();
+    aiWindowElement.focusSmartbar?.();
     return true;
   },
 
@@ -551,7 +522,7 @@ export const AIWindowUI = {
 
     // Dispatch event to notify tab state manager that sidebar was toggled
     win.dispatchEvent(
-      new win.CustomEvent(AIWINDOW_EVENT.SIDEBAR_TOGGLE, {
+      new win.CustomEvent("ai-window:sidebar-toggle", {
         detail: {
           tab: win.gBrowser?.selectedTab,
           isOpen: false,
@@ -594,14 +565,13 @@ export const AIWindowUI = {
     }
     const { chromeDoc, box, splitter } = nodes;
 
-    const tab = win.gBrowser.selectedTab;
     this.ensureBrowserIsAppended(chromeDoc, box);
-    const transition = this._setSidebarCollapsed(win, box, splitter, false);
+    this._setSidebarCollapsed(win, box, splitter, false);
     lazy.AIWindowToolbarButtons.setAskButtonExpanded(win, true);
 
     // Dispatch event to notify tab state manager that sidebar was toggled
     win.dispatchEvent(
-      new win.CustomEvent(AIWINDOW_EVENT.SIDEBAR_TOGGLE, {
+      new win.CustomEvent("ai-window:sidebar-toggle", {
         detail: {
           tab: win.gBrowser?.selectedTab,
           isOpen: true,
@@ -610,11 +580,7 @@ export const AIWindowUI = {
       })
     );
 
-    transition.then(() => {
-      if (win.gBrowser.selectedTab === tab && !gSidebarAnimations.has(box)) {
-        this.focusSidebar(win);
-      }
-    });
+    this.focusSidebar(win);
 
     return true;
   },
@@ -776,7 +742,7 @@ export const AIWindowUI = {
     }
 
     aiWindow.loadStarterPrompts(clear, win.gBrowser.selectedTab);
-    aiWindow.loadResumeCards();
+    aiWindow.loadResumeCards(win.gBrowser.selectedTab);
   },
 
   /**

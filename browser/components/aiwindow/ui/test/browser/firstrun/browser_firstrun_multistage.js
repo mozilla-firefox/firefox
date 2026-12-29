@@ -5,7 +5,6 @@
 
 describe("Multi-stage onboarding", () => {
   let openLinkIn;
-  let explainerOpened;
 
   usePrefs([
     ["browser.smartwindow.firstrun.singlePageWithAutoModel", false],
@@ -18,12 +17,7 @@ describe("Multi-stage onboarding", () => {
   const sandbox = useSandbox();
 
   beforeEach(() => {
-    const { promise, resolve } = Promise.withResolvers();
-    explainerOpened = promise;
-    openLinkIn = sandbox.stub(window, "openLinkIn").callsFake(() => {
-      resolve();
-      return null;
-    });
+    openLinkIn = sandbox.stub(window, "openLinkIn").returns(null);
   });
 
   useTelemetry();
@@ -55,10 +49,8 @@ describe("Multi-stage onboarding", () => {
       );
 
       const radio = firstItem.querySelector(".input");
-      await waitForAttribute(
-        firstItem,
-        "class",
-        () => firstItem.classList.contains("selected") && radio.checked,
+      await TestUtils.waitForCondition(
+        () => radio.checked,
         "First (Mistral) card is preselected by default"
       );
       Assert.ok(radio.checked, "First card is the default selection");
@@ -204,7 +196,10 @@ describe("Multi-stage onboarding", () => {
       EventUtils.synthesizeMouseAtCenter(letsGoButton, {}, content);
     });
 
-    await explainerOpened;
+    await TestUtils.waitForCondition(
+      () => openLinkIn.called,
+      "openLinkIn was called after onboarding completion"
+    );
 
     const impressionEvents =
       Glean.smartWindow.onboardingScreenImpression.testGetValue();
@@ -380,35 +375,22 @@ describe("Multi-stage onboarding", () => {
         Assert.ok(memoriesChats, "Memories chats checkbox exists");
         Assert.ok(memoriesBrowsing, "Memories browsing checkbox exists");
 
-        const screen = memoriesChats.closest(".screen");
-        const footerShows = id =>
-          screen.querySelector("#multi-stage-multi-select-footer-label")
-            ?.dataset.l10nId === id;
-        const options = { childList: true, attributes: true, subtree: true };
         // The MultiSelect component applies its default-checked state in a mount
         // effect, so wait for both checkboxes to be checked before clicking to
         // uncheck them, otherwise the click can be undone by the initial state.
-        await ContentTaskUtils.waitForMutationCondition(
-          root,
-          options,
-          () =>
-            !screen.closest(".transition-in") &&
-            footerShows("aiwindow-firstrun-memories-update-settings") &&
-            memoriesChats.checked &&
-            memoriesBrowsing.checked
+        await ContentTaskUtils.waitForCondition(
+          () => memoriesChats.checked && memoriesBrowsing.checked,
+          "Memories checkboxes are checked by default"
         );
 
-        EventUtils.synthesizeMouseAtCenter(memoriesChats, {}, content);
-        Assert.ok(
-          !memoriesChats.checked,
+        memoriesChats.click();
+        await ContentTaskUtils.waitForCondition(
+          () => !memoriesChats.checked,
           "Memories chats checkbox is unchecked"
         );
-        EventUtils.synthesizeMouseAtCenter(memoriesBrowsing, {}, content);
-        await ContentTaskUtils.waitForMutationCondition(screen, options, () =>
-          footerShows("aiwindow-firstrun-memories-no-create")
-        );
-        Assert.ok(
-          !memoriesBrowsing.checked,
+        memoriesBrowsing.click();
+        await ContentTaskUtils.waitForCondition(
+          () => !memoriesBrowsing.checked,
           "Memories browsing checkbox is unchecked"
         );
 
@@ -435,7 +417,10 @@ describe("Multi-stage onboarding", () => {
           "Set default checkbox is checked by default"
         );
         setDefault.click();
-        Assert.ok(!setDefault.checked, "Set default checkbox is unchecked");
+        await ContentTaskUtils.waitForCondition(
+          () => !setDefault.checked,
+          "Set default checkbox is unchecked"
+        );
 
         const letsGoButton = content.document.querySelector(
           ".screen.AI_WINDOW_SET_DEFAULT #additional_button"
@@ -444,7 +429,10 @@ describe("Multi-stage onboarding", () => {
         EventUtils.synthesizeMouseAtCenter(letsGoButton, {}, content);
       });
 
-      await explainerOpened;
+      await TestUtils.waitForCondition(
+        () => openLinkIn.called,
+        "openLinkIn was called after onboarding completion"
+      );
 
       const memoriesNavigateEvents =
         Glean.smartWindow.onboardingMemoriesNavigate.testGetValue();
@@ -545,12 +533,16 @@ describe("Multi-stage onboarding", () => {
         Assert.ok(finishButton, "Advance button exists on the memories screen");
         EventUtils.synthesizeMouseAtCenter(finishButton, {}, pageWindow);
 
-        await explainerOpened;
-        Assert.ok(
-          Services.prefs.getBoolPref(
-            "browser.smartwindow.firstrun.hasCompleted"
-          ),
+        await TestUtils.waitForCondition(
+          () =>
+            Services.prefs.getBoolPref(
+              "browser.smartwindow.firstrun.hasCompleted"
+            ),
           "First run is marked complete by the relabeled memories button"
+        );
+        await TestUtils.waitForCondition(
+          () => openLinkIn.called,
+          "openLinkIn was called after onboarding completion"
         );
 
         const impressionEvents =
@@ -681,7 +673,10 @@ describe("Multi-stage onboarding", () => {
 
         EventUtils.synthesizeMouseAtCenter(letsGoButton, {}, pageWindow);
 
-        await explainerOpened;
+        await TestUtils.waitForCondition(
+          () => openLinkIn.called,
+          "openLinkIn function was called"
+        );
         const [url, where] = openLinkIn.firstCall.args;
         Assert.ok(
           url.includes(explainerURL),

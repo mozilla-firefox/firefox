@@ -26,85 +26,72 @@ describe("smartbar-glow", () => {
   });
 
   it("renders with a populated path", async () => {
-    const browser = aiWin.gBrowser.selectedBrowser;
-    const { smartbar } = await AIWindowUI.waitForAiWindowReady(browser);
+    await SpecialPowers.spawn(aiWin.gBrowser.selectedBrowser, [], async () => {
+      const aiWindowElement = content.document.querySelector("ai-window");
+      const smartbar = await ContentTaskUtils.waitForCondition(
+        () => aiWindowElement.smartbar,
+        "Wait for Smartbar to be rendered"
+      );
 
-    const glow = smartbar.querySelector("smartwindow-smartbar-glow");
-    await glow.updateComplete;
-    Assert.ok(glow, "smartbar-glow rendered as a child of moz-smartbar");
+      const glow = smartbar.querySelector("smartwindow-smartbar-glow");
+      Assert.ok(glow, "smartbar-glow rendered as a child of moz-smartbar");
 
-    Assert.equal(
-      glow.referenceElement,
-      smartbar.querySelector(".urlbar-background"),
-      "SmartbarInput wired referenceElement to .urlbar-background"
-    );
+      Assert.equal(
+        glow.referenceElement,
+        smartbar.querySelector(".urlbar-background"),
+        "SmartbarInput wired referenceElement to .urlbar-background"
+      );
 
-    const path = glow.shadowRoot.querySelector(".glow-path");
-    Assert.ok(path, "shadow root contains the .glow-path element");
+      const path = glow.shadowRoot.querySelector(".glow-path");
+      Assert.ok(path, "shadow root contains the .glow-path element");
 
-    await waitForAttribute(
-      path,
-      "d",
-      () => path.getAttribute("d"),
-      "path d attribute populates after first tick"
-    );
-    const d = path.getAttribute("d");
-    Assert.ok(
-      d.startsWith("M") && d.endsWith("Z"),
-      `path d looks like a closed polygon: ${d.slice(0, 40)}`
-    );
+      await ContentTaskUtils.waitForCondition(
+        () => path.getAttribute("d"),
+        "path d attribute populates after first tick"
+      );
+      const d = path.getAttribute("d");
+      Assert.ok(
+        d.startsWith("M") && d.endsWith("Z"),
+        `path d looks like a closed polygon: ${d.slice(0, 40)}`
+      );
+    });
   });
 
   it("tracks the cursor once the smartbar is no longer focused", async () => {
-    const browser = aiWin.gBrowser.selectedBrowser;
-    const win = browser.contentWindow;
-    const { smartbar } = await AIWindowUI.waitForAiWindowReady(browser);
-    const glow = smartbar.querySelector("smartwindow-smartbar-glow");
-    await glow.updateComplete;
-    const path = glow.shadowRoot.querySelector(".glow-path");
-    const bar = smartbar.querySelector(".urlbar-background");
-
-    smartbar.inputField.blur();
-    Assert.ok(!smartbar.focused, "The Smartbar is unfocused");
-
-    await waitForAttribute(
-      path,
-      "d",
-      () => path.getAttribute("d"),
-      "path d populated"
-    );
-
-    const { windowUtils } = win;
-    windowUtils.advanceTimeAndRefresh(0);
-    try {
-      await moveCursor(win, 1, 1);
-      windowUtils.advanceTimeAndRefresh(100);
-      const leftAtRest = path.getBBox().x;
-
-      const { left, top, width, height } = bar.getBoundingClientRect();
-      await moveCursor(win, left + width * 0.85, top + height / 2);
-      windowUtils.advanceTimeAndRefresh(100);
-
-      Assert.greater(
-        path.getBBox().x,
-        leftAtRest,
-        "The glow moves right toward the cursor on the unfocused Smartbar"
+    await SpecialPowers.spawn(aiWin.gBrowser.selectedBrowser, [], async () => {
+      const aiWindowElement = content.document.querySelector("ai-window");
+      const smartbar = await ContentTaskUtils.waitForCondition(
+        () => aiWindowElement.smartbar,
+        "Wait for Smartbar to be rendered"
       );
-    } finally {
-      windowUtils.restoreNormalRefresh();
-    }
+      const glow = smartbar.querySelector("smartwindow-smartbar-glow");
+      const path = glow.shadowRoot.querySelector(".glow-path");
+
+      await ContentTaskUtils.waitForCondition(
+        () => path.getAttribute("d"),
+        "path d populated"
+      );
+
+      smartbar.removeAttribute("focused");
+      const dBeforeMove = path.getAttribute("d");
+      const bar = smartbar.querySelector(".urlbar-background");
+      const rect = bar.getBoundingClientRect();
+      const moveEvent = new content.MouseEvent("mousemove", {
+        clientX: rect.left + rect.width / 2,
+        clientY: rect.top + rect.height / 2,
+        bubbles: true,
+      });
+      content.window.dispatchEvent(moveEvent);
+
+      await ContentTaskUtils.waitForCondition(
+        () => path.getAttribute("d") !== dBeforeMove,
+        "path d updates when the cursor moves to the bar's center"
+      );
+      Assert.notEqual(
+        path.getAttribute("d"),
+        dBeforeMove,
+        "smartbar-glow reshapes itself toward the cursor when unfocused"
+      );
+    });
   });
 });
-
-/**
- * Moves the cursor and waits until the page receives the mousemove event.
- *
- * @param {Window} win
- * @param {number} x - Horizontal coordinate within the window.
- * @param {number} y - Vertical coordinate within the window.
- */
-async function moveCursor(win, x, y) {
-  const moved = BrowserTestUtils.waitForEvent(win, "mousemove");
-  EventUtils.synthesizeMouseAtPoint(x, y, { type: "mousemove" }, win);
-  await moved;
-}

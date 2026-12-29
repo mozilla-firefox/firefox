@@ -166,17 +166,11 @@ async function waitForEvents(name, count) {
  */
 async function closeFormReview(win, browser) {
   const tabDialogBox = win.gBrowser.getTabDialogBox(browser);
-  const manager = tabDialogBox.getTabDialogManager();
-  const closed = manager.dialogs.map(dialog =>
-    BrowserTestUtils.waitForEvent(
-      manager._dialogStack,
-      "dialogclose",
-      false,
-      event => event.detail.dialog === dialog
-    )
-  );
   tabDialogBox.abortAllDialogs();
-  await Promise.all(closed);
+  await TestUtils.waitForCondition(
+    () => !tabDialogBox.getTabDialogManager()._dialogs.length,
+    "Waiting for the form review dialog to close"
+  );
 }
 
 /**
@@ -389,11 +383,13 @@ async function getFormReview(win, browser) {
   const dialogManager = win.gBrowser
     .getTabDialogBox(browser)
     .getTabDialogManager();
-  const dialog = await waitForFormFillDialog(
-    dialogManager,
-    "#form-review-browser",
-    { includeOpen: true }
+  await TestUtils.waitForCondition(
+    () => dialogManager._dialogs.length,
+    "Waiting for the form review dialog"
   );
+
+  const dialog = dialogManager._dialogs.at(-1);
+  await dialog._dialogReady;
 
   const reviewBrowser = dialog._frame.contentWindow.document.querySelector(
     "#form-review-browser"

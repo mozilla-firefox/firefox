@@ -181,7 +181,7 @@ describe("Auto Tab Grouping toolbar button", () => {
         await navigateToContent(win);
         await addWebTabs(win);
 
-        const displayedPanel = AutoTabGrouping.showGroupTabsPanel(win);
+        AutoTabGrouping.toggleGroupTabsPanel(win);
         await waitForChange(
           win.document.getElementById("mainPopupSet"),
           () => win.document.getElementById("smartwindow-group-tabs-panel"),
@@ -212,7 +212,10 @@ describe("Auto Tab Grouping toolbar button", () => {
           !Glean.smartWindow.autoTabGroupingCompleted.testGetValue(),
           "Nothing is recorded as completed while the run is still going"
         );
-        await displayedPanel;
+        await TestUtils.waitForCondition(
+          () => Glean.smartWindow.autoTabGroupWindowDisplay.testGetValue(),
+          "The panel records what it showed"
+        );
         const displayed =
           Glean.smartWindow.autoTabGroupWindowDisplay.testGetValue();
         Assert.equal(
@@ -324,11 +327,8 @@ describe("Auto Tab Grouping toolbar button", () => {
       const button = win.document.getElementById(
         "smartwindow-group-tabs-button"
       );
-      await waitForAttribute(
-        button,
-        "hidden",
-        () => BrowserTestUtils.isVisible(button),
-        "The Organize Tabs button is visible"
+      await TestUtils.waitForCondition(() =>
+        BrowserTestUtils.isVisible(button)
       );
 
       AutoTabGrouping.toggleGroupTabsPanel(win);

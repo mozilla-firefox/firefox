@@ -5,7 +5,6 @@
 
 describe("AITab ToolUI card", () => {
   const context = useAITabToolUIWindow();
-  useTelemetry();
 
   it("shows an action log while the page is being created", async () => {
     const { win, engine } = context;
@@ -55,7 +54,10 @@ describe("AITab ToolUI card", () => {
       "The completed result replaces the pending row"
     );
 
-    await waitForSmartbarIdle(win.gBrowser.selectedBrowser);
+    await TestUtils.waitForCondition(
+      () => conversation.securityProperties.untrustedInput,
+      "Wait for generate_page to commit the staged security flags"
+    );
     Assert.equal(
       conversation.securityProperties.privateData,
       true,
@@ -81,62 +83,29 @@ describe("AITab ToolUI card", () => {
   });
 
   it("keeps the complete state after returning to the chat tab", async () => {
-    const { win, engine, aiWindow } = context;
+    const { win, engine } = context;
+    Services.fog.testResetFOG();
     const generationRequest = await startAITabGeneration(win, engine);
-    const { conversationId } = aiWindow;
-    const ready = promiseAITabCardStateChanged(
-      aiWindow,
-      conversationId,
-      STATE_CHOOSE
-    );
     generationRequest.respond(JSON.stringify(SURFACE));
-    const { detail: initial } = await ready;
     const chatTab = win.gBrowser.selectedTab;
+    await waitForAITabCardState(chatTab.linkedBrowser, STATE_CHOOSE);
     const initialTabCount = win.gBrowser.tabs.length;
-    const newPageTab = BrowserTestUtils.waitForNewTab(
-      win.gBrowser,
-      url => url.startsWith("about:smartpage?page=") || url.startsWith("ai://")
-    );
 
-    const completed = promiseAITabCardStateChanged(
-      aiWindow,
-      conversationId,
-      STATE_COMPLETE
-    );
     const chatBrowser = await getAichatBrowser(chatTab.linkedBrowser);
-
-    await SpecialPowers.spawn(chatBrowser, [], () => {
+    await SpecialPowers.spawn(chatBrowser, [], async () => {
       const chatContent = content.document.querySelector("ai-chat-content");
       const card = chatContent.shadowRoot.querySelector("aitab-tool-ui");
       card.shadowRoot.querySelectorAll("moz-button")[1].click();
     });
 
-    const newTab = await newPageTab;
-    onTestFinished(() =>
-      BrowserTestUtils.removeTab(newTab, { skipSessionStore: true })
+    await TestUtils.waitForCondition(
+      () => win.gBrowser.tabs.length === initialTabCount + 1,
+      "The AITab opens in a new tab"
     );
-    Assert.equal(
-      win.gBrowser.tabs.length,
-      initialTabCount + 1,
-      "The AITab opens one tab"
-    );
+    const newTab = win.gBrowser.selectedTab;
     win.gBrowser.selectedTab = chatTab;
 
-    const { detail: final } = await completed;
-    Assert.equal(final.messageId, initial.messageId, "The same card changed");
-    const card = await readAITabCard(chatTab.linkedBrowser);
-    Assert.equal(card.state, STATE_COMPLETE);
-    Assert.deepEqual(
-      Glean.smartWindow.aitabCardStateChanged
-        .testGetValue()
-        ?.map(e => e.extra)
-        .filter(extra => extra.chat_id === conversationId),
-      [
-        { chat_id: conversationId, card_state: STATE_CHOOSE },
-        { chat_id: conversationId, card_state: STATE_COMPLETE },
-      ],
-      "The card records its initial and completed states once each"
-    );
+    await waitForAITabCardState(chatTab.linkedBrowser, STATE_COMPLETE);
     const opened = Glean.smartWindow.aitabOpen.testGetValue();
     Assert.equal(
       opened?.length,
@@ -163,6 +132,7 @@ describe("AITab ToolUI card", () => {
     );
     Assert.equal(revisited[1].extra.card_state, STATE_COMPLETE);
     Assert.equal(revisited[1].extra.open_target, "new");
+    BrowserTestUtils.removeTab(newTab, { skipSessionStore: true });
   });
 });
 

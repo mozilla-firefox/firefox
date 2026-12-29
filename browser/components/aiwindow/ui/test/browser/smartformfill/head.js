@@ -247,9 +247,6 @@ function respondToMetadataRequest(
  * @param {object} [options] Request capture options.
  * @param {Array<string>} [options.expectedSchemas] Schemas to capture.
  * @param {string | null} [options.selectedSourceUrl] Source tab to select.
- * @param {Array<string>} [options.failedSchemas] Schemas to reject.
- * @param {boolean} [options.ignoreOtherSchemas] Leaves other requests pending
- *   for the caller to handle.
  *
  * @returns {Promise<Map<string, object>>} Request data by schema.
  */
@@ -258,46 +255,86 @@ async function captureMetadataRequests(
   {
     expectedSchemas = [FIELD_CLASSIFICATION_SCHEMA, RELEVANT_TABS_SCHEMA],
     selectedSourceUrl = null,
-    failedSchemas = [],
-    ignoreOtherSchemas = false,
   } = {}
 ) {
   const requestDataBySchema = new Map();
 
-  while (requestDataBySchema.size < expectedSchemas.length) {
-    const { request, reject, respond } = await engine.captureRequest({
+  while (expectedSchemas.some(schema => !requestDataBySchema.has(schema))) {
+    const { request, respond } = await engine.captureRequest({
       purpose: SMART_FORM_FILL_MODEL_PURPOSE,
-      predicate: pending =>
-        !ignoreOtherSchemas ||
-        expectedSchemas.includes(getModelRequestSchema(pending)),
     });
     const schemaName = getModelRequestSchema(request);
-    const expected = expectedSchemas.includes(schemaName);
-    const unique = !requestDataBySchema.has(schemaName);
-    Assert.ok(expected, `The ${schemaName} request should be expected`);
-    Assert.ok(unique, `The ${schemaName} request should only run once`);
-    if (!expected || !unique) {
-      const error = new Error(
-        `Unexpected Smart Form Fill metadata request: ${schemaName}`
-      );
-      reject(error);
-      throw error;
-    }
+
+    Assert.ok(
+      expectedSchemas.includes(schemaName),
+      `The ${schemaName} request should be expected`
+    );
+    Assert.ok(
+      !requestDataBySchema.has(schemaName),
+      `The ${schemaName} request should only run once`
+    );
+
     const requestData = getModelRequestData(request);
     requestDataBySchema.set(schemaName, requestData);
+    respondToMetadataRequest(
+      schemaName,
+      requestData,
+      respond,
+      selectedSourceUrl
+    );
+  }
+
+  return requestDataBySchema;
+}
+
+/**
+ * Settles all pending Smart Form Fill metadata requests.
+ *
+ * @param {MockEngineManager} engine Mock model manager.
+ * @param {Set<string>} handledSchemas Schemas handled by this test flow.
+ * @param {string | null | undefined} selectedSourceUrl Source tab to select.
+ * @param {Array<string>} failedSchemas Schemas whose requests should fail.
+ * @param {Array<string>} [schemasToSettle] Metadata schemas to settle.
+ * @param {Map<string, object> | null} [requestDataBySchema] Captured request
+ *   data by schema.
+ */
+function settlePendingMetadataRequests(
+  engine,
+  handledSchemas,
+  selectedSourceUrl,
+  failedSchemas,
+  schemasToSettle = [FIELD_CLASSIFICATION_SCHEMA, RELEVANT_TABS_SCHEMA],
+  requestDataBySchema = null
+) {
+  const purposeEngine = engine.engines.get(SMART_FORM_FILL_MODEL_PURPOSE);
+  if (!purposeEngine) {
+    return;
+  }
+
+  for (const [requestId, { request, reject }] of [
+    ...purposeEngine.runRequests,
+  ]) {
+    const schemaName = getModelRequestSchema(request);
+    if (!schemasToSettle.includes(schemaName)) {
+      continue;
+    }
+
+    const requestData = getModelRequestData(request);
+    requestDataBySchema?.set(schemaName, requestData);
+
     if (failedSchemas.includes(schemaName)) {
+      purposeEngine.runRequests.delete(requestId);
       reject(new Error(`Test failure for ${schemaName}`));
     } else {
       respondToMetadataRequest(
         schemaName,
         requestData,
-        respond,
+        response => purposeEngine.respond(requestId, response),
         selectedSourceUrl
       );
     }
+    handledSchemas.add(schemaName);
   }
-
-  return requestDataBySchema;
 }
 
 /**
@@ -311,8 +348,9 @@ async function captureMetadataRequests(
  *
  * @returns {Promise<{
  *   row: HTMLElement,
+ *   handledSchemas: Set<string>,
  *   requestDataBySchema: Map<string, object>
- * }>} Updated row and metadata request data handled while waiting.
+ * }>} Updated row and metadata schemas handled while waiting.
  */
 async function waitForMetadataAndUpdatedRow(
   popup,
@@ -321,190 +359,33 @@ async function waitForMetadataAndUpdatedRow(
   selectedSourceUrl,
   failedSchemas
 ) {
-  const requestDataBySchema = await captureMetadataRequests(engine, {
-    expectedSchemas,
-    selectedSourceUrl,
-    failedSchemas,
-    ignoreOtherSchemas: true,
-  });
-  // A tab change can ask for the same metadata again before the row loads,
-  // and the row stays loading until that repeat is answered too.
-  let loaded = false;
-  (async () => {
-    while (!loaded) {
-      const { request, reject, respond } = await engine.captureRequest({
-        purpose: SMART_FORM_FILL_MODEL_PURPOSE,
-        predicate: pending =>
-          expectedSchemas.includes(getModelRequestSchema(pending)),
-      });
-      if (loaded) {
-        return;
-      }
-      const schemaName = getModelRequestSchema(request);
-      if (failedSchemas.includes(schemaName)) {
-        reject(new Error(`Test failure for ${schemaName}`));
-      } else {
-        respondToMetadataRequest(
-          schemaName,
-          getModelRequestData(request),
-          respond,
-          selectedSourceUrl
-        );
-      }
-    }
-  })();
-  const row = await waitForLoadedSmartFormFillRow(popup);
-  loaded = true;
-  return { row, requestDataBySchema };
-}
-
-/**
- * Hovers the Smart Form Fill row until autocomplete pointer-selects it. The
- * popup drops a mousemove before it opens or within 30ms of the last one, and
- * a refresh can replace the row, so each attempt finds the current row.
- *
- * @param {Window} win
- * @param {XULPopupElement} popup
- * @returns {Promise<HTMLElement>} The selected row.
- */
-async function pointerSelectSmartFormFillRow(win, popup) {
+  const handledSchemas = new Set();
+  const requestDataBySchema = new Map();
   let row;
+
   await TestUtils.waitForCondition(() => {
-    const item = popup.querySelector(
-      '[originaltype="smartFormFill"]:not([collapsed="true"])'
+    settlePendingMetadataRequests(
+      engine,
+      handledSchemas,
+      selectedSourceUrl,
+      failedSchemas,
+      undefined,
+      requestDataBySchema
     );
-    row = item?.querySelector("autocomplete-row-item");
-    if (!row || popup.state != "open") {
-      return false;
-    }
-    popup.mLastMoveTime = 0;
-    EventUtils.synthesizeMouseAtCenter(row, { type: "mousemove" }, win);
-    return item.hasAttribute("selected");
-  }, "Waiting for the Smart Form Fill row to be pointer-selected");
-  return row;
-}
 
-/**
- * Waits for autocomplete to render the active Smart Form Fill result.
- *
- * @param {XULPopupElement} popup
- * @returns {Promise<HTMLElement>}
- */
-async function waitForLoadedSmartFormFillRow(popup) {
-  const row = await waitForChange(
-    popup.richlistbox,
-    () => {
-      const item = popup.querySelector(
-        '[originaltype="smartFormFill"]:not([collapsed="true"])'
-      );
-      const candidate = item?.querySelector("autocomplete-row-item");
-      return (
-        candidate?.type === "smartFormFill" && !candidate.loading && candidate
-      );
-    },
-    "The Smart Form Fill row shows its loaded result"
-  );
+    row = popup
+      .querySelector('[originaltype="smartFormFill"]')
+      ?.querySelector("autocomplete-row-item");
+
+    return (
+      row &&
+      !row.loading &&
+      expectedSchemas.every(schema => handledSchemas.has(schema))
+    );
+  }, "Waiting for Smart Form Fill metadata and autocomplete refresh");
+
   await row.updateComplete;
-  return row;
-}
-
-/**
- * Observes a matching message after it has run in the real parent actor.
- *
- * @param {SmartFormFillParent} actor
- * @param {string} name - Message name.
- * @param {Function} [matches] - Checks the message payload.
- * @returns {Promise<void>}
- */
-function waitForFormFillMessage(actor, name, matches = () => true) {
-  const received = Promise.withResolvers();
-  const receiveMessage = actor.receiveMessage;
-  const spy = sinon.stub(actor, "receiveMessage").callsFake(function (message) {
-    const result = receiveMessage.call(this, message);
-    if (message.name === name && matches(message.data)) {
-      received.resolve(result);
-    }
-    return result;
-  });
-  const restore = () => {
-    if (actor.receiveMessage === spy) {
-      spy.restore();
-    }
-  };
-  onTestFinished(restore);
-  return received.promise.finally(restore);
-}
-
-/**
- * Waits for a Smart Form Fill dialog to open. A caller inspecting a
- * completed round can also match an already open dialog.
- *
- * @param {SubDialogManager} manager
- * @param {string} selector - Element identifying the dialog document.
- * @param {object} [options]
- * @param {boolean} [options.includeOpen] - Accept an existing dialog.
- * @returns {Promise<SubDialog>}
- */
-async function waitForFormFillDialog(
-  manager,
-  selector,
-  { includeOpen = false } = {}
-) {
-  const matches = dialog =>
-    dialog._frame.contentDocument?.querySelector(selector);
-  let dialog = includeOpen && manager.dialogs.find(matches);
-  if (!dialog) {
-    const opened = Promise.withResolvers();
-    const controller = new AbortController();
-    onTestFinished(() => controller.abort());
-    manager._dialogStack.addEventListener(
-      "dialogopen",
-      ({ detail }) => {
-        if (matches(detail.dialog)) {
-          controller.abort();
-          opened.resolve(detail.dialog);
-        }
-      },
-      { signal: controller.signal }
-    );
-    dialog = await opened.promise;
-  }
-  await dialog._dialogReady;
-  return dialog;
-}
-
-/**
- * Waits until the isolated review component renders the requested state.
- *
- * @param {MozBrowser} reviewBrowser - Browser hosting the review component.
- * @param {string} expectedState - Review state to wait for.
- * @returns {Promise<void>}
- */
-async function waitForFormReviewState(reviewBrowser, expectedState) {
-  await SpecialPowers.spawn(reviewBrowser, [expectedState], async state => {
-    const review = Cu.waiveXrays(
-      content.document.querySelector("ai-sff-form-review")
-    );
-
-    await ContentTaskUtils.waitForMutationCondition(
-      Cu.unwaiveXrays(review.renderRoot),
-      { attributes: true, childList: true, subtree: true },
-      () => review.state === state
-    );
-
-    await review.updateComplete;
-    const hasFocus = () =>
-      review.renderRoot.activeElement ===
-      review.renderRoot.querySelector(".form-review-dialog");
-    if (!hasFocus()) {
-      await ContentTaskUtils.waitForEvent(
-        Cu.unwaiveXrays(review.renderRoot),
-        "focusin",
-        false,
-        hasFocus
-      );
-    }
-  });
+  return { row, handledSchemas, requestDataBySchema };
 }
 
 function getSmartFormFillActor(browser) {
@@ -531,24 +412,13 @@ async function waitForFocusedForm(browser, selector, check, message) {
   await waitForSmartFormFillProvider(browser, selector, { focus: true });
 
   const actor = getSmartFormFillActor(browser);
-  const formData = await actor.sendQuery("SmartFormFill:GetFocusedForm");
-  if (!formData || !check(formData)) {
-    throw new Error(message);
-  }
-  return formData;
-}
+  let formData;
+  await TestUtils.waitForCondition(async () => {
+    formData = await actor.sendQuery("SmartFormFill:GetFocusedForm");
+    return formData && check(formData);
+  }, message);
 
-/**
- * Focuses the form's browser once the sidebar has loaded, since the sidebar's
- * Smartbar takes focus while it does.
- *
- * @param {MozBrowser} browser Browser containing the form.
- */
-async function focusFormBrowser(browser) {
-  await getAichatBrowser(
-    browser.documentGlobal.document.getElementById("ai-window-browser")
-  );
-  await SimpleTest.promiseFocus(browser);
+  return formData;
 }
 
 /**
@@ -566,12 +436,19 @@ async function waitForSmartFormFillProvider(
   selector,
   { focus: shouldFocus = false } = {}
 ) {
-  await getSmartFormFillActor(browser).sendQuery(
-    "SmartFormFill:GetFocusedForm"
-  );
-  if (!(await hasSmartFormFillProvider(browser, selector))) {
-    throw new Error(`Smart Form Fill did not register for ${selector}`);
-  }
+  await SpecialPowers.spawn(browser, [selector], async fieldSelector => {
+    const input = content.document.querySelector(fieldSelector);
+    const autocompleteActor =
+      input.documentGlobal.windowGlobalChild.getActor("AutoComplete");
+
+    await ContentTaskUtils.waitForCondition(
+      () =>
+        [...autocompleteActor.providersByInput(input)].some(
+          provider => provider.actorName === "SmartFormFill"
+        ),
+      "Waiting for Smart Form Fill to register as an autocomplete provider"
+    );
+  });
 
   if (!shouldFocus) {
     return SpecialPowers.spawn(
@@ -581,18 +458,30 @@ async function waitForSmartFormFillProvider(
     );
   }
 
-  await focusFormBrowser(browser);
-  return SpecialPowers.spawn(browser, [selector], fieldSelector => {
-    const input = content.document.querySelector(fieldSelector);
-    input.focus();
-    if (
-      !content.document.hasFocus() ||
-      content.document.activeElement !== input
-    ) {
-      throw new Error(`The form field ${fieldSelector} did not receive focus`);
-    }
-    return input.id;
-  });
+  // The AI Window can still be settling and take focus back after the browser
+  // first got it. document.activeElement stays on the field even then, so the
+  // field looks focused while its document is not, and the arrow key reaches
+  // the input without ever opening the autocomplete popup. Re-assert focus
+  // until the form document actually holds it.
+  let focusedField = null;
+  await TestUtils.waitForCondition(async () => {
+    await SimpleTest.promiseFocus(browser);
+    focusedField = await SpecialPowers.spawn(
+      browser,
+      [selector],
+      fieldSelector => {
+        const input = content.document.querySelector(fieldSelector);
+        input.focus();
+        return content.document.hasFocus() &&
+          content.document.activeElement === input
+          ? input.id
+          : null;
+      }
+    );
+    return focusedField !== null;
+  }, "Waiting for the form field to actually hold focus");
+
+  return focusedField;
 }
 
 /**
@@ -628,8 +517,12 @@ async function getContentSmartFormFillMetadata(browser, selector) {
  * }>} Open autocomplete elements.
  */
 async function openLoadingAutocomplete(win, selector) {
+  await getAichatBrowser(win.document.getElementById("ai-window-browser"));
+
   const browser = win.gBrowser.selectedBrowser;
   const popup = browser.autoCompletePopup;
+
+  await SimpleTest.promiseFocus(browser);
 
   const focusedField = await waitForSmartFormFillProvider(browser, selector, {
     focus: true,
@@ -678,7 +571,7 @@ async function openLoadingAutocomplete(win, selector) {
  *   popup: XULPopupElement,
  *   item: Element,
  *   row: HTMLElement,
- *   requestDataBySchema: Map<string, object>
+ *   handledSchemas: Set<string>
  * }>} Open autocomplete elements.
  */
 async function openAutocomplete(
@@ -770,7 +663,7 @@ async function openFocusedFieldPopup(browser) {
  */
 async function focusField(browser, selector) {
   await TestUtils.waitForCondition(async () => {
-    await focusFormBrowser(browser);
+    await SimpleTest.promiseFocus(browser);
     return SpecialPowers.spawn(browser, [selector], fieldSelector => {
       const input = content.document.querySelector(fieldSelector);
       input.focus();

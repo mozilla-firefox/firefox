@@ -79,6 +79,10 @@ describe("Smart Window bookmarks toolbar", () => {
 
       EventUtils.synthesizeMouseAtCenter(button, {}, win);
 
+      await TestUtils.waitForCondition(
+        () => (Glean.smartWindow.bookmarkbar.opened.testGetValue() ?? 0) >= 1,
+        "smart_window.bookmarkbar 'opened' should be recorded"
+      );
       Assert.greaterOrEqual(
         Glean.smartWindow.bookmarkbar.opened.testGetValue() ?? 0,
         1,

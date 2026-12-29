@@ -41,11 +41,6 @@ describe("SmartWindowSwitcherTelemetry", () => {
       sb.stub(AuthProvider, "maybeSignIn").resolves(true);
       win = await BrowserTestUtils.openNewBrowserWindow();
 
-      const launchRecorded = promiseTelemetryRecording(
-        sb,
-        AIWindow,
-        "recordLaunchCommandTelemetry"
-      );
       const launched = await AIWindow.launchWindow(
         win.gBrowser.selectedBrowser,
         false,
@@ -53,7 +48,10 @@ describe("SmartWindowSwitcherTelemetry", () => {
       );
       Assert.ok(launched, "Smart Window was launched");
 
-      await launchRecorded;
+      await TestUtils.waitForCondition(
+        () => Glean.smartWindow.launchCommandInvoked.testGetValue()?.length > 0,
+        "Wait for launch_command_invoked event"
+      );
 
       const events = Glean.smartWindow.launchCommandInvoked.testGetValue();
       Assert.equal(events.length, 1, "One launch_command_invoked was recorded");
@@ -76,11 +74,6 @@ describe("SmartWindowSwitcherTelemetry", () => {
       win = await BrowserTestUtils.openNewBrowserWindow();
 
       const newWinPromise = BrowserTestUtils.waitForNewWindow();
-      const launchRecorded = promiseTelemetryRecording(
-        sb,
-        AIWindow,
-        "recordLaunchCommandTelemetry"
-      );
       const launched = await AIWindow.launchWindow(
         win.gBrowser.selectedBrowser,
         true,
@@ -90,7 +83,10 @@ describe("SmartWindowSwitcherTelemetry", () => {
 
       Assert.ok(launched, "Smart Window was launched");
 
-      await launchRecorded;
+      await TestUtils.waitForCondition(
+        () => Glean.smartWindow.launchCommandInvoked.testGetValue()?.length > 0,
+        "Wait for launch_command_invoked event"
+      );
 
       const events = Glean.smartWindow.launchCommandInvoked.testGetValue();
       Assert.equal(
@@ -111,11 +107,6 @@ describe("SmartWindowSwitcherTelemetry", () => {
       sb.stub(AuthProvider, "maybeSignIn").resolves(false);
       win = await BrowserTestUtils.openNewBrowserWindow();
 
-      const launchRecorded = promiseTelemetryRecording(
-        sb,
-        AIWindow,
-        "recordLaunchCommandTelemetry"
-      );
       const launched = await AIWindow.launchWindow(
         win.gBrowser.selectedBrowser,
         false,
@@ -123,7 +114,10 @@ describe("SmartWindowSwitcherTelemetry", () => {
       );
       Assert.ok(!launched, "Smart Window was not launched");
 
-      await launchRecorded;
+      await TestUtils.waitForCondition(
+        () => Glean.smartWindow.launchCommandInvoked.testGetValue()?.length > 0,
+        "Wait for launch_command_invoked event"
+      );
 
       const events = Glean.smartWindow.launchCommandInvoked.testGetValue();
       Assert.equal(events.length, 1, "One launch_command_invoked was recorded");
@@ -142,14 +136,13 @@ describe("SmartWindowSwitcherTelemetry", () => {
         sb.stub(AuthProvider, "maybeSignIn").resolves(true);
         win = await BrowserTestUtils.openNewBrowserWindow();
 
-        const launchRecorded = promiseTelemetryRecording(
-          sb,
-          AIWindow,
-          "recordLaunchCommandTelemetry"
-        );
         await AIWindow.onFirstWindowReady(win);
 
-        await launchRecorded;
+        await TestUtils.waitForCondition(
+          () =>
+            Glean.smartWindow.launchCommandInvoked.testGetValue()?.length > 0,
+          "Wait for launch_command_invoked event"
+        );
 
         const events = Glean.smartWindow.launchCommandInvoked.testGetValue();
         Assert.equal(
@@ -194,14 +187,12 @@ describe("SmartWindowSwitcherTelemetry", () => {
   describe("open_window event", () => {
     it("records open_window from trigger menu", async () => {
       win = await BrowserTestUtils.openNewBrowserWindow();
-      const openRecorded = promiseTelemetryRecording(
-        sb,
-        AIWindow,
-        "recordOpenWindowTelemetry",
-        (trigger, openedWindow) => trigger === "menu" && openedWindow === win
-      );
       AIWindow.toggleAIWindow(win, true, "menu");
-      await openRecorded;
+
+      await TestUtils.waitForCondition(
+        () => Glean.smartWindow.openWindow.testGetValue()?.length > 0,
+        "Wait for open_window event"
+      );
 
       const events = Glean.smartWindow.openWindow.testGetValue();
       Assert.equal(events?.length, 1, "One open_window event was recorded");
@@ -223,14 +214,12 @@ describe("SmartWindowSwitcherTelemetry", () => {
       fxaSignedIn = false;
       sb.stub(AuthProvider, "getProviderName").resolves("guest");
       win = await BrowserTestUtils.openNewBrowserWindow();
-      const openRecorded = promiseTelemetryRecording(
-        sb,
-        AIWindow,
-        "recordOpenWindowTelemetry",
-        (trigger, openedWindow) => trigger === "menu" && openedWindow === win
-      );
       AIWindow.toggleAIWindow(win, true, "menu");
-      await openRecorded;
+
+      await TestUtils.waitForCondition(
+        () => Glean.smartWindow.openWindow.testGetValue()?.length > 0,
+        "Wait for open_window event"
+      );
 
       const events = Glean.smartWindow.openWindow.testGetValue();
       Assert.equal(events?.length, 1, "One open_window event was recorded");
@@ -247,14 +236,12 @@ describe("SmartWindowSwitcherTelemetry", () => {
       BrowserTestUtils.addTab(win.gBrowser, "about:blank");
       BrowserTestUtils.addTab(win.gBrowser, "about:blank");
 
-      const openRecorded = promiseTelemetryRecording(
-        sb,
-        AIWindow,
-        "recordOpenWindowTelemetry",
-        (trigger, openedWindow) => trigger === "menu" && openedWindow === win
-      );
       AIWindow.toggleAIWindow(win, true, "menu");
-      await openRecorded;
+
+      await TestUtils.waitForCondition(
+        () => Glean.smartWindow.openWindow.testGetValue()?.length > 0,
+        "Wait for open_window event"
+      );
 
       const events = Glean.smartWindow.openWindow.testGetValue();
       Assert.equal(
@@ -267,20 +254,19 @@ describe("SmartWindowSwitcherTelemetry", () => {
     it("records open_window from trigger new_window", async () => {
       win = await openAIWindow();
 
-      const openRecorded = promiseTelemetryRecording(
-        sb,
-        AIWindow,
-        "recordOpenWindowTelemetry",
-        (trigger, openedWindow) =>
-          trigger === "new_window" && openedWindow === newWin
-      );
       newWin = OpenBrowserWindow({ openerWindow: win });
       await TestUtils.topicObserved(
         "browser-delayed-startup-finished",
         subject => subject == newWin
       );
 
-      await openRecorded;
+      await TestUtils.waitForCondition(
+        () =>
+          Glean.smartWindow.openWindow
+            .testGetValue()
+            ?.find(e => e.extra.trigger === "new_window"),
+        "Wait for new_window open_window event"
+      );
 
       const newWindowEvent = Glean.smartWindow.openWindow
         .testGetValue()
@@ -294,27 +280,23 @@ describe("SmartWindowSwitcherTelemetry", () => {
     it("records open_window from trigger undo_close", async () => {
       win = await openAIWindow();
 
-      const previousClosedId = SessionStore.getClosedWindowData()[0]?.closedId;
       await BrowserTestUtils.closeWindow(win);
       win = null; // prevent afterEach from double-closing
-      const closedId = SessionStore.getClosedWindowData()[0]?.closedId;
-      Assert.ok(
-        closedId !== undefined && closedId !== previousClosedId,
-        "SessionStore added the closed Smart Window"
+
+      await TestUtils.waitForCondition(
+        () => SessionStore.getClosedWindowCount() > 0,
+        "Wait for closed window to be recorded"
       );
 
       Services.fog.testResetFOG();
 
-      const openRecorded = promiseTelemetryRecording(
-        sb,
-        AIWindow,
-        "recordOpenWindowTelemetry",
-        (trigger, openedWindow) =>
-          trigger === "undo_close" && (!openedWindow || openedWindow === newWin)
-      );
       newWin = SessionStore.undoCloseWindow(0);
       await BrowserTestUtils.waitForEvent(newWin, "load");
-      await openRecorded;
+
+      await TestUtils.waitForCondition(
+        () => Glean.smartWindow.openWindow.testGetValue()?.length > 0,
+        "Wait for open_window event from undo close window"
+      );
 
       const events = Glean.smartWindow.openWindow.testGetValue();
       Assert.equal(events?.length, 1, "One open_window event was recorded");
@@ -347,14 +329,12 @@ describe("SmartWindowSwitcherTelemetry", () => {
         prefsPushed = true;
 
         win = await BrowserTestUtils.openNewBrowserWindow();
-        const openRecorded = promiseTelemetryRecording(
-          sb,
-          AIWindow,
-          "recordOpenWindowTelemetry",
-          (trigger, openedWindow) => trigger === "menu" && openedWindow === win
-        );
         AIWindow.toggleAIWindow(win, true, "menu");
-        await openRecorded;
+
+        await TestUtils.waitForCondition(
+          () => Glean.smartWindow.openWindow.testGetValue()?.length > 0,
+          "Wait for open_window event"
+        );
 
         const events = Glean.smartWindow.openWindow.testGetValue();
         Assert.equal(
@@ -371,14 +351,12 @@ describe("SmartWindowSwitcherTelemetry", () => {
         prefsPushed = true;
 
         win = await BrowserTestUtils.openNewBrowserWindow();
-        const openRecorded = promiseTelemetryRecording(
-          sb,
-          AIWindow,
-          "recordOpenWindowTelemetry",
-          (trigger, openedWindow) => trigger === "menu" && openedWindow === win
-        );
         AIWindow.toggleAIWindow(win, true, "menu");
-        await openRecorded;
+
+        await TestUtils.waitForCondition(
+          () => Glean.smartWindow.openWindow.testGetValue()?.length > 0,
+          "Wait for open_window event"
+        );
 
         const events = Glean.smartWindow.openWindow.testGetValue();
         Assert.equal(
@@ -395,6 +373,11 @@ describe("SmartWindowSwitcherTelemetry", () => {
       win = await openAIWindow();
 
       AIWindow.toggleAIWindow(win, false);
+
+      await TestUtils.waitForCondition(
+        () => Glean.smartWindow.classicSwitch.testGetValue()?.length > 0,
+        "Wait for classic_switch event"
+      );
 
       const events = Glean.smartWindow.classicSwitch.testGetValue();
       Assert.equal(events?.length, 1, "One classic_switch event was recorded");
@@ -421,6 +404,11 @@ describe("SmartWindowSwitcherTelemetry", () => {
 
       AIWindow.toggleAIWindow(win, false);
 
+      await TestUtils.waitForCondition(
+        () => Glean.smartWindow.classicSwitch.testGetValue()?.length > 0,
+        "Wait for classic_switch event"
+      );
+
       const events = Glean.smartWindow.classicSwitch.testGetValue();
       Assert.greater(
         Number(events[0].extra.duration_ms),
@@ -437,6 +425,11 @@ describe("SmartWindowSwitcherTelemetry", () => {
 
       await BrowserTestUtils.closeWindow(win);
       win = null; // prevent afterEach from double-closing
+
+      await TestUtils.waitForCondition(
+        () => Glean.smartWindow.closeWindow.testGetValue()?.length > 0,
+        "Wait for close_window event"
+      );
 
       const events = Glean.smartWindow.closeWindow.testGetValue();
       Assert.equal(events?.length, 1, "One close_window event was recorded");
@@ -473,6 +466,11 @@ describe("SmartWindowSwitcherTelemetry", () => {
 
       AIWindow.toggleAIWindow(win, false);
 
+      await TestUtils.waitForCondition(
+        () => Glean.smartWindow.classicSwitch.testGetValue()?.length > 0,
+        "Wait for classic_switch event"
+      );
+
       await BrowserTestUtils.closeWindow(win);
       win = null;
 
@@ -498,7 +496,7 @@ describe("SmartWindowSwitcherTelemetry", () => {
       const { browser } = smartWindow;
 
       smartWindow.win.dispatchEvent(
-        new smartWindow.win.CustomEvent(AIWINDOW_EVENT.OPENED_CONVERSATION, {
+        new smartWindow.win.CustomEvent("ai-window:opened-conversation", {
           detail: {
             mode: "fullpage",
             conversationId: "test-conv-id",
@@ -507,11 +505,6 @@ describe("SmartWindowSwitcherTelemetry", () => {
         })
       );
 
-      const uriRecorded = promiseTelemetryRecording(
-        sb,
-        SmartWindowTelemetry,
-        "recordUriLoad"
-      );
       const loadPromise = BrowserTestUtils.browserLoaded(
         browser,
         false,
@@ -520,7 +513,10 @@ describe("SmartWindowSwitcherTelemetry", () => {
       BrowserTestUtils.startLoadingURIString(browser, "https://example.com/");
       await loadPromise;
 
-      await uriRecorded;
+      await TestUtils.waitForCondition(
+        () => Glean.smartWindow.uriLoad.testGetValue()?.length > 0,
+        "Wait for uri_load event from location change"
+      );
 
       const events = Glean.smartWindow.uriLoad.testGetValue();
       Assert.equal(events?.length, 1, "One uri_load event was recorded");
@@ -535,11 +531,6 @@ describe("SmartWindowSwitcherTelemetry", () => {
 
       const aichatBrowser = await getAichatBrowser(browser);
 
-      const uriRecorded = promiseTelemetryRecording(
-        sb,
-        SmartWindowTelemetry,
-        "recordUriLoad"
-      );
       await SpecialPowers.spawn(aichatBrowser, [], async () => {
         content.windowGlobalChild
           .getActor("AIChatContent")
@@ -548,7 +539,10 @@ describe("SmartWindowSwitcherTelemetry", () => {
           });
       });
 
-      await uriRecorded;
+      await TestUtils.waitForCondition(
+        () => Glean.smartWindow.uriLoad.testGetValue()?.length > 0,
+        "Wait for uri_load event from open link"
+      );
 
       const events = Glean.smartWindow.uriLoad.testGetValue();
       Assert.equal(events?.length, 1, "One uri_load event was recorded");
@@ -614,30 +608,3 @@ describe("SmartWindowSwitcherTelemetry", () => {
     });
   });
 });
-
-/**
- * Awaits an asynchronous telemetry recorder called by the action under test.
- *
- * @param {object} sandbox - The test's Sinon sandbox.
- * @param {object} owner - The object containing the recorder.
- * @param {string} method - The recorder's method name.
- * @param {Function} [matches] - Whether the call belongs to this action.
- * @returns {Promise<void>}
- */
-function promiseTelemetryRecording(
-  sandbox,
-  owner,
-  method,
-  matches = () => true
-) {
-  const { promise, resolve } = Promise.withResolvers();
-  const original = owner[method];
-  sandbox.stub(owner, method).callsFake(function (...args) {
-    const recorded = original.apply(this, args);
-    if (matches(...args)) {
-      resolve(recorded);
-    }
-    return recorded;
-  });
-  return promise;
-}

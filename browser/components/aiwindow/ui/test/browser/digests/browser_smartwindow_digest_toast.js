@@ -24,7 +24,10 @@ describe("smartwindow-digest-toast", () => {
   const messageBar = toast => toast.shadowRoot.querySelector("moz-message-bar");
 
   async function click(target) {
-    await waitForRenderedWidth(target);
+    await TestUtils.waitForCondition(
+      () => target.getBoundingClientRect().width,
+      "The target has rendered"
+    );
     EventUtils.synthesizeMouseAtCenter(target, {}, win);
   }
 
@@ -32,10 +35,11 @@ describe("smartwindow-digest-toast", () => {
   async function addToast(properties) {
     const toast = win.document.createElement("smartwindow-digest-toast");
     Object.assign(toast, properties);
-    const opened = waitForPopoverState(toast, "open");
     win.document.body.appendChild(toast);
-    await opened;
-    Assert.ok(messageBar(toast).heading, "The toast opens with its text");
+    await TestUtils.waitForCondition(
+      () => toast.matches(":popover-open") && messageBar(toast)?.heading,
+      "The toast shows with its text"
+    );
     return toast;
   }
 
@@ -206,7 +210,7 @@ describe("smartwindow-digest-toast", () => {
       accService = Cc["@mozilla.org/accessibilityService;1"].getService(
         Ci.nsIAccessibilityService
       );
-      const isReady = () => {
+      await TestUtils.waitForCondition(() => {
         const docAccessible = accService.getAccessibleFor(win.document);
         if (!docAccessible) {
           return false;
@@ -214,13 +218,7 @@ describe("smartwindow-digest-toast", () => {
         const state = {};
         docAccessible.getState(state, {});
         return !(state.value & Ci.nsIAccessibleStates.STATE_BUSY);
-      };
-      if (!isReady()) {
-        await TestUtils.topicObserved("accessible-event", subject => {
-          const event = subject.QueryInterface(Ci.nsIAccessibleEvent);
-          return event.DOMNode === win.document && isReady();
-        });
-      }
+      }, "The page's accessibility tree is built");
     });
 
     afterEach(() => {

@@ -38,7 +38,10 @@ describe("Hiding the resume section", () => {
       await openOnlyAIWindowTab(win);
       const tab = BrowserTestUtils.addTab(win.gBrowser, AIWINDOW_URL);
       await BrowserTestUtils.browserLoaded(tab.linkedBrowser);
-      const aiWindow = await AIWindowUI.waitForAiWindow(tab.linkedBrowser);
+      const aiWindow = await TestUtils.waitForCondition(
+        () => tab.linkedBrowser.contentDocument?.querySelector("ai-window"),
+        "Wait for the backgrounded tab's ai-window element"
+      );
       Assert.ok(
         tab.linkedBrowser.contentDocument.hidden &&
           !aiWindow.resumeSectionHidden,
@@ -46,19 +49,11 @@ describe("Hiding the resume section", () => {
       );
       ResumeActivity.hideSectionForSession();
 
-      const visible = BrowserTestUtils.waitForEvent(
-        aiWindow.ownerDocument,
-        "visibilitychange",
-        false,
-        () => !aiWindow.ownerDocument.hidden
-      );
       await BrowserTestUtils.switchTab(win.gBrowser, tab);
-      await visible;
-      await aiWindow.updateComplete;
 
-      Assert.ok(
-        aiWindow.resumeSectionHidden,
-        "The hidden state refreshes when the backgrounded tab is revealed"
+      await TestUtils.waitForCondition(
+        () => aiWindow.resumeSectionHidden,
+        "Should refresh the hidden state once the backgrounded tab is revealed"
       );
     });
   });

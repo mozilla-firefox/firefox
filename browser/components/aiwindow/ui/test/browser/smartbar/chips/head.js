@@ -28,7 +28,10 @@ const TRIP_PLANNING_GROUP = {
  * @param {MozBrowser} browser - The page's browser.
  * @returns {Promise<Element>} The page's Smartbar.
  */
-async function waitForSmartbar(browser) {
-  const { smartbar } = await AIWindowUI.waitForAiWindowReady(browser);
-  return smartbar;
+function waitForSmartbar(browser) {
+  const aiWindow = browser.contentDocument.querySelector("ai-window");
+  return TestUtils.waitForCondition(
+    () => aiWindow.smartbar,
+    "Wait for Smartbar to be rendered"
+  );
 }

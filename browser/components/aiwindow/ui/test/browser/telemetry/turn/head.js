@@ -93,9 +93,11 @@ async function testTurnCompletion(turn, { useTool }) {
     "An unfinished turn does not record completion, even after a tool result"
   );
   const completingAt = ChromeUtils.now();
-  let turnFinished = promiseTelemetryTurnFinished(browser);
   pending.respond({ text: "Done.", usage: { completion_tokens: 11 } });
-  await turnFinished;
+  await TestUtils.waitForCondition(
+    () => Glean.smartWindow.modelResponse.testGetValue()?.length === 1,
+    "The first turn completes"
+  );
 
   const events = Glean.smartWindow.timeToTurnComplete.testGetValue();
   Assert.equal(events?.length, 1, "One first-turn event is recorded");
@@ -162,7 +164,7 @@ async function testTurnCompletion(turn, { useTool }) {
       message.parentMessageId === request.extra.request_id &&
       message.content.type === "text"
   );
-  const retry = aiWindow.handleFooterAction({
+  aiWindow.handleFooterAction({
     action: "retry",
     messageId: response.id,
   });
@@ -170,7 +172,10 @@ async function testTurnCompletion(turn, { useTool }) {
     purpose: "chat",
     response: "Retried.",
   });
-  await retry;
+  await TestUtils.waitForCondition(
+    () => Glean.smartWindow.modelResponse.testGetValue()?.length === 2,
+    "The retry completes"
+  );
   Assert.equal(
     Glean.smartWindow.timeToTurnComplete.testGetValue().length,
     1,
@@ -190,12 +195,14 @@ async function testTurnCompletion(turn, { useTool }) {
   });
   const laterContext = aiWindow.conversation.compactChatCompletions();
 
-  turnFinished = promiseTelemetryTurnFinished(browser);
   laterRequest.respond({
     text: "Another reply.",
     usage: { completion_tokens: 5 },
   });
-  await turnFinished;
+  await TestUtils.waitForCondition(
+    () => Glean.smartWindow.modelResponse.testGetValue()?.length === 3,
+    "The later turn completes"
+  );
   Assert.equal(
     Glean.smartWindow.timeToTurnComplete.testGetValue().length,
     2,
@@ -243,14 +250,4 @@ async function testTurnCompletion(turn, { useTool }) {
     0,
     "Tool counts reset for each turn"
   );
-}
-
-/**
- * Waits for the submitted turn to finish in the browser's current chat.
- *
- * @param {MozBrowser} browser - The Smart Window document hosting the chat.
- * @returns {Promise<Event>}
- */
-function promiseTelemetryTurnFinished(browser) {
-  return promiseChatTurnFinished(AIWindowUI.findAiWindow(browser));
 }

@@ -89,21 +89,25 @@ describe("Smartbar Ask row and query", () => {
         typeInSmartbar(browser, query)
       );
 
-      const { smartbar } = page;
-      const aiChatRow = smartbar.querySelector(
-        '.urlbarView-row[type="ai_chat"]'
-      );
-      Assert.ok(aiChatRow, "AI_CHAT row should exist in the dropdown");
+      await SpecialPowers.spawn(browser, [], async () => {
+        const smartbar = content.document.querySelector("ai-window").smartbar;
+        const aiChatRow = smartbar.querySelector(
+          '.urlbarView-row[type="ai_chat"]'
+        );
+        Assert.ok(aiChatRow, "AI_CHAT row should exist in the dropdown");
 
-      const cleared = promiseSmartbarDraftCleared(browser);
-      EventUtils.synthesizeMouseAtCenter(aiChatRow, {}, browser.contentWindow);
-      await cleared;
-      await promiseSmartbarSuggestionsClose(browser);
-      Assert.equal(
-        smartbar.value,
-        "",
-        "Smartbar should be cleared after clicking the AI_CHAT row"
-      );
+        EventUtils.synthesizeMouseAtCenter(aiChatRow, {}, content);
+
+        await ContentTaskUtils.waitForCondition(
+          () => !smartbar.view.isOpen,
+          "View should close after clicking the AI_CHAT row"
+        );
+        Assert.equal(
+          smartbar.value,
+          "",
+          "Smartbar should be cleared after clicking the AI_CHAT row"
+        );
+      });
       await mock.engine.captureRequest({ purpose: "chat" });
       Assert.equal(
         getSubmittedPrompt(mock.engine.fetchWithHistory),
@@ -145,12 +149,11 @@ describe("Smartbar Ask row and query", () => {
       );
       await SpecialPowers.spawn(browser, [], async () => {
         const smartbar = content.document.querySelector("ai-window").smartbar;
-        const focused = ContentTaskUtils.waitForEvent(
-          smartbar.inputField,
-          "focusin"
-        );
         EventUtils.synthesizeMouseAtCenter(smartbar.inputField, {}, content);
-        await focused;
+        await ContentTaskUtils.waitForCondition(
+          () => smartbar.focused,
+          "Smartbar should be refocused"
+        );
       });
 
       await submitSmartbar(browser);
@@ -230,25 +233,32 @@ describe("Smartbar Ask row and query", () => {
           typeInSmartbar(browser, query)
         );
 
-        const { smartbar } = page;
-        const view = smartbar.querySelector(".urlbarView-results");
-        const win = browser.contentWindow;
-        EventUtils.synthesizeKey("KEY_ArrowDown", {}, win);
-        await waitForChange(
-          view,
-          () => view.querySelector('.urlbarView-row[selected][type="ai_chat"]'),
-          "The Ask row is selected"
-        );
+        await SpecialPowers.spawn(browser, [], async () => {
+          const smartbar = content.document.querySelector("ai-window").smartbar;
+          const view = smartbar.querySelector(".urlbarView-results");
+          const getSelectedResultType = () =>
+            smartbar
+              .querySelector(".urlbarView-row[selected]")
+              .getAttribute("type");
+          EventUtils.synthesizeKey("KEY_ArrowDown", {}, content);
+          await ContentTaskUtils.waitForMutationCondition(
+            view,
+            { attributes: true, subtree: true },
+            () => getSelectedResultType() === "ai_chat"
+          );
 
-        const cleared = promiseSmartbarDraftCleared(browser);
-        EventUtils.synthesizeKey("KEY_Enter", {}, win);
-        await cleared;
-        await promiseSmartbarSuggestionsClose(browser);
-        Assert.equal(
-          smartbar.value,
-          "",
-          "Smartbar should be cleared after pressing Enter on the AI_CHAT row"
-        );
+          EventUtils.synthesizeKey("KEY_Enter", {}, content);
+
+          await ContentTaskUtils.waitForCondition(
+            () => !smartbar.view.isOpen,
+            "View should close after pressing Enter on the AI_CHAT row"
+          );
+          Assert.equal(
+            smartbar.value,
+            "",
+            "Smartbar should be cleared after pressing Enter on the AI_CHAT row"
+          );
+        });
         await mock.engine.captureRequest({ purpose: "chat" });
         Assert.equal(
           getSubmittedPrompt(mock.engine.fetchWithHistory),

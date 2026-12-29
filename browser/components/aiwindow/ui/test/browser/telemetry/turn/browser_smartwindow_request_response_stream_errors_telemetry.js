@@ -20,11 +20,11 @@ describe("SmartWindowRequestResponseTelemetry", () => {
     const browser = win.gBrowser.selectedBrowser;
 
     await typeInSmartbar(browser, "trigger fxa error");
-    const finished = promiseTelemetryTurnFinished(browser);
     await submitSmartbar(browser);
-    const { detail } = await finished;
-
-    Assert.equal(detail.outcome, "error", "The turn ended with an error");
+    await TestUtils.waitForCondition(
+      () => Glean.smartWindow.modelResponse.testGetValue()?.length > 0,
+      "Wait for model_response event with FxA error"
+    );
 
     const events = Glean.smartWindow.modelResponse.testGetValue();
     Assert.equal(events.length, 1, "One model_response event was recorded");
@@ -56,11 +56,11 @@ describe("SmartWindowRequestResponseTelemetry", () => {
     const browser = win.gBrowser.selectedBrowser;
 
     await typeInSmartbar(browser, "trigger connection failure");
-    const finished = promiseTelemetryTurnFinished(browser);
     await submitSmartbar(browser);
-    const { detail } = await finished;
-
-    Assert.equal(detail.outcome, "error", "The turn ended with an error");
+    await TestUtils.waitForCondition(
+      () => Glean.smartWindow.modelResponse.testGetValue()?.length > 0,
+      "Wait for model_response event with connectionFailure"
+    );
 
     const events = Glean.smartWindow.modelResponse.testGetValue();
     Assert.equal(events.length, 1, "One model_response event was recorded");
@@ -132,11 +132,11 @@ describe("SmartWindowRequestResponseTelemetry", () => {
     const browser = win.gBrowser.selectedBrowser;
 
     await typeInSmartbar(browser, "trigger offline error");
-    const finished = promiseTelemetryTurnFinished(browser);
     await submitSmartbar(browser);
-    const { detail } = await finished;
-
-    Assert.equal(detail.outcome, "error", "The turn ended with an error");
+    await TestUtils.waitForCondition(
+      () => Glean.smartWindow.modelResponse.testGetValue()?.length > 0,
+      "Wait for model_response event with offline"
+    );
 
     const events = Glean.smartWindow.modelResponse.testGetValue();
     Assert.equal(events.length, 1, "One model_response event was recorded");
@@ -169,11 +169,11 @@ describe("SmartWindowRequestResponseTelemetry", () => {
     const browser = win.gBrowser.selectedBrowser;
 
     await typeInSmartbar(browser, "trigger 406");
-    const finished = promiseTelemetryTurnFinished(browser);
     await submitSmartbar(browser);
-    const { detail } = await finished;
-
-    Assert.equal(detail.outcome, "error", "The turn ended with an error");
+    await TestUtils.waitForCondition(
+      () => Glean.smartWindow.modelResponse.testGetValue()?.length > 0,
+      "Wait for model_response event with 406 error"
+    );
 
     const events = Glean.smartWindow.modelResponse.testGetValue();
     Assert.equal(events.length, 1, "One model_response event was recorded");

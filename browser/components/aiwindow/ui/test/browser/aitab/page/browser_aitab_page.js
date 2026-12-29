@@ -36,11 +36,9 @@ describe("about:smartpage", () => {
           const page =
             content.document.querySelector("aitab-page").wrappedJSObject;
 
-          await page.updateComplete;
-          await ContentTaskUtils.waitForMutationCondition(
-            Cu.unwaiveXrays(page.shadowRoot),
-            { childList: true },
-            () => page.shadowRoot.querySelector(".aitab-sheet, aitab-error")
+          await ContentTaskUtils.waitForCondition(
+            () => page.status != "loading",
+            "The page finishes its lookup"
           );
 
           Assert.equal(
@@ -92,11 +90,9 @@ describe("about:smartpage", () => {
           const element = content.document.querySelector("aitab-page");
           const page = element.wrappedJSObject;
 
-          await page.updateComplete;
-          await ContentTaskUtils.waitForMutationCondition(
-            Cu.unwaiveXrays(page.shadowRoot),
-            { childList: true },
-            () => page.shadowRoot.querySelector(".aitab-sheet, aitab-error")
+          await ContentTaskUtils.waitForCondition(
+            () => page.status != "loading",
+            "The page finishes its lookup"
           );
 
           Assert.equal(
@@ -132,11 +128,9 @@ describe("about:smartpage", () => {
           const page =
             content.document.querySelector("aitab-page").wrappedJSObject;
 
-          await page.updateComplete;
-          await ContentTaskUtils.waitForMutationCondition(
-            Cu.unwaiveXrays(page.shadowRoot),
-            { childList: true },
-            () => page.shadowRoot.querySelector(".aitab-sheet, aitab-error")
+          await ContentTaskUtils.waitForCondition(
+            () => page.status != "loading",
+            "The page finishes its lookup"
           );
 
           Assert.equal(page.pageName, null, "There is no page name in the URL");
@@ -165,11 +159,9 @@ describe("about:smartpage", () => {
         const element = content.document.querySelector("aitab-page");
         const page = element.wrappedJSObject;
 
-        await page.updateComplete;
-        await ContentTaskUtils.waitForMutationCondition(
-          Cu.unwaiveXrays(page.shadowRoot),
-          { childList: true },
-          () => page.shadowRoot.querySelector(".aitab-sheet, aitab-error")
+        await ContentTaskUtils.waitForCondition(
+          () => page.status != "loading",
+          "The page finishes its lookup"
         );
 
         page.page = Cu.cloneInto(config, content);
@@ -353,9 +345,8 @@ describe("about:smartpage", () => {
 
         await deletePageThroughActor(browser);
 
-        Assert.equal(
-          await getStoredFavicon(url),
-          null,
+        await TestUtils.waitForCondition(
+          async () => !(await getStoredFavicon(url)),
           "Deleting the page removes its icon"
         );
       });
@@ -367,10 +358,6 @@ describe("about:smartpage", () => {
         const visited = PlacesTestUtils.waitForNotification(
           "page-visited",
           visits => visits.some(visit => visit.url == PAGE_URL)
-        );
-        const removed = PlacesTestUtils.waitForNotification(
-          "page-removed",
-          removals => removals.some(removal => removal.url === PAGE_URL)
         );
 
         const tab = await tabs.open(PAGE_URL);
@@ -385,9 +372,8 @@ describe("about:smartpage", () => {
           "The page has nothing stored"
         );
 
-        await removed;
-        Assert.ok(
-          !(await PlacesUtils.history.hasVisits(PAGE_URL)),
+        await TestUtils.waitForCondition(
+          async () => !(await PlacesUtils.history.hasVisits(PAGE_URL)),
           "The visit to the missing page is removed from history"
         );
 
@@ -436,12 +422,11 @@ function getPageState(browser) {
     await content.customElements.whenDefined("aitab-page");
     const element = content.document.querySelector("aitab-page");
     const page = element.wrappedJSObject;
-    await page.updateComplete;
-    await ContentTaskUtils.waitForMutationCondition(
-      Cu.unwaiveXrays(page.shadowRoot),
-      { childList: true },
-      () => page.shadowRoot.querySelector(".aitab-sheet, aitab-error")
+    await ContentTaskUtils.waitForCondition(
+      () => page.status != "loading",
+      "The page finishes its lookup"
     );
+    await page.updateComplete;
     return {
       status: page.status,
       title: page.page?.title ?? null,

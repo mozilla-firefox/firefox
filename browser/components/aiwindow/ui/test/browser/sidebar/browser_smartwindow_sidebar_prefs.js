@@ -20,14 +20,11 @@ describe("Sidebar openByDefault pref", () => {
     usePrefs([[OPEN_BY_DEFAULT_PREF, false]]);
 
     it("keeps the sidebar closed browsing away from a conversation", async () => {
-      const { detail } = await chatAndBrowseAway(
-        win,
-        page.engine,
-        "https://example.com/"
-      );
+      await chatAndBrowseAway(win, page.engine, "https://example.com/");
+      await TestUtils.waitForTick();
 
       Assert.ok(
-        !detail.isOpen && !AIWindowUI.isSidebarOpen(win),
+        !AIWindowUI.isSidebarOpen(win),
         "Sidebar should not open when sidebar.openByDefault pref is false"
       );
     });
@@ -39,9 +36,8 @@ describe("Sidebar openByDefault pref", () => {
     beforeEach(async () => {
       prefPushed = false;
       await chatAndBrowseAway(win, page.engine, "https://example.com/");
-      await waitForSidebarOpen(win);
-      Assert.ok(
-        AIWindowUI.isSidebarOpen(win),
+      await TestUtils.waitForCondition(
+        () => AIWindowUI.isSidebarOpen(win),
         "Sidebar should open when sidebar.openByDefault pref is true"
       );
     });
@@ -68,9 +64,8 @@ describe("Sidebar openByDefault pref", () => {
 
       await BrowserTestUtils.switchTab(win.gBrowser, chatTab);
 
-      await waitForSidebarClosed(win);
-      Assert.ok(
-        !AIWindowUI.isSidebarOpen(win),
+      await TestUtils.waitForCondition(
+        () => !AIWindowUI.isSidebarOpen(win),
         "Sidebar should close for tab A after sidebar.openByDefault pref changes to false"
       );
     });
@@ -85,17 +80,15 @@ describe("Sidebar openByDefault pref", () => {
       });
       prefPushed = true;
       await openAIWindowPageTab(win);
-      await waitForSidebarClosed(win);
-      Assert.ok(
-        !AIWindowUI.isSidebarOpen(win),
+      await TestUtils.waitForCondition(
+        () => !AIWindowUI.isSidebarOpen(win),
         "Sidebar should close on AIWINDOW_URL tab"
       );
 
       await BrowserTestUtils.switchTab(win.gBrowser, chatTab);
 
-      await waitForSidebarOpen(win);
-      Assert.ok(
-        AIWindowUI.isSidebarOpen(win),
+      await TestUtils.waitForCondition(
+        () => AIWindowUI.isSidebarOpen(win),
         "Explicitly opened sidebar persists even when sidebar.openByDefault pref changes to false"
       );
     });

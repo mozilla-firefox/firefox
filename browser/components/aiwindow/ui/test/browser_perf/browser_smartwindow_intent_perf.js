@@ -222,12 +222,15 @@ requestLongerTimeout(30);
  */
 async function classifyOnce(browser) {
   const prompt = PROMPTS[promptIndex++ % PROMPTS.length];
-  await AIWindowUI.waitForAiWindowReady(browser);
   const { latency, intent } = await SpecialPowers.spawn(
     browser,
     [prompt, INTENT_TIMEOUT_MS],
     async (text, timeoutMs) => {
-      const { smartbar: bar } = content.document.querySelector("ai-window");
+      const aiWindow = content.document.querySelector("ai-window");
+      const bar = await ContentTaskUtils.waitForCondition(() => {
+        const el = aiWindow.smartbar;
+        return el && el.inputField && el;
+      }, "Wait for the smartbar");
 
       bar.clearSmartbarInput();
       bar.value = text.slice(0, -1);

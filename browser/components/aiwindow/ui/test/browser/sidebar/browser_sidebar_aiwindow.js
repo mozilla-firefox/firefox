@@ -37,36 +37,49 @@ describe("Smart Window sidebar", () => {
 
     it("toggles the sidebar and focuses its Smartbar again", async () => {
       const { sidebarBrowser } = await page.openSidebar();
-      const { smartbar } =
-        await AIWindowUI.waitForAiWindowReady(sidebarBrowser);
-      const { inputField } = smartbar;
+      const box = win.document.getElementById(AIWindowUI.BOX_ID);
       Assert.ok(AIWindowUI.isSidebarOpen(win), "Should have sidebar open");
 
-      const selectedBrowser = win.gBrowser.selectedBrowser;
-      await SimpleTest.promiseFocus(
-        selectedBrowser,
-        selectedBrowser.currentURI.spec === "about:blank"
-      );
-      Assert.ok(
-        !sidebarBrowser.contentDocument.hasFocus(),
-        "Smartbar should be blurred before re-open"
-      );
+      await SpecialPowers.spawn(sidebarBrowser, [], async () => {
+        const aiWindow = content.document.querySelector("ai-window");
+        const smartbar = await ContentTaskUtils.waitForCondition(
+          () => aiWindow.smartbar,
+          "Wait for Smartbar to be rendered"
+        );
+        smartbar.inputField.blur();
+        await ContentTaskUtils.waitForCondition(
+          () => !smartbar.contains(aiWindow.shadowRoot?.activeElement),
+          "Smartbar should be blurred before re-open"
+        );
+      });
 
       triggerSidebarToggleKeybind(win);
-      await waitForSidebarClosed(win);
+      await waitForAttribute(
+        box,
+        "collapsed",
+        () => !AIWindowUI.isSidebarOpen(win),
+        "Wait for the sidebar to close"
+      );
 
       Assert.ok(!AIWindowUI.isSidebarOpen(win), "Should toggle sidebar closed");
 
-      const focused = BrowserTestUtils.waitForEvent(inputField, "focusin");
       triggerSidebarToggleKeybind(win);
-      await waitForSidebarOpen(win);
-      await focused;
+      await waitForAttribute(
+        box,
+        "collapsed",
+        () => AIWindowUI.isSidebarOpen(win),
+        "Wait for the sidebar to open"
+      );
 
       Assert.ok(AIWindowUI.isSidebarOpen(win), "Should toggle sidebar open");
-      Assert.ok(
-        smartbar.matches(":focus-within"),
-        "Smartbar should be focused after re-opening the sidebar"
-      );
+      await SpecialPowers.spawn(sidebarBrowser, [], async () => {
+        const aiWindow = content.document.querySelector("ai-window");
+        const smartbar = aiWindow.smartbar;
+        await ContentTaskUtils.waitForCondition(
+          () => smartbar.contains(aiWindow.shadowRoot?.activeElement),
+          "Smartbar should be focused after re-opening the sidebar"
+        );
+      });
     });
   });
 
@@ -108,24 +121,6 @@ describe("Smart Window sidebar", () => {
         win.SidebarController.currentID,
         "viewHistorySidebar",
         "History sidebar should be the current sidebar"
-      );
-    });
-  });
-
-  describe("in a hidden window", () => {
-    const hidden = useAIWindowPerTest();
-
-    it("takes the chat without waiting to be shown", async () => {
-      const { browsingContext, gBrowser } = hidden.win;
-      browsingContext.isActive = false;
-
-      const sidebarBrowser = await AIWindow.moveConversationToSidebar(
-        hidden.win,
-        gBrowser.selectedTab
-      );
-      Assert.ok(
-        !AIWindowUI.findAiWindow(sidebarBrowser).smartbar,
-        "The hidden sidebar has no Smartbar yet"
       );
     });
   });

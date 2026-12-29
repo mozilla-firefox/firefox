@@ -39,13 +39,16 @@ describe("Auto Tab Grouping toolbar button", () => {
         () => panel.querySelector(".swgt-close-duplicates"),
         "The 'Close Duplicate Tabs' row appears once duplicates exist"
       );
-      const shown = promiseGroupingFlyoutShown(panel);
       row.dispatchEvent(new win.MouseEvent("mouseenter"));
-      const flyout = await shown;
+      await TestUtils.waitForCondition(
+        () => panel._flyoutPanel?.state === "open",
+        "Pointing at the row opens its preview"
+      );
+      await panel._flyoutPanel._flyoutEl.updateComplete;
       return {
         panel,
         row,
-        tabRows: [...flyout.querySelectorAll(".swgt-flyout-tab")],
+        tabRows: [...panel._flyoutPanel.querySelectorAll(".swgt-flyout-tab")],
       };
     }
 
@@ -97,8 +100,7 @@ describe("Auto Tab Grouping toolbar button", () => {
         "smartwindow-group-tabs-button",
         "The hint points at our button, not the All Tabs button which may be absent"
       );
-      await waitForChange(
-        win.gBrowser.tabContainer,
+      await TestUtils.waitForCondition(
         () => win.gBrowser.tabs.length === tabsBefore - 2,
         "Both duplicate tabs are closed"
       );
@@ -208,26 +210,27 @@ describe("Auto Tab Grouping toolbar button", () => {
       const { panel, row, tabRows } = await openDuplicatesFlyout();
 
       row.focus();
-      const focused = BrowserTestUtils.waitForEvent(tabRows[0], "focus");
       EventUtils.synthesizeKey("KEY_ArrowRight", {}, win);
-      await focused;
-      const hidden = promiseGroupingFlyoutHidden(panel);
+      await TestUtils.waitForCondition(
+        () => win.document.activeElement === tabRows[0],
+        "The forward arrow moves focus into the preview"
+      );
       EventUtils.synthesizeKey("KEY_ArrowLeft", {}, win);
-      await hidden;
-      Assert.equal(
-        win.document.activeElement,
-        row,
+      await TestUtils.waitForCondition(
+        () =>
+          win.document.activeElement === row &&
+          panel._flyoutPanel.state === "closed",
         "The back arrow closes it again and returns focus to the row"
       );
 
       // Sliding over from a suggestion swaps what the flyout lists rather than
       // closing it on the way.
       const suggestion = panel.querySelector(".swgt-suggestion");
-      const shown = promiseGroupingFlyoutShown(panel);
       suggestion.dispatchEvent(new win.MouseEvent("mouseenter"));
-      const flyout = await shown;
-      Assert.ok(
-        flyout._flyoutEl.suggestion,
+      await TestUtils.waitForCondition(
+        () =>
+          panel._flyoutPanel._flyoutEl.suggestion &&
+          panel._flyoutPanel.state !== "closed",
         "The suggestion took the flyout over"
       );
       row.dispatchEvent(new win.MouseEvent("mouseover", { bubbles: true }));
@@ -243,11 +246,13 @@ describe("Auto Tab Grouping toolbar button", () => {
         "It lists the duplicates again"
       );
 
-      const closedAfterHover = promiseGroupingFlyoutHidden(panel);
       panel
         .querySelector(".swgt-create-all")
         .dispatchEvent(new win.MouseEvent("mouseover", { bubbles: true }));
-      await closedAfterHover;
+      await TestUtils.waitForCondition(
+        () => panel._flyoutPanel.state === "closed",
+        "Moving onto a row with no preview of its own closes it"
+      );
     });
   });
 });

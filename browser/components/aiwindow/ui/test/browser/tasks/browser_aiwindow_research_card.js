@@ -6,6 +6,9 @@
 const { ResearchAgent } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/agents/ResearchAgent.sys.mjs"
 );
+const { ChatStore } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs"
+);
 
 const TASKS_PAGE_URL = "about:smartwindowtasks";
 
@@ -34,14 +37,11 @@ useFilePrefs([["browser.smartwindow.research.enabled", true]]);
  */
 async function readResearchCard(aichatBrowser) {
   return SpecialPowers.spawn(aichatBrowser, [], async () => {
-    const { shadowRoot } = content.document.querySelector("ai-chat-content");
-    const findCard = () => shadowRoot.querySelector("ai-research-card");
-    await ContentTaskUtils.waitForMutationCondition(
-      shadowRoot,
-      { childList: true, subtree: true },
-      findCard
+    const chatContent = content.document.querySelector("ai-chat-content");
+    const card = await ContentTaskUtils.waitForCondition(
+      () => chatContent.shadowRoot?.querySelector("ai-research-card"),
+      "Waiting for the research card"
     );
-    const card = findCard();
     await card.updateComplete;
     const result =
       card.shadowRoot.querySelector("ai-action-result").wrappedJSObject;
@@ -120,20 +120,19 @@ describe("Research card in a Smart Window chat", () => {
         TASKS_PAGE_URL,
         true
       );
-      await readResearchCard(chat.aichatBrowser);
       await SpecialPowers.spawn(chat.aichatBrowser, [], async () => {
-        const card = content.document
-          .querySelector("ai-chat-content")
-          .shadowRoot.querySelector("ai-research-card");
-        const findLink = () =>
-          card.shadowRoot.querySelector('a[data-l10n-name="tasks"]');
-        // Fluent adds the link's text.
-        await ContentTaskUtils.waitForMutationCondition(
-          card.shadowRoot,
-          { characterData: true, childList: true, subtree: true },
-          () => findLink()?.textContent
+        const chatContent = content.document.querySelector("ai-chat-content");
+        const card = await ContentTaskUtils.waitForCondition(
+          () => chatContent.shadowRoot?.querySelector("ai-research-card"),
+          "Waiting for the research card"
         );
-        findLink().click();
+        const link = await ContentTaskUtils.waitForCondition(() => {
+          const anchor = card.shadowRoot.querySelector(
+            'a[data-l10n-name="tasks"]'
+          );
+          return anchor?.textContent ? anchor : null;
+        }, "Waiting for the localized Tasks link");
+        link.click();
       });
 
       const tab = await newTab;
@@ -147,15 +146,17 @@ describe("Research card in a Smart Window chat", () => {
 
     it("is saved with the conversation", async () => {
       await readResearchCard(chat.aichatBrowser);
-      const { conversationId } = AIWindowUI.findAiWindow(chat.sidebarBrowser);
-      const findCard = ({ messages }) =>
-        messages.find(
+      const { conversation } =
+        chat.sidebarBrowser.contentDocument.querySelector("ai-window");
+
+      const saved = await TestUtils.waitForCondition(async () => {
+        const stored = await ChatStore.findConversationById(conversation.id);
+        return stored?.messages.find(
           message => message.toolUIData?.uiType === "ai-research-card"
         );
-
-      const saved = await waitForSavedChat(conversationId, findCard);
+      }, "Waiting for the research card to be saved");
       Assert.equal(
-        findCard(saved).toolUIData.properties.step,
+        saved.toolUIData.properties.step,
         "started",
         "The saved card is in its started step"
       );

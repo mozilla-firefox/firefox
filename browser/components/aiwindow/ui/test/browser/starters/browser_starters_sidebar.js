@@ -18,25 +18,32 @@ describe("sidebar conversation starter prompts", () => {
 
   describe("when the conversation is empty", () => {
     it("should load new prompts when the tab changes URL", async () => {
-      const firstPrompts = await navigateToSidebarStarters(
-        "https://example.com",
-        smartWindow.win
+      await navigateTo("https://example.com", smartWindow.win);
+
+      await TestUtils.waitForCondition(
+        () => AIWindowUI.isSidebarOpen(smartWindow.win),
+        "Sidebar should be open"
       );
-      Assert.ok(AIWindowUI.isSidebarOpen(smartWindow.win), "Sidebar is open");
+      await TestUtils.waitForCondition(
+        () => getSidebarPromptButtons(smartWindow.win).includes("prompt 1"),
+        "First set of prompts should be rendered"
+      );
+
       Assert.deepEqual(
-        firstPrompts,
+        getSidebarPromptButtons(smartWindow.win),
         ["prompt 1", "prompt 2"],
         "Should display first set of prompts"
       );
 
       responseContent[0] = "prompt 3\nprompt 4";
 
-      const secondPrompts = await navigateToSidebarStarters(
-        "https://example.org",
-        smartWindow.win
+      await navigateTo("https://example.org", smartWindow.win);
+      await TestUtils.waitForCondition(
+        () => getSidebarPromptButtons(smartWindow.win).includes("prompt 3"),
+        "Second set of prompts should be rendered"
       );
       Assert.deepEqual(
-        secondPrompts,
+        getSidebarPromptButtons(smartWindow.win),
         ["prompt 3", "prompt 4"],
         "Should display updated prompts after URL change"
       );
@@ -49,13 +56,19 @@ describe("sidebar conversation starter prompts", () => {
       );
       onTestFinished(() => updateNewChatContentSpy.restore());
 
-      const firstPrompts = await navigateToSidebarStarters(
-        "https://example.com",
-        smartWindow.win
+      await navigateTo("https://example.com", smartWindow.win);
+
+      await TestUtils.waitForCondition(
+        () => AIWindowUI.isSidebarOpen(smartWindow.win),
+        "Sidebar should be open"
       );
-      Assert.ok(AIWindowUI.isSidebarOpen(smartWindow.win), "Sidebar is open");
+      await TestUtils.waitForCondition(
+        () => getSidebarPromptButtons(smartWindow.win).includes("prompt 1"),
+        "First set of prompts should be rendered"
+      );
+
       Assert.deepEqual(
-        firstPrompts,
+        getSidebarPromptButtons(smartWindow.win),
         ["prompt 1", "prompt 2"],
         "Should display first set of prompts"
       );
@@ -80,28 +93,24 @@ describe("sidebar conversation starter prompts", () => {
     });
 
     it("should load new prompts when navigating back to a previously visited URI", async () => {
-      const firstPrompts = await navigateToSidebarStarters(
-        "https://example.com",
-        smartWindow.win
+      await navigateTo("https://example.com", smartWindow.win);
+
+      await TestUtils.waitForCondition(
+        () => AIWindowUI.isSidebarOpen(smartWindow.win),
+        "Sidebar should be open"
       );
-      Assert.ok(AIWindowUI.isSidebarOpen(smartWindow.win), "Sidebar is open");
-      Assert.deepEqual(
-        firstPrompts,
-        ["prompt 1", "prompt 2"],
-        "First set of prompts was rendered"
+      await TestUtils.waitForCondition(
+        () => getSidebarPromptButtons(smartWindow.win).includes("prompt 1"),
+        "First set of prompts should be rendered"
       );
 
       const requestCountAfterFirstLoad = starters.requestCount;
 
       responseContent[0] = "prompt 3\nprompt 4";
-      const secondPrompts = await navigateToSidebarStarters(
-        "https://example.org",
-        smartWindow.win
-      );
-      Assert.deepEqual(
-        secondPrompts,
-        ["prompt 3", "prompt 4"],
-        "Second set of prompts was rendered"
+      await navigateTo("https://example.org", smartWindow.win);
+      await TestUtils.waitForCondition(
+        () => getSidebarPromptButtons(smartWindow.win).includes("prompt 3"),
+        "Second set of prompts should be rendered"
       );
       Assert.equal(
         starters.requestCount,
@@ -110,12 +119,13 @@ describe("sidebar conversation starter prompts", () => {
       );
 
       responseContent[0] = "prompt 5\nprompt 6";
-      const returnedPrompts = await navigateToSidebarStarters(
-        "https://example.com",
-        smartWindow.win
+      await navigateTo("https://example.com", smartWindow.win);
+      await TestUtils.waitForCondition(
+        () => getSidebarPromptButtons(smartWindow.win).includes("prompt 5"),
+        "New prompts should be rendered when navigating back"
       );
       Assert.deepEqual(
-        returnedPrompts,
+        getSidebarPromptButtons(smartWindow.win),
         ["prompt 5", "prompt 6"],
         "Should display newly generated prompts when navigating back"
       );

@@ -42,8 +42,8 @@ describe("manage_tabs tool", () => {
     let browser;
 
     beforeEach(async () => {
-      await SimpleTest.promiseFocus(win);
       await openOnlyAIWindowTab(win);
+      await SimpleTest.promiseFocus(win);
       browser = win.gBrowser.selectedBrowser;
     });
 
@@ -150,7 +150,6 @@ describe("manage_tabs tool", () => {
           "I'd need access to real-time data to tell you the current weather.",
       });
 
-      await waitForSmartbarIdle(browser);
       const hasRetryUI = await waitForChatElement(
         browser,
         ".tool-retry-button"
@@ -163,14 +162,13 @@ describe("manage_tabs tool", () => {
       );
 
       await clickChatElement(browser, ".tool-retry-button");
-      await mock.engine.respondTo({
-        purpose: "chat",
-        response: "I can close the Amazon tab.",
-      });
-      await waitForSmartbarIdle(browser);
 
+      const retryMessageFound = await TestUtils.waitForCondition(
+        () => hasUserMessageAfterReply(browser, "weather", "close amazon tab"),
+        "Waiting for retry message to appear in conversation"
+      );
       Assert.ok(
-        hasUserMessageAfterReply(browser, "weather", "close amazon tab"),
+        retryMessageFound,
         "Retry should resubmit 'close amazon tab' as a new message"
       );
     });
@@ -178,9 +176,7 @@ describe("manage_tabs tool", () => {
 
   describe("across windows", () => {
     beforeEach(async () => {
-      await SimpleTest.promiseFocus(win);
       await openOnlyAIWindowTab(win);
-      await SimpleTest.promiseFocus(otherWin);
       await openOnlyAIWindowTab(otherWin);
     });
 
@@ -213,8 +209,7 @@ describe("manage_tabs tool", () => {
         1,
         "Should have requested closing one tab"
       );
-      await waitForChange(
-        otherWin.gBrowser.tabContainer,
+      await TestUtils.waitForCondition(
         () => !otherWin.gBrowser.tabs.includes(tab),
         "Tab in the non-interacting window should be closed"
       );
@@ -358,22 +353,17 @@ describe("manage_tabs tool", () => {
         0,
         `Operation ${secondOperationId} has no restore failures`
       );
-      Assert.equal(
-        win.gBrowser.tabs.length,
-        tabCountA + 1,
-        "The first window has its restored tab"
-      );
-      Assert.equal(
-        otherWin.gBrowser.tabs.length,
-        tabCountB + 1,
-        "The second window has its restored tab"
+      await TestUtils.waitForCondition(
+        () =>
+          win.gBrowser.tabs.length === tabCountA + 1 &&
+          otherWin.gBrowser.tabs.length === tabCountB + 1,
+        "Both windows should have their restored tab"
       );
     });
   });
 
   describe("when opening tabs from a confirmation card", () => {
     beforeEach(async () => {
-      await SimpleTest.promiseFocus(win);
       await openOnlyAIWindowTab(win);
     });
 
@@ -393,8 +383,7 @@ describe("manage_tabs tool", () => {
         "https://example.com/origin-b",
       ]);
 
-      await waitForChange(
-        win.gBrowser.tabContainer,
+      await TestUtils.waitForCondition(
         () => chatTab.group,
         "The fullpage chat tab should join the group it created"
       );
@@ -444,8 +433,7 @@ describe("manage_tabs tool", () => {
 
         // Wait for the group so the assertion below is not racing its
         // creation.
-        await waitForChange(
-          win.gBrowser.tabContainer,
+        await TestUtils.waitForCondition(
           () => win.gBrowser.tabGroups.length,
           "A group should be created for the opened tabs"
         );
@@ -573,11 +561,12 @@ async function respondWithCloseTabsCall(mockEngineManager, callId, text) {
 async function waitForChatElement(browser, selector) {
   const aichatBrowser = await getAichatBrowser(browser);
   return SpecialPowers.spawn(aichatBrowser, [selector], async sel => {
-    const root = content.document.querySelector("ai-chat-content").shadowRoot;
-    await ContentTaskUtils.waitForMutationCondition(
-      root,
-      { childList: true, subtree: true },
-      () => root.querySelector(sel)
+    await ContentTaskUtils.waitForCondition(
+      () =>
+        content.document
+          .querySelector("ai-chat-content")
+          ?.shadowRoot?.querySelector(sel),
+      `Wait for ${sel}`
     );
     return true;
   });
@@ -608,13 +597,13 @@ async function clickChatElement(browser, selector) {
 async function readConfirmationCard(browser) {
   const aichatBrowser = await getAichatBrowser(browser);
   return SpecialPowers.spawn(aichatBrowser, [], async () => {
-    const root = content.document.querySelector("ai-chat-content").shadowRoot;
-    await ContentTaskUtils.waitForMutationCondition(
-      root,
-      { childList: true, subtree: true },
-      () => root.querySelector("ai-website-confirmation")
+    const card = await ContentTaskUtils.waitForCondition(
+      () =>
+        content.document
+          .querySelector("ai-chat-content")
+          ?.shadowRoot?.querySelector("ai-website-confirmation"),
+      "Waiting for confirmation UI to appear"
     );
-    const card = root.querySelector("ai-website-confirmation");
     await card.updateComplete;
     return {
       tabCount: card.shadowRoot.querySelectorAll("ai-website-select").length,

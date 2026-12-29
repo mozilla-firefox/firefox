@@ -67,12 +67,7 @@ describe("Monitor panel create view", () => {
       })
     );
 
-    await waitForAttribute(
-      contents,
-      "view",
-      () => contents.view === "list",
-      "The submitted form returns to the list"
-    );
+    await TestUtils.waitForCondition(() => contents.view === "list");
     Assert.ok(createMonitor.calledOnce, "Submitting creates one monitor");
     Assert.deepEqual(
       createMonitor.firstCall.args[0],
@@ -103,15 +98,16 @@ describe("Monitor panel create view", () => {
     const panel = (await shown).target;
     Assert.equal(panel.id, PANEL_ID, "showMonitorCreateForm opens the panel");
     const contents = panel.querySelector("agent-monitor-panel");
-    await waitForAttribute(
-      contents,
-      "view",
+    await TestUtils.waitForCondition(
       () => contents.view === "create",
       "Panel opens straight to the create view"
     );
     await contents.updateComplete;
     const form = contents.shadowRoot.querySelector("agent-monitor-item");
-    await form.updateComplete;
+    await TestUtils.waitForCondition(
+      () => form.pageUrls.length === 1,
+      "The create form is seeded with the current page"
+    );
     Assert.deepEqual(
       form.pageUrls,
       ["https://example.com/"],
@@ -285,12 +281,9 @@ describe("Monitor panel create view", () => {
 
       const form = await openCreateView(contents);
 
-      const [chip] = pageChips(form);
-      await chip.updateComplete;
-      await waitForChange(
-        chip.shadowRoot,
-        () => chip.label === pageTitle,
-        "The seeded page is labelled with its title"
+      await TestUtils.waitForCondition(
+        () => pageChips(form)[0]?.label === pageTitle,
+        "The page the form was opened from is labelled with its title"
       );
     });
   });

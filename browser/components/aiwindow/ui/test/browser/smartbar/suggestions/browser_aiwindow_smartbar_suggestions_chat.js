@@ -22,9 +22,14 @@ describe("Smartbar suggestions view with a chat", () => {
     );
     await assertSmartbarSuggestionsVisible(browser, true);
 
-    const cleared = promiseSmartbarDraftCleared(browser);
     await submitSmartbar(browser);
-    await cleared;
+
+    await SpecialPowers.spawn(browser, [], () =>
+      ContentTaskUtils.waitForCondition(
+        () => !content.document.querySelector("ai-window").smartbar.value,
+        "Wait for the Smartbar to clear after submit"
+      )
+    );
     await promiseSmartbarSuggestionsClose(browser);
     await assertSmartbarSuggestionsVisible(browser, false, "top");
   });

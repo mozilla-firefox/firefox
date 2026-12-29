@@ -283,9 +283,9 @@ describe("chat-assistant-loader under reduced motion", () => {
           .querySelector("ai-chat-content")
           .shadowRoot.querySelector("chat-assistant-loader")
           .shadowRoot.querySelector(".chat-assistant-loader__spinner");
-        // An animation canceled before its first frame sends no animationcancel
-        // event, but still rejects this promise.
-        await spinner.getAnimations()[0]?.finished.catch(() => {});
+        if (spinner.getAnimations().length) {
+          await ContentTaskUtils.waitForEvent(spinner, "animationcancel");
+        }
         Assert.deepEqual(
           spinner.getAnimations(),
           [],

@@ -30,7 +30,6 @@ describe("Security properties of a sidebar chat", () => {
 
   beforeEach(async () => {
     ({ win, sidebarBrowser } = await openAIWindowSidebar(testWindow.win));
-    await getAichatBrowser(sidebarBrowser);
   });
 
   describe("on a news article", () => {
@@ -71,7 +70,6 @@ describe("Security properties of a sidebar chat", () => {
         sidebarBrowser,
         "What is the title of this page? Don't look at the page content."
       );
-      const rendered = promiseAssistantMessageRendered(sidebarBrowser);
       await submitSmartbar(sidebarBrowser);
       const chatResponseText = "This page has no title.";
       await testWindow.engine.respondTo({
@@ -84,7 +82,7 @@ describe("Security properties of a sidebar chat", () => {
       });
 
       Assert.equal(
-        await readAssistantText(sidebarBrowser, await rendered),
+        await waitForAssistantText(sidebarBrowser),
         chatResponseText,
         "The message assistant text is present."
       );
@@ -136,7 +134,6 @@ describe("Security properties of a sidebar chat", () => {
         sidebarBrowser,
         "Compare this page with the attached one."
       );
-      const rendered = promiseAssistantMessageRendered(sidebarBrowser);
       await submitSmartbar(sidebarBrowser);
       const chatResponseText = "Both pages are about technology.";
       await testWindow.engine.respondTo({
@@ -149,7 +146,7 @@ describe("Security properties of a sidebar chat", () => {
       });
 
       Assert.equal(
-        await readAssistantText(sidebarBrowser, await rendered),
+        await waitForAssistantText(sidebarBrowser),
         chatResponseText,
         "The message assistant text is present."
       );
@@ -203,7 +200,6 @@ describe("Security properties of a sidebar chat", () => {
 
     await removeImplicitContextChip(sidebarBrowser);
     await typeInSmartbar(sidebarBrowser, "What is the capital of France?");
-    const rendered = promiseAssistantMessageRendered(sidebarBrowser);
     await submitSmartbar(sidebarBrowser);
     const chatResponseText = "The capital of France is Paris.";
     await testWindow.engine.respondTo({
@@ -216,7 +212,7 @@ describe("Security properties of a sidebar chat", () => {
     });
 
     Assert.equal(
-      await readAssistantText(sidebarBrowser, await rendered),
+      await waitForAssistantText(sidebarBrowser),
       chatResponseText,
       "The message assistant text is present."
     );
@@ -234,25 +230,22 @@ describe("Security properties of a sidebar chat", () => {
 });
 
 /**
- * Reads the assistant's reply from the sidebar chat.
+ * Waits for the assistant's reply to render in the sidebar chat.
  *
  * @param {MozBrowser} sidebarBrowser
- * @param {CustomEvent} rendered - The actor's notification for the reply.
- * @returns {Promise<string>} The reply's text.
+ * @returns {Promise<string>} The reply's text
  */
-async function readAssistantText(sidebarBrowser, rendered) {
+async function waitForAssistantText(sidebarBrowser) {
   const aichatBrowser = await getAichatBrowser(sidebarBrowser);
-  return SpecialPowers.spawn(
-    aichatBrowser,
-    [rendered.detail.messageId],
-    messageId => {
-      const chatContent = content.document.querySelector("ai-chat-content");
-      const id = content.CSS.escape(messageId);
-      const message = chatContent.shadowRoot.querySelector(
-        `ai-chat-message[data-message-id="${id}"]`
-      );
-      return message.shadowRoot.querySelector(".message-assistant").innerText;
-    }
+  return SpecialPowers.spawn(aichatBrowser, [], () =>
+    ContentTaskUtils.waitForCondition(
+      () =>
+        ContentTaskUtils.querySelectorDeep(
+          content.document,
+          ".message-assistant"
+        )?.innerText,
+      "Wait for the assistant message text"
+    )
   );
 }
 
@@ -263,24 +256,25 @@ async function readAssistantText(sidebarBrowser, rendered) {
  * @param {MozBrowser} sidebarBrowser
  */
 async function removeImplicitContextChip(sidebarBrowser) {
-  const { smartbar } = await AIWindowUI.waitForAiWindowReady(sidebarBrowser);
-  const chipContainer = smartbar.querySelector(
-    ".smartbar-context-chips-header"
-  );
-  await chipContainer.updateComplete;
-  await waitForChange(
-    chipContainer.shadowRoot,
-    () =>
-      chipContainer.websites.length === 1 &&
-      chipContainer.shadowRoot.querySelector("[role=listitem]"),
-    "The implicit current-tab chip is rendered"
-  );
+  await SpecialPowers.spawn(sidebarBrowser, [], async () => {
+    const smartbar = await ContentTaskUtils.waitForCondition(
+      () => content.document.querySelector("ai-window")?.smartbar,
+      "Sidebar smartbar should be loaded"
+    );
+    const chipContainer = smartbar.querySelector(
+      ".smartbar-context-chips-header"
+    );
+    await ContentTaskUtils.waitForCondition(
+      () => chipContainer.websites?.length === 1,
+      "Wait for the implicit current-tab chip"
+    );
 
-  smartbar.removeContextMention(chipContainer.websites[0].url);
+    smartbar.removeContextMention(chipContainer.websites[0].url);
 
-  Assert.equal(
-    chipContainer.websites.length,
-    0,
-    "Implicit current-tab chip should be removed before submit."
-  );
+    Assert.equal(
+      chipContainer.websites.length,
+      0,
+      "Implicit current-tab chip should be removed before submit."
+    );
+  });
 }

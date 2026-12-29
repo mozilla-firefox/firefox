@@ -27,16 +27,13 @@ async function dispatchOpenLinkEvent(browser, url) {
  */
 function createSameLinkClickStub() {
   let calls = 0;
-  const called = Promise.withResolvers();
   const original = AIWindowUI.handleSameLinkClick;
 
   AIWindowUI.handleSameLinkClick = _win => {
     calls++;
-    called.resolve();
   };
 
   return {
-    called: called.promise,
     get calls() {
       return calls;
     },
@@ -75,10 +72,9 @@ describe("AI Chat same-link click handling", () => {
       gBrowser.tabContainer.addEventListener("TabOpen", onTabOpen);
 
       await dispatchOpenLinkEvent(chatTab.linkedBrowser, TEST_URL);
-      await stub.called;
-      Assert.equal(
-        stub.calls,
-        1,
+
+      await TestUtils.waitForCondition(
+        () => stub.calls === 1,
         "AIWindowUI.handleSameLinkClick should be called for same URL"
       );
 

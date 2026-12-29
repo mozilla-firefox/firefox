@@ -46,7 +46,6 @@ describe("Conversation idle shutdown", () => {
         );
         conversation.addUserMessage("hello");
         const engine = conversation.engine.engineInstance;
-        const firstShutdown = promiseInferenceShutdown(engine);
         await conversation.run();
         Assert.equal(engine.engineStatus, "ready", "The engine starts ready");
         Assert.ok(
@@ -54,9 +53,8 @@ describe("Conversation idle shutdown", () => {
           "A conversation with a ready engine is ready"
         );
 
-        await firstShutdown;
-        Assert.ok(
-          EngineProcess.areAllEnginesTerminated(),
+        await TestUtils.waitForCondition(
+          () => EngineProcess.areAllEnginesTerminated(),
           "The inference process shuts down the idle engine"
         );
         Assert.equal(
@@ -76,16 +74,14 @@ describe("Conversation idle shutdown", () => {
           requestsBefore + 1,
           "A turn on the idle conversation reaches the model"
         );
-        const reopenedEngine = MLEngine.getInstance(engine.engineId);
         Assert.equal(
-          reopenedEngine?.engineStatus,
+          MLEngine.getInstance(engine.engineId)?.engineStatus,
           "ready",
           "The turn reopens a ready engine for the suspended one"
         );
 
-        await promiseInferenceShutdown(reopenedEngine);
-        Assert.ok(
-          EngineProcess.areAllEnginesTerminated(),
+        await TestUtils.waitForCondition(
+          () => EngineProcess.areAllEnginesTerminated(),
           "The inference process shuts down the reopened engine once idle"
         );
         Assert.ok(
@@ -114,17 +110,3 @@ describe("Conversation idle shutdown", () => {
     );
   });
 });
-
-/**
- * Waits for the inference process that owns an engine to shut down.
- *
- * @param {MLEngine} engine - The engine in the running process.
- * @returns {Promise<Array>}
- */
-function promiseInferenceShutdown(engine) {
-  const { childID } = engine.mlEngineParent;
-  return TestUtils.topicObserved(
-    "ipc:content-shutdown",
-    (_subject, id) => id === String(childID)
-  );
-}

@@ -16,10 +16,15 @@ describe("Smart Window full page footer", () => {
 
   beforeEach(async () => {
     openTab = sb.stub(page.win.FirefoxViewHandler, "openTab");
-    aiWindow = await AIWindowUI.waitForAiWindowReady(page.browser);
-    await aiWindow.updateComplete;
-    footer = aiWindow.shadowRoot.querySelector("smartwindow-footer");
-    await footer.updateComplete;
+    aiWindow = page.browser.contentDocument.querySelector("ai-window");
+    footer = await TestUtils.waitForCondition(
+      () => aiWindow.shadowRoot?.querySelector("smartwindow-footer"),
+      "Wait for smartwindow-footer element"
+    );
+    await TestUtils.waitForCondition(
+      () => footer.shadowRoot,
+      "Footer should have shadowRoot"
+    );
   });
 
   describe("handleActionClick", () => {
@@ -124,20 +129,32 @@ describe("Smart Window full page footer", () => {
       Assert.ok(chatsButton, "Should find chats button");
     });
 
-    it("opens history when the history button is clicked", () => {
+    it("opens history when the history button is clicked", async () => {
       historyButton.click();
 
-      Assert.deepEqual(
-        openTab.args,
-        [["history"]],
+      await TestUtils.waitForCondition(
+        () => openTab.calledOnce,
+        "openTab should be called after clicking history"
+      );
+      Assert.equal(
+        openTab.firstCall.args[0],
+        "history",
         "history click opens history"
       );
     });
 
-    it("opens chats when the chats button is clicked", () => {
+    it("opens chats when the chats button is clicked", async () => {
       chatsButton.click();
 
-      Assert.deepEqual(openTab.args, [["chats"]], "chats click opens chats");
+      await TestUtils.waitForCondition(
+        () => openTab.calledOnce,
+        "openTab should be called after clicking chats"
+      );
+      Assert.equal(
+        openTab.firstCall.args[0],
+        "chats",
+        "chats click opens chats"
+      );
     });
   });
 

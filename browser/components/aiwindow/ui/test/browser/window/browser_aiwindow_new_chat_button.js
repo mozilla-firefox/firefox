@@ -10,7 +10,7 @@ describe("New chat button", () => {
 
   beforeEach(() => {
     win = page.win;
-    aiWindow = page.aiWindow;
+    aiWindow = page.browser.contentDocument.querySelector("ai-window");
   });
 
   afterEach(async () => {
@@ -21,8 +21,13 @@ describe("New chat button", () => {
   });
 
   it("is in the sidebar with its l10n ID", async () => {
-    const { sidebarBrowser } = await page.openSidebar("https://example.com/");
-    const sidebarAiWindow = AIWindowUI.findAiWindow(sidebarBrowser);
+    AIWindowUI.toggleSidebar(win);
+
+    const sidebarBrowser = await waitForSidebarReady(win);
+    const sidebarAiWindow = await TestUtils.waitForCondition(() => {
+      const el = sidebarBrowser.contentDocument.querySelector("ai-window");
+      return el?.shadowRoot && el;
+    }, "AI Window component should be loaded with shadow root");
     Assert.ok(sidebarAiWindow, "AI Window component should exist in sidebar");
     Assert.equal(
       sidebarAiWindow.mode,
@@ -41,12 +46,10 @@ describe("New chat button", () => {
   });
 
   it("is in the full page history menu", async () => {
-    const historyMenu = await waitForChange(
-      aiWindow.shadowRoot,
-      () => aiWindow.shadowRoot.querySelector("smartwindow-more-menu"),
-      "Wait for the history menu to render"
-    );
-    await historyMenu.updateComplete;
+    const historyMenu = await TestUtils.waitForCondition(() => {
+      const el = aiWindow.shadowRoot?.querySelector("smartwindow-more-menu");
+      return el?.shadowRoot && el;
+    }, "Wait for AI Window and history menu to render");
 
     Assert.equal(
       aiWindow.mode,
@@ -68,6 +71,10 @@ describe("New chat button", () => {
   });
 
   it("keeps the full page in its chat-active state", async () => {
+    await TestUtils.waitForCondition(
+      () => aiWindow.shadowRoot,
+      "Wait for AI Window to be rendered with shadow root"
+    );
     aiWindow.classList.add("chat-active");
     Assert.ok(
       aiWindow.classList.contains("chat-active"),

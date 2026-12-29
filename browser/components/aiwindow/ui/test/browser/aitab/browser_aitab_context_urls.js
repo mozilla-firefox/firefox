@@ -143,7 +143,10 @@ describe("when selecting URLs to build an AITab", () => {
       const title = "A page from the mention and chat URL";
       respondToGeneration(JSON.stringify(makeAITabSurface(title)));
       await waitForAITabReadyCard(browser, title);
-      await waitForSmartbarIdle(browser);
+      await waitForSmartbarIdle(
+        browser,
+        "The smartbar finishes processing the prompt"
+      );
     });
   });
 });

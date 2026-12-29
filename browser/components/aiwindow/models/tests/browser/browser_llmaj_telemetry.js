@@ -30,23 +30,14 @@ const REQUEST_GAP_PREF = "browser.smartwindow.llmTelemetry.requestGapMs";
 /**
  * Replaces any scheduler started by the window with one that runs right away.
  *
- * @param {Function} completed - Checks that this test's scheduler work ran.
- * @returns {{finished: Promise<number>, restore: Function}} The immediate run's
- *   completion and a function to restore the scheduler's cooldown.
+ * @returns {Function} Restores a scheduler that waits for its cooldown.
  */
-function startSchedulerNow(completed) {
+function startSchedulerNow() {
   TelemetryScheduler.maybeInit().destroy();
   const originalLastRun = Services.prefs.getIntPref(LAST_RUN_PREF, 0);
   Services.prefs.setIntPref(LAST_RUN_PREF, 0);
   const scheduler = TelemetryScheduler.maybeInit();
-  // A destroyed scheduler can still write the shared preference as it finishes.
-  const finished = TestUtils.waitForCondition(
-    () => completed() && Services.prefs.getIntPref(LAST_RUN_PREF, 0),
-    "This scheduler run completed its work and recorded its last-run time",
-    100,
-    100
-  );
-  const restore = () => {
+  return () => {
     scheduler.destroy();
     Services.prefs.setIntPref(
       LAST_RUN_PREF,
@@ -54,7 +45,6 @@ function startSchedulerNow(completed) {
     );
     TelemetryScheduler.maybeInit();
   };
-  return { finished, restore };
 }
 
 add_task(async function test_updateLLMTelemetryRecord_merges_triggers() {
@@ -217,13 +207,14 @@ add_task(async function test_end_of_conversation_record_includes_triggers() {
   });
   await SpecialPowers.pushPrefEnv({ set: [[REQUEST_GAP_PREF, 0]] });
 
-  const { finished, restore } = startSchedulerNow(() =>
-    markStub.calledWith("c1")
-  );
+  const restoreScheduler = startSchedulerNow();
   try {
     // The run sets LAST_RUN_PREF in its finally, after marking the conversation
     // processed, so wait for that too or the run outlives this task's cleanup.
-    await finished;
+    await TestUtils.waitForCondition(
+      () => markStub.called && Services.prefs.getIntPref(LAST_RUN_PREF, 0),
+      "scheduler marked the conversation as processed and finished its run"
+    );
 
     const events = Glean.smartWindow.llmajBasedTelemetry.testGetValue();
     Assert.equal(events?.length, 1, "One end-of-conversation event recorded");
@@ -244,7 +235,7 @@ add_task(async function test_end_of_conversation_record_includes_triggers() {
     Assert.equal(extra.uniform_sampling_probability, "100");
     Assert.equal(extra.trigger_sampling_probability, "500");
   } finally {
-    restore();
+    restoreScheduler();
     sb.restore();
     await SpecialPowers.popPrefEnv();
   }
@@ -293,9 +284,13 @@ add_task(async function test_scheduler_keeps_conversation_when_jobs_not_sent() {
     .stub(TelemetryQueue.prototype, "enqueue")
     .callsFake(() => ({ unqueued: [], sent: Promise.resolve([]) }));
 
-  const { finished, restore } = startSchedulerNow(() => enqueueStub.called);
+  const restoreScheduler = startSchedulerNow();
   try {
-    await finished;
+    await TestUtils.waitForCondition(
+      () =>
+        enqueueStub.called && Services.prefs.getIntPref(LAST_RUN_PREF, 0) !== 0,
+      "scheduler finished its run"
+    );
     Assert.equal(
       enqueueStub.callCount,
       1,
@@ -306,7 +301,7 @@ add_task(async function test_scheduler_keeps_conversation_when_jobs_not_sent() {
       "Unsent conversations stay queued for the next run"
     );
   } finally {
-    restore();
+    restoreScheduler();
     sb.restore();
   }
 });
@@ -339,9 +334,12 @@ add_task(async function test_scheduler_saves_prompts_sent_before_a_drop() {
     sent: Promise.resolve(["first"]),
   }));
 
-  const { finished, restore } = startSchedulerNow(() => completedStub.called);
+  const restoreScheduler = startSchedulerNow();
   try {
-    await finished;
+    await TestUtils.waitForCondition(
+      () => Services.prefs.getIntPref(LAST_RUN_PREF, 0) !== 0,
+      "scheduler finished its run"
+    );
     Assert.deepEqual(
       buildStub.firstCall.args[1].telemetryNames,
       ["first", "second"],
@@ -356,7 +354,7 @@ add_task(async function test_scheduler_saves_prompts_sent_before_a_drop() {
       "The conversation stays unprocessed while a prompt is unsent"
     );
   } finally {
-    restore();
+    restoreScheduler();
     sb.restore();
   }
 });
@@ -383,11 +381,14 @@ add_task(
       .stub(TelemetryEngine.prototype, "buildTelemetryJobs")
       .resolves([]);
 
-    const { finished, restore } = startSchedulerNow(() =>
-      markStub.calledWith("c2")
-    );
+    const restoreScheduler = startSchedulerNow();
     try {
-      await finished;
+      await TestUtils.waitForCondition(
+        () => Services.prefs.getIntPref(LAST_RUN_PREF, 0) !== 0,
+        "scheduler finished its run",
+        100,
+        100
+      );
       Assert.ok(
         markStub.calledWith("missing", { wasSuccessful: 0 }, 3),
         "A conversation that fails to load is marked processed so it can't block the queue"
@@ -402,7 +403,7 @@ add_task(
         "The rest of the queue is still processed"
       );
     } finally {
-      restore();
+      restoreScheduler();
       sb.restore();
     }
   }

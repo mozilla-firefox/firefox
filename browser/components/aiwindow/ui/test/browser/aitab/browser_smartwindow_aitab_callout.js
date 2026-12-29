@@ -66,9 +66,13 @@ describe("AI Tab feature callout", () => {
         "https://example.com/"
       );
       await waitForSidebarOpen(win);
-      const aiWindow = await AIWindowUI.waitForAiWindowReady(sidebarBrowser);
-      const smartbarWrapper =
-        aiWindow.shadowRoot.querySelector("#smartbar-wrapper");
+      const smartbarWrapper = await TestUtils.waitForCondition(
+        () =>
+          sidebarBrowser.contentDocument
+            .querySelector("ai-window")
+            ?.shadowRoot?.querySelector("#smartbar-wrapper"),
+        "The sidebar Smartbar is rendered"
+      );
 
       featureCallout = await showCallout();
 
@@ -98,31 +102,17 @@ describe("AI Tab feature callout", () => {
   describe("primary button", () => {
     it("sends the request to the open sidebar chat", async () => {
       const previousConversation = getSidebarConversation();
-      const { sidebarBrowser } = await openAIWindowSidebar(
-        win,
-        "https://example.com/"
-      );
+      await openAIWindowSidebar(win, "https://example.com/");
       await waitForSidebarOpen(win);
-      const conversationBefore = await waitForAttribute(
-        sidebarBrowser,
-        "data-conversation-id",
-        () => {
-          const conversation = getSidebarConversation();
-          return (
-            conversation &&
-            conversation !== previousConversation &&
-            conversation.id ===
-              sidebarBrowser.getAttribute("data-conversation-id") &&
-            conversation
-          );
-        },
-        "The selected tab has a fresh sidebar conversation"
-      );
+      const conversationBefore = await TestUtils.waitForCondition(() => {
+        const conversation = getSidebarConversation();
+        return conversation !== previousConversation && conversation;
+      }, "The sidebar chat is loaded");
       const tabCount = win.gBrowser.tabs.length;
       featureCallout = await showCallout();
 
-      const { conversation, userMessage, respond } =
-        await clickPrimaryAndGetUserMessage(page.engine, previousConversation);
+      const { conversation, userMessage } =
+        await clickPrimaryAndGetUserMessage(previousConversation);
 
       Assert.equal(
         conversation,
@@ -140,6 +130,9 @@ describe("AI Tab feature callout", () => {
         "The request is attributed to the messaging system"
       );
       Assert.equal(win.gBrowser.tabs.length, tabCount, "No tab is opened");
+      const { respond } = await page.engine.captureRequest({
+        purpose: "chat",
+      });
       respond("Mock AI Tab reply.");
     });
 
@@ -148,10 +141,8 @@ describe("AI Tab feature callout", () => {
       const tabCount = win.gBrowser.tabs.length;
       featureCallout = await showCallout();
 
-      const { userMessage, respond } = await clickPrimaryAndGetUserMessage(
-        page.engine,
-        previousConversation
-      );
+      const { userMessage } =
+        await clickPrimaryAndGetUserMessage(previousConversation);
 
       Assert.ok(AIWindowUI.isSidebarOpen(win), "The sidebar is opened");
       Assert.equal(
@@ -160,6 +151,9 @@ describe("AI Tab feature callout", () => {
         "The user turn is the message prompt alone"
       );
       Assert.equal(win.gBrowser.tabs.length, tabCount, "No tab is opened");
+      const { respond } = await page.engine.captureRequest({
+        purpose: "chat",
+      });
       respond("Mock AI Tab reply.");
     });
   });
@@ -232,26 +226,24 @@ function getSidebarConversation() {
  * Clicks the callout's primary button and waits for the sidebar chat to
  * receive the request.
  *
- * @param {MockEngineManager} engine - Captures the chat request.
- * @param {?ChatConversation} previousConversation - The sidebar's preceding
- *   conversation.
- * @returns {Promise<{conversation: ChatConversation, userMessage: object, respond: Function}>}
+ * @param {?ChatConversation} previousConversation - The sidebar's conversation
+ *   before the test opened it, which must not be the one that is waited for.
+ * @returns {Promise<{conversation: ChatConversation, userMessage: object}>}
  */
-async function clickPrimaryAndGetUserMessage(engine, previousConversation) {
+async function clickPrimaryAndGetUserMessage(previousConversation) {
   win.document.querySelector(`${CALLOUT_SELECTOR} .primary`).click();
   await waitForCallout(false, "The primary button dismisses the callout");
-  const { respond } = await engine.captureRequest({ purpose: "chat" });
-  const conversation = getSidebarConversation();
-  if (!conversation || conversation === previousConversation) {
-    throw new Error(
-      "The callout did not send its request to the current conversation"
+  await waitForSidebarReady(win);
+  let conversation;
+  await TestUtils.waitForCondition(() => {
+    conversation = getSidebarConversation();
+    return (
+      conversation !== previousConversation &&
+      conversation?.messages.some(m => m.role === MESSAGE_ROLE.USER)
     );
-  }
-  const userMessage = conversation.messages.find(
-    m => m.role === MESSAGE_ROLE.USER
-  );
-  if (!userMessage) {
-    throw new Error("The callout's model request has no user message");
-  }
-  return { conversation, userMessage, respond };
+  }, "The sidebar chat received the request");
+  return {
+    conversation,
+    userMessage: conversation.messages.find(m => m.role === MESSAGE_ROLE.USER),
+  };
 }

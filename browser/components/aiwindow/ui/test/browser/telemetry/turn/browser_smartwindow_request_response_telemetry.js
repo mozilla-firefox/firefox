@@ -13,13 +13,15 @@ describe("SmartWindowRequestResponseTelemetry", () => {
     const browser = win.gBrowser.selectedBrowser;
 
     await typeInSmartbar(browser, "testing telemetry");
-    const turnFinished = promiseTelemetryTurnFinished(browser);
     await submitSmartbar(browser);
     await mock.engine.respondTo({
       purpose: "chat",
       response: "Hello from mock.",
     });
-    await turnFinished;
+    await TestUtils.waitForCondition(
+      () => Glean.smartWindow.modelResponse.testGetValue()?.length > 0,
+      "Wait for model_response event"
+    );
 
     const submitEvents = Glean.smartWindow.chatSubmit.testGetValue();
     const requestEvents = Glean.smartWindow.modelRequest.testGetValue();
@@ -159,13 +161,15 @@ describe("SmartWindowRequestResponseTelemetry", () => {
 
     // -- Conversation A --
     await typeInSmartbar(browser, "conversation A");
-    const turnFinished = promiseTelemetryTurnFinished(browser);
     await submitSmartbar(browser);
     await mock.engine.respondTo({
       purpose: "chat",
       response: "Response.",
     });
-    await turnFinished;
+    await TestUtils.waitForCondition(
+      () => Glean.smartWindow.modelResponse.testGetValue()?.length >= 1,
+      "Wait for conversation A model_response"
+    );
 
     const chatSubmitsA = Glean.smartWindow.chatSubmit.testGetValue();
     const chatIdA = chatSubmitsA[0].extra.chat_id;
@@ -185,8 +189,16 @@ describe("SmartWindowRequestResponseTelemetry", () => {
 
     // -- Conversation B --
     await typeInSmartbar(browser, "conversation B");
-    const responseComplete = promiseTelemetryTurnFinished(browser);
+    const responseComplete = BrowserTestUtils.waitForMutationCondition(
+      aiWindowElement.renderRoot,
+      { attributes: true, subtree: true },
+      () => Glean.smartWindow.modelResponse.testGetValue()?.length === 2
+    );
     await submitSmartbar(browser);
+    await TestUtils.waitForCondition(
+      () => Glean.smartWindow.chatSubmit.testGetValue()?.length >= 2,
+      "Wait for conversation B chat_submit"
+    );
     await mock.engine.respondTo({
       purpose: "chat",
       response: "Response.",

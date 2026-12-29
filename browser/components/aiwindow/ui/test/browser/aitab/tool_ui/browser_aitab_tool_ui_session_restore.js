@@ -40,20 +40,21 @@ describe("AITab ToolUI session restore", () => {
       "The restored tab should open the Smart Window sidebar"
     );
     const chatBrowser = await getAichatBrowser(sidebarBrowser);
-    await SpecialPowers.spawn(chatBrowser, [], async () => {
-      const chatContent = content.document.querySelector("ai-chat-content");
-      const hasMessage = () =>
-        [...chatContent.shadowRoot.querySelectorAll("ai-chat-message")].some(
-          el =>
-            el.wrappedJSObject.role === "user" &&
-            el.wrappedJSObject.message === "Create an AI tab"
-        );
-      await ContentTaskUtils.waitForMutationCondition(
-        chatContent.shadowRoot,
-        { childList: true, subtree: true },
-        hasMessage
-      );
-    });
+    await SpecialPowers.spawn(chatBrowser, [], () =>
+      ContentTaskUtils.waitForCondition(
+        () =>
+          Array.from(
+            content.document
+              .querySelector("ai-chat-content")
+              ?.shadowRoot?.querySelectorAll("ai-chat-message") ?? []
+          ).some(
+            el =>
+              el.wrappedJSObject.role === "user" &&
+              el.wrappedJSObject.message === "Create an AI tab"
+          ),
+        "The saved conversation's user message should be rendered"
+      )
+    );
     const card = await readAITabCard(sidebarBrowser);
     Assert.ok(card, "The restored conversation should contain the AI-tab card");
   });
@@ -101,11 +102,13 @@ async function startSidebarAITabGeneration(sidebarBrowser, mockEngine) {
  */
 async function waitForPendingAITabPersisted(sidebarBrowser) {
   const conversationId = await getConversationId(sidebarBrowser);
-  await waitForSavedChat(conversationId, saved =>
-    saved.messages.some(
+  await TestUtils.waitForCondition(async () => {
+    const savedConversation =
+      await ChatStore.findConversationById(conversationId);
+    return savedConversation?.messages.some(
       message => message.toolUIData?.properties?.state === STATE_CHOOSE
-    )
-  );
+    );
+  }, "The pending AI-tab choices should be persisted before closing");
 }
 
 /**
@@ -124,10 +127,11 @@ async function saveTabStateAndReopenWindow(context) {
 
   context.win = await openAIWindow();
   await getAichatBrowser(context.win.gBrowser.selectedBrowser);
-  Assert.equal(
-    getChatConversation(context.win.gBrowser.selectedBrowser).messageCount,
-    0,
-    "The Smart Window start tab has an empty cached conversation"
+  await TestUtils.waitForCondition(
+    () =>
+      getChatConversation(context.win.gBrowser.selectedBrowser)
+        ?.messageCount === 0,
+    "The Smart Window start tab should have an empty cached conversation"
   );
   return savedTabState;
 }

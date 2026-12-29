@@ -14,6 +14,10 @@ describe("Switching a Classic window with new tab preloading to Smart", () => {
   it("removes the preloaded New Tab page", async () => {
     const win = closeAfterTest(await BrowserTestUtils.openNewBrowserWindow());
     NewTabPagePreloading.maybeCreatePreloadedBrowser(win);
+    await TestUtils.waitForCondition(
+      () => win.gBrowser.preloadedBrowser,
+      "Wait for the preloaded New Tab page"
+    );
     const classicPreloadedBrowser = win.gBrowser.preloadedBrowser;
     Assert.ok(
       win.gBrowser.preloadedBrowser,

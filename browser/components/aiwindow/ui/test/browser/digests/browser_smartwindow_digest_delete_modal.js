@@ -52,7 +52,10 @@ describe("smartwindow-digest-delete-modal", () => {
   async function click(target) {
     await target.updateComplete;
     target.scrollIntoView({ block: "center" });
-    await waitForRenderedWidth(target);
+    await TestUtils.waitForCondition(
+      () => target.getBoundingClientRect().width,
+      "The target has rendered"
+    );
     await new Promise(resolve => win.requestAnimationFrame(resolve));
     EventUtils.synthesizeMouseAtCenter(target, {}, win);
   }

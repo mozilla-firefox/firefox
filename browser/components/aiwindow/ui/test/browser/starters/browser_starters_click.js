@@ -21,13 +21,14 @@ describe("Clicking a starter prompt", () => {
       const { aiWindow, buttons } = await openStartersPage(win);
       const promptText = buttons[0].ariaLabel;
 
-      const request = mock.engine.captureRequest({ purpose: "chat" });
       buttons[0].click();
-      await request;
-      const turns = pageTurns(mock.engine.fetchWithHistory, aiWindow);
-      Assert.equal(turns.length, 1, "Clicking the prompt starts one chat turn");
-      const userMessage = turns[0].args[0].conversation
-        .getMessagesInChatCompletionsFormat()
+
+      await TestUtils.waitForCondition(
+        () => pageTurns(mock.engine.fetchWithHistory, aiWindow).length === 1,
+        "fetchWithHistory should be called after clicking prompt"
+      );
+      const userMessage = pageTurns(mock.engine.fetchWithHistory, aiWindow)[0]
+        .args[0].conversation.getMessagesInChatCompletionsFormat()
         .findLast(message => message.role === "user");
       Assert.equal(
         userMessage.content,
@@ -54,13 +55,11 @@ describe("Clicking a starter prompt", () => {
         .resolves(null);
       const { aiWindow, buttons } = await openStartersPage(win);
 
-      const request = mock.engine.captureRequest({ purpose: "chat" });
       buttons[0].click();
-      await request;
-      Assert.equal(
-        pageTurns(mock.engine.fetchWithHistory, aiWindow).length,
-        1,
-        "Clicking the prompt starts one chat turn"
+
+      await TestUtils.waitForCondition(
+        () => pageTurns(mock.engine.fetchWithHistory, aiWindow).length === 1,
+        "fetchWithHistory should be called after clicking prompt"
       );
       Assert.ok(
         injectMemories.notCalled,
@@ -77,9 +76,12 @@ describe("Clicking a starter prompt", () => {
           .resolves(null);
         const { buttons } = await openStartersPage(win);
 
-        const request = mock.engine.captureRequest({ purpose: "chat" });
         buttons[0].click();
-        await request;
+
+        await TestUtils.waitForCondition(
+          () => injectMemories.called,
+          "injectMemoriesContext should be called with memories enabled"
+        );
         Assert.ok(
           injectMemories.calledOnce,
           "injectMemoriesContext should be called once"

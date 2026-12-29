@@ -40,19 +40,27 @@ describe("Digest starters on the Smart Window page", () => {
    * Opens a fresh Smart Window page and waits for its starter row.
    */
   async function openPage() {
-    ({ aiWindow } = await openStartersPage(win));
+    aiWindow = await openOnlyAIWindowTab(win);
+    await TestUtils.waitForCondition(
+      () => prompts()?.prompts.some(({ type }) => type === "chat"),
+      "The starter row loads"
+    );
   }
 
   /**
    * Turns on the first suggestion through the create menu and digest form.
    */
   async function enableFirstSuggestion() {
-    const createMenu = prompts().shadowRoot.querySelector(
-      "smartwindow-digest-create-menu"
+    const createMenu = await TestUtils.waitForCondition(
+      () =>
+        prompts().shadowRoot.querySelector("smartwindow-digest-create-menu"),
+      "The create menu renders"
     );
-    await createMenu.updateComplete;
     const button = createMenu.querySelector(".sw-digest-create-menu-trigger");
-    await waitForRenderedWidth(button);
+    await TestUtils.waitForCondition(
+      () => button.getBoundingClientRect().width,
+      "The button has rendered"
+    );
     // aiWindow.ownerGlobal is not the page's window, so send input to the
     // button's own window.
     const contentWin = button.documentGlobal;
@@ -64,7 +72,15 @@ describe("Digest starters on the Smart Window page", () => {
       .querySelector("smartwindow-panel-list")
       .shadowRoot.querySelectorAll("panel-item:not(.panel-section-header)");
     EventUtils.synthesizeMouseAtCenter(item, {}, contentWin);
-    const { form } = await waitForDigestForm(aiWindow.ownerDocument);
+    const doc = aiWindow.ownerDocument;
+    const form = await TestUtils.waitForCondition(
+      () =>
+        doc.body
+          .querySelector("smartwindow-digest-modal")
+          ?.shadowRoot?.querySelector("smartwindow-digest-form"),
+      "The digest form opens"
+    );
+    await form.updateComplete;
     form.shadowRoot.querySelector(".description-input").focus();
     EventUtils.sendString("Zero-waste recipes", contentWin);
     await form.updateComplete;
@@ -100,10 +116,10 @@ describe("Digest starters on the Smart Window page", () => {
       ["digest", "digest-create"],
       "The digest prompt comes first, then the create menu"
     );
-    const pill = prompts().shadowRoot.querySelector(
-      "smartwindow-digest-prompt"
+    const pill = await TestUtils.waitForCondition(
+      () => prompts().shadowRoot.querySelector("smartwindow-digest-prompt"),
+      "The digest prompt renders"
     );
-    await pill.updateComplete;
     is(pill.prompt.id, enabled.id, "The prompt is for the enabled digest");
     is(pill.prompt.title, "Tennis", "The prompt shows the digest's title");
     is(
@@ -131,8 +147,7 @@ describe("Digest starters on the Smart Window page", () => {
 
     await enableFirstSuggestion();
 
-    await waitForChange(
-      prompts().shadowRoot,
+    await TestUtils.waitForCondition(
       () => starterTypes()[0] === "digest",
       "The new digest's prompt starts the row"
     );
@@ -155,8 +170,7 @@ describe("Digest starters on the Smart Window page", () => {
       prompts()
         .prompts.filter(({ type }) => type === "digest")
         .map(({ id }) => id);
-    await waitForChange(
-      prompts().shadowRoot,
+    await TestUtils.waitForCondition(
       () => digestIds().length === 2,
       "The new digest's prompt is added"
     );
@@ -168,13 +182,13 @@ describe("Digest starters on the Smart Window page", () => {
   it("updates the row in other windows when a digest is enabled", async () => {
     await DigestManager.createDigest(digestFields("Zero-waste cooking"));
     otherWin = await openAIWindow();
-    const { aiWindow: otherAIWindow } = await openStartersPage(otherWin);
-    const otherPrompts = otherAIWindow.shadowRoot.querySelector(
-      "smartwindow-prompts"
-    );
-    const otherTypes = () => otherPrompts.prompts.map(({ type }) => type);
-    Assert.ok(
-      otherTypes().includes("digest-create"),
+    const otherAIWindow = await openOnlyAIWindowTab(otherWin);
+    const otherTypes = () =>
+      otherAIWindow.shadowRoot
+        .querySelector("smartwindow-prompts")
+        ?.prompts.map(({ type }) => type) ?? [];
+    await TestUtils.waitForCondition(
+      () => otherTypes().includes("digest-create"),
       "The other window shows the create menu"
     );
     await SimpleTest.promiseFocus(win);
@@ -182,8 +196,7 @@ describe("Digest starters on the Smart Window page", () => {
 
     await enableFirstSuggestion();
 
-    await waitForChange(
-      otherPrompts.shadowRoot,
+    await TestUtils.waitForCondition(
       () => otherTypes()[0] === "digest",
       "The other window's row starts with the new digest's prompt"
     );

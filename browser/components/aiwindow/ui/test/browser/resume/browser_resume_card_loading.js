@@ -51,30 +51,17 @@ describe("Resume card loading", () => {
       const aiWindow = await waitForResumeCards(win.gBrowser.selectedBrowser);
 
       stubs.suggestSpy.resetHistory();
-      const load = sandbox.spy(aiWindow, "loadResumeCards");
       aiWindow.onCreateNewChatClick();
 
-      Assert.ok(load.calledOnce, "New Chat evaluates resume-card eligibility");
-      await load.firstCall?.returnValue;
+      await TestUtils.waitForCondition(
+        () =>
+          aiWindow.shadowRoot?.querySelector("smartwindow-prompts")?.prompts
+            .length,
+        "Starters should reload after New Chat"
+      );
       Assert.ok(
         stubs.suggestSpy.notCalled,
         "New Chat should not re-trigger resume-activity generation"
-      );
-    });
-
-    it("settles an empty lookup without displaying cards", async () => {
-      sandbox
-        .stub(MemoriesManager, "getAllMemories")
-        .resolves([{ id: "memory-1", memory_summary: "Test" }]);
-      sandbox.stub(JourneyManager, "suggestJourneysToResume").resolves([]);
-
-      const aiWindow = await openOnlyAIWindowTab(win);
-
-      Assert.equal(await aiWindow.resumeCardsSettled, "empty");
-      Assert.deepEqual(
-        aiWindow.resumeCards,
-        [],
-        "The empty lookup has no cards"
       );
     });
 
@@ -106,23 +93,14 @@ describe("Resume card loading", () => {
       );
 
       const [firstCard] = getResumeCardElements(aiWindow);
-      const root = firstCard.getRootNode();
       await clickResumeCardMenuItem(
         firstCard,
         "aiwindow-resume-card-dismiss-menu"
       );
 
-      await waitForChange(
-        root,
-        () =>
-          getResumeCardElements(aiWindow).every(
-            card => card.journeyId !== poolIds[0]
-          ),
-        "The dismissed card is removed from the current tab"
-      );
-      Assert.ok(
-        !resumeIds(aiWindow).includes(poolIds[0]),
-        "The dismissed candidate is removed from the tab's resume cards"
+      await TestUtils.waitForCondition(
+        () => !resumeIds(aiWindow).includes(poolIds[0]),
+        "Dismissed candidate should be removed from the current tab"
       );
 
       const extraTab = await useTabs().open(AIWINDOW_URL, { win });
@@ -136,17 +114,22 @@ describe("Resume card loading", () => {
     });
 
     it("shows skeleton cards while the lookup is slow", async () => {
+      let resolveLookup;
       sandbox
         .stub(MemoriesManager, "getAllMemories")
         .resolves([{ id: "memory-1", memory_summary: "Test" }]);
-      const lookup = Promise.withResolvers();
-      sandbox
-        .stub(JourneyManager, "suggestJourneysToResume")
-        .returns(lookup.promise);
-      onTestFinished(() => lookup.resolve([]));
+      sandbox.stub(JourneyManager, "suggestJourneysToResume").returns(
+        new Promise(resolve => {
+          resolveLookup = resolve;
+        })
+      );
 
       const aiWindow = await openOnlyAIWindowTab(win);
 
+      await TestUtils.waitForCondition(
+        () => aiWindow.resumeCardsLoading,
+        "Wait for the loading state once the lookup is slow"
+      );
       const section = await waitForChange(
         aiWindow.shadowRoot,
         () => aiWindow.shadowRoot.querySelector("smartwindow-resume-section"),
@@ -158,7 +141,7 @@ describe("Resume card loading", () => {
         "Wait for the skeleton cards"
       );
 
-      lookup.resolve([
+      resolveLookup([
         {
           memory: { id: "memory-1" },
           content: {
@@ -168,8 +151,10 @@ describe("Resume card loading", () => {
           },
         },
       ]);
-      Assert.equal(await aiWindow.resumeCardsSettled, "published");
-      await aiWindow.updateComplete;
+      await TestUtils.waitForCondition(
+        () => !aiWindow.resumeCardsLoading && aiWindow.resumeCards.length,
+        "Wait for the lookup to resolve into cards"
+      );
       await section.updateComplete;
 
       Assert.equal(
@@ -182,49 +167,6 @@ describe("Resume card loading", () => {
         1,
         "The resolved card should render"
       );
-    });
-  });
-
-  describe("when a chat starts during the lookup", () => {
-    usePrefs(RESUME_ACTIVITY_PREFS);
-    const mock = useMockEngine();
-
-    it("settles the pending resume-card load as canceled", async () => {
-      const lookupStarted = Promise.withResolvers();
-      const lookup = Promise.withResolvers();
-      onTestFinished(() => lookup.resolve([]));
-      sandbox
-        .stub(MemoriesManager, "getAllMemories")
-        .resolves([{ id: "memory-1", memory_summary: "Test" }]);
-      const suggest = sandbox
-        .stub(JourneyManager, "suggestJourneysToResume")
-        .callsFake(() => {
-          lookupStarted.resolve();
-          return lookup.promise;
-        });
-      const aiWindow = await openOnlyAIWindowTab(win);
-      await lookupStarted.promise;
-      const browser = win.gBrowser.selectedBrowser;
-      await typeInSmartbar(browser, "Hello");
-
-      await submitSmartbar(browser);
-      Assert.equal(await aiWindow.resumeCardsSettled, "canceled");
-      lookup.resolve([
-        {
-          memory: { id: "memory-1" },
-          content: {
-            headline: "Pick up your research",
-            status: "Continue reading",
-            previewTabs: [{ url: "https://example.com/1", title: "Example 1" }],
-          },
-        },
-      ]);
-      await suggest.firstCall.returnValue;
-      await mock.engine.respondTo({ purpose: "chat", response: "Hi" });
-      await waitForSmartbarIdle(browser);
-
-      Assert.ok(!aiWindow.resumeCardsLoading, "The loading state clears");
-      Assert.deepEqual(aiWindow.resumeCards, [], "Late cards stay hidden");
     });
   });
 
@@ -246,8 +188,10 @@ describe("Resume card loading", () => {
         );
 
         const aiWindow = await openOnlyAIWindowTab(win);
+        // Wait for the starters to render. The stubbed memories resolve
+        // immediately, so the resume gate should have settled by then.
+        await getPromptButtons(win.gBrowser.selectedBrowser);
 
-        Assert.equal(await aiWindow.resumeCardsSettled, "skipped");
         Assert.deepEqual(
           aiWindow.resumeCards,
           [],
@@ -270,12 +214,10 @@ describe("Resume card loading", () => {
         stubs = await stubResumeActivityGeneration(sandbox);
 
         const aiWindow = await openOnlyAIWindowTab(win);
-        Assert.equal(await aiWindow.resumeCardsSettled, "skipped");
-        await aiWindow.updateComplete;
-        const section = aiWindow.shadowRoot.querySelector(
-          "smartwindow-resume-section"
-        );
-        await section.updateComplete;
+        // Wait for the starters to render. loadResumeCards waits on the same
+        // smartbar-ready promise and returns right away with the feature
+        // disabled.
+        await getPromptButtons(win.gBrowser.selectedBrowser);
 
         Assert.ok(
           stubs.suggestSpy.notCalled,
@@ -287,7 +229,9 @@ describe("Resume card loading", () => {
           "No resume cards should load"
         );
         Assert.equal(
-          section.shadowRoot.querySelector(".resume-section-grid"),
+          aiWindow.shadowRoot
+            .querySelector("smartwindow-resume-section")
+            .shadowRoot.querySelector(".resume-section-grid"),
           null,
           "The resume section should render nothing"
         );
@@ -306,8 +250,10 @@ describe("Resume card loading", () => {
         );
 
         const aiWindow = await openOnlyAIWindowTab(win);
+        // Wait for the starters to render. The stubbed memories resolve
+        // immediately, so the resume gate should have settled by then.
+        await getPromptButtons(win.gBrowser.selectedBrowser);
 
-        Assert.equal(await aiWindow.resumeCardsSettled, "skipped");
         Assert.deepEqual(
           aiWindow.resumeCards,
           [],

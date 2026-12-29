@@ -80,29 +80,13 @@ async function clickDismissButton(tab, digestEl) {
   const win = tab.linkedBrowser.contentWindow;
   const dismiss = digestEl.querySelector(".sw-prompt-dismiss");
   EventUtils.synthesizeMouseAtCenter(digestEl, { type: "mousemove" }, win);
-  await waitForDismissOpacity(dismiss, "1");
-  await waitForRenderedWidth(dismiss);
+  await TestUtils.waitForCondition(
+    () =>
+      win.getComputedStyle(dismiss).opacity === "1" &&
+      dismiss.getBoundingClientRect().width,
+    "The dismiss button should show on hover"
+  );
   EventUtils.synthesizeMouseAtCenter(dismiss, {}, win);
-}
-
-/**
- * Waits for the dismiss button's opacity transition.
- *
- * @param {HTMLElement} button
- * @param {string} opacity
- */
-async function waitForDismissOpacity(button, opacity) {
-  await Promise.all(
-    button
-      .getAnimations()
-      .filter(animation => animation.transitionProperty === "opacity")
-      .map(animation => animation.finished)
-  );
-  Assert.equal(
-    button.documentGlobal.getComputedStyle(button).opacity,
-    opacity,
-    "The dismiss button has the expected opacity"
-  );
 }
 
 /**
@@ -178,18 +162,12 @@ function dialogOf(modal) {
  */
 async function openedModal(tab, localName) {
   const doc = tab.linkedBrowser.contentDocument;
-  const modal = await waitForChange(
-    doc.body,
+  const modal = await TestUtils.waitForCondition(
     () => doc.querySelector(localName),
     `${localName} is added to the page`
   );
-  await modal.updateComplete;
-  await modal.modal?.updateComplete;
-  const dialog = dialogOf(modal);
-  await waitForAttribute(
-    dialog,
-    "open",
-    () => dialog.open,
+  await TestUtils.waitForCondition(
+    () => dialogOf(modal)?.open,
     `${localName} opens`
   );
   return modal;
@@ -197,7 +175,6 @@ async function openedModal(tab, localName) {
 
 describe("smartwindow-digest-prompt", () => {
   let tab, el, digestEl;
-  const sandbox = useSandbox();
 
   beforeEach(() => {
     gDigestId = `catch-up-${Services.uuid.generateUUID()}`;
@@ -249,7 +226,10 @@ describe("smartwindow-digest-prompt", () => {
 
     // Start with the pointer away from the pill.
     EventUtils.synthesizeMouseAtPoint(1, 1, { type: "mousemove" }, win);
-    await waitForDismissOpacity(dismiss, "0");
+    await TestUtils.waitForCondition(
+      () => win.getComputedStyle(dismiss).opacity === "0",
+      "Wait for the dismiss button to be hidden"
+    );
     Assert.equal(
       win.getComputedStyle(dismiss).pointerEvents,
       "none",
@@ -257,7 +237,10 @@ describe("smartwindow-digest-prompt", () => {
     );
 
     EventUtils.synthesizeMouseAtCenter(digestEl, { type: "mousemove" }, win);
-    await waitForDismissOpacity(dismiss, "1");
+    await TestUtils.waitForCondition(
+      () => win.getComputedStyle(dismiss).opacity === "1",
+      "Wait for the dismiss button to show on hover"
+    );
     Assert.equal(
       win.getComputedStyle(dismiss).pointerEvents,
       "auto",
@@ -531,16 +514,14 @@ describe("smartwindow-digest-prompt", () => {
     });
 
     it("should disable the digest", async () => {
-      const disableDigest = sandbox.spy(DigestManager, "disableDigest");
-      const dismissed = BrowserTestUtils.waitForEvent(
-        el,
-        "SmartWindowPrompt:prompt-dismissed"
-      );
-
       await clickDismissButton(tab, digestEl);
-      await dismissed;
 
-      await assertDigestDisabled(digest.id, disableDigest);
+      await TestUtils.waitForCondition(
+        async () =>
+          (await DigestManager.getDigestById(digest.id)).status ===
+          DIGEST_STATUS.DISABLED,
+        "Dismissing a digest pill should disable the digest"
+      );
     });
   });
 
@@ -581,24 +562,25 @@ describe("smartwindow-digest-prompt", () => {
         inputSource: MouseEvent.MOZ_SOURCE_KEYBOARD,
       });
 
-      if (!firstItem.matches(":focus")) {
-        await BrowserTestUtils.waitForEvent(firstItem, "focus");
-      }
-      Assert.ok(firstItem.matches(":focus"), "Focus moves to the first item");
+      await TestUtils.waitForCondition(
+        () => firstItem.matches(":focus"),
+        "Focus moves to the first item"
+      );
       Assert.greater(
         firstItem.getBoundingClientRect().top,
         button.getBoundingClientRect().top,
         "The menu opens below the prompt, not at the event's position"
       );
 
-      const focused = BrowserTestUtils.waitForEvent(button, "focus");
       EventUtils.synthesizeKey(
         "KEY_Escape",
         {},
         tab.linkedBrowser.contentWindow
       );
-      await focused;
-      Assert.ok(button.matches(":focus"), "Focus returns to the prompt");
+      await TestUtils.waitForCondition(
+        () => button.matches(":focus"),
+        "Focus returns to the prompt when the menu closes"
+      );
     });
 
     it("should open the form to edit an enabled digest", async () => {
@@ -615,7 +597,6 @@ describe("smartwindow-digest-prompt", () => {
     it("should dismiss a suggested digest without confirming", async () => {
       const digest = await storeDigest();
       ({ tab, el, digestEl } = await renderDigestPrompt(digest));
-      const disableDigest = sandbox.spy(DigestManager, "disableDigest");
       const dismissed = BrowserTestUtils.waitForEvent(
         el,
         "SmartWindowPrompt:prompt-dismissed"
@@ -623,7 +604,12 @@ describe("smartwindow-digest-prompt", () => {
       await chooseMenuItem(tab, digestEl, "dismiss");
       await dismissed;
 
-      await assertDigestDisabled(digest.id, disableDigest);
+      await TestUtils.waitForCondition(
+        async () =>
+          (await DigestManager.getDigestById(digest.id)).status ===
+          DIGEST_STATUS.DISABLED,
+        "Dismiss disables the digest"
+      );
       Assert.ok(
         !tab.linkedBrowser.contentDocument.querySelector(
           "smartwindow-digest-delete-modal"
@@ -645,7 +631,10 @@ describe("smartwindow-digest-prompt", () => {
         DIGEST_DISMISSED,
         (_subject, id) => id === digest.id
       );
-      await waitForRenderedWidth(confirm);
+      await TestUtils.waitForCondition(
+        () => confirm.getBoundingClientRect().width,
+        "The confirm button has rendered"
+      );
       EventUtils.synthesizeMouseAtCenter(
         confirm,
         {},
@@ -671,11 +660,8 @@ describe("smartwindow-digest-prompt", () => {
         {},
         tab.linkedBrowser.contentWindow
       );
-      const dialog = dialogOf(modal);
-      await waitForAttribute(
-        dialog,
-        "open",
-        () => !dialog.open,
+      await TestUtils.waitForCondition(
+        () => !dialogOf(modal).open,
         "Escape closes the confirmation"
       );
 
@@ -697,27 +683,13 @@ describe("smartwindow-digest-prompt", () => {
     async function openWindowWithDigestPill(id) {
       const win = await openAIWindow();
       onTestFinished(() => BrowserTestUtils.closeWindow(win));
-      const pageTab = win.gBrowser.selectedTab;
-      const aiWindow = AIWindowUI.findAiWindow(pageTab.linkedBrowser);
-      // startersResolved can be set while a hidden window's load still runs,
-      // and that load would replace the injected pill when it publishes.
-      if (!aiWindow.conversation.transientStarters) {
-        const { outcome } = await promiseStartersSettled(
-          win,
-          detail =>
-            detail.mode === "fullpage" &&
-            detail.tab === pageTab &&
-            detail.conversationId === aiWindow.conversationId
-        );
-        if (outcome !== "published") {
-          throw new Error(
-            `Expected the starter set to publish, got ${outcome}`
-          );
-        }
-      }
-      await aiWindow.updateComplete;
-      const promptsEl = aiWindow.shadowRoot.querySelector(
-        "smartwindow-prompts"
+      const aiWindow =
+        win.gBrowser.selectedBrowser.contentDocument.querySelector("ai-window");
+      const promptsEl = await TestUtils.waitForCondition(
+        () =>
+          aiWindow.startersResolved &&
+          aiWindow.shadowRoot?.querySelector("smartwindow-prompts"),
+        "Wait for the starter row"
       );
 
       // Update this when prompt is integrated into ai-window
@@ -748,7 +720,10 @@ describe("smartwindow-digest-prompt", () => {
         { type: "mousemove" },
         winContent
       );
-      await waitForDismissOpacity(dismiss, "1");
+      await TestUtils.waitForCondition(
+        () => winContent.getComputedStyle(dismiss).opacity === "1",
+        "The dismiss button should show on hover"
+      );
       EventUtils.synthesizeMouseAtCenter(dismiss, {}, winContent);
     }
 
@@ -787,22 +762,3 @@ describe("smartwindow-digest-prompt", () => {
     });
   });
 });
-
-/**
- * Awaits the production disable operation that follows the dismiss event.
- *
- * @param {string} id - The dismissed digest.
- * @param {SinonSpy} disableDigest
- */
-async function assertDigestDisabled(id, disableDigest) {
-  const call = disableDigest.withArgs(id).firstCall;
-  if (!call) {
-    throw new Error(`No disable operation for dismissed digest ${id}`);
-  }
-  await call.returnValue;
-  Assert.equal(
-    (await DigestManager.getDigestById(id)).status,
-    DIGEST_STATUS.DISABLED,
-    "Dismissing the pill disables the digest"
-  );
-}

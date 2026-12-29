@@ -90,7 +90,13 @@ describe("the Smart Window tasks page", () => {
           const aiTasks = content.document.querySelector("ai-tasks");
           Assert.ok(aiTasks, "AI Tasks component exists");
 
-          await aiTasks.wrappedJSObject.updateComplete;
+          const aiTasksJS = aiTasks.wrappedJSObject || aiTasks;
+
+          // Wait for initialization to complete
+          await ContentTaskUtils.waitForCondition(
+            () => aiTasksJS.monitors !== undefined,
+            "AI Tasks should initialize and load monitors"
+          );
 
           // Test that constants were loaded from the parent process
           const actor = content.windowGlobalChild.getActor("SmartWindowTasks");
@@ -123,7 +129,13 @@ describe("the Smart Window tasks page", () => {
           await content.customElements.whenDefined("ai-tasks");
 
           const aiTasks = content.document.querySelector("ai-tasks");
-          await aiTasks.wrappedJSObject.updateComplete;
+          const aiTasksJS = aiTasks.wrappedJSObject || aiTasks;
+
+          // Wait for initialization to complete
+          await ContentTaskUtils.waitForCondition(
+            () => aiTasksJS.monitors !== undefined,
+            "AI Tasks should initialize and load monitors"
+          );
 
           const actor = content.windowGlobalChild.getActor("SmartWindowTasks");
 
@@ -220,7 +232,13 @@ describe("the Smart Window tasks page", () => {
           await content.customElements.whenDefined("ai-tasks");
 
           const aiTasks = content.document.querySelector("ai-tasks");
-          await aiTasks.wrappedJSObject.updateComplete;
+          const aiTasksJS = aiTasks.wrappedJSObject || aiTasks;
+
+          // Wait for initialization to complete
+          await ContentTaskUtils.waitForCondition(
+            () => aiTasksJS.monitors !== undefined,
+            "AI Tasks should initialize and load monitors"
+          );
 
           const actor = content.windowGlobalChild.getActor("SmartWindowTasks");
 
@@ -342,7 +360,13 @@ describe("the Smart Window tasks page", () => {
           await content.customElements.whenDefined("ai-tasks");
 
           const aiTasks = content.document.querySelector("ai-tasks");
-          await aiTasks.wrappedJSObject.updateComplete;
+          const aiTasksJS = aiTasks.wrappedJSObject || aiTasks;
+
+          // Wait for initialization to complete
+          await ContentTaskUtils.waitForCondition(
+            () => aiTasksJS.monitors !== undefined,
+            "AI Tasks should initialize and load monitors"
+          );
 
           const actor = content.windowGlobalChild.getActor("SmartWindowTasks");
 

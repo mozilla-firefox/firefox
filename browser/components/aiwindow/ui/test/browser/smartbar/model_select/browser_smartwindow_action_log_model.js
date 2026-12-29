@@ -101,12 +101,11 @@ describe("Action log model step", () => {
 
       const convId = await getConversationId(browser);
       onTestFinished(() => ChatStore.deleteConversationById(convId));
-      await waitForSmartbarIdle(browser);
-      const saved = await ChatStore.findConversationById(convId);
-      Assert.ok(
-        saved?.messages.some(message => message.content.body === "Hello."),
-        "The reply is saved"
-      );
+      let saved;
+      await TestUtils.waitForCondition(async () => {
+        saved = await ChatStore.findConversationById(convId);
+        return saved?.messages.some(m => m.content.body === "Hello.");
+      }, "The reply is saved");
 
       // The stored reply, not the current choice, decides the action log.
       Services.prefs.setStringPref(
@@ -193,10 +192,12 @@ describe("Action log model step", () => {
       await typeInSmartbar(browser, "fail this request");
       await submitSmartbar(browser);
       await page.engine.captureRequest({ purpose: "chat" });
-      const aiWindow = AIWindowUI.findAiWindow(browser);
-      const failed = promiseChatTurnFinished(aiWindow);
       page.engine.engines.get("chat").rejectAllRequests();
-      Assert.equal((await failed).detail.outcome, "error", "The request fails");
+      const aiWindow = browser.contentDocument.querySelector("ai-window");
+      await TestUtils.waitForCondition(
+        () => !aiWindow.isGenerating,
+        "The request fails"
+      );
 
       await switchSmartbarModel(browser, AUTO_MODEL_CHOICE_ID);
       aiWindow.handleFooterAction({ action: "retry-after-error" });
@@ -213,16 +214,13 @@ describe("Action log model step", () => {
 
       const convId = await getConversationId(browser);
       onTestFinished(() => ChatStore.deleteConversationById(convId));
-      await waitForSmartbarIdle(browser);
-      const saved = await ChatStore.findConversationById(convId);
-      const reply = saved?.messages.find(
-        message => message.content.body === "Recovered."
-      );
-      Assert.equal(
-        reply?.params?.modelChoiceId,
-        AUTO_MODEL_CHOICE_ID,
-        "The retried reply is saved with the model choice that answered"
-      );
+      await TestUtils.waitForCondition(async () => {
+        const saved = await ChatStore.findConversationById(convId);
+        const reply = saved?.messages.find(
+          m => m.content.body === "Recovered."
+        );
+        return reply?.params?.modelChoiceId === AUTO_MODEL_CHOICE_ID;
+      }, "The retried reply is saved with the model choice that answered");
     });
 
     it("shows no action log for a reply without tools", async () => {
@@ -256,7 +254,10 @@ async function getActionLogs(browser, reply) {
     await getAichatBrowser(browser),
     [reply],
     async expectedReply => {
-      const { shadowRoot } = content.document.querySelector("ai-chat-content");
+      const shadowRoot = await ContentTaskUtils.waitForCondition(
+        () => content.document.querySelector("ai-chat-content")?.shadowRoot,
+        "The chat content is defined"
+      );
       await ContentTaskUtils.waitForCondition(
         () =>
           Array.from(shadowRoot.querySelectorAll("ai-chat-message")).some(
@@ -340,7 +341,10 @@ async function getToolTurnSteps(browser, engineManager, tabModelChoice) {
  */
 async function assertLoaderShows(browser) {
   await SpecialPowers.spawn(await getAichatBrowser(browser), [], async () => {
-    const { shadowRoot } = content.document.querySelector("ai-chat-content");
+    const shadowRoot = await ContentTaskUtils.waitForCondition(
+      () => content.document.querySelector("ai-chat-content")?.shadowRoot,
+      "The chat content is defined"
+    );
     await ContentTaskUtils.waitForMutationCondition(
       shadowRoot,
       { childList: true, subtree: true },

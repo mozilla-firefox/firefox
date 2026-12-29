@@ -28,23 +28,14 @@ describe("AITab thumbnail recovery", () => {
     // Hold the image response so we can check that the AITab renders while
     // the real thumbnail service is still waiting for the image.
     const server = new HttpServer();
-    const imageRequested = Promise.withResolvers();
     server.registerPathHandler("/thumbnail.png", (_request, response) => {
       response.processAsync();
       response.setHeader("Content-Type", "image/png");
       fixture.pendingResponse = response;
-      imageRequested.resolve();
     });
     server.start(-1);
     const imageUrl = `http://localhost:${server.identity.primaryPort}/thumbnail.png`;
-    fixture = {
-      slug,
-      server,
-      imageUrl,
-      imageBytes,
-      pendingResponse: null,
-      imageRequested: imageRequested.promise,
-    };
+    fixture = { slug, server, imageUrl, imageBytes, pendingResponse: null };
 
     await AITabStore.create({
       slug,
@@ -75,11 +66,9 @@ describe("AITab thumbnail recovery", () => {
           await content.customElements.whenDefined("aitab-page");
           const page =
             content.document.querySelector("aitab-page").wrappedJSObject;
-          await page.updateComplete;
-          await ContentTaskUtils.waitForMutationCondition(
-            Cu.unwaiveXrays(page.shadowRoot),
-            { childList: true },
-            () => page.shadowRoot.querySelector(".aitab-sheet")
+          await ContentTaskUtils.waitForCondition(
+            () => page.status === "ready",
+            "The AITab renders while the image response is pending"
           );
           const header = page.shadowRoot.querySelector("aitab-header");
           await header.updateComplete;
@@ -95,7 +84,10 @@ describe("AITab thumbnail recovery", () => {
             null
           );
         });
-        await fixture.imageRequested;
+        await TestUtils.waitForCondition(
+          () => fixture.pendingResponse,
+          "Firefox requests the source image on a cache miss"
+        );
 
         fixture.pendingResponse.write(fixture.imageBytes);
         fixture.pendingResponse.finish();
@@ -104,19 +96,21 @@ describe("AITab thumbnail recovery", () => {
         await SpecialPowers.spawn(browser, [], async () => {
           const page =
             content.document.querySelector("aitab-page").wrappedJSObject;
+          await ContentTaskUtils.waitForCondition(
+            () =>
+              page.page.children
+                .find(child => child.component === "Highlights")
+                ?.items[0]?.image?.src.startsWith("moz-page-thumb://"),
+            "The open AITab receives the recovered thumbnail",
+            // Capturing the thumbnail can outlast the default 5 seconds on
+            // slow builds.
+            100,
+            300
+          );
+          await page.updateComplete;
           const highlights = page.shadowRoot.querySelector("aitab-highlights");
           await highlights.updateComplete;
-          await ContentTaskUtils.waitForMutationCondition(
-            Cu.unwaiveXrays(highlights.shadowRoot),
-            { childList: true, subtree: true },
-            () => highlights.shadowRoot.querySelector("aitab-image")
-          );
-          Assert.ok(
-            page.page.children
-              .find(child => child.component === "Highlights")
-              .items[0].image.src.startsWith("moz-page-thumb://"),
-            "The open AITab displays the recovered thumbnail"
-          );
+          Assert.ok(highlights.shadowRoot.querySelector("aitab-image"));
         });
       }
     );

@@ -480,42 +480,15 @@ add_task(async function test_system_prompt_renders_location() {
   }
 });
 
-/**
- * Captures the refresh triggered by the operation under test.
- *
- * @returns {{finished: Promise<void>, restore: Function}} `finished` resolves
- *   once that refresh completes.
- */
-function observeLocationRefresh() {
-  const finished = Promise.withResolvers();
-  const refresh = SmartWindowLocation.refresh;
-  const observer = sinon
-    .stub(SmartWindowLocation, "refresh")
-    .callsFake(function () {
-      const result = refresh.call(this);
-      finished.resolve(result);
-      return result;
-    });
-  return { finished: finished.promise, restore: () => observer.restore() };
-}
-
 add_task(async function test_system_prompt_build_starts_refresh() {
   _setRemoteClientForTesting({ get: sinon.stub().resolves(makeChatRecords()) });
   resetLocationState();
 
-  const refresh = observeLocationRefresh();
-  let first;
-  try {
-    ({ prompt: first } = await buildChatSystemPrompt("generic"));
-    await refresh.finished;
-    Assert.equal(
-      SmartWindowLocation.getCachedLocation(),
-      YOKOHAMA,
-      "Building the prompt fetches the location"
-    );
-  } finally {
-    refresh.restore();
-  }
+  const { prompt: first } = await buildChatSystemPrompt("generic");
+  await TestUtils.waitForCondition(
+    () => SmartWindowLocation.getCachedLocation(),
+    "Building the prompt fetches the location"
+  );
   const second = await buildPromptAndSettle();
 
   Assert.stringContains(
@@ -556,11 +529,12 @@ add_task(async function test_opening_smart_window_refreshes_location() {
   });
   resetLocationState();
 
-  const refresh = observeLocationRefresh();
-  let win;
+  const win = await AIWindowTestUtils.openAIWindow();
   try {
-    win = await AIWindowTestUtils.openAIWindow();
-    await refresh.finished;
+    await TestUtils.waitForCondition(
+      () => SmartWindowLocation.getCachedLocation(),
+      "Opening a Smart Window fetches the location"
+    );
 
     Assert.equal(
       SmartWindowLocation.getCachedLocation(),
@@ -568,9 +542,6 @@ add_task(async function test_opening_smart_window_refreshes_location() {
       "Keeps the location fetched on open"
     );
   } finally {
-    refresh.restore();
-    if (win) {
-      await BrowserTestUtils.closeWindow(win);
-    }
+    await BrowserTestUtils.closeWindow(win);
   }
 });

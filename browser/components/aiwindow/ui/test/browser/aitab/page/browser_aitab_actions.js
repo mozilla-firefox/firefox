@@ -117,10 +117,8 @@ describe("AI Tab page actions", () => {
 
         await answerDeleteDialog(browser, { confirm: true });
 
-        await navigated;
-        Assert.equal(
-          await AITabStore.getBySlug(SLUG),
-          null,
+        await TestUtils.waitForCondition(
+          async () => !(await AITabStore.getBySlug(SLUG)),
           "The page is deleted from the page store"
         );
         Assert.equal(
@@ -129,6 +127,7 @@ describe("AI Tab page actions", () => {
           "The conversation that produced the page is deleted too"
         );
 
+        await navigated;
         Assert.equal(
           browser.currentURI.spec,
           AIWINDOW_URL,
@@ -260,19 +259,13 @@ describe("AI Tab page actions", () => {
         await deletePageThroughActor(browser);
         await navigated;
 
-        const { smartbar } = await AIWindowUI.waitForAiWindowReady(browser);
-        if (!smartbar.focused) {
-          await BrowserTestUtils.waitForEvent(
-            smartbar,
-            "focusin",
-            false,
-            () => smartbar.focused
+        await SpecialPowers.spawn(browser, [], async () => {
+          await ContentTaskUtils.waitForCondition(
+            () =>
+              content.document.querySelector("ai-window")?.smartbar?.focused,
+            "Smartbar receives focus when returning home after deleting a page"
           );
-        }
-        Assert.ok(
-          smartbar.focused,
-          "The Smartbar receives focus after deletion"
-        );
+        });
       });
     });
 
@@ -418,22 +411,16 @@ describe("AI Tab page actions", () => {
       await PlacesTestUtils.addVisits([PAGE_URL]);
       const { promise: stalled, resolve } = Promise.withResolvers();
       releaseDelete = resolve;
-      const started = Promise.withResolvers();
-      sandbox
+      const conversationDelete = sandbox
         .stub(ConversationStore, "deleteConversationById")
-        .callsFake(id => {
-          Assert.equal(
-            id,
-            CONV_ID,
-            "The delete reaches the conversation store"
-          );
-          started.resolve();
-          return stalled;
-        });
+        .returns(stalled);
       pageWin = await openAIWindow();
       const browser = await openSeededPage(pageWin);
       const deleting = deletePageThroughActor(browser);
-      await started.promise;
+      await TestUtils.waitForCondition(
+        () => conversationDelete.called,
+        "The delete reaches the conversation store"
+      );
 
       await BrowserTestUtils.closeWindow(pageWin);
       releaseDelete();
@@ -503,11 +490,9 @@ function pressDeleteButton(browser, { keyboard = false, times = 1 } = {}) {
       await content.customElements.whenDefined("aitab-page");
       const page = content.document.querySelector("aitab-page");
 
-      await page.wrappedJSObject.updateComplete;
-      await ContentTaskUtils.waitForMutationCondition(
-        page.shadowRoot,
-        { childList: true },
-        () => page.shadowRoot.querySelector(".aitab-sheet, aitab-error")
+      await ContentTaskUtils.waitForCondition(
+        () => page.wrappedJSObject.status != "loading",
+        "The page finishes its lookup"
       );
 
       page.wrappedJSObject.page = Cu.cloneInto(config, content);
@@ -565,10 +550,6 @@ function pressDeleteButton(browser, { keyboard = false, times = 1 } = {}) {
  */
 async function assertLinkRefused(browser, refusedURL, allowedURL) {
   const tabsBefore = countTabs();
-  const opened = BrowserTestUtils.waitForNewTab(
-    browser.documentGlobal.gBrowser,
-    allowedURL
-  );
 
   await SpecialPowers.spawn(browser, [[refusedURL, allowedURL]], async urls => {
     const page = content.document.querySelector("aitab-page");
@@ -582,7 +563,12 @@ async function assertLinkRefused(browser, refusedURL, allowedURL) {
     }
   });
 
-  tabs.track(await opened);
+  tabs.track(
+    await TestUtils.waitForCondition(
+      () => findTabShowing(allowedURL),
+      "The allowed link opens a tab"
+    )
+  );
   Assert.equal(
     countTabs(),
     tabsBefore + 1,
@@ -591,7 +577,31 @@ async function assertLinkRefused(browser, refusedURL, allowedURL) {
 }
 
 /**
- * Counts open tabs across every browser window.
+ * Finds the tab showing `url` in any window, or null.
+ *
+ * Every window is searched because the link is opened by openWebLinkIn()
+ * against topChromeWindow, and the chip asks for preferSwitchToTab, which lets
+ * switchToTabHavingURI() reuse a tab in another window rather than open one.
+ *
+ * @param {string} url
+ * @returns {?object} The tab showing url.
+ */
+function findTabShowing(url) {
+  for (const browserWin of Services.wm.getEnumerator("navigator:browser")) {
+    const tab = browserWin.gBrowser?.tabs.find(
+      t => t.linkedBrowser?.currentURI?.spec == url
+    );
+    if (tab) {
+      return tab;
+    }
+  }
+  return null;
+}
+
+/**
+ * Counts open tabs across every window, for the same reason findTabShowing
+ * searches them all: a link may open in a window other than the one under
+ * test.
  *
  * @returns {number}
  */

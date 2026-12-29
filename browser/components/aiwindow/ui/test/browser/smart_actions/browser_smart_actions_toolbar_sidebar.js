@@ -739,11 +739,17 @@ function startersEngines(page) {
  * @returns {Promise<object[]>} The sidebar's starters, once settled.
  */
 function waitForSettledStarters(aiWindow, texts) {
-  return waitForSidebarStarters(
-    aiWindow.documentGlobal.browsingContext.topChromeWindow,
-    texts &&
-      (starters =>
-        starters.length == texts.length &&
-        starters.every(({ text }, i) => text == texts[i]))
+  return TestUtils.waitForCondition(
+    () => {
+      const starters = aiWindow.conversation.transientStarters;
+      const matches = texts
+        ? starters?.length == texts.length &&
+          starters.every(({ text }, i) => text == texts[i])
+        : starters?.length;
+      return matches && starters;
+    },
+    texts
+      ? `Waiting for sidebar starters ${texts.join(", ")}`
+      : "The sidebar's starters settle"
   );
 }

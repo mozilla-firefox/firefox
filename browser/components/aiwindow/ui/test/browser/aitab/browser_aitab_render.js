@@ -51,37 +51,20 @@ async function storePage(
 
 function readPage(browser, expectedTitle) {
   return SpecialPowers.spawn(browser, [expectedTitle], async title => {
-    await content.customElements.whenDefined("aitab-page");
-    const page = content.document.querySelector("aitab-page");
-    await page.wrappedJSObject.updateComplete;
+    let page;
+    await ContentTaskUtils.waitForCondition(() => {
+      page = content.document.querySelector("aitab-page")?.wrappedJSObject;
+      const header = page?.shadowRoot?.querySelector("aitab-header");
+      return page?.status == "ready" && header?.title == title;
+    }, `The AITab page shows "${title}"`);
+
     const root = page.shadowRoot;
-    const findHeader = () => root.querySelector("aitab-header");
-    await ContentTaskUtils.waitForMutationCondition(
-      root,
-      { childList: true, subtree: true },
-      findHeader
-    );
-    const header = findHeader();
-    const headerJS = header.wrappedJSObject;
-    await headerJS.updateComplete;
-    await ContentTaskUtils.waitForMutationCondition(
-      header.shadowRoot,
-      { childList: true, characterData: true, subtree: true },
-      () =>
-        headerJS.title === title &&
-        header.shadowRoot.querySelector("h1")?.textContent === title
-    );
-    Assert.equal(
-      page.wrappedJSObject.status,
-      "ready",
-      "The AITab page is ready"
-    );
     return {
       hasL10n: !!content.document.l10n,
       title: content.document.title,
-      createdAt: headerJS.createdAt,
-      editable: headerJS.editable,
-      lead: root.querySelector("aitab-text-block")?.wrappedJSObject.heading,
+      createdAt: root.querySelector("aitab-header").createdAt,
+      editable: root.querySelector("aitab-header").editable,
+      lead: root.querySelector("aitab-text-block")?.heading,
     };
   });
 }

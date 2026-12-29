@@ -449,16 +449,12 @@ describe("Write it for me on a create card", () => {
         }
         return active;
       };
-      const pressAndLoseFocus = async () => {
-        const blurred = BrowserTestUtils.waitForEvent(innerButton, "blur");
-        await card.press();
-        await blurred;
-        Assert.equal(
-          focused(),
-          doc.body,
-          "Disabling the button moves focus back to the page"
+      // Focus leaves a disabled element when the page is next rendered
+      const focusDropped = () =>
+        TestUtils.waitForCondition(
+          () => focused() === doc.body,
+          "Focus drops to the page while the button is disabled"
         );
-      };
       const answerAndSettle = async suggestion => {
         await card.answer(suggestion);
         await new Promise(resolve => win.requestAnimationFrame(resolve));
@@ -466,7 +462,8 @@ describe("Write it for me on a create card", () => {
 
       button.focus();
       Assert.equal(focused(), innerButton, "The button has keyboard focus");
-      await pressAndLoseFocus();
+      await card.press();
+      await focusDropped();
       let refocused = BrowserTestUtils.waitForEvent(innerButton, "focus");
       await card.answer(FIRST);
       await refocused;
@@ -475,7 +472,8 @@ describe("Write it for me on a create card", () => {
         "The answer puts focus back on a button that can be pressed"
       );
 
-      await pressAndLoseFocus();
+      await card.press();
+      await focusDropped();
       refocused = BrowserTestUtils.waitForEvent(innerButton, "focus");
       await card.answer(NOTHING);
       await refocused;
@@ -485,7 +483,8 @@ describe("Write it for me on a create card", () => {
         "which leaves the error up: the button is no field"
       );
 
-      await pressAndLoseFocus();
+      await card.press();
+      await focusDropped();
       el.shadowRoot.querySelector(".monitor-name-input").focus();
       const nameFocus = focused();
       Assert.notEqual(nameFocus, doc.body, "The user moved on to the name");
@@ -898,16 +897,13 @@ async function seedCreateCard(
       const accService = Cc["@mozilla.org/accessibilityService;1"].getService(
         Ci.nsIAccessibilityService
       );
-      const region = field(".suggest-status");
-      const isAnnounced = () =>
-        accessibleText(accService.getAccessibleFor(region)).trim() === text;
-      if (isAnnounced()) {
-        return Promise.resolve();
-      }
-      return TestUtils.topicObserved("accessible-event", subject => {
-        const { DOMNode } = subject.QueryInterface(Ci.nsIAccessibleEvent);
-        return DOMNode?.ownerDocument === win.document && isAnnounced();
-      });
+      return TestUtils.waitForCondition(
+        () =>
+          accessibleText(
+            accService.getAccessibleFor(field(".suggest-status"))
+          ).trim() === text,
+        `The live region reads "${text}"`
+      );
     },
     error: () => field(".suggest-status .error-message"),
     name: () => field(".monitor-name-input").value,

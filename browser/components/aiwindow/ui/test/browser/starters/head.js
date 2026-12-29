@@ -23,9 +23,27 @@ const MEMORIES_ON_PREFS = [
   ["browser.smartwindow.memories.generateFromHistory", true],
 ];
 
+/**
+ * Opens a fresh Smart Window full page in the shared window and waits for its
+ * starter prompts to replace the loading skeletons.
+ *
+ * @param {ChromeWindow} win
+ * @returns {Promise<{browser: MozBrowser, aiWindow: Element, buttons: Element[]}>}
+ */
+async function openStartersPage(win) {
+  const aiWindow = await openOnlyAIWindowTab(win);
+  const browser = win.gBrowser.selectedBrowser;
+  const buttons = await TestUtils.waitForCondition(async () => {
+    const found = await getPromptButtons(browser);
+    return found.length ? [...found] : false;
+  }, "Wait for prompt buttons to replace loading skeletons");
+  return { browser, aiWindow, buttons };
+}
+
 function getSidebarPromptButtons(win) {
   const sidebarBrowser = win.document.getElementById("ai-window-browser");
-  const aiWindowEl = AIWindowUI.findAiWindow(sidebarBrowser);
+  const aiWindowEl =
+    sidebarBrowser?.contentDocument?.querySelector("ai-window");
   const promptsEl = aiWindowEl?.shadowRoot?.querySelector(
     "smartwindow-prompts"
   );
@@ -41,27 +59,4 @@ async function navigateTo(url, window) {
   const loaded = BrowserTestUtils.browserLoaded(parentBrowser);
   BrowserTestUtils.startLoadingURIString(parentBrowser, url);
   await loaded;
-}
-
-/**
- * @param {string} url - The URL to load in the current tab.
- * @param {ChromeWindow} win - The window hosting the sidebar.
- * @returns {Promise<string[]>} The rendered starter labels after navigation.
- */
-async function navigateToSidebarStarters(url, win) {
-  const selectedTab = win.gBrowser.selectedTab;
-  const expectedUrl = new URL(url).href;
-  const settled = promiseSidebarStarters(
-    win,
-    ({ tab, pageUrl, outcome }) =>
-      tab === selectedTab && pageUrl === expectedUrl && outcome === "published"
-  );
-  await navigateTo(url, win);
-  await settled;
-  const sidebarBrowser = win.document.getElementById("ai-window-browser");
-  const aiWindow = AIWindowUI.findAiWindow(sidebarBrowser);
-  await aiWindow.updateComplete;
-  await aiWindow.shadowRoot.querySelector("smartwindow-prompts")
-    ?.updateComplete;
-  return getSidebarPromptButtons(win);
 }

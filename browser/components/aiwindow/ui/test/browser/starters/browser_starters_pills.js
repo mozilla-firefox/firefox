@@ -136,13 +136,16 @@ describe("smartwindow-prompts", () => {
       const el = await createPromptsElement(tab, buildManyPrompts());
       await forceOverflowByShrinking(el);
 
-      const arrowsHidden = waitForChange(
-        el.shadowRoot,
-        () => !el.shadowRoot.querySelector(".sw-prompts-scroll-button"),
-        "The resized component removes its scroll arrows"
-      );
       el.style.width = "10000px";
-      await arrowsHidden;
+
+      await TestUtils.waitForCondition(
+        () => !el.canScrollEnd,
+        "Wait for the resize observer to detect the content now fits"
+      );
+      Assert.ok(
+        !el.shadowRoot.querySelector(".sw-prompts-scroll-button"),
+        "No scroll arrows should render once widened to fit"
+      );
     });
 
     it("follow overflow on a container recreated after the prompts emptied", async () => {
@@ -183,14 +186,12 @@ describe("smartwindow-prompts", () => {
         "End arrow should render in RTL too"
       );
 
-      const startArrow = waitForChange(
-        el.shadowRoot,
-        () => el.shadowRoot.querySelector(".sw-prompts-scroll-start"),
-        "Scrolling reveals the start arrow in RTL"
-      );
       el.shadowRoot.querySelector(".sw-prompts-scroll-end").click();
-      await startArrow;
-      Assert.ok(el.canScrollStart, "The RTL row scrolled past the first pill");
+
+      await TestUtils.waitForCondition(
+        () => el.canScrollStart,
+        "Wait for the scroll to advance past the first pill in RTL"
+      );
     });
 
     // Reduced motion turns off scroll-behavior: smooth, so each click settles
@@ -202,14 +203,14 @@ describe("smartwindow-prompts", () => {
         const el = await createPromptsElement(tab, buildManyPrompts());
         await forceOverflowByShrinking(el);
 
-        const startArrow = waitForChange(
-          el.shadowRoot,
-          () => el.shadowRoot.querySelector(".sw-prompts-scroll-start"),
-          "Scrolling reveals the start arrow"
-        );
         el.shadowRoot.querySelector(".sw-prompts-scroll-end").click();
+
+        await TestUtils.waitForCondition(
+          () => el.canScrollStart,
+          "Wait for the scroll to advance past the first pill"
+        );
         Assert.ok(
-          await startArrow,
+          el.shadowRoot.querySelector(".sw-prompts-scroll-start"),
           "Start arrow should render once scrolled forward"
         );
       });
@@ -218,36 +219,30 @@ describe("smartwindow-prompts", () => {
         const prompts = buildManyPrompts();
         const el = await createPromptsElement(tab, prompts);
         await forceOverflowByShrinking(el);
-        const startArrow = waitForChange(
-          el.shadowRoot,
-          () => el.shadowRoot.querySelector(".sw-prompts-scroll-start"),
-          "Scrolling reveals the start arrow"
-        );
         el.shadowRoot.querySelector(".sw-prompts-scroll-end").click();
-        await startArrow;
+        await TestUtils.waitForCondition(
+          () => el.canScrollStart,
+          "Wait for the scroll to advance past the first pill"
+        );
 
         el.prompts = [{ text: "A new first prompt", type: "chat" }, ...prompts];
         await el.updateComplete;
 
-        await waitForChange(
-          el.shadowRoot,
-          () => !el.shadowRoot.querySelector(".sw-prompts-scroll-start"),
+        await TestUtils.waitForCondition(
+          () => !el.canScrollStart,
           "The row scrolls back to the start"
         );
-        Assert.ok(!el.canScrollStart, "The new first prompt is in view");
       });
 
       it("keep their place when a later prompt is removed", async () => {
         const prompts = buildManyPrompts();
         const el = await createPromptsElement(tab, prompts);
         await forceOverflowByShrinking(el);
-        const startArrow = waitForChange(
-          el.shadowRoot,
-          () => el.shadowRoot.querySelector(".sw-prompts-scroll-start"),
-          "Scrolling reveals the start arrow"
-        );
         el.shadowRoot.querySelector(".sw-prompts-scroll-end").click();
-        await startArrow;
+        await TestUtils.waitForCondition(
+          () => el.canScrollStart,
+          "Wait for the scroll to advance past the first pill"
+        );
         const container = el.shadowRoot.querySelector(".sw-prompts-container");
         const scrolledTo = container.scrollLeft;
 
@@ -262,7 +257,6 @@ describe("smartwindow-prompts", () => {
         const prompts = buildManyPrompts();
         const el = await createPromptsElement(tab, prompts);
         await forceOverflowByShrinking(el);
-        const scroller = el.shadowRoot.querySelector(".sw-prompts-container");
 
         // More clicks than there are pills - should hold at the last pill
         // rather than wrapping back around to the first.
@@ -273,13 +267,14 @@ describe("smartwindow-prompts", () => {
           if (!endButton) {
             break;
           }
-          const scrolled = BrowserTestUtils.waitForEvent(scroller, "scroll");
           endButton.click();
-          await scrolled;
-          await el.updateComplete;
+          await TestUtils.waitForTick();
         }
 
-        Assert.ok(!el.canScrollEnd, "The last pill settled into view");
+        await TestUtils.waitForCondition(
+          () => !el.canScrollEnd,
+          "Wait for the last pill to settle into view"
+        );
         Assert.ok(
           el.canScrollStart,
           "Should still be able to scroll back from the end"
@@ -328,11 +323,9 @@ function buildManyPrompts(count = 10) {
  * @param {HTMLElement} el
  */
 async function forceOverflowByShrinking(el) {
-  const endArrow = waitForChange(
-    el.shadowRoot,
-    () => el.shadowRoot.querySelector(".sw-prompts-scroll-end"),
-    "The resized component shows its end arrow"
-  );
   el.style.cssText = "display: block; width: 250px;";
-  await endArrow;
+  await TestUtils.waitForCondition(
+    () => el.canScrollEnd,
+    "Wait for the resize observer to detect overflow"
+  );
 }

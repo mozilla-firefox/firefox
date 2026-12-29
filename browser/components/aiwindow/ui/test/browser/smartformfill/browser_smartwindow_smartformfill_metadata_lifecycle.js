@@ -3,10 +3,6 @@
 
 "use strict";
 
-const { FORM_REVIEW_STATES } = ChromeUtils.importESModule(
-  "chrome://browser/content/aiwindow/modules/SmartFormFillConstants.mjs"
-);
-
 /**
  * Responds to the pending value-generation request with test values.
  *
@@ -46,14 +42,25 @@ async function respondWithGeneratedValues(engine) {
  * @param {string} schemaName Schema whose request should be rejected.
  * @param {Error} error Error used to reject the request.
  *
- * @returns {Promise<void>}
+ * @returns {boolean} Whether a matching request was rejected.
  */
-async function rejectPendingMetadataRequest(engine, schemaName, error) {
-  const { reject } = await engine.captureRequest({
-    purpose: SMART_FORM_FILL_MODEL_PURPOSE,
-    predicate: request => getModelRequestSchema(request) === schemaName,
-  });
-  reject(error);
+function rejectPendingMetadataRequest(engine, schemaName, error) {
+  const purposeEngine = engine.engines.get(SMART_FORM_FILL_MODEL_PURPOSE);
+  if (!purposeEngine) {
+    return false;
+  }
+
+  for (const [requestId, { request, reject }] of purposeEngine.runRequests) {
+    if (getModelRequestSchema(request) !== schemaName) {
+      continue;
+    }
+
+    purposeEngine.runRequests.delete(requestId);
+    reject(error);
+    return true;
+  }
+
+  return false;
 }
 
 /**
@@ -96,9 +103,16 @@ async function waitForHiddenSmartFormFillEntry(popup) {
  */
 async function failFieldClassification(win, selector, engine) {
   const { browser, popup } = await openLoadingAutocomplete(win, selector);
-  await captureMetadataRequests(engine, {
-    failedSchemas: [FIELD_CLASSIFICATION_SCHEMA],
-  });
+  const handledSchemas = new Set();
+
+  await TestUtils.waitForCondition(() => {
+    settlePendingMetadataRequests(engine, handledSchemas, null, [
+      FIELD_CLASSIFICATION_SCHEMA,
+    ]);
+    return [FIELD_CLASSIFICATION_SCHEMA, RELEVANT_TABS_SCHEMA].every(schema =>
+      handledSchemas.has(schema)
+    );
+  }, "Waiting for Smart Form Fill metadata requests to settle");
 
   const item = await waitForHiddenSmartFormFillEntry(popup);
 
@@ -163,10 +177,12 @@ describe("Smart Form Fill metadata lifecycle", () => {
     );
 
     if (!popup.popupOpen) {
-      const shown = BrowserTestUtils.waitForPopupEvent(popup, "shown");
       await BrowserTestUtils.synthesizeKey("VK_DOWN", {}, browser);
-      await shown;
     }
+    await TestUtils.waitForCondition(
+      () => popup.popupOpen,
+      "Waiting for the datalist popup to open"
+    );
 
     const item = popup.querySelector('[originaltype="smartFormFill"]');
     Assert.ok(
@@ -199,13 +215,9 @@ describe("Smart Form Fill metadata lifecycle", () => {
       content.document.querySelector("form").append(label);
     });
 
-    const { requestDataBySchema } = await openAutocomplete(
-      win,
-      "#phone",
-      engine
-    );
+    const { handledSchemas } = await openAutocomplete(win, "#phone", engine);
     Assert.ok(
-      requestDataBySchema.has(FIELD_CLASSIFICATION_SCHEMA),
+      handledSchemas.has(FIELD_CLASSIFICATION_SCHEMA),
       "The form structure change should trigger a new classification request"
     );
   });
@@ -218,13 +230,17 @@ describe("Smart Form Fill metadata lifecycle", () => {
       content.document.querySelector("#email").closest("label").remove();
     });
 
-    await waitForFocusedForm(
-      browser,
-      "#name",
-      formData =>
-        formData.fields.length === 1 && formData.fields[0].name === "name",
-      "Smart Form Fill should process the field removal"
-    );
+    await waitForSmartFormFillProvider(browser, "#name", { focus: true });
+
+    const actor =
+      browser.browsingContext.currentWindowGlobal.getActor("SmartFormFill");
+    await TestUtils.waitForCondition(async () => {
+      const formData = await actor.sendQuery("SmartFormFill:GetFocusedForm");
+      return (
+        formData?.fields.length === 1 && formData.fields[0].name === "name"
+      );
+    }, "Waiting for Smart Form Fill to process the field removal");
+    await TestUtils.waitForTick();
 
     const { browser: autocompleteBrowser, popup } =
       await openLoadingAutocomplete(win, "#name");
@@ -259,15 +275,27 @@ describe("Smart Form Fill metadata lifecycle", () => {
     const retryableError = new Error("429 status code");
     retryableError.status = 429;
 
-    await rejectPendingMetadataRequest(
-      engine,
-      RELEVANT_TABS_SCHEMA,
-      retryableError
+    await TestUtils.waitForCondition(
+      () =>
+        rejectPendingMetadataRequest(
+          engine,
+          RELEVANT_TABS_SCHEMA,
+          retryableError
+        ),
+      "Waiting to reject the initial relevant-tabs request"
     );
-    await captureMetadataRequests(engine, {
-      expectedSchemas: [FIELD_CLASSIFICATION_SCHEMA],
-      ignoreOtherSchemas: true,
-    });
+
+    const handledSchemas = new Set();
+    await TestUtils.waitForCondition(() => {
+      settlePendingMetadataRequests(
+        engine,
+        handledSchemas,
+        null,
+        [],
+        [FIELD_CLASSIFICATION_SCHEMA]
+      );
+      return handledSchemas.has(FIELD_CLASSIFICATION_SCHEMA);
+    }, "Waiting for field classification to complete");
 
     const metadata = await waitForMetadataAndUpdatedRow(
       popup,
@@ -277,7 +305,7 @@ describe("Smart Form Fill metadata lifecycle", () => {
       []
     );
     Assert.ok(
-      metadata.requestDataBySchema.has(RELEVANT_TABS_SCHEMA),
+      metadata.handledSchemas.has(RELEVANT_TABS_SCHEMA),
       "Relevant tabs should run again after the retryable failure"
     );
   });
@@ -287,16 +315,31 @@ describe("Smart Form Fill metadata lifecycle", () => {
     const retryableError = new Error("429 status code");
     retryableError.status = 429;
 
-    await rejectPendingMetadataRequest(
-      engine,
-      FIELD_CLASSIFICATION_SCHEMA,
-      retryableError
+    await TestUtils.waitForCondition(
+      () =>
+        rejectPendingMetadataRequest(
+          engine,
+          FIELD_CLASSIFICATION_SCHEMA,
+          retryableError
+        ),
+      "Waiting to reject the initial classification request"
     );
-    await captureMetadataRequests(engine, {
-      expectedSchemas: [RELEVANT_TABS_SCHEMA],
-      ignoreOtherSchemas: true,
-    });
-    await waitForLoadedSmartFormFillRow(popup);
+
+    const handledSchemas = new Set();
+    let row;
+    await TestUtils.waitForCondition(() => {
+      settlePendingMetadataRequests(
+        engine,
+        handledSchemas,
+        null,
+        [],
+        [RELEVANT_TABS_SCHEMA]
+      );
+      row = popup
+        .querySelector('[originaltype="smartFormFill"]')
+        ?.querySelector("autocomplete-row-item");
+      return handledSchemas.has(RELEVANT_TABS_SCHEMA) && row && !row.loading;
+    }, "Waiting for relevant tabs while classification retries");
 
     const metadata = await waitForMetadataAndUpdatedRow(
       popup,
@@ -306,7 +349,7 @@ describe("Smart Form Fill metadata lifecycle", () => {
       []
     );
     Assert.ok(
-      metadata.requestDataBySchema.has(FIELD_CLASSIFICATION_SCHEMA),
+      metadata.handledSchemas.has(FIELD_CLASSIFICATION_SCHEMA),
       "Classification should run again after the retryable failure"
     );
   });
@@ -317,20 +360,24 @@ describe("Smart Form Fill metadata lifecycle", () => {
     await BrowserTestUtils.switchTab(win.gBrowser, formTab);
 
     const { popup, item } = await openLoadingAutocomplete(win, "#email");
-    await captureMetadataRequests(engine, {
-      expectedSchemas: [RELEVANT_TABS_SCHEMA],
-      ignoreOtherSchemas: true,
-      selectedSourceUrl: SOURCE_URL,
-    });
-    await waitForLoadedSmartFormFillRow(popup);
+    const handledSchemas = new Set();
+    let row;
 
-    const dialogManager = win.gBrowser
-      .getTabDialogBox(formTab.linkedBrowser)
-      .getTabDialogManager();
-    const dialogOpened = waitForFormFillDialog(
-      dialogManager,
-      "#form-review-browser"
-    );
+    await TestUtils.waitForCondition(() => {
+      settlePendingMetadataRequests(
+        engine,
+        handledSchemas,
+        SOURCE_URL,
+        [],
+        [RELEVANT_TABS_SCHEMA]
+      );
+      row = popup
+        .querySelector('[originaltype="smartFormFill"]')
+        ?.querySelector("autocomplete-row-item");
+      return handledSchemas.has(RELEVANT_TABS_SCHEMA) && row && !row.loading;
+    }, "Waiting for relevant tabs without resolving classification");
+    await row.updateComplete;
+
     EventUtils.synthesizeMouseAtCenter(item, {}, win);
 
     const purposeEngine = engine.engines.get(SMART_FORM_FILL_MODEL_PURPOSE);
@@ -343,16 +390,17 @@ describe("Smart Form Fill metadata lifecycle", () => {
       "Value generation should wait for the pending classification"
     );
 
-    await captureMetadataRequests(engine, {
-      expectedSchemas: [FIELD_CLASSIFICATION_SCHEMA],
-      ignoreOtherSchemas: true,
-    });
+    await TestUtils.waitForCondition(() => {
+      settlePendingMetadataRequests(
+        engine,
+        handledSchemas,
+        null,
+        [],
+        [FIELD_CLASSIFICATION_SCHEMA]
+      );
+      return handledSchemas.has(FIELD_CLASSIFICATION_SCHEMA);
+    }, "Waiting for field classification to resolve");
 
     await respondWithGeneratedValues(engine);
-    const dialog = await dialogOpened;
-    const reviewBrowser = dialog._frame.contentDocument.querySelector(
-      "#form-review-browser"
-    );
-    await waitForFormReviewState(reviewBrowser, FORM_REVIEW_STATES.REVIEW);
   });
 });

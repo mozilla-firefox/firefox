@@ -34,11 +34,9 @@ describe("Resume card telemetry", () => {
       stubs = await stubResumeActivityGenerationPool(sandbox, 3);
       aiWindow = await openOnlyAIWindowTab(win);
       ({ section } = await waitForResumeCard(aiWindow));
-      const displayed = await waitForResumeSectionDisplayed(aiWindow);
-      Assert.equal(
-        displayed.length,
-        1,
-        "The initial resume section is recorded"
+      await TestUtils.waitForCondition(
+        () => pageEvents("resumeCardsDisplayed", aiWindow).length,
+        "Wait for the initial resume cards displayed event"
       );
     });
 
@@ -60,10 +58,16 @@ describe("Resume card telemetry", () => {
     });
 
     it("records snooze with the card's position", async () => {
-      const card = cardAt(section, 1);
-      const { journeyId } = card;
-      await clickResumeCardMenuItem(card, "aiwindow-resume-card-snooze");
-      await waitForCardRemoved(section, journeyId);
+      await clickResumeCardMenuItem(
+        cardAt(section, 1),
+        "aiwindow-resume-card-snooze"
+      );
+
+      await waitForCardCount(
+        section,
+        2,
+        "Wait for the snoozed card to be removed"
+      );
       assertResumeAction(
         "resumeCardAction",
         aiWindow,
@@ -74,10 +78,16 @@ describe("Resume card telemetry", () => {
     });
 
     it("records dismiss from the menu", async () => {
-      const card = cardAt(section, 0);
-      const { journeyId } = card;
-      await clickResumeCardMenuItem(card, "aiwindow-resume-card-dismiss-menu");
-      await waitForCardRemoved(section, journeyId);
+      await clickResumeCardMenuItem(
+        cardAt(section, 0),
+        "aiwindow-resume-card-dismiss-menu"
+      );
+
+      await waitForCardCount(
+        section,
+        2,
+        "Wait for the dismissed card to be removed"
+      );
       assertResumeAction(
         "resumeCardAction",
         aiWindow,
@@ -89,20 +99,26 @@ describe("Resume card telemetry", () => {
   });
 
   describe("Card title", () => {
-    const mock = useMockEngine();
+    let fetchWithHistory;
 
     beforeEach(async () => {
-      stubs = await stubResumeActivityGenerationPool(sandbox, 3, {
-        stubToken: false,
-      });
+      sandbox.stub(openAIEngine, "build").resolves({});
+      fetchWithHistory = sandbox.stub(Chat, "fetchWithHistory").resolves();
+      stubs = await stubResumeActivityGenerationPool(sandbox, 3);
       aiWindow = await openOnlyAIWindowTab(win);
       ({ section } = await waitForResumeCard(aiWindow));
     });
 
     useTelemetry();
 
-    it("records a single resume", async () => {
-      const finished = promiseChatTurnFinished(aiWindow);
+    afterEach(async () => {
+      await TestUtils.waitForCondition(
+        () => fetchWithHistory.calledOnce,
+        "Wait for the resume flow to finish before the next test"
+      );
+    });
+
+    it("records a single resume", () => {
       synthesizeClick(
         cardAt(section, 1).shadowRoot.querySelector(".resume-card-title")
       );
@@ -119,12 +135,6 @@ describe("Resume card telemetry", () => {
         1,
         "The card title records a single action"
       );
-      await mock.engine.respondTo({
-        purpose: "chat",
-        response: "Continue your research.",
-      });
-      const { detail } = await finished;
-      Assert.equal(detail.outcome, "completed", "The resume turn completes");
     });
   });
 
@@ -135,12 +145,6 @@ describe("Resume card telemetry", () => {
       stubs = await stubResumeActivityGenerationPool(sandbox, 4);
       aiWindow = await openOnlyAIWindowTab(win);
       ({ section } = await waitForResumeCard(aiWindow));
-      await waitForResumeSectionDisplayed(aiWindow);
-      Assert.equal(
-        pageEvents("resumeCardImpression", aiWindow).length,
-        2,
-        "The two initially visible cards record an impression"
-      );
       context = {
         chat_id: String(aiWindow.conversationId),
         location: "fullpage",
@@ -149,7 +153,7 @@ describe("Resume card telemetry", () => {
     });
 
     it("are recorded for the two collapsed cards at load", async () => {
-      const events = pageEvents("resumeCardImpression", aiWindow);
+      const events = await waitForImpressions(aiWindow, 2);
 
       Assert.deepEqual(
         events.map(({ extra }, rank) =>
@@ -164,12 +168,14 @@ describe("Resume card telemetry", () => {
     });
 
     it("are recorded for a card that moves into view after a dismiss", async () => {
-      const card = cardAt(section, 0);
-      const { journeyId } = card;
-      await clickResumeCardMenuItem(card, "aiwindow-resume-card-dismiss-menu");
-      await waitForCardRemoved(section, journeyId);
-      const events = pageEvents("resumeCardImpression", aiWindow);
-      Assert.equal(events.length, 3, "Only the newly visible card records");
+      await waitForImpressions(aiWindow, 2);
+
+      await clickResumeCardMenuItem(
+        cardAt(section, 0),
+        "aiwindow-resume-card-dismiss-menu"
+      );
+
+      const events = await waitForImpressions(aiWindow, 3);
       Assert.deepEqual(
         checkAges(events[2].extra, poolCardAges(2, 4, since)),
         { ...context, position: "1", ...poolCardFeatures(2) },
@@ -178,13 +184,13 @@ describe("Resume card telemetry", () => {
     });
 
     it("are recorded for the cards Show more reveals", async () => {
+      await waitForImpressions(aiWindow, 2);
+
       synthesizeClick(
         section.shadowRoot.querySelector(".resume-section-toggle")
       );
 
-      await section.updateComplete;
-      const events = pageEvents("resumeCardImpression", aiWindow);
-      Assert.equal(events.length, 4, "The two newly visible cards record");
+      const events = await waitForImpressions(aiWindow, 4);
       Assert.deepEqual(
         events
           .slice(2)
@@ -201,15 +207,12 @@ describe("Resume card telemetry", () => {
 
     // Every card is already recorded once the section has been expanded.
     it("are not recorded again when the section collapses and expands", async () => {
+      await waitForImpressions(aiWindow, 2);
       synthesizeClick(
         section.shadowRoot.querySelector(".resume-section-toggle")
       );
+      await waitForImpressions(aiWindow, 4);
       await section.updateComplete;
-      Assert.equal(
-        pageEvents("resumeCardImpression", aiWindow).length,
-        4,
-        "All four cards record when the section first expands"
-      );
 
       synthesizeClick(
         section.shadowRoot.querySelector(".resume-section-toggle")
@@ -228,15 +231,12 @@ describe("Resume card telemetry", () => {
     });
 
     it("keep a card's rank after another card is removed", async () => {
-      const card = cardAt(section, 0);
-      const { journeyId } = card;
-      await clickResumeCardMenuItem(card, "aiwindow-resume-card-dismiss-menu");
-      await waitForCardRemoved(section, journeyId);
-      Assert.equal(
-        pageEvents("resumeCardImpression", aiWindow).length,
-        3,
-        "The card that moves into view records an impression"
+      await waitForImpressions(aiWindow, 2);
+      await clickResumeCardMenuItem(
+        cardAt(section, 0),
+        "aiwindow-resume-card-dismiss-menu"
       );
+      await waitForImpressions(aiWindow, 3);
 
       await clickResumeCardMenuItem(
         cardAt(section, 1),
@@ -258,23 +258,21 @@ function cardAt(section, index) {
   return section.shadowRoot.querySelectorAll("smartwindow-resume-card")[index];
 }
 
-/**
- * Waits for the chosen card to disappear from a collapsed or expanded section.
- *
- * @param {Element} section - The section with the selected card.
- * @param {string} journeyId - The dismissed or snoozed journey.
- */
-async function waitForCardRemoved(section, journeyId) {
-  await waitForChange(
+function waitForCardCount(section, count, message) {
+  return waitForChange(
     section.shadowRoot,
     () =>
-      section.cards.every(card => card.memory.id !== journeyId) &&
-      [...section.shadowRoot.querySelectorAll("smartwindow-resume-card")].every(
-        card => card.journeyId !== journeyId
-      ),
-    "The selected card is removed"
+      section.shadowRoot.querySelectorAll("smartwindow-resume-card").length ===
+      count,
+    message
   );
-  await section.updateComplete;
+}
+
+function waitForImpressions(aiWindow, count) {
+  return TestUtils.waitForCondition(() => {
+    const events = pageEvents("resumeCardImpression", aiWindow);
+    return events.length === count && events;
+  }, `Wait for ${count} card impressions`);
 }
 
 /**

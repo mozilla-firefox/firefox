@@ -34,14 +34,11 @@ async function navigate(tab, url) {
 }
 
 async function clickButton(notification, l10nId) {
-  const button = getButton(notification, l10nId);
-  await waitForAttribute(
-    button,
-    "disabled",
-    () => !button.disabled,
-    "The infobar button accepts clicks"
+  await TestUtils.waitForCondition(
+    () => !notification._clickjackingDelayActive,
+    "Wait for the infobar buttons to accept clicks"
   );
-  button.click();
+  getButton(notification, l10nId).click();
 }
 
 describe("AITabCreationNotification", () => {
@@ -204,11 +201,9 @@ describe("AITabCreationNotification", () => {
       Assert.ok(bar.heading, "It has a heading");
       Assert.ok(bar.message, "It has a message");
       Assert.ok(bar.dismissable, "It can be dismissed");
-      await waitForAttribute(
-        bar,
-        "role",
-        () => bar.getAttribute("role") === "alert",
-        "The bar is announced"
+      await TestUtils.waitForCondition(
+        () => bar.getAttribute("role") == "alert",
+        "Wait for the bar to be announced"
       );
     });
 

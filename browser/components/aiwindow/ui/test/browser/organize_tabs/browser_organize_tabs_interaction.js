@@ -52,13 +52,20 @@ describe("Auto Tab Grouping toolbar button", () => {
       );
       await overflowShown;
 
-      const shown = promiseGroupingPanelShown(win);
       EventUtils.synthesizeMouseAtCenter(
         win.document.getElementById("smartwindow-group-tabs-button"),
         {},
         win
       );
-      const panel = await shown;
+      const panel = await waitForChange(
+        win.document.getElementById("mainPopupSet"),
+        () => win.document.getElementById("smartwindow-group-tabs-panel"),
+        "The panel is added"
+      );
+      await TestUtils.waitForCondition(
+        () => panel.state === "open",
+        "The panel opens even though the overflow menu rolls up with the click"
+      );
       Assert.equal(
         panel.anchorNode.id,
         "nav-bar-overflow-button",
@@ -79,13 +86,18 @@ describe("Auto Tab Grouping toolbar button", () => {
     // opening popup takes focus off the row, so put it back once it settles.
     async function openFlyout(panel) {
       const row = panel.querySelector(".swgt-suggestion");
-      const shown = promiseGroupingFlyoutShown(panel);
       row.focus();
-      const flyout = await shown;
+      await TestUtils.waitForCondition(
+        () =>
+          panel._flyoutPanel?.state === "open" &&
+          panel._flyoutPanel.querySelectorAll(".swgt-flyout-tab").length,
+        "The flyout is open and lists the group's tabs"
+      );
       row.focus();
-      const tabRows = [...flyout.querySelectorAll(".swgt-flyout-tab")];
-      Assert.greater(tabRows.length, 0, "The flyout lists the group's tabs");
-      return { row, tabRows };
+      return {
+        row,
+        tabRows: [...panel._flyoutPanel.querySelectorAll(".swgt-flyout-tab")],
+      };
     }
 
     it("is a dismissable popup beside a panel that is not", async () => {
@@ -108,9 +120,11 @@ describe("Auto Tab Grouping toolbar button", () => {
       );
 
       // Rolling up bypasses _hideFlyout, so hide the flyout the way it does.
-      const hidden = promiseGroupingFlyoutHidden(panel);
       flyout.hidePopup();
-      await hidden;
+      await TestUtils.waitForCondition(
+        () => flyout.state === "closed",
+        "The flyout is hidden"
+      );
       Assert.equal(
         panel._activeRow,
         null,
@@ -127,12 +141,9 @@ describe("Auto Tab Grouping toolbar button", () => {
       );
       Assert.equal(panel.state, "open", "The panel itself stays open");
 
-      const shown = promiseGroupingFlyoutShown(panel);
       row.dispatchEvent(new win.MouseEvent("mouseenter"));
-      await shown;
-      Assert.equal(
-        panel._activeRow,
-        row,
+      await TestUtils.waitForCondition(
+        () => panel._activeRow === row && flyout.state !== "closed",
         "Pointing at the row again reopens its flyout"
       );
     });
@@ -142,18 +153,17 @@ describe("Auto Tab Grouping toolbar button", () => {
       const { row, tabRows } = await openFlyout(panel);
       const flyout = panel._flyoutPanel;
 
-      const focused = BrowserTestUtils.waitForEvent(tabRows[0], "focus");
       EventUtils.synthesizeKey("KEY_ArrowRight", {}, win);
-      await focused;
-      Assert.equal(
-        win.document.activeElement,
-        tabRows[0],
+      await TestUtils.waitForCondition(
+        () => win.document.activeElement === tabRows[0],
         "Focus moved into the flyout"
       );
 
-      const hidden = promiseGroupingFlyoutHidden(panel);
       flyout.hidePopup();
-      await hidden;
+      await TestUtils.waitForCondition(
+        () => flyout.state === "closed",
+        "The flyout is hidden"
+      );
       Assert.equal(
         win.document.activeElement,
         row,
@@ -174,12 +184,9 @@ describe("Auto Tab Grouping toolbar button", () => {
         "Focus returning to the row leaves the flyout closed, as after Escape"
       );
 
-      const shown = promiseGroupingFlyoutShown(panel);
       EventUtils.synthesizeKey("KEY_ArrowRight", {}, win);
-      await shown;
-      Assert.equal(
-        panel._activeRow,
-        row,
+      await TestUtils.waitForCondition(
+        () => panel._activeRow === row && flyout.state !== "closed",
         "Asking for the flyout again reopens it"
       );
     });
@@ -188,7 +195,6 @@ describe("Auto Tab Grouping toolbar button", () => {
       const panel = await openPanelWithSuggestions(win);
       const { row } = await openFlyout(panel);
 
-      const hidden = promiseGroupingFlyoutHidden(panel);
       row.blur();
       panel._flyoutPanel.dispatchEvent(new win.MouseEvent("mouseleave"));
       Assert.notEqual(
@@ -196,15 +202,15 @@ describe("Auto Tab Grouping toolbar button", () => {
         0,
         "Leaving the flyout schedules a hide"
       );
-      await hidden;
+      await TestUtils.waitForCondition(
+        () => panel._flyoutPanel.state === "closed",
+        "The flyout hides itself once the pointer has left"
+      );
 
-      const shown = promiseGroupingFlyoutShown(panel);
       panel.querySelector(".swgt-create-all").focus();
       row.focus();
-      await shown;
-      Assert.equal(
-        panel._activeRow,
-        row,
+      await TestUtils.waitForCondition(
+        () => panel._activeRow === row && panel._flyoutPanel.state !== "closed",
         "Focusing the row again reopens the flyout the pointer dismissed"
       );
     });
@@ -213,7 +219,6 @@ describe("Auto Tab Grouping toolbar button", () => {
       const panel = await openPanelWithSuggestions(win);
       const { row } = await openFlyout(panel);
 
-      const hidden = promiseGroupingFlyoutHidden(panel);
       row.blur();
       row.dispatchEvent(new win.MouseEvent("mouseleave"));
       panel
@@ -230,15 +235,15 @@ describe("Auto Tab Grouping toolbar button", () => {
         "The suggestion row is no longer marked active"
       );
       Assert.equal(panel._hideTimer, 0, "No delayed hide is left pending");
-      await hidden;
+      await TestUtils.waitForCondition(
+        () => panel._flyoutPanel.state === "closed",
+        "Moving onto 'Create Groups' closes the suggestion's flyout"
+      );
 
-      const shown = promiseGroupingFlyoutShown(panel);
       panel.querySelector(".swgt-create-all").focus();
       row.focus();
-      await shown;
-      Assert.equal(
-        panel._activeRow,
-        row,
+      await TestUtils.waitForCondition(
+        () => panel._activeRow === row && panel._flyoutPanel.state !== "closed",
         "Keyboard focus on that suggestion still opens its flyout afterwards"
       );
     });
@@ -248,12 +253,9 @@ describe("Auto Tab Grouping toolbar button", () => {
       const { row, tabRows } = await openFlyout(panel);
       const suggestion = AutoTabGrouping._getState(win).suggestions[0];
 
-      const focused = BrowserTestUtils.waitForEvent(tabRows[0], "focus");
       EventUtils.synthesizeKey("KEY_ArrowRight", {}, win);
-      await focused;
-      Assert.equal(
-        win.document.activeElement,
-        tabRows[0],
+      await TestUtils.waitForCondition(
+        () => win.document.activeElement === tabRows[0],
         "Focus moved into the flyout"
       );
 
@@ -277,23 +279,17 @@ describe("Auto Tab Grouping toolbar button", () => {
       const rows = [...panel.querySelectorAll(".swgt-suggestion")];
       const suggestions = AutoTabGrouping._getState(win).suggestions;
 
-      const focused = BrowserTestUtils.waitForEvent(tabRows[0], "focus");
       EventUtils.synthesizeKey("KEY_ArrowRight", {}, win);
-      await focused;
-      Assert.equal(
-        win.document.activeElement,
-        tabRows[0],
+      await TestUtils.waitForCondition(
+        () => win.document.activeElement === tabRows[0],
         "Focus moved into the flyout"
       );
 
       rows[1].dispatchEvent(new win.MouseEvent("mouseover", { bubbles: true }));
       rows[1].dispatchEvent(new win.MouseEvent("mouseenter"));
 
-      const flyout = panel._flyoutPanel;
-      await flyout._flyoutEl.updateComplete;
-      Assert.equal(
-        flyout._flyoutEl.suggestion,
-        suggestions[1],
+      await TestUtils.waitForCondition(
+        () => panel._flyoutPanel._flyoutEl.suggestion === suggestions[1],
         "Pointing at another suggestion takes the flyout the keyboard opened"
       );
       Assert.ok(
@@ -341,12 +337,9 @@ describe("Auto Tab Grouping toolbar button", () => {
       const panel = await openPanelWithSuggestions(win);
       const { row, tabRows } = await openFlyout(panel);
 
-      const focused = BrowserTestUtils.waitForEvent(tabRows[0], "focus");
       EventUtils.synthesizeKey("KEY_ArrowRight", {}, win);
-      await focused;
-      Assert.equal(
-        win.document.activeElement,
-        tabRows[0],
+      await TestUtils.waitForCondition(
+        () => win.document.activeElement === tabRows[0],
         "The forward arrow moves focus to the first tab"
       );
 
@@ -378,7 +371,6 @@ describe("Auto Tab Grouping toolbar button", () => {
         },
         { once: true }
       );
-      const hidden = promiseGroupingFlyoutHidden(panel);
       EventUtils.synthesizeKey("KEY_Escape", {}, win);
       Assert.equal(
         win.document.activeElement,
@@ -393,20 +385,22 @@ describe("Auto Tab Grouping toolbar button", () => {
         win.document.getElementById("smartwindow-group-tabs-panel"),
         "Escape inside the flyout leaves the panel open"
       );
-      await hidden;
-
-      const refocused = BrowserTestUtils.waitForEvent(
-        panel._flyoutPanel,
-        "focusin",
-        false,
-        event => event.target.matches(".swgt-flyout-tab")
+      await TestUtils.waitForCondition(
+        () => panel._flyoutPanel.state === "closed",
+        "Escape closes the flyout it backed out of"
       );
-      EventUtils.synthesizeKey("KEY_ArrowLeft", {}, win);
-      await refocused;
 
-      const closedAgain = promiseGroupingFlyoutHidden(panel);
+      EventUtils.synthesizeKey("KEY_ArrowLeft", {}, win);
+      await TestUtils.waitForCondition(
+        () => win.document.activeElement?.matches(".swgt-flyout-tab"),
+        "Either arrow re-enters the flyout, whichever side it opens on"
+      );
+
       EventUtils.synthesizeKey("KEY_Escape", {}, win);
-      await closedAgain;
+      await TestUtils.waitForCondition(
+        () => panel._flyoutPanel.state === "closed",
+        "The flyout is closed again"
+      );
       EventUtils.synthesizeKey("KEY_Escape", {}, win);
       await waitForChange(
         win.document.getElementById("mainPopupSet"),
@@ -426,9 +420,11 @@ describe("Auto Tab Grouping toolbar button", () => {
         "Focus is outside the flyout"
       );
 
-      const hidden = promiseGroupingFlyoutHidden(panel);
       EventUtils.synthesizeKey("KEY_Escape", {}, win);
-      await hidden;
+      await TestUtils.waitForCondition(
+        () => panel._flyoutPanel.state === "closed",
+        "Escape closes the pointer-opened flyout"
+      );
       Assert.ok(
         win.document.getElementById("smartwindow-group-tabs-panel"),
         "The panel itself stays open"
@@ -650,10 +646,12 @@ describe("Auto Tab Grouping toolbar button", () => {
         "Each favicon loads through page-icon:"
       );
 
-      const shown = promiseGroupingFlyoutShown(panel);
       suggestionRow.focus();
-      const flyout = await shown;
-      const flyoutList = flyout.querySelector(".swgt-flyout-list");
+      const flyoutList = await waitForChange(
+        popupSet,
+        () => panel._flyoutPanel?.querySelector(".swgt-flyout-list"),
+        "Focusing a suggestion opens its flyout list"
+      );
       Assert.equal(
         flyoutList.getAttribute("data-l10n-id"),
         "smartwindow-group-tabs-flyout-list",
@@ -677,9 +675,11 @@ describe("Auto Tab Grouping toolbar button", () => {
         "Focused suggestion row reports its flyout as expanded"
       );
 
-      const hidden = promiseGroupingFlyoutHidden(panel);
       EventUtils.synthesizeKey("KEY_Escape", {}, win);
-      await hidden;
+      await TestUtils.waitForCondition(
+        () => panel._flyoutPanel.state === "closed",
+        "The first Escape closes the open flyout"
+      );
 
       const focusReturned = BrowserTestUtils.waitForEvent(button, "focus");
       EventUtils.synthesizeKey("KEY_Escape", {}, win);

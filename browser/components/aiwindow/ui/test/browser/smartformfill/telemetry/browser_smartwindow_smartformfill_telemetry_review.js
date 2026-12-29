@@ -110,16 +110,15 @@ describe("Smart Form Fill review telemetry", () => {
 
     const finalValue = "edited on page";
     await replaceFieldValue(browser, "#phone", finalValue);
-    const recorded = waitForFormFillMessage(
-      actor,
-      "SmartFormFill:FieldOutcomes",
-      data =>
-        data.fields.some(
-          field => field.edited && field.finalLength === finalValue.length
-        )
-    );
     await blurField(browser, "#phone");
-    await recorded;
+
+    await TestUtils.waitForCondition(
+      () =>
+        recordedExtras("formFillFieldOutcome").some(
+          outcome => outcome.field_seq === "1"
+        ),
+      "Waiting for the phone page-edit outcome"
+    );
 
     const phone = recordedExtras("formFillFieldOutcome").find(
       outcome => outcome.field_seq === "1"

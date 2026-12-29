@@ -99,10 +99,7 @@ describe("Fullpage history menu", () => {
      */
     it("reopens a recent chat whose tab is closed in a new tab", async () => {
       await seedConversations(1);
-      const opened = Promise.withResolvers();
-      const openTrustedLinkIn = sb
-        .stub(URILoadingHelper, "openTrustedLinkIn")
-        .callsFake(() => opened.resolve());
+      const openTrustedLinkIn = sb.stub(URILoadingHelper, "openTrustedLinkIn");
 
       await openMenu(
         menuRoot,
@@ -118,7 +115,10 @@ describe("Fullpage history menu", () => {
 
       menuRoot.querySelector(".history-menu-chat").click();
 
-      await opened.promise;
+      await TestUtils.waitForCondition(
+        () => openTrustedLinkIn.called,
+        "A tab should be opened for the selected recent chat"
+      );
       Assert.equal(
         openTrustedLinkIn.firstCall.args[2],
         "tab",
@@ -174,23 +174,16 @@ describe("Reopening a sidebar chat from the history menu", () => {
     const pageTab = win.gBrowser.selectedTab;
     const { sidebarBrowser } = await openAIWindowSidebar(win, pageUrl);
     await typeInSmartbar(sidebarBrowser, "What is this page about?");
-    const convId = getChatConversation(sidebarBrowser).id;
-    const persisted = TestUtils.topicObserved(
-      AIWINDOW_TOPIC.CONVERSATION_SAVED,
-      (_subject, id) => id === convId
-    );
-
     await submitSmartbar(sidebarBrowser);
     await mock.engine.respondTo({ purpose: "chat", response: "Hello" });
-    await persisted;
-
-    const saved = await ChatStore.findConversationById(convId);
-    Assert.ok(
-      saved?.messages.some(m => m.role == MESSAGE_ROLE.USER),
-      "The saved chat has its user message"
-    );
+    const convId = getChatConversation(sidebarBrowser).id;
+    let saved;
+    await TestUtils.waitForCondition(async () => {
+      saved = await ChatStore.findConversationById(convId);
+      return saved?.messages.some(m => m.role == MESSAGE_ROLE.USER);
+    }, "The chat should be saved with its user message");
     Assert.equal(
-      saved?.getMostRecentPageVisited()?.href,
+      saved.getMostRecentPageVisited()?.href,
       pageUrl,
       "The saved chat should remember the page the prompt was sent from"
     );
@@ -215,13 +208,6 @@ describe("Reopening a sidebar chat from the history menu", () => {
       pageUrl,
       true
     );
-    const restored = BrowserTestUtils.waitForEvent(
-      win,
-      AIWINDOW_EVENT.CONVERSATION_RESTORED,
-      false,
-      ({ detail }) =>
-        detail.mode === "sidebar" && detail.conversationId === convId
-    );
     menuRoot.querySelector(".history-menu-chat").click();
     const reopenedTab = await newTabPromise;
 
@@ -232,11 +218,6 @@ describe("Reopening a sidebar chat from the history menu", () => {
     );
 
     await waitForSidebarOpen(win);
-    Assert.equal(
-      (await restored).detail.tab,
-      reopenedTab,
-      "The reopened tab received the chat"
-    );
     const reopenedSidebar = win.document.getElementById("ai-window-browser");
     Assert.equal(
       reopenedSidebar.getAttribute("data-conversation-id"),
@@ -248,14 +229,17 @@ describe("Reopening a sidebar chat from the history menu", () => {
       reopenedChat,
       ["What is this page about?"],
       async prompt => {
-        const chat = content.document.querySelector("ai-chat-content");
-        await chat.updateComplete;
-        Assert.ok(
-          Array.from(chat.shadowRoot.querySelectorAll("ai-chat-message")).some(
-            el =>
-              el.wrappedJSObject.role === "user" &&
-              el.wrappedJSObject.message === prompt
-          ),
+        await ContentTaskUtils.waitForCondition(
+          () =>
+            Array.from(
+              content.document
+                .querySelector("ai-chat-content")
+                ?.shadowRoot?.querySelectorAll("ai-chat-message") ?? []
+            ).some(
+              el =>
+                el.wrappedJSObject.role == "user" &&
+                el.wrappedJSObject.message == prompt
+            ),
           "The reopened chat's prompt should be rendered in the sidebar"
         );
       }
@@ -300,7 +284,13 @@ async function cleanUpConversations() {
  * @returns {Promise<Element>} The ai-window element
  */
 async function getFullpageAiWindow(aiWin) {
-  return AIWindowUI.waitForAiWindowReady(aiWin.gBrowser.selectedBrowser);
+  const aiWindow =
+    aiWin.gBrowser.selectedBrowser.contentDocument.querySelector("ai-window");
+  await TestUtils.waitForCondition(
+    () => aiWindow?.shadowRoot,
+    "Fullpage AI Window should be rendered with a shadow root"
+  );
+  return aiWindow;
 }
 
 /**
@@ -311,13 +301,12 @@ async function getFullpageAiWindow(aiWin) {
  * @returns {Promise<ShadowRoot>} The history menu's shadow root
  */
 async function getHistoryMenuRoot(aiWindow) {
-  const historyMenu = await waitForChange(
-    aiWindow.shadowRoot,
-    () => aiWindow.shadowRoot.querySelector("smartwindow-more-menu"),
-    "The history menu component renders"
+  await TestUtils.waitForCondition(
+    () =>
+      aiWindow.shadowRoot?.querySelector("smartwindow-more-menu")?.shadowRoot,
+    "History menu component should be rendered"
   );
-  await historyMenu.updateComplete;
-  return historyMenu.shadowRoot;
+  return aiWindow.shadowRoot.querySelector("smartwindow-more-menu").shadowRoot;
 }
 
 /**

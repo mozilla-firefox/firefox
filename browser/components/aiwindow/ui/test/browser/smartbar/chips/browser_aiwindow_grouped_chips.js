@@ -213,7 +213,6 @@ describe("Grouped context chips in the chat bubble", () => {
       await getBubbleChipInfo(browser);
       const aiChatBrowser = await getAichatBrowser(browser);
 
-      const selected = BrowserTestUtils.waitForEvent(tabs[0], "TabSelect");
       await spawnBounded(
         aiChatBrowser,
         [],
@@ -230,7 +229,11 @@ describe("Grouped context chips in the chat bubble", () => {
         },
         "click group chip"
       );
-      await selected;
+
+      await TestUtils.waitForCondition(
+        () => page.win.gBrowser.selectedTab == tabs[0],
+        "Clicking the chip selects the group's first tab"
+      );
       Assert.ok(!group.collapsed, "Clicking the chip expands the group");
     });
   });
@@ -306,7 +309,11 @@ async function getBubbleChipInfo(browser) {
     aiChatBrowser,
     [],
     async () => {
-      const contentEl = content.document.querySelector("ai-chat-content");
+      const contentEl = await ContentTaskUtils.waitForCondition(
+        () =>
+          content.document.querySelector("ai-chat-content")?.shadowRoot?.host,
+        "Wait for ai-chat-content to render"
+      );
       await ContentTaskUtils.waitForMutationCondition(
         contentEl.shadowRoot,
         { childList: true, subtree: true },

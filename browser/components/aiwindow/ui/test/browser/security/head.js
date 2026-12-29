@@ -41,8 +41,11 @@ async function startConversation(sidebarBrowser, mockEngineManager) {
     purpose: "convo-starters-sidebar",
     response: "What is this page about?",
   });
-  const aiWindow = await AIWindowUI.waitForAiWindowReady(sidebarBrowser);
-  return aiWindow.conversation;
+  return TestUtils.waitForCondition(
+    () =>
+      sidebarBrowser.contentDocument?.querySelector("ai-window")?.conversation,
+    "Wait for the sidebar conversation"
+  );
 }
 
 /**
@@ -87,16 +90,17 @@ async function callTool(
     toolParams,
   });
   await mockEngineManager.captureRequest({ purpose: "chat" });
-  const toolResult = conversation.messages.find(
-    message =>
-      message.role === MESSAGE_ROLE.TOOL &&
-      message.content?.tool_call_id === id &&
-      message.content.name === toolName
+  return TestUtils.waitForCondition(
+    () =>
+      conversation.messages.find(
+        message =>
+          message.role === MESSAGE_ROLE.TOOL &&
+          message.content?.tool_call_id === id &&
+          message.content.name === toolName &&
+          !message.content.body?.pending
+      ),
+    `A tool result for ${toolName} should be added to the conversation.`
   );
-  if (!toolResult) {
-    throw new Error(`The follow-up request is missing the ${toolName} result.`);
-  }
-  return toolResult;
 }
 
 /**

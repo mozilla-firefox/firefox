@@ -174,9 +174,7 @@ export class SmartFormFillChild extends JSWindowActorChild {
       this.#onFieldOutcomes.bind(this),
       this.#onFieldsFilled.bind(this)
     );
-    if (!this.#destroyed) {
-      this.#registerAutocompleteFields();
-    }
+    this.#registerAutocompleteFields();
   }
 
   /**
@@ -187,13 +185,9 @@ export class SmartFormFillChild extends JSWindowActorChild {
    * undefined>}
    */
   async receiveMessage({ data, name }) {
-    if (this.#destroyed) {
-      return null;
-    }
-
     if (
-      this.#documentPreparationPromise ||
-      (!this.#smartFormFillDocument && this.document.readyState !== "loading")
+      !this.#smartFormFillDocument &&
+      this.document.readyState !== "loading"
     ) {
       await this.#prepareDocument();
     }

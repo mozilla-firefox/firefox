@@ -19,15 +19,11 @@ describe("First-turn outcome telemetry", () => {
     await submitSmartbar(browser);
     await page.engine.captureRequest({ purpose: "chat" });
 
-    const turnFinished = promiseTelemetryTurnFinished(browser);
     page.engine.engines.get("chat").rejectAllRequests();
 
-    const { detail } = await turnFinished;
-    Assert.equal(detail.outcome, "error", "The failed turn reports an error");
-    Assert.equal(
-      Glean.smartWindow.modelResponse.testGetValue()?.length,
-      1,
-      "The failed request is reported"
+    await TestUtils.waitForCondition(
+      () => Glean.smartWindow.modelResponse.testGetValue()?.length === 1,
+      "The failed response is reported"
     );
     Assert.equal(
       Glean.smartWindow.timeToTurnComplete.testGetValue(),
@@ -40,13 +36,12 @@ describe("First-turn outcome telemetry", () => {
       "A failed turn does not record accumulated timing"
     );
 
-    const retry = aiWindow.handleFooterAction({ action: "retry-after-error" });
+    aiWindow.handleFooterAction({ action: "retry-after-error" });
     await page.engine.respondTo({ purpose: "chat", response: "Recovered." });
-    await retry;
-    Assert.equal(
-      Glean.smartWindow.modelResponse.testGetValue()?.length,
-      2,
-      "The failed request and its successful retry are reported"
+
+    await TestUtils.waitForCondition(
+      () => Glean.smartWindow.modelResponse.testGetValue()?.length === 2,
+      "The retry succeeds"
     );
     Assert.equal(
       Glean.smartWindow.modelResponse.testGetValue()[1].extra.error,
@@ -69,19 +64,18 @@ describe("First-turn outcome telemetry", () => {
     await typeInSmartbar(browser, "stop this request");
     await submitSmartbar(browser);
     const pending = await page.engine.captureRequest({ purpose: "chat" });
-    const turnFinished = promiseTelemetryTurnFinished(browser);
+    const doc = aiWindow.ownerDocument;
 
-    await submitSmartbar(browser, { useButton: true });
+    doc.dispatchEvent(
+      new doc.defaultView.CustomEvent("smartbar-stop-generation")
+    );
 
     Assert.ok(!aiWindow.isGenerating, "The stop action ends generation");
 
     pending.respond("A late reply.");
-    const { detail } = await turnFinished;
-    Assert.equal(detail.outcome, "stopped", "A late reply does not undo stop");
-    Assert.equal(
-      Glean.smartWindow.modelResponse.testGetValue()?.length,
-      1,
-      "The cancelled request is reported once"
+    await TestUtils.waitForCondition(
+      () => Glean.smartWindow.modelResponse.testGetValue()?.length === 1,
+      "The cancelled request settles"
     );
 
     Assert.equal(

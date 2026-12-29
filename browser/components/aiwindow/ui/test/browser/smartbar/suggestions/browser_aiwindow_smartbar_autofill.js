@@ -36,12 +36,12 @@ describe("Smartbar autofill", () => {
   it("selects the autofilled suffix of a typed prefix", async () => {
     await typeInSmartbar(browser, PREFIX);
 
-    checkAutofilledSuffix(browser);
+    await waitForAutofill(browser);
   });
 
   it("reapplies the suffix after typing its next character", async () => {
     await typeInSmartbar(browser, PREFIX);
-    const autofilledValue = checkAutofilledSuffix(browser);
+    const autofilledValue = await waitForAutofill(browser);
     const nextChar = autofilledValue[PREFIX.length];
     const typedValue = `${PREFIX}${nextChar}`;
 
@@ -54,9 +54,11 @@ describe("Smartbar autofill", () => {
         const aiWindow = content.document.querySelector("ai-window");
         const smartbar = aiWindow.smartbar;
 
-        Assert.deepEqual(
-          [smartbar.value, smartbar.selectionStart, smartbar.selectionEnd],
-          [autofilled, typed.length, autofilled.length],
+        await ContentTaskUtils.waitForCondition(
+          () =>
+            smartbar.value === autofilled &&
+            smartbar.selectionStart === typed.length &&
+            smartbar.selectionEnd === autofilled.length,
           "Autofill suffix is correctly set and highlighted"
         );
 
@@ -77,17 +79,24 @@ describe("Smartbar autofill", () => {
 });
 
 /**
- * Checks the Smartbar autofilled "example.com/" and selected its suffix.
+ * Waits for the Smartbar to autofill "example.com/" after the typed PREFIX
+ * and select the autofilled suffix.
  *
  * @param {MozBrowser} browser - The browser element
- * @returns {string} The autofilled Smartbar value
+ * @returns {Promise<string>} The autofilled Smartbar value
  */
-function checkAutofilledSuffix(browser) {
-  const { smartbar } = AIWindowUI.findAiWindow(browser);
-  Assert.deepEqual(
-    [smartbar.value, smartbar.selectionStart, smartbar.selectionEnd],
-    ["example.com/", PREFIX.length, "example.com/".length],
-    "Autofill suffix is correctly set and highlighted"
-  );
-  return smartbar.value;
+function waitForAutofill(browser) {
+  return SpecialPowers.spawn(browser, [PREFIX], async typedPrefix => {
+    const aiWindow = content.document.querySelector("ai-window");
+    const smartbar = aiWindow.smartbar;
+
+    await ContentTaskUtils.waitForCondition(
+      () =>
+        smartbar.value === "example.com/" &&
+        smartbar.selectionStart === typedPrefix.length &&
+        smartbar.selectionEnd === smartbar.value.length,
+      "Autofill suffix is correctly set and highlighted"
+    );
+    return smartbar.value;
+  });
 }

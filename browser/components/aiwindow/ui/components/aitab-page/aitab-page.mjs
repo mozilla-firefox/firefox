@@ -49,7 +49,6 @@ const DELETE_PAGE_EVENT = "AITab:DeletePage";
 export class AITabPage extends MozLitElement {
   #renderers;
   #deleting = false;
-  #headingFontReady = Promise.resolve("unavailable");
 
   static properties = {
     page: { type: Object },
@@ -86,11 +85,6 @@ export class AITabPage extends MozLitElement {
       "AITab:RefreshPageData",
       this.#onRefreshPageData
     );
-  }
-
-  /** @returns {Promise<"ready"|"unavailable"|"error">} */
-  get headingFontReady() {
-    return this.#headingFontReady;
   }
 
   /**
@@ -218,8 +212,7 @@ export class AITabPage extends MozLitElement {
 
     let font = "unavailable";
     try {
-      this.#headingFontReady = this.#loadHeadingFont();
-      this.#headingFontReady.then(fontStatus => {
+      this.#loadHeadingFont().then(fontStatus => {
         font = fontStatus;
       });
       this.page = this.#isAITabDocument

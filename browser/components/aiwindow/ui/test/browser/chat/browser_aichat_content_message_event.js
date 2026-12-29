@@ -270,14 +270,16 @@ describe("assistant response announcer", () => {
 
   it("announces a completed reply", async () => {
     await typeInSmartbar(browser, "Hello");
-    const rendered = promiseAssistantMessageRendered(browser);
     await submitSmartbar(browser);
     const aichatBrowser = await getAichatBrowser(browser);
     await SpecialPowers.spawn(aichatBrowser, [], async () => {
       const chatContent = content.document.querySelector("ai-chat-content");
-      await chatContent.updateComplete;
-      const announcer = chatContent.shadowRoot.querySelector(
-        ".assistant-response-announcer"
+      const announcer = await ContentTaskUtils.waitForCondition(
+        () =>
+          chatContent.shadowRoot?.querySelector(
+            ".assistant-response-announcer"
+          ),
+        "assistant response announcer should exist"
       );
       Assert.equal(
         announcer.getAttribute("role"),
@@ -310,15 +312,13 @@ describe("assistant response announcer", () => {
       purpose: "chat",
       response: "**Final** answer\n\nSecond paragraph",
     });
-    await rendered;
 
     await SpecialPowers.spawn(aichatBrowser, [], async () => {
-      const chatContent = content.document.querySelector("ai-chat-content");
-      await chatContent.updateComplete;
-      Assert.ok(
-        content.wrappedJSObject.announcements.includes(
-          "Final answer Second paragraph"
-        ),
+      await ContentTaskUtils.waitForCondition(
+        () =>
+          content.wrappedJSObject.announcements.includes(
+            "Final answer Second paragraph"
+          ),
         "completed assistant response should be announced"
       );
     });

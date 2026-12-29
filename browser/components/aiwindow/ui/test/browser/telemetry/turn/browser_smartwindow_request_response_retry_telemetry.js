@@ -11,13 +11,15 @@ describe("SmartWindowRequestResponseTelemetry", () => {
     const { browser } = smartWindow;
 
     await typeInSmartbar(browser, "first attempt");
-    const turnFinished = promiseTelemetryTurnFinished(browser);
     await submitSmartbar(browser);
     await smartWindow.engine.respondTo({
       purpose: "chat",
       response: "Reply from mock.",
     });
-    await turnFinished;
+    await TestUtils.waitForCondition(
+      () => Glean.smartWindow.modelResponse.testGetValue()?.length >= 1,
+      "Wait for initial model_response"
+    );
 
     const aiWindow = browser.contentDocument.querySelector("ai-window");
     const lastAssistant = aiWindow.conversation.messages.findLast(
@@ -25,7 +27,7 @@ describe("SmartWindowRequestResponseTelemetry", () => {
     );
     Assert.ok(lastAssistant, "Have an assistant message to retry from");
 
-    const retry = aiWindow.handleFooterAction({
+    aiWindow.handleFooterAction({
       action: "retry",
       messageId: lastAssistant.id,
     });
@@ -34,7 +36,10 @@ describe("SmartWindowRequestResponseTelemetry", () => {
       purpose: "chat",
       response: "Reply from mock.",
     });
-    await retry;
+    await TestUtils.waitForCondition(
+      () => Glean.smartWindow.modelResponse.testGetValue()?.length >= 2,
+      "Wait for retry model_response"
+    );
 
     const responses = Glean.smartWindow.modelResponse.testGetValue();
     Assert.equal(responses.length, 2, "Two model_response events recorded");
@@ -56,13 +61,15 @@ describe("SmartWindowRequestResponseTelemetry", () => {
     const { browser } = smartWindow;
 
     await typeInSmartbar(browser, "first attempt");
-    const turnFinished = promiseTelemetryTurnFinished(browser);
     await submitSmartbar(browser);
     await smartWindow.engine.respondTo({
       purpose: "chat",
       response: "Reply from mock.",
     });
-    await turnFinished;
+    await TestUtils.waitForCondition(
+      () => Glean.smartWindow.modelResponse.testGetValue()?.length >= 1,
+      "Wait for initial model_response"
+    );
 
     const aiWindow = browser.contentDocument.querySelector("ai-window");
     const lastAssistant = aiWindow.conversation.messages.findLast(
@@ -75,12 +82,15 @@ describe("SmartWindowRequestResponseTelemetry", () => {
     const orchestrationError = new Error("boom");
     sb.stub(aiWindow.conversation, "retryMessage").rejects(orchestrationError);
 
-    const retry = aiWindow.handleFooterAction({
+    aiWindow.handleFooterAction({
       action: "retry",
       messageId: lastAssistant.id,
     });
 
-    await retry;
+    await TestUtils.waitForCondition(
+      () => Glean.smartWindow.modelResponse.testGetValue()?.length >= 2,
+      "Wait for retry-failure model_response"
+    );
 
     const responses = Glean.smartWindow.modelResponse.testGetValue();
     Assert.equal(responses.length, 2, "Two model_response events recorded");
@@ -100,13 +110,15 @@ describe("SmartWindowRequestResponseTelemetry", () => {
     const { browser } = smartWindow;
 
     await typeInSmartbar(browser, "first attempt");
-    const turnFinished = promiseTelemetryTurnFinished(browser);
     await submitSmartbar(browser);
     await smartWindow.engine.respondTo({
       purpose: "chat",
       response: "Reply from mock.",
     });
-    await turnFinished;
+    await TestUtils.waitForCondition(
+      () => Glean.smartWindow.modelResponse.testGetValue()?.length >= 1,
+      "Wait for initial model_response"
+    );
 
     const aiWindow = browser.contentDocument.querySelector("ai-window");
     const lastAssistant = aiWindow.conversation.messages.findLast(
@@ -117,12 +129,15 @@ describe("SmartWindowRequestResponseTelemetry", () => {
     taggedError.clientReason = "retryInvalidMessage";
     sb.stub(aiWindow.conversation, "retryMessage").rejects(taggedError);
 
-    const retry = aiWindow.handleFooterAction({
+    aiWindow.handleFooterAction({
       action: "retry",
       messageId: lastAssistant.id,
     });
 
-    await retry;
+    await TestUtils.waitForCondition(
+      () => Glean.smartWindow.modelResponse.testGetValue()?.length >= 2,
+      "Wait for retry-invalid model_response"
+    );
 
     const responses = Glean.smartWindow.modelResponse.testGetValue();
     Assert.equal(

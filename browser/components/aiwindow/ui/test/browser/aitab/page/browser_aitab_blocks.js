@@ -811,19 +811,9 @@ describe("AI Tab blocks", () => {
           await block.updateComplete;
 
           const image = block.shadowRoot.querySelector("aitab-image");
-          if (!image.failed) {
-            await ContentTaskUtils.waitForEvent(
-              image,
-              "error",
-              false,
-              null,
-              true
-            );
-          }
-          await image.updateComplete;
-          Assert.ok(
-            image.matches(":state(failed)"),
-            "The page CSP blocks the image"
+          await ContentTaskUtils.waitForCondition(
+            () => image.matches(":state(failed)"),
+            "The image fails once the page CSP blocks it"
           );
           Assert.equal(
             content.getComputedStyle(image).display,
@@ -899,9 +889,10 @@ describe("AI Tab blocks", () => {
         if (!img) {
           throw new Error("aitab-image did not render the thumbnail");
         }
-        if (!img.complete) {
-          await ContentTaskUtils.waitForEvent(img, "load");
-        }
+        await ContentTaskUtils.waitForCondition(
+          () => img.complete,
+          "The thumbnail finishes loading"
+        );
         Assert.equal(img.currentSrc, src, "The cached thumbnail URL is used");
         Assert.greater(img.naturalWidth, 0, "The thumbnail loads");
         Assert.equal(img.alt, "Smart Page illustration", "The alt text is set");

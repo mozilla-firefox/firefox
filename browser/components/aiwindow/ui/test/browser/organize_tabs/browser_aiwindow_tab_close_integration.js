@@ -40,13 +40,10 @@ describe("Smart Window close tabs tool UI", () => {
 
     await SpecialPowers.spawn(aichatBrowser, [], async () => {
       const chatContent = content.document.querySelector("ai-chat-content");
-      const chatRoot = chatContent.shadowRoot;
-      await ContentTaskUtils.waitForMutationCondition(
-        chatRoot,
-        { childList: true, subtree: true },
-        () => chatRoot.querySelector("ai-website-confirmation")
+      const confirmation = await ContentTaskUtils.waitForCondition(
+        () => chatContent.shadowRoot?.querySelector("ai-website-confirmation"),
+        "Wait for ai-website-confirmation component"
       );
-      const confirmation = chatRoot.querySelector("ai-website-confirmation");
       Assert.ok(confirmation, "Confirmation component should be rendered");
 
       const confirmationJS = confirmation.wrappedJSObject || confirmation;
@@ -102,13 +99,10 @@ describe("Smart Window close tabs tool UI", () => {
 
     await SpecialPowers.spawn(aichatBrowser, [], async () => {
       const chatContent = content.document.querySelector("ai-chat-content");
-      const chatRoot = chatContent.shadowRoot;
-      await ContentTaskUtils.waitForMutationCondition(
-        chatRoot,
-        { childList: true, subtree: true },
-        () => chatRoot.querySelector("ai-action-confirmation")
+      const actionResult = await ContentTaskUtils.waitForCondition(
+        () => chatContent.shadowRoot?.querySelector("ai-action-confirmation"),
+        "Wait for ai-action-confirmation component"
       );
-      const actionResult = chatRoot.querySelector("ai-action-confirmation");
       Assert.ok(actionResult, "Action result component should be rendered");
       Assert.ok(
         actionResult.parentElement?.parentElement?.classList.contains(
@@ -161,13 +155,10 @@ describe("Smart Window close tabs tool UI", () => {
 
     await SpecialPowers.spawn(aichatBrowser, [], async () => {
       const chatContent = content.document.querySelector("ai-chat-content");
-      const chatRoot = chatContent.shadowRoot;
-      await ContentTaskUtils.waitForMutationCondition(
-        chatRoot,
-        { childList: true, subtree: true },
-        () => chatRoot.querySelector("ai-action-confirmation")
+      const actionResult = await ContentTaskUtils.waitForCondition(
+        () => chatContent.shadowRoot?.querySelector("ai-action-confirmation"),
+        "Wait for ai-action-confirmation with restored state"
       );
-      const actionResult = chatRoot.querySelector("ai-action-confirmation");
       Assert.ok(
         actionResult,
         "Action result should be rendered with restored state"
@@ -208,10 +199,10 @@ describe("Smart Window close tabs tool UI", () => {
       });
       await SpecialPowers.spawn(aichatBrowser, [], async () => {
         const chatContent = content.document.querySelector("ai-chat-content");
-        await ContentTaskUtils.waitForMutationCondition(
-          chatContent.shadowRoot,
-          { childList: true, subtree: true },
-          () => chatContent.shadowRoot.querySelector("ai-website-confirmation")
+        await ContentTaskUtils.waitForCondition(
+          () =>
+            chatContent.shadowRoot?.querySelector("ai-website-confirmation"),
+          "Wait for confirmation before cancel"
         );
       });
     });
@@ -230,14 +221,15 @@ describe("Smart Window close tabs tool UI", () => {
 
       await SpecialPowers.spawn(aichatBrowser, [], async () => {
         const chatContent = content.document.querySelector("ai-chat-content");
-        await ContentTaskUtils.waitForMutationCondition(
-          chatContent.shadowRoot,
-          { childList: true, subtree: true },
-          () =>
-            !chatContent.shadowRoot.querySelector(
-              "ai-website-confirmation, ai-action-confirmation"
-            )
-        );
+        await ContentTaskUtils.waitForCondition(() => {
+          const hasConfirmation = chatContent.shadowRoot.querySelector(
+            "ai-website-confirmation"
+          );
+          const hasActionResult = chatContent.shadowRoot.querySelector(
+            "ai-action-confirmation"
+          );
+          return !hasConfirmation && !hasActionResult;
+        }, "Wait for UI components to be removed after cancellation");
         const confirmationAfterCancel = chatContent.shadowRoot.querySelector(
           "ai-website-confirmation"
         );
@@ -281,13 +273,10 @@ describe("Smart Window close tabs tool UI", () => {
 
     await SpecialPowers.spawn(aichatBrowser, [], async () => {
       const chatContent = content.document.querySelector("ai-chat-content");
-      const chatRoot = chatContent.shadowRoot;
-      await ContentTaskUtils.waitForMutationCondition(
-        chatRoot,
-        { childList: true, subtree: true },
-        () => chatRoot.querySelector("ai-website-confirmation")
+      const confirmation = await ContentTaskUtils.waitForCondition(
+        () => chatContent.shadowRoot?.querySelector("ai-website-confirmation"),
+        "Wait for ai-website-confirmation component"
       );
-      const confirmation = chatRoot.querySelector("ai-website-confirmation");
       let eventFired = false;
       let capturedDetail = null;
       chatContent.addEventListener(

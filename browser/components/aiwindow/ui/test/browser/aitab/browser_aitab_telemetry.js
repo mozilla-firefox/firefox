@@ -41,20 +41,20 @@ describe("AI Tab telemetry", () => {
   useTelemetry();
 
   it("records an unavailable view when the address has no page name", async () => {
-    const viewRecorded = observeAITabView();
     await BrowserTestUtils.withNewTab("about:smartpage", async browser => {
       await SpecialPowers.spawn(browser, [], async () => {
         await content.customElements.whenDefined("aitab-page");
         const page =
           content.document.querySelector("aitab-page").wrappedJSObject;
-        await page.updateComplete;
-        await ContentTaskUtils.waitForMutationCondition(
-          Cu.unwaiveXrays(page.shadowRoot),
-          { childList: true },
-          () => page.shadowRoot.querySelector(".aitab-sheet, aitab-error")
+        await ContentTaskUtils.waitForCondition(
+          () => page.status != "loading",
+          "The page finishes its lookup"
         );
       });
-      await viewRecorded(browser);
+      await TestUtils.waitForCondition(
+        () => Glean.smartWindow.aitabView.testGetValue()?.length,
+        "The view event is recorded"
+      );
     });
 
     const events = Glean.smartWindow.aitabView.testGetValue();
@@ -64,7 +64,6 @@ describe("AI Tab telemetry", () => {
   });
 
   it("records an unavailable view when the page is not stored", async () => {
-    const viewRecorded = observeAITabView();
     await BrowserTestUtils.withNewTab(
       "about:smartpage?page=missing_page",
       async browser => {
@@ -72,11 +71,9 @@ describe("AI Tab telemetry", () => {
           await content.customElements.whenDefined("aitab-page");
           const page =
             content.document.querySelector("aitab-page").wrappedJSObject;
-          await page.updateComplete;
-          await ContentTaskUtils.waitForMutationCondition(
-            Cu.unwaiveXrays(page.shadowRoot),
-            { childList: true },
-            () => page.shadowRoot.querySelector(".aitab-sheet, aitab-error")
+          await ContentTaskUtils.waitForCondition(
+            () => page.status != "loading",
+            "The page finishes its lookup"
           );
           Assert.equal(
             page.status,
@@ -84,7 +81,10 @@ describe("AI Tab telemetry", () => {
             "A missing row leaves the page unavailable"
           );
         });
-        await viewRecorded(browser);
+        await TestUtils.waitForCondition(
+          () => Glean.smartWindow.aitabView.testGetValue()?.length,
+          "The view event is recorded"
+        );
       }
     );
 
@@ -106,20 +106,18 @@ describe("AI Tab telemetry", () => {
     useTelemetry();
 
     it("records a ready view", async () => {
-      const viewRecorded = observeAITabView();
       await BrowserTestUtils.withNewTab(
         `about:smartpage?page=${READY_SLUG}`,
         async browser => {
           await waitForReadyPage(browser);
-          await viewRecorded(browser);
-          const [view] = Glean.smartWindow.aitabView.testGetValue();
-          Assert.equal(
-            view.extra.outcome,
-            "ready",
+          await TestUtils.waitForCondition(
+            () =>
+              Glean.smartWindow.aitabView.testGetValue()?.[0]?.extra.outcome ==
+              "ready",
             "The ready view is recorded"
           );
           Assert.equal(
-            view.extra.font,
+            Glean.smartWindow.aitabView.testGetValue()[0].extra.font,
             "unavailable",
             "No heading font bytes leaves the face uninstalled"
           );
@@ -152,28 +150,26 @@ describe("AI Tab telemetry", () => {
           await SpecialPowers.spawn(browser, [], async () => {
             const page = content.document.querySelector("aitab-page");
             const header = page.shadowRoot.querySelector("aitab-header");
-            await header.wrappedJSObject.updateComplete;
-            const group = header.shadowRoot.querySelector(
-              "ai-grouped-chip-container"
+            await ContentTaskUtils.waitForCondition(
+              () =>
+                header.shadowRoot
+                  ?.querySelector("ai-grouped-chip-container")
+                  ?.shadowRoot?.querySelector("smartwindow-panel-list"),
+              "The header reference renders"
             );
-            await group.wrappedJSObject.updateComplete;
-            const findMenu = () =>
-              group.shadowRoot.querySelector("smartwindow-panel-list");
-            await ContentTaskUtils.waitForMutationCondition(
-              group.shadowRoot,
-              { childList: true, subtree: true },
-              findMenu
-            );
-            findMenu().dispatchEvent(
-              new content.CustomEvent("item-selected", {
-                bubbles: true,
-                composed: true,
-                detail: Cu.cloneInto(
-                  { id: "https://example.com/source" },
-                  content
-                ),
-              })
-            );
+            header.shadowRoot
+              .querySelector("ai-grouped-chip-container")
+              .shadowRoot.querySelector("smartwindow-panel-list")
+              .dispatchEvent(
+                new content.CustomEvent("item-selected", {
+                  bubbles: true,
+                  composed: true,
+                  detail: Cu.cloneInto(
+                    { id: "https://example.com/source" },
+                    content
+                  ),
+                })
+              );
           });
           tabs.track(await opened);
 
@@ -256,11 +252,9 @@ async function waitForReadyPage(browser) {
   await SpecialPowers.spawn(browser, [], async () => {
     await content.customElements.whenDefined("aitab-page");
     const page = content.document.querySelector("aitab-page").wrappedJSObject;
-    await page.updateComplete;
-    await ContentTaskUtils.waitForMutationCondition(
-      Cu.unwaiveXrays(page.shadowRoot),
-      { childList: true },
-      () => page.shadowRoot.querySelector(".aitab-sheet")
+    await ContentTaskUtils.waitForCondition(
+      () => page.status == "ready",
+      "The stored page renders"
     );
   });
 }

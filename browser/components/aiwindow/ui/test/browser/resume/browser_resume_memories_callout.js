@@ -47,14 +47,10 @@ describe("memories applied callout", () => {
   });
 
   it("shows on the first reply that applies memories", async () => {
-    const calloutShown = TestUtils.waitForPrefChange(
-      PREF_HAS_SEEN_MEMORIES,
-      Boolean
-    );
     emitAssistantReplyWithMemories(conversation, "enter");
 
-    Assert.ok(
-      await calloutShown,
+    await TestUtils.waitForCondition(
+      () => Services.prefs.getBoolPref(PREF_HAS_SEEN_MEMORIES),
       "A reply with memories shows the callout and consumes the pref"
     );
   });
@@ -67,14 +63,9 @@ describe("memories applied callout", () => {
     );
 
     conversation.addUserMessage("Tell me more");
-    const calloutShown = TestUtils.waitForPrefChange(
-      PREF_HAS_SEEN_MEMORIES,
-      Boolean
-    );
     emitAssistantReplyWithMemories(conversation, "follow-up");
-
-    Assert.ok(
-      await calloutShown,
+    await TestUtils.waitForCondition(
+      () => Services.prefs.getBoolPref(PREF_HAS_SEEN_MEMORIES),
       "The next reply with memories shows the callout and consumes the pref"
     );
   });

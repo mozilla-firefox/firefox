@@ -840,13 +840,13 @@ add_task(async function test_generateAITab_corrects_invalid_page() {
 
     // The failed attempt is not a part of the conversation that a later
     // modification continues.
-    convId = page.toolConvId;
-    const after = await storedAITabConvIds();
-    Assert.deepEqual(
-      [...after].filter(id => !before.has(id)),
-      [convId],
-      "generation stores one tool conversation"
-    );
+    let added = [];
+    await TestUtils.waitForCondition(async () => {
+      const after = await storedAITabConvIds();
+      added = [...after].filter(id => !before.has(id));
+      return added.length;
+    }, "generation stores one tool conversation");
+    convId = added[0];
     const stored = await lazy.ConversationStore.findConversationById(convId);
     const roles = stored
       .getMessagesInChatCompletionsFormat()
@@ -1435,14 +1435,18 @@ add_task(async function test_generateAITab_persists_its_tool_conversation() {
       purpose: lazy.MODEL_FEATURES.AITAB,
     });
     respond(JSON.stringify(GENERATED_SURFACE));
-    const page = await storedPage(await call);
-    convId = page.toolConvId;
-    const after = await storedAITabConvIds();
-    Assert.deepEqual(
-      [...after].filter(id => !before.has(id)),
-      [convId],
-      "Generation stores exactly one tool conversation"
-    );
+    await storedPage(await call);
+
+    // The save runs in the background, so the row may land after the call
+    // returns.
+    let added = [];
+    await TestUtils.waitForCondition(async () => {
+      const after = await storedAITabConvIds();
+      added = [...after].filter(id => !before.has(id));
+      return added.length;
+    }, "generation stores one tool conversation");
+    Assert.equal(added.length, 1, "exactly one tool conversation is stored");
+    convId = added[0];
 
     // Nothing here sets the flags or the URLs: generateAITab does. Reading
     // the row back is what shows it did, and did it before saving.
@@ -1498,22 +1502,11 @@ add_task(async function test_closed_page_in_history_gets_url_token() {
       return call;
     })();
     const viewerURL = lazy.AITab.buildViewerURL(created.page.slug);
-    const titled = lazy.PlacesTestUtils.waitForNotification(
-      "page-title-changed",
-      events =>
-        events.some(
-          event =>
-            event.url === viewerURL && event.title.includes("Hotels in Lisbon")
-        )
-    );
     pageTab = await BrowserTestUtils.openNewForegroundTab(gBrowser, viewerURL);
-    await titled;
-    const visit = await PlacesUtils.history.fetch(viewerURL);
-    Assert.stringContains(
-      visit.title,
-      "Hotels in Lisbon",
-      "History records the page's title"
-    );
+    await TestUtils.waitForCondition(async () => {
+      const visit = await PlacesUtils.history.fetch(viewerURL);
+      return visit?.title?.includes("Hotels in Lisbon");
+    }, "history records the opened page with its title");
     BrowserTestUtils.removeTab(pageTab);
     pageTab = null;
     await lazy.PlacesTestUtils.addVisits([

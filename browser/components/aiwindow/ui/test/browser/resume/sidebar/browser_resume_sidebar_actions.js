@@ -7,17 +7,22 @@ describe("resuming a journey from the sidebar", () => {
   const page = useSidebarJourneys();
 
   it("resumes the journey from the page", async () => {
-    const { win, stubs } = page;
-    await openAIWindowSidebar(win, JOURNEY_URL);
+    const { win, stubs, engine } = page;
+    const { sidebarBrowser } = await openAIWindowSidebar(win, JOURNEY_URL);
     await waitForResumeChip(win);
 
-    await resumeFromSidebar(page);
+    (await getPromptButtons(sidebarBrowser))[0].click();
+    await engine.respondTo({
+      purpose: "chat",
+      response: "Sure.",
+    });
 
-    const { messages, securityProperties, seenUrls } =
-      getSidebarAIWindow(win).conversation;
-    const card = messages.find(message => message.toolUIData);
-    Assert.ok(card, "The journey resumes with its tabs card");
-    const { toolUIData } = card;
+    const aiWindow = getSidebarAIWindow(win);
+    const { toolUIData } = await TestUtils.waitForCondition(
+      () => aiWindow.conversation.messages.find(message => message.toolUIData),
+      "The journey resumes with its tabs card"
+    );
+    const { messages, securityProperties, seenUrls } = aiWindow.conversation;
     Assert.ok(
       messages.some(message => message.content.contextPageUrl === JOURNEY_URL),
       "The resume request records the page it came from"
@@ -57,19 +62,16 @@ describe("resuming a journey from the sidebar", () => {
 
   it("doesn’t resume the journey of a deleted memory", async () => {
     const { win, stubs } = page;
-    await openAIWindowSidebar(win, JOURNEY_URL);
+    const { sidebarBrowser } = await openAIWindowSidebar(win, JOURNEY_URL);
     await waitForResumeChip(win);
     const aiWindow = getSidebarAIWindow(win);
 
     MemoriesManager.getAllMemories.resolves([]);
-    const [chip] = querySidebarPrompts(win, ".sw-prompt-button");
-    const removed = waitForChange(
-      chip.getRootNode(),
+    (await getPromptButtons(sidebarBrowser))[0].click();
+    await TestUtils.waitForCondition(
       () => !getPromptLabels(win).includes(RESUME_HEADLINE),
       "The chip of a deleted memory is removed"
     );
-    chip.click();
-    await removed;
     Assert.equal(
       aiWindow.conversationMessageCount,
       0,
@@ -88,30 +90,55 @@ describe("resuming a journey from the sidebar", () => {
   });
 
   it("doesn’t offer the journey in a tab it was resumed into", async () => {
-    const { win } = page;
+    const { win, engine } = page;
     const { sidebarBrowser } = await openAIWindowSidebar(win, JOURNEY_URL);
     await waitForResumeChip(win);
     const journeyTab = win.gBrowser.selectedTab;
     const resumedTab = await page.openTab(OTHER_JOURNEY_PAGE_URL);
     await waitForResumeChip(win);
     // Settled starters are restored rather than reloaded on switch-back.
-    const journeyTabShown = promiseSidebarShowsTab(win, journeyTab);
+    await TestUtils.waitForCondition(
+      () => getSidebarAIWindow(win).conversation.transientStarters,
+      "The other journey tab’s starters settle"
+    );
     await BrowserTestUtils.switchTab(win.gBrowser, journeyTab);
-    await journeyTabShown;
-    // Updates to the reply reset the card’s rows, so tick one after the last.
-    await resumeFromSidebar(page);
+    await waitForResumeChip(win);
+    (await getPromptButtons(sidebarBrowser))[0].click();
+    await engine.respondTo({
+      purpose: "chat",
+      response: "Sure.",
+    });
 
+    const aiWindow = getSidebarAIWindow(win);
+    await TestUtils.waitForCondition(
+      () => aiWindow.conversationMessageCount,
+      "The journey resumes in the sidebar conversation"
+    );
+    // The card rerenders when the turn ends, which drops ticked rows.
+    await waitForSmartbarIdle(sidebarBrowser);
+
+    // Its first load can still be switching processes.
     const aichatBrowser = await getAichatBrowser(sidebarBrowser);
     await SpecialPowers.spawn(
       aichatBrowser,
       [OTHER_JOURNEY_PAGE_URL],
       async url => {
-        const { shadowRoot } =
-          content.document.querySelector("ai-chat-content");
+        const shadowRoot = await ContentTaskUtils.waitForCondition(
+          () => content.document.querySelector("ai-chat-content")?.shadowRoot,
+          "The chat content renders"
+        );
         await ContentTaskUtils.waitForMutationCondition(
           shadowRoot,
           { childList: true, subtree: true },
           () => shadowRoot.querySelector("ai-website-confirmation")
+        );
+        // Updates to the reply reset the card’s rows, so wait for the last.
+        await ContentTaskUtils.waitForCondition(
+          () =>
+            Array.from(shadowRoot.querySelectorAll("ai-chat-message")).some(
+              message => message.wrappedJSObject.complete
+            ),
+          "The resumed reply is complete"
         );
         const card = shadowRoot.querySelector("ai-website-confirmation");
         await card.updateComplete;
@@ -122,12 +149,14 @@ describe("resuming a journey from the sidebar", () => {
           .querySelector("moz-checkbox")
           .shadowRoot.querySelector("input")
           .click();
+        await ContentTaskUtils.waitForCondition(
+          () => row.wrappedJSObject.checked,
+          "The journey tab is ticked"
+        );
         await card.updateComplete;
-        Assert.ok(row.wrappedJSObject.checked, "The journey tab is ticked");
       }
     );
 
-    const resumedTabShown = promiseSidebarShowsTab(win, resumedTab);
     // Not awaited, as confirming switches tabs and tears this content down.
     SpecialPowers.spawn(aichatBrowser, [], () => {
       content.document
@@ -137,11 +166,12 @@ describe("resuming a journey from the sidebar", () => {
         .click();
     }).catch(() => {});
 
-    await resumedTabShown;
-    Assert.equal(
-      win.gBrowser.selectedTab,
-      resumedTab,
-      "Confirming switches to the ticked tab"
+    await TestUtils.waitForCondition(
+      () =>
+        win.gBrowser.selectedTab === resumedTab &&
+        aiWindow.conversation.transientStarterUrl === OTHER_JOURNEY_PAGE_URL &&
+        aiWindow.conversation.transientStarters,
+      "Starters settle for the resumed tab"
     );
     Assert.ok(
       !getPromptLabels(win).includes(RESUME_HEADLINE),

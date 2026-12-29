@@ -18,9 +18,7 @@ describe("Smartbar context chip for a tab added with the + button", () => {
     await BrowserTestUtils.browserLoaded(tab.linkedBrowser, {
       wantLoad: WEBSITE_TITLE_PAGE,
     });
-    await waitForAttribute(
-      tab,
-      "label",
+    await TestUtils.waitForCondition(
       () => tab.label === "Website Title",
       "Wait for second tab title to update"
     );

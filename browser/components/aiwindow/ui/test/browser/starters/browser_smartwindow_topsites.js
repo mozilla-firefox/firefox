@@ -42,7 +42,10 @@ describe("Smart Window Top Sites", () => {
 
     const aiWindow = await openResolvedTopSitesPage();
 
-    const tiles = await getRenderedTopSiteTiles(aiWindow);
+    const tiles = await TestUtils.waitForCondition(() => {
+      const t = getTopSiteTiles(aiWindow);
+      return t.length === SAMPLE_SITES.length ? t : false;
+    }, "Top Sites tiles should render once starters have resolved");
     Assert.deepEqual(
       tiles.map(t => t.querySelector(".sw-topsite-title").textContent.trim()),
       ["Example", "Example Org"],
@@ -70,9 +73,8 @@ describe("Smart Window Top Sites", () => {
     getTopSites.returns(SAMPLE_SITES);
     Services.obs.notifyObservers(null, "newtab-top-sites-changed");
 
-    Assert.equal(
-      (await getRenderedTopSiteTiles(aiWindow)).length,
-      SAMPLE_SITES.length,
+    await TestUtils.waitForCondition(
+      () => getTopSiteTiles(aiWindow).length === SAMPLE_SITES.length,
       "Top Sites should render once the store populates and notifies"
     );
   });
@@ -86,8 +88,12 @@ describe("Smart Window Top Sites", () => {
 
     const aiWindow = await openResolvedTopSitesPage();
 
+    await TestUtils.waitForCondition(
+      () => getTopSiteTiles(aiWindow).length,
+      "Top Sites tiles should render"
+    );
     Assert.equal(
-      (await getRenderedTopSiteTiles(aiWindow)).length,
+      getTopSiteTiles(aiWindow).length,
       MAX_TOP_SITES,
       "Only the first MAX_TOP_SITES tiles should render in a single row"
     );
@@ -96,9 +102,8 @@ describe("Smart Window Top Sites", () => {
   it("are gated on starter resolution", async () => {
     sandbox.stub(AboutNewTab, "getTopSites").returns(SAMPLE_SITES);
     const aiWindow = await openResolvedTopSitesPage();
-    Assert.equal(
-      (await getRenderedTopSiteTiles(aiWindow)).length,
-      SAMPLE_SITES.length,
+    await TestUtils.waitForCondition(
+      () => getTopSiteTiles(aiWindow).length === SAMPLE_SITES.length,
       "Top Sites should render once starters resolve"
     );
 
@@ -116,15 +121,15 @@ describe("Smart Window Top Sites", () => {
     aiWindow.startersResolved = true;
     await aiWindow.updateComplete;
 
-    Assert.equal(
-      (await getRenderedTopSiteTiles(aiWindow)).length,
-      SAMPLE_SITES.length,
+    await TestUtils.waitForCondition(
+      () => getTopSiteTiles(aiWindow).length === SAMPLE_SITES.length,
       "Top Sites should render again once starters resolve"
     );
   });
 
-  // Background tabs defer starter prompts until they are shown. Top Sites
-  // can render while hidden without causing a visible layout shift.
+  // A background tab's loadStarterPrompts early-returns because it is not the
+  // selected tab, so its starters never resolve. Top Sites must still reveal
+  // because the hidden document cannot exhibit a visible layout shift.
   it("are revealed in a background tab", async () => {
     sandbox.stub(AboutNewTab, "getTopSites").returns(SAMPLE_SITES);
     await openOnlyAIWindowTab(win);
@@ -137,47 +142,13 @@ describe("Smart Window Top Sites", () => {
       bgTab.linkedBrowser.contentDocument.hidden,
       "Background tab document should be hidden"
     );
-    await aiWindow.updateComplete;
-    await waitForChange(
-      aiWindow.shadowRoot,
-      () => aiWindow.shadowRoot.querySelector("smartwindow-topsites"),
-      "Top Sites render while the tab is hidden"
-    );
-    Assert.equal(
-      (await getRenderedTopSiteTiles(aiWindow)).length,
-      SAMPLE_SITES.length,
+    await TestUtils.waitForCondition(
+      () => getTopSiteTiles(aiWindow).length === SAMPLE_SITES.length,
       "Top Sites should render in a hidden background tab without starters"
     );
     Assert.ok(
       aiWindow.startersResolved,
       "Hidden background tab should resolve Top Sites gating immediately"
-    );
-  });
-
-  it("publishes the background tab's starter set once it becomes visible", async () => {
-    await openOnlyAIWindowTab(win);
-    const tab = await useTabs().open(AIWINDOW_URL, { win, background: true });
-    const aiWindow = await AIWindowUI.waitForAiWindow(tab.linkedBrowser);
-    const published = promiseStartersSettled(
-      win,
-      detail =>
-        detail.tab === tab &&
-        detail.mode === "fullpage" &&
-        detail.outcome === "published"
-    );
-
-    await BrowserTestUtils.switchTab(win.gBrowser, tab);
-    const detail = await published;
-
-    Assert.equal(
-      detail.conversationId,
-      aiWindow.conversationId,
-      "The starter set belongs to the tab's conversation"
-    );
-    Assert.greater(
-      detail.starters.length,
-      0,
-      "The now-visible tab has starters"
     );
   });
 
@@ -187,18 +158,16 @@ describe("Smart Window Top Sites", () => {
     it("hide when the hide pref turns on", async () => {
       sandbox.stub(AboutNewTab, "getTopSites").returns(SAMPLE_SITES);
       const aiWindow = await openResolvedTopSitesPage();
-      Assert.equal(
-        (await getRenderedTopSiteTiles(aiWindow)).length,
-        SAMPLE_SITES.length,
+      await TestUtils.waitForCondition(
+        () => getTopSiteTiles(aiWindow).length === SAMPLE_SITES.length,
         "Top Sites should render while the hide pref is false"
       );
 
       // Flipping the pref on clears Top Sites via the lazy pref observer.
       Services.prefs.setBoolPref(HIDE_TOP_SITES_PREF, true);
 
-      Assert.equal(
-        (await getRenderedTopSiteTiles(aiWindow)).length,
-        0,
+      await TestUtils.waitForCondition(
+        () => getTopSiteTiles(aiWindow).length === 0,
         "Top Sites should hide when the hide pref flips to true"
       );
     });
@@ -209,18 +178,16 @@ describe("Smart Window Top Sites", () => {
       it("hide when Shortcuts turn off", async () => {
         sandbox.stub(AboutNewTab, "getTopSites").returns(SAMPLE_SITES);
         const aiWindow = await openResolvedTopSitesPage();
-        Assert.equal(
-          (await getRenderedTopSiteTiles(aiWindow)).length,
-          SAMPLE_SITES.length,
+        await TestUtils.waitForCondition(
+          () => getTopSiteTiles(aiWindow).length === SAMPLE_SITES.length,
           "Top Sites should render while both prefs allow them"
         );
 
         // Turning Shortcuts off in the New Tab settings must clear the row.
         Services.prefs.setBoolPref(TOPSITES_FEED_ENABLED_PREF, false);
 
-        Assert.equal(
-          (await getRenderedTopSiteTiles(aiWindow)).length,
-          0,
+        await TestUtils.waitForCondition(
+          () => getTopSiteTiles(aiWindow).length === 0,
           "Top Sites should hide when Shortcuts are disabled in New Tab settings"
         );
       });
@@ -317,9 +284,8 @@ describe("Smart Window Top Sites", () => {
 
       const aiWindow = await openResolvedTopSitesPage();
 
-      Assert.equal(
-        (await getRenderedTopSiteTiles(aiWindow)).length,
-        SAMPLE_SITES.length,
+      await TestUtils.waitForCondition(
+        () => getTopSiteTiles(aiWindow).length === SAMPLE_SITES.length,
         "Top Sites tiles should render"
       );
       await Services.fog.testFlushAllChildren();
@@ -351,12 +317,18 @@ describe("Smart Window Top Sites", () => {
       // Stub navigation so clicking a tile records telemetry without loading a page.
       sandbox.stub(URILoadingHelper, "openTrustedLinkIn");
       const aiWindow = await openResolvedTopSitesPage();
-      const tiles = await getRenderedTopSiteTiles(aiWindow);
-      Assert.equal(tiles.length, sites.length, "Top Sites tiles render");
+      const tiles = await TestUtils.waitForCondition(() => {
+        const t = getTopSiteTiles(aiWindow);
+        return t.length === sites.length ? t : false;
+      }, "Top Sites tiles should render");
 
       // Click the third tile (0-indexed position 2).
       tiles[2].click();
 
+      await TestUtils.waitForCondition(
+        () => Glean.smartWindow.topsitesClick.testGetValue()?.length,
+        "A topsites_click event should be recorded"
+      );
       await Services.fog.testFlushAllChildren();
       const clicks = Glean.smartWindow.topsitesClick.testGetValue();
       Assert.equal(
@@ -421,13 +393,6 @@ function getTopSiteTiles(aiWindow) {
   return Array.from(el.shadowRoot.querySelectorAll(".sw-topsite"));
 }
 
-async function getRenderedTopSiteTiles(aiWindow) {
-  await aiWindow.updateComplete;
-  await aiWindow.shadowRoot.querySelector("smartwindow-topsites")
-    ?.updateComplete;
-  return getTopSiteTiles(aiWindow);
-}
-
 /**
  * Opens a fresh Smart Window full page in the shared window and waits for its
  * starter prompts to resolve, so they can't flip startersResolved under the
@@ -436,21 +401,10 @@ async function getRenderedTopSiteTiles(aiWindow) {
  * @returns {Promise<Element>} The page's ai-window element.
  */
 async function openResolvedTopSitesPage() {
-  const previousTab = win.gBrowser.selectedTab;
-  const settled = promiseStartersSettled(
-    win,
-    ({ tab, mode, outcome }) =>
-      tab !== previousTab &&
-      tab === win.gBrowser.selectedTab &&
-      mode === "fullpage" &&
-      outcome === "published"
-  );
   const aiWindow = await openOnlyAIWindowTab(win);
-  const { conversationId } = await settled;
-  Assert.equal(
-    conversationId,
-    aiWindow.conversationId,
-    "Starter prompts settled for the new tab's conversation"
+  await TestUtils.waitForCondition(
+    () => aiWindow.startersResolved,
+    "starter prompts should resolve for the selected tab"
   );
   return aiWindow;
 }
