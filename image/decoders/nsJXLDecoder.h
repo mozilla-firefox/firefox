@@ -23,6 +23,10 @@ class nsJXLDecoder final : public Decoder {
 
   DecoderType GetType() const override { return DecoderType::JXL; }
 
+  uint32_t GetIntermediatePassCount() const override {
+    return mIntermediatePassCount;
+  }
+
 #ifdef DEBUG
   // Debug-only (for tests): number of times WritePixelRowsToPipe has run on
   // this decoder. Counts both partial flushes and the final frame write.
@@ -154,6 +158,7 @@ class nsJXLDecoder final : public Decoder {
   DecoderState mDecoderState = DecoderState::Initial;
 
   uint32_t mFrameIndex = 0;
+  uint32_t mIntermediatePassCount = 0;
 
   // Field wrapper that asserts on read before first write and asserts on any
   // write after the first.

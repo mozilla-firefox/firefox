@@ -1053,7 +1053,9 @@ void nsJXLDecoder::FlushPartialFrame() {
   }
 
   mCurrentPipe->ResetToFirstRow();
-  WritePixelRowsToPipe();
+  if (WritePixelRowsToPipe()) {
+    ++mIntermediatePassCount;
+  }
 
   if (Maybe<SurfaceInvalidRect> invalidRect = mCurrentPipe->TakeInvalidRect()) {
     PostInvalidation(invalidRect->mInputSpaceRect,

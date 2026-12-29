@@ -123,6 +123,15 @@ promise_test(async t => {
 }, 'Interlaced PNG yields partial images when completeFramesOnly is false.');
 
 promise_test(async t => {
+  const bytes = await fetchBytes('/jpegxl/resources/green_queen_vardct_e3.jxl');
+  const size = Math.ceil(bytes.length / 8);
+  const chunks =
+      Array.from({length: 8}, (_, i) => bytes.slice(i * size, (i + 1) * size));
+  await testPartialImages(
+      await createDecoder(t, chunks, 'image/jxl'), /* isFourColors */ false);
+}, 'Lossy JPEG XL yields partial images when completeFramesOnly is false.');
+
+promise_test(async t => {
   const {decoder, send} = await createProgressiveDecoder(t);
 
   const completePromise = decoder.decode({completeFramesOnly: true});
