@@ -1,6 +1,8 @@
 [DEFAULT]
 subsuite = "mozbase"
 
+["test_cleanup.py"]
+
 ["test_detached.py"]
 skip-if = ["os == 'win'"]  # Bug 1493796
 

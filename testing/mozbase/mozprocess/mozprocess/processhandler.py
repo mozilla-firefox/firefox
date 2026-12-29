@@ -157,6 +157,10 @@ class ProcessHandlerMixin:
             thread = threading.current_thread().name
             print(f"DBG::MOZPROC PID:{self.pid} ({thread}) | {msg}")
 
+        def info(self, msg):
+            thread = threading.current_thread().name
+            print(f"INFO::MOZPROC PID:{self.pid} ({thread}) | {msg}")
+
         def __del__(self):
             if isWin:
                 _maxint = sys.maxsize
@@ -760,20 +764,19 @@ falling back to not using job objects for managing child processes""",
                     self._io_port = None
 
             def _cleanup(self):
-                self._cleanup_lock.acquire()
-                self._cleanup_job_io_port()
-                if self._thread and self._thread != winprocess.INVALID_HANDLE_VALUE:
-                    self._thread.Close()
-                    self._thread = None
-                else:
-                    self._thread = None
+                with self._cleanup_lock:
+                    self._cleanup_job_io_port()
+                    if self._thread and self._thread != winprocess.INVALID_HANDLE_VALUE:
+                        self._thread.Close()
+                        self._thread = None
+                    else:
+                        self._thread = None
 
-                if self._handle and self._handle != winprocess.INVALID_HANDLE_VALUE:
-                    self._handle.Close()
-                    self._handle = None
-                else:
-                    self._handle = None
-                self._cleanup_lock.release()
+                    if self._handle and self._handle != winprocess.INVALID_HANDLE_VALUE:
+                        self._handle.Close()
+                        self._handle = None
+                    else:
+                        self._handle = None
 
         else:
 
