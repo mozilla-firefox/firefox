@@ -13,6 +13,7 @@ import androidx.room.Query
 import androidx.room.RewriteQueriesToDropUnusedColumns
 import androidx.room.Transaction
 import java.lang.Exception
+import kotlinx.coroutines.flow.Flow
 
 /** Dao for saving and accessing crash related information. */
 @Dao
@@ -27,6 +28,11 @@ internal interface CrashDao {
     @Transaction
     @Query("SELECT * FROM crashes ORDER BY created_at DESC")
     fun getCrashesWithReports(): LiveData<List<CrashWithReports>>
+
+    /** Observes saved crashes with their reports, newest first. */
+    @Transaction
+    @Query("SELECT * FROM crashes ORDER BY created_at DESC")
+    fun observeCrashesWithReports(): Flow<List<CrashWithReports>>
 
     /** Returns saved crashes that haven't been reported. */
     @RewriteQueriesToDropUnusedColumns

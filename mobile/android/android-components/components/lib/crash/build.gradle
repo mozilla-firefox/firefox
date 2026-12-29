@@ -5,6 +5,7 @@
 plugins {
     id 'com.android.library'
     alias(libs.plugins.dependency.analysis)
+    alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
 }
@@ -33,6 +34,7 @@ android {
     }
 
     buildFeatures {
+        compose = true
         viewBinding = true
         buildConfig = true
     }
@@ -55,6 +57,7 @@ dependencies {
     // send crash reports to Socorro (GV).
     compileOnly libs.mozilla.glean
 
+    implementation project(':components:compose-base')
     implementation project(':components:support-base')
     implementation project(':components:support-ktx')
     implementation project(':components:support-utils')
@@ -62,16 +65,26 @@ dependencies {
     api libs.androidx.appcompat
     api libs.androidx.fragment
     implementation libs.androidx.activity
+    implementation platform(libs.androidx.compose.bom)
+    implementation libs.androidx.compose.foundation
+    implementation libs.androidx.compose.material3
+    implementation libs.androidx.compose.ui
+    implementation libs.androidx.compose.ui.tooling.preview
     implementation libs.androidx.constraintlayout
     implementation libs.androidx.core
+    implementation libs.androidx.lifecycle.compose
     implementation libs.androidx.recyclerview
     implementation libs.androidx.room.runtime
     ksp libs.androidx.room.compiler
     implementation libs.kotlinx.coroutines
     implementation libs.kotlinx.serialization.json
 
+    debugImplementation libs.androidx.compose.ui.tooling
+
     testImplementation project(':components:support-test')
 
+    testImplementation libs.androidx.compose.ui.test
+    testImplementation libs.androidx.compose.ui.test.manifest
     testImplementation libs.androidx.test.core
     testImplementation libs.androidx.test.junit
     testImplementation libs.androidx.work.testing

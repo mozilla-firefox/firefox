@@ -2193,6 +2193,7 @@ projects:
     upstream_dependencies:
     - components:browser-engine-gecko
     - components:browser-state
+    - components:compose-base
     - components:concept-awesomebar
     - components:concept-base
     - components:concept-engine
@@ -2209,11 +2210,14 @@ projects:
     - components:support-test
     - components:support-utils
     - components:tooling-lint
+    - components:ui-colors
+    - components:ui-icons
   components:lib-crash-sentry:
     description: A crash reporter for Sentry.io that that uses lib-crash.
     path: components/lib/crash-sentry
     publish: true
     upstream_dependencies:
+    - components:compose-base
     - components:concept-base
     - components:concept-fetch
     - components:lib-crash
@@ -2223,6 +2227,8 @@ projects:
     - components:support-test
     - components:support-utils
     - components:tooling-lint
+    - components:ui-colors
+    - components:ui-icons
   components:lib-dataprotect:
     description: A component using AndroidKeyStore to protect user data.
     path: components/lib/dataprotect
@@ -2575,6 +2581,7 @@ projects:
     path: samples/crash
     publish: false
     upstream_dependencies:
+    - components:compose-base
     - components:concept-base
     - components:concept-engine
     - components:concept-fetch
@@ -2589,6 +2596,8 @@ projects:
     - components:support-ktx
     - components:support-utils
     - components:tooling-lint
+    - components:ui-colors
+    - components:ui-icons
     - components:ui-widgets
   components:samples-dataprotect:
     description: An app demoing how to use the Dataprotect component to load and store

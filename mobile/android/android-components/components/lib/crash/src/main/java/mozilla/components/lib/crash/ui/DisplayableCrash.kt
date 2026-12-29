@@ -35,25 +35,7 @@ internal data class DisplayableCrash(
         val url: String?,
     )
 
-    override fun toString() =
-        StringBuilder()
-            .apply {
-                append(uuid)
-                appendLine()
-                append(stacktrace.lines().first())
-                appendLine()
-
-                reports.forEach { report ->
-                    append(" * ${report.serviceName}: ${report.url ?: "<No URL>"}")
-                    appendLine()
-                }
-
-                append("----")
-                appendLine()
-                append(stacktrace)
-                appendLine()
-            }
-            .toString()
+    override fun toString() = crashShareText(uuid, stacktrace, reports.map { it.serviceName to it.url })
 }
 
 internal fun CrashWithReports.toCrash(reporter: CrashReporter) =

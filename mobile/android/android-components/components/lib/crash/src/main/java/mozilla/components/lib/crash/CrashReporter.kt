@@ -8,6 +8,7 @@ import android.app.ForegroundServiceStartNotAllowedException
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.database.sqlite.SQLiteBlobTooBigException
 import android.os.BadParcelableException
 import android.os.Build
 import androidx.annotation.StyleRes
@@ -17,6 +18,10 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mozilla.components.concept.base.crash.Breadcrumb
@@ -36,6 +41,8 @@ import mozilla.components.lib.crash.service.CrashReporterService
 import mozilla.components.lib.crash.service.CrashTelemetryService
 import mozilla.components.lib.crash.service.SendCrashReportService
 import mozilla.components.lib.crash.service.SendCrashTelemetryService
+import mozilla.components.lib.crash.ui.CrashListItem
+import mozilla.components.lib.crash.ui.toCrashListItem
 import mozilla.components.support.base.log.logger.Logger
 
 /**
@@ -203,6 +210,29 @@ internal constructor(
      */
     suspend fun findCrashReports(crashIDs: Array<String>): List<Crash> {
         return database.crashDao().getCrashesFromID(crashIDs).map { it.toCrash() }
+    }
+
+    /**
+     * Observes the stored crashes with their reports, newest first.
+     *
+     * If a stored crash is too big to be read, all stored crashes are deleted and an empty list is emitted.
+     */
+    fun crashListItems(): Flow<List<CrashListItem>> {
+        val dao = database.crashDao()
+        return dao.observeCrashesWithReports()
+            .map { crashes -> crashes.map { it.toCrashListItem(this) } }
+            .retryWhen { cause, _ ->
+                // Deleting every crash makes the next read succeed, so this only retries again if another crash that
+                // is too big is stored later. If the deletion fails, its exception ends the flow instead.
+                val recover = cause is SQLiteBlobTooBigException
+                if (recover) {
+                    logger.warn("Deleting all crashes, as one is too big to be read", cause)
+                    dao.deleteAll()
+                    emit(emptyList())
+                }
+                recover
+            }
+            .flowOn(Dispatchers.IO)
     }
 
     /** Get a copy of the crashBreadcrumbs */
