@@ -538,108 +538,104 @@ ImgDrawResult nsImageRenderer::Draw(nsPresContext* aPresContext,
     return ImgDrawResult::SUCCESS;
   }
 
-  SamplingFilter samplingFilter =
-      nsLayoutUtils::GetSamplingFilterForFrame(mForFrame);
-  ImgDrawResult result = ImgDrawResult::SUCCESS;
-  gfxContext* ctx = &aRenderingContext;
-  Maybe<gfxContext> tempCtx;
-  CompositionOp savedCompositionOp = CompositionOp::OP_OVER;
+  auto draw = [&](gfxContext& aCtx) {
+    SamplingFilter samplingFilter =
+        nsLayoutUtils::GetSamplingFilterForFrame(mForFrame);
 
+    switch (mType) {
+      case StyleImage::Tag::MozSymbolicIcon:
+      case StyleImage::Tag::Url: {
+        return nsLayoutUtils::DrawBackgroundImage(
+            aCtx, mForFrame, aPresContext, mImageContainer, samplingFilter,
+            aDest, aFill, aRepeatSize, aAnchor, aDirtyRect,
+            ConvertImageRendererToDrawFlags(mFlags), mExtendMode, aOpacity);
+      }
+      case StyleImage::Tag::Image: {
+        const auto fill = LayoutDeviceRect::FromAppUnits(
+            aFill, aPresContext->AppUnitsPerDevPixel());
+        nscolor color = mImage->AsImage()->CalcColor(mForFrame);
+        if (NS_GET_A(color)) {
+          aCtx.GetDrawTarget()->FillRect(fill.ToUnknownRect(),
+                                         ColorPattern(ToDeviceColor(color)),
+                                         DrawOptions(/* aAlpha = */ aOpacity));
+        }
+        return ImgDrawResult::SUCCESS;
+      }
+      case StyleImage::Tag::Gradient: {
+        nsCSSGradientRenderer renderer = nsCSSGradientRenderer::Create(
+            aPresContext, mForFrame->Style(), *mGradientData, mSize);
+
+        renderer.Paint(aCtx, aDest, aFill, aRepeatSize, aSrc, aDirtyRect,
+                       aOpacity);
+        return ImgDrawResult::SUCCESS;
+      }
+      case StyleImage::Tag::Element: {
+        RefPtr<gfxDrawable> drawable = DrawableForElement(aDest, aCtx);
+        if (!drawable) {
+          NS_WARNING("Could not create drawable for element");
+          return ImgDrawResult::TEMPORARY_ERROR;
+        }
+
+        nsCOMPtr<imgIContainer> image(ImageOps::CreateFromDrawable(drawable));
+        return nsLayoutUtils::DrawImage(
+            aCtx, mForFrame->Style(), aPresContext, image, samplingFilter,
+            aDest, aFill, aAnchor, aDirtyRect,
+            ConvertImageRendererToDrawFlags(mFlags), aOpacity);
+      }
+      case StyleImage::Tag::ImageSet:
+        MOZ_FALLTHROUGH_ASSERT("image-set() should be resolved already");
+      case StyleImage::Tag::LightDark:
+        MOZ_FALLTHROUGH_ASSERT("light-dark() should be resolved already");
+      // See bug 546052 - cross-fade implementation still being worked
+      // on.
+      case StyleImage::Tag::CrossFade:
+      case StyleImage::Tag::None:
+        return ImgDrawResult::SUCCESS;
+    }
+
+    MOZ_ASSERT_UNREACHABLE("Unhandled StyleImage::Tag");
+    return ImgDrawResult::SUCCESS;
+  };
+
+  ImgDrawResult result;
   if (mMaskOp == StyleMaskMode::Luminance) {
-    savedCompositionOp = ctx->CurrentOp();
-    ctx->SetOp(CompositionOp::OP_OVER);
-
-    RefPtr<DrawTarget> tempDT = ctx->GetDrawTarget()->CreateClippedDrawTarget(
-        Rect(), SurfaceFormat::B8G8R8A8);
+    RefPtr<DrawTarget> tempDT =
+        aRenderingContext.GetDrawTarget()->CreateClippedDrawTarget(
+            Rect(), SurfaceFormat::B8G8R8A8);
     if (!tempDT || !tempDT->IsValid()) {
       gfxDevCrash(LogReason::InvalidContext)
           << "ImageRenderer::Draw problem " << gfx::hexa(tempDT);
       return ImgDrawResult::TEMPORARY_ERROR;
     }
-    tempCtx.emplace(tempDT, /* aPreserveTransform */ true);
-    ctx = &tempCtx.ref();
-    if (!ctx) {
-      gfxDevCrash(LogReason::InvalidContext)
-          << "ImageRenderer::Draw problem " << gfx::hexa(tempDT);
-      return ImgDrawResult::TEMPORARY_ERROR;
-    }
-  } else if (ctx->CurrentOp() != CompositionOp::OP_OVER) {
-    savedCompositionOp = ctx->CurrentOp();
-    ctx->SetOp(CompositionOp::OP_OVER);
 
-    IntRect clipRect =
-        RoundedOut(ToRect(ctx->GetClipExtents(gfxContext::eDeviceSpace)));
-    ctx->GetDrawTarget()->PushLayerWithBlend(false, 1.0, nullptr,
-                                             mozilla::gfx::Matrix(), clipRect,
-                                             false, savedCompositionOp);
-  }
+    gfxContext tempCtx(tempDT, /* aPreserveTransform */ true);
+    result = draw(tempCtx);
 
-  switch (mType) {
-    case StyleImage::Tag::MozSymbolicIcon:
-    case StyleImage::Tag::Url: {
-      result = nsLayoutUtils::DrawBackgroundImage(
-          *ctx, mForFrame, aPresContext, mImageContainer, samplingFilter, aDest,
-          aFill, aRepeatSize, aAnchor, aDirtyRect,
-          ConvertImageRendererToDrawFlags(mFlags), mExtendMode, aOpacity);
-      break;
-    }
-    case StyleImage::Tag::Image: {
-      const auto fill = LayoutDeviceRect::FromAppUnits(
-          aFill, aPresContext->AppUnitsPerDevPixel());
-      nscolor color = mImage->AsImage()->CalcColor(mForFrame);
-      if (NS_GET_A(color)) {
-        ctx->GetDrawTarget()->FillRect(fill.ToUnknownRect(),
-                                       ColorPattern(ToDeviceColor(color)),
-                                       DrawOptions(/* aAlpha = */ aOpacity));
-      }
-      break;
-    }
-    case StyleImage::Tag::Gradient: {
-      nsCSSGradientRenderer renderer = nsCSSGradientRenderer::Create(
-          aPresContext, mForFrame->Style(), *mGradientData, mSize);
+    RefPtr<SourceSurface> surf =
+        tempDT->IntoLuminanceSource(LuminanceType::LUMINANCE, 1.0f);
 
-      renderer.Paint(*ctx, aDest, aFill, aRepeatSize, aSrc, aDirtyRect,
-                     aOpacity);
-      break;
-    }
-    case StyleImage::Tag::Element: {
-      RefPtr<gfxDrawable> drawable = DrawableForElement(aDest, *ctx);
-      if (!drawable) {
-        NS_WARNING("Could not create drawable for element");
-        return ImgDrawResult::TEMPORARY_ERROR;
-      }
-
-      nsCOMPtr<imgIContainer> image(ImageOps::CreateFromDrawable(drawable));
-      result = nsLayoutUtils::DrawImage(
-          *ctx, mForFrame->Style(), aPresContext, image, samplingFilter, aDest,
-          aFill, aAnchor, aDirtyRect, ConvertImageRendererToDrawFlags(mFlags),
-          aOpacity);
-      break;
-    }
-    case StyleImage::Tag::ImageSet:
-      MOZ_FALLTHROUGH_ASSERT("image-set() should be resolved already");
-    case StyleImage::Tag::LightDark:
-      MOZ_FALLTHROUGH_ASSERT("light-dark() should be resolved already");
-    // See bug 546052 - cross-fade implementation still being worked
-    // on.
-    case StyleImage::Tag::CrossFade:
-    case StyleImage::Tag::None:
-      break;
-  }
-
-  if (mMaskOp == StyleMaskMode::Luminance) {
-    RefPtr<SourceSurface> surf = ctx->GetDrawTarget()->IntoLuminanceSource(
-        LuminanceType::LUMINANCE, 1.0f);
     DrawTarget* dt = aRenderingContext.GetDrawTarget();
     Matrix oldTransform = dt->GetTransform();
     dt->SetTransform(Matrix());
     dt->MaskSurface(ColorPattern(DeviceColor(0, 0, 0, 1.0f)), surf, Point(0, 0),
-                    DrawOptions(1.0f, savedCompositionOp));
+                    DrawOptions(1.0f, aRenderingContext.CurrentOp()));
     dt->SetTransform(oldTransform);
-    aRenderingContext.SetOp(savedCompositionOp);
-  } else if (savedCompositionOp != CompositionOp::OP_OVER) {
+  } else if (aRenderingContext.CurrentOp() != CompositionOp::OP_OVER) {
+    CompositionOp savedCompositionOp = aRenderingContext.CurrentOp();
+    aRenderingContext.SetOp(CompositionOp::OP_OVER);
+
+    IntRect clipRect = RoundedOut(
+        ToRect(aRenderingContext.GetClipExtents(gfxContext::eDeviceSpace)));
+    aRenderingContext.GetDrawTarget()->PushLayerWithBlend(
+        false, 1.0, nullptr, mozilla::gfx::Matrix(), clipRect, false,
+        savedCompositionOp);
+
+    result = draw(aRenderingContext);
+
     aRenderingContext.GetDrawTarget()->PopLayer();
     aRenderingContext.SetOp(savedCompositionOp);
+  } else {
+    result = draw(aRenderingContext);
   }
 
   if (!mImage->IsComplete()) {
