@@ -9,7 +9,7 @@ use std::{
     path::Path,
 };
 
-use nserror::*;
+use nserror::{nsresult, NS_OK};
 use nsstring::{nsACString, nsCString};
 use thin_vec::ThinVec;
 
@@ -81,7 +81,7 @@ pub extern "C" fn rust_prepare_accept_languages(
         let q_val = std::cmp::max(q_val_max - step * weight_of_decrement, 1); //q-weight shouldn't go below 0.1
 
         if count_n > 0 && q_val < 10 {
-            o_accept_languages.append(&format!(";q=0.{}", q_val));
+            o_accept_languages.append(&format!(";q=0.{q_val}"));
         }
     }
 
@@ -133,7 +133,7 @@ fn canonicalize_language_tag(token: &mut [u8]) {
                 sub_tag[0] = sub_tag[0].to_ascii_uppercase();
             }
             _ => {}
-        };
+        }
     }
 }
 
@@ -154,16 +154,12 @@ pub fn is_valid_ipv4_addr(addr: &[u8]) -> bool {
         let c = *c as char;
         match c {
             '.' => {
-                match current_octet {
-                    None => {
-                        // starting an octet with a . is not allowed
-                        return false;
-                    }
-                    Some(_) => {
-                        dots += 1;
-                        current_octet = None;
-                    }
+                if current_octet.is_none() {
+                    // starting an octet with a . is not allowed
+                    return false;
                 }
+                dots += 1;
+                current_octet = None;
             }
             // The character is not a digit
             no_digit if no_digit.to_digit(10).is_none() => {
