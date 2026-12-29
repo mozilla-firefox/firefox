@@ -81,38 +81,44 @@ void ImageTrack::OnDecodeFramesSuccess(
                              aResult.mFrames.Length());
 
   for (const auto& f : aResult.mFrames) {
-    VideoColorSpaceInternal colorSpace;
-    gfx::IntSize size = f.mSurface->GetSize();
-    gfx::IntRect rect(gfx::IntPoint(0, 0), size);
-
-    auto image = MakeRefPtr<layers::SourceSurfaceImage>(size, f.mSurface);
-    Maybe<VideoPixelFormat> format = GuessVideoPixelFormat(image);
-    MOZ_ASSERT(format, "Unexpected format for image!");
-
-    Maybe<uint64_t> duration;
-    if (f.mTimeout != image::FrameTimeout::Forever()) {
-      duration =
-          Some(static_cast<uint64_t>(f.mTimeout.AsMilliseconds()) * 1000);
-    }
-
-    uint64_t timestamp = UINT64_MAX;
-    if (mFramesTimestamp != image::FrameTimeout::Forever()) {
-      timestamp =
-          static_cast<uint64_t>(mFramesTimestamp.AsMilliseconds()) * 1000;
-    }
-
+    RefPtr<VideoFrame> frame = CreateNextFrame(f);
     mFramesTimestamp += f.mTimeout;
-
-    auto frame = VideoFrame::CreateFromImage(mParent, image, format, rect, size,
-                                             duration, timestamp, colorSpace);
-    if (frame.isErr()) {
-      MOZ_LOG_FMT(gWebCodecsLog, LogLevel::Error,
-                  "ImageTrack {} rejected a decoded frame: {}", fmt::ptr(this),
-                  frame.inspectErr().Description());
-      continue;
+    if (frame) {
+      mDecodedFrames.AppendElement(std::move(frame));
     }
-    mDecodedFrames.AppendElement(frame.unwrap());
   }
+}
+
+RefPtr<VideoFrame> ImageTrack::CreateNextFrame(
+    const image::DecodedFrame& aFrame) const {
+  VideoColorSpaceInternal colorSpace;
+  gfx::IntSize size = aFrame.mSurface->GetSize();
+  gfx::IntRect rect(gfx::IntPoint(0, 0), size);
+
+  auto image = MakeRefPtr<layers::SourceSurfaceImage>(size, aFrame.mSurface);
+  Maybe<VideoPixelFormat> format = GuessVideoPixelFormat(image);
+  MOZ_ASSERT(format, "Unexpected format for image!");
+
+  Maybe<uint64_t> duration;
+  if (aFrame.mTimeout != image::FrameTimeout::Forever()) {
+    duration =
+        Some(static_cast<uint64_t>(aFrame.mTimeout.AsMilliseconds()) * 1000);
+  }
+
+  uint64_t timestamp = UINT64_MAX;
+  if (mFramesTimestamp != image::FrameTimeout::Forever()) {
+    timestamp = static_cast<uint64_t>(mFramesTimestamp.AsMilliseconds()) * 1000;
+  }
+
+  auto frame = VideoFrame::CreateFromImage(mParent, image, format, rect, size,
+                                           duration, timestamp, colorSpace);
+  if (frame.isErr()) {
+    MOZ_LOG_FMT(gWebCodecsLog, LogLevel::Error,
+                "ImageTrack {} rejected a decoded frame: {}", fmt::ptr(this),
+                frame.inspectErr().Description());
+    return nullptr;
+  }
+  return frame.unwrap();
 }
 
 }  // namespace mozilla::dom

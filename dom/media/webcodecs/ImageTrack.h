@@ -18,6 +18,7 @@ namespace mozilla {
 namespace image {
 struct DecodeFrameCountResult;
 struct DecodeFramesResult;
+struct DecodedFrame;
 }  // namespace image
 
 namespace dom {
@@ -78,6 +79,9 @@ class ImageTrack final : public nsISupports, public nsWrapperCache {
 
   void OnFrameCountSuccess(const image::DecodeFrameCountResult& aResult);
   void OnDecodeFramesSuccess(const image::DecodeFramesResult& aResult);
+
+  // Creates a VideoFrame for the frame after the last one decoded.
+  RefPtr<VideoFrame> CreateNextFrame(const image::DecodedFrame& aFrame) const;
 
  private:
   // ImageTrack can run on either main thread or worker thread.
