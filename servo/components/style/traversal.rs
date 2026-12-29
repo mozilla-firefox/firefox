@@ -252,20 +252,26 @@ where
     // Clear the bloom filter, just in case the caller is reusing TLS.
     context.thread_local.bloom_filter.clear();
 
+    let lookup_style = |element: E| {
+        if rule_inclusion != RuleInclusion::All {
+            return None;
+        }
+        if let Some(data) = element.borrow_data()
+            && let Some(style) = data.styles.get_primary()
+        {
+            return Some(style.clone());
+        }
+        undisplayed_style_cache
+            .as_ref()?
+            .get(&element.opaque())
+            .cloned()
+    };
+
     let mut style = None;
     let mut ancestor = element.traversal_parent();
     while let Some(current) = ancestor {
-        if rule_inclusion == RuleInclusion::All
-            && let Some(data) = current.borrow_data()
-            && let Some(ancestor_style) = data.styles.get_primary()
-        {
-            style = Some(ancestor_style.clone());
-            break;
-        }
-        if let Some(ref mut cache) = undisplayed_style_cache
-            && let Some(s) = cache.get(&current.opaque())
-        {
-            style = Some(s.clone());
+        if let Some(s) = lookup_style(current) {
+            style = Some(s);
             break;
         }
         ancestors_requiring_style_resolution.push(current);
@@ -278,15 +284,13 @@ where
     }
 
     let mut layout_parent_style = style.clone();
-    while let Some(style) = layout_parent_style.take() {
-        if !style.is_display_contents() {
-            layout_parent_style = Some(style);
-            break;
-        }
-
-        ancestor = ancestor.unwrap().traversal_parent();
-        layout_parent_style =
-            ancestor.and_then(|a| a.borrow_data().map(|data| data.styles.primary().clone()));
+    while let Some(current) = ancestor
+        && layout_parent_style
+            .as_ref()
+            .is_some_and(|s| s.is_display_contents())
+    {
+        ancestor = current.traversal_parent();
+        layout_parent_style = ancestor.and_then(&lookup_style);
     }
 
     for ancestor in ancestors_requiring_style_resolution.iter().rev() {
