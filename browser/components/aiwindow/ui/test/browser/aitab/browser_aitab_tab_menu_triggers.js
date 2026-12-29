@@ -141,13 +141,40 @@ describe("Create AI Tab menu triggers in a Smart Window", () => {
         !getAITabNotification(gTab, "aitab-creating"),
         "The creating infobar closes"
       );
-      Assert.ok(
-        getAITabNotification(gTab, "aitab-failed"),
+      Assert.equal(
+        getAITabNotification(gTab, "aitab-failed").dataset.l10nId,
+        "smartwindow-aitab-failed-notification",
         "The failed infobar appears"
       );
       Assert.ok(
         !getAITabNotification(gTab, "aitab-ready"),
         "No ready infobar appears"
+      );
+      Assert.ok(gCreate.notCalled, "No page is saved");
+    });
+
+    it("says the page can't be used in the infobar when the model declines", async () => {
+      const created = AIWindow.createAITab(page.win, [TEST_URL], "tab_list");
+      await page.engine.respondTo({
+        purpose: "aitab",
+        response: JSON.stringify({ error: "The page is a cookie notice" }),
+      });
+      await created;
+
+      Assert.ok(
+        !getAITabNotification(gTab, "aitab-creating"),
+        "The creating infobar closes"
+      );
+      const bar = getAITabNotification(gTab, "aitab-failed");
+      Assert.equal(
+        bar.dataset.l10nId,
+        "smartwindow-aitab-declined-notification",
+        "The infobar says a Smart Page can't be made from the page"
+      );
+      Assert.deepEqual(
+        JSON.parse(bar.dataset.l10nArgs),
+        { sourceCount: 1 },
+        "The infobar is about one page"
       );
       Assert.ok(gCreate.notCalled, "No page is saved");
     });

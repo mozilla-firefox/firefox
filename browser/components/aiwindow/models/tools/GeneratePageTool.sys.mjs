@@ -107,9 +107,10 @@ export function isAITabModification(modify_slug) {
  *    toolResult: {message: string, page: {slug: string}},
  *    uiData?: {uiType: "aitab",
  *      properties: {state: "choose", viewerURL: string, title: string}}} |
- *   {success: false, toolResult: string}
+ *   {success: false, toolResult: string, errorCode?: string}
  * >} The model response on success, plus UI data for a new page (a
- *   modification has none), or an error message on failure.
+ *   modification has none), or an error message on failure, with
+ *   generateAITab's code when generation is what failed.
  */
 export async function createAITab(
   { url_list, focus, raw_content, modify_slug, modify_instructions },
@@ -158,6 +159,7 @@ export async function createAITab(
     return {
       success: false,
       toolResult: `${message}. ${guidance}`,
+      errorCode: result.code,
     };
   }
 

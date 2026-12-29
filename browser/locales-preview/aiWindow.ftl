@@ -210,6 +210,17 @@ smartwindow-aitab-ready-notification-open-new =
 smartwindow-aitab-failed-notification =
     .heading = Something went wrong
     .message = Try again later
+# Displayed instead of the message above when nothing went wrong, but a Smart
+# Page can't be made from these pages.
+# Variables:
+#   $sourceCount (Number) - The number of pages it would be made from.
+smartwindow-aitab-declined-notification =
+    .heading = Can’t create this { -smart-page-brand-name }
+    .message =
+        { $sourceCount ->
+            [1] Try a different page
+           *[other] Try different pages
+        }
 smartwindow-aitab-failed-notification-dismiss =
     .label = Dismiss
 

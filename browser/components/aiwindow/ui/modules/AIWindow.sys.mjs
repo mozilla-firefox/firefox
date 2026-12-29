@@ -705,6 +705,10 @@ export const AIWindow = {
     if (generation.signal.aborted) {
       return;
     }
+    if (result?.errorCode == "content_related") {
+      await notification.showDeclined(pageUrls.length);
+      return;
+    }
     if (!result?.uiData) {
       await notification.showFailed();
       return;

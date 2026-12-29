@@ -120,6 +120,26 @@ export class AITabCreationNotification {
    * Replaces the creating bar with one saying the page could not be created.
    */
   async showFailed() {
+    await this.#showFailure("smartwindow-aitab-failed-notification");
+  }
+
+  /**
+   * Replaces the creating bar with one saying the model declined to make a
+   * page from these sources, as opposed to creation going wrong.
+   *
+   * @param {number} sourceCount - How many pages it was asked to use.
+   */
+  async showDeclined(sourceCount) {
+    await this.#showFailure("smartwindow-aitab-declined-notification", {
+      sourceCount,
+    });
+  }
+
+  /**
+   * @param {string} l10nId - Has a heading and a message.
+   * @param {object} [l10nArgs]
+   */
+  async #showFailure(l10nId, l10nArgs) {
     this.#closeCreating();
     const box = this.#box;
     if (!box) {
@@ -138,7 +158,7 @@ export class AITabCreationNotification {
     notification.persistence = -1;
     // appendNotification takes no heading, so the bar is localized here.
     const { l10n } = notification.ownerDocument;
-    l10n.setAttributes(notification, "smartwindow-aitab-failed-notification");
+    l10n.setAttributes(notification, l10nId, l10nArgs);
     await l10n.translateElements([notification]);
     notification.setAlertRole();
   }

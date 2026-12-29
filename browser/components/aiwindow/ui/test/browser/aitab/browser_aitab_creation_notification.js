@@ -242,6 +242,36 @@ describe("AITabCreationNotification", () => {
     });
   });
 
+  describe("once the model declined to make the page", () => {
+    beforeEach(async () => {
+      await gNotification.showCreating({ onStop() {} });
+      await gNotification.showDeclined(2);
+    });
+
+    it("replaces the creating bar with a dismissable warning bar", () => {
+      Assert.ok(
+        !getNotification(gTab, "aitab-creating"),
+        "The creating bar is gone"
+      );
+      const bar = getNotification(gTab, "aitab-failed");
+      Assert.equal(bar.getAttribute("type"), "warning", "It is a warning bar");
+      Assert.equal(
+        bar.dataset.l10nId,
+        "smartwindow-aitab-declined-notification",
+        "It says the pages can't be used"
+      );
+      Assert.ok(bar.heading, "It has a heading");
+      Assert.ok(bar.message, "It has a message");
+      Assert.ok(bar.dismissable, "It can be dismissed");
+    });
+
+    it("closes when the tab asks for another page", async () => {
+      const next = new AITabCreationNotification(gTab);
+      await next.showCreating({ onStop() {} });
+      Assert.ok(!getNotification(gTab, "aitab-failed"), "The bar closes");
+    });
+  });
+
   describe("once the tab is closed", () => {
     let gSelectedTab;
 
