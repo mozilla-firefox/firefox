@@ -3,7 +3,7 @@
 
 /**
  * The "Create AI Tab" entries in page and tab group context menus: when they
- * show, and the page activating one creates while the selected tab shows its
+ * show, and the page activating one creates while the window shows its
  * progress.
  */
 
@@ -97,13 +97,13 @@ describe("Create AI Tab menu triggers in a Smart Window", () => {
       });
 
       it("creates a Smart Page from the current URL and offers to open it in the infobar", async () => {
-        const tab = await activateAndWaitForAITabCreation(page.win, () =>
+        await activateAndWaitForAITabCreation(page.win, () =>
           activateItemAndWait(
             gMenu,
             page.win.document.getElementById("context-create-aitab")
           )
         );
-        await assertAITabCreatedFrom(tab, [TEST_PAGE_URL], page.engine);
+        await assertAITabCreatedFrom(page.win, [TEST_PAGE_URL], page.engine);
       });
     });
   });
@@ -135,14 +135,18 @@ describe("Create AI Tab menu triggers in a Smart Window", () => {
       });
 
       it("creates a Smart Page from every tab's URL and offers to open it in the infobar", async () => {
-        const tab = await activateAndWaitForAITabCreation(page.win, () =>
+        await activateAndWaitForAITabCreation(page.win, () =>
           clickAndWaitForHidden(
             gPanel,
             page.win.document.getElementById("tabGroupEditor_createAITab"),
             page.win
           )
         );
-        await assertAITabCreatedFrom(tab, [TEST_URL2, TEST_URL], page.engine);
+        await assertAITabCreatedFrom(
+          page.win,
+          [TEST_URL2, TEST_URL],
+          page.engine
+        );
       });
     });
   });

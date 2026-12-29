@@ -29,13 +29,9 @@ describe("when selecting URLs to build an AITab", () => {
     }
 
     it("should list the selected tabs newest first", async () => {
-      const tab = await createAITabFromTabMenu([
-        tabUrl(0),
-        tabUrl(1),
-        tabUrl(2),
-      ]);
+      await createAITabFromTabMenu([tabUrl(0), tabUrl(1), tabUrl(2)]);
       await assertAITabCreatedFrom(
-        tab,
+        page.win,
         [tabUrl(2), tabUrl(1), tabUrl(0)],
         page.engine
       );
@@ -43,32 +39,32 @@ describe("when selecting URLs to build an AITab", () => {
 
     it("should drop selected tabs that are not web pages", async () => {
       // should ignore about:robots
-      const tab = await createAITabFromTabMenu([
-        "about:robots",
-        tabUrl(0),
-        tabUrl(1),
-      ]);
-      await assertAITabCreatedFrom(tab, [tabUrl(1), tabUrl(0)], page.engine);
+      await createAITabFromTabMenu(["about:robots", tabUrl(0), tabUrl(1)]);
+      await assertAITabCreatedFrom(
+        page.win,
+        [tabUrl(1), tabUrl(0)],
+        page.engine
+      );
     });
 
     it("should list a page open in two selected tabs once", async () => {
       // should ignore the repeated tabUrl(0)
-      const tab = await createAITabFromTabMenu([
-        tabUrl(0),
-        tabUrl(1),
-        tabUrl(0),
-      ]);
-      await assertAITabCreatedFrom(tab, [tabUrl(0), tabUrl(1)], page.engine);
+      await createAITabFromTabMenu([tabUrl(0), tabUrl(1), tabUrl(0)]);
+      await assertAITabCreatedFrom(
+        page.win,
+        [tabUrl(0), tabUrl(1)],
+        page.engine
+      );
     });
 
     it("should drop about:smartpage without a page name", async () => {
-      const tab = await createAITabFromTabMenu([
+      await createAITabFromTabMenu([
         tabUrl(0),
         SMART_PAGE_URL,
         "about:smartpage",
       ]);
       await assertAITabCreatedFrom(
-        tab,
+        page.win,
         [SMART_PAGE_URL, tabUrl(0)],
         page.engine
       );

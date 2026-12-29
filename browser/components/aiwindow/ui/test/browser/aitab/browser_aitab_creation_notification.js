@@ -2,8 +2,8 @@
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 
 /**
- * The infobar a tab shows while a Smart Page it asked for is created, and once
- * the page is ready to open or could not be created.
+ * The infobar a window shows while a Smart Page is created, and once the page
+ * is ready to open or could not be created.
  */
 
 "use strict";
@@ -16,32 +16,9 @@ const TEST_URL = "https://example.com/";
 const OTHER_URL = "https://example.org/";
 const VIEWER_URL = "about:smartpage?page=lisbon_hotels";
 
-function getNotification(tab, value) {
-  return gBrowser
-    .getNotificationBox(tab.linkedBrowser)
-    .getNotificationWithValue(value);
-}
-
-function getButton(notification, l10nId) {
-  return notification.buttonContainer.querySelector(
-    `moz-button[data-l10n-id="${l10nId}"]`
-  );
-}
-
 async function navigate(tab, url) {
   BrowserTestUtils.startLoadingURIString(tab.linkedBrowser, url);
   await BrowserTestUtils.browserLoaded(tab.linkedBrowser, false, url);
-}
-
-async function clickButton(notification, l10nId) {
-  const button = getButton(notification, l10nId);
-  await waitForAttribute(
-    button,
-    "disabled",
-    () => !button.disabled,
-    "The infobar button accepts clicks"
-  );
-  button.click();
 }
 
 describe("AITabCreationNotification", () => {
@@ -53,7 +30,11 @@ describe("AITabCreationNotification", () => {
 
   beforeEach(async () => {
     gTab = await tabs.open(TEST_URL);
-    gNotification = new AITabCreationNotification(gTab);
+    gNotification = new AITabCreationNotification(window);
+  });
+
+  afterEach(() => {
+    window.gNotificationBox.removeAllNotifications(true);
   });
 
   describe("while the page is created", () => {
@@ -65,8 +46,8 @@ describe("AITabCreationNotification", () => {
     });
 
     it("shows a dismissable info bar with a Stop button", () => {
-      const bar = getNotification(gTab, "aitab-creating");
-      Assert.ok(bar, "The tab shows the creating bar");
+      const bar = getAITabNotification(window, "aitab-creating");
+      Assert.ok(bar, "The window shows the creating bar");
       Assert.equal(bar.getAttribute("type"), "info", "It is an info bar");
       Assert.equal(
         bar.messageL10nId,
@@ -75,28 +56,53 @@ describe("AITabCreationNotification", () => {
       );
       Assert.ok(bar.dismissable, "It can be dismissed");
       Assert.ok(
-        getButton(bar, "smartwindow-aitab-creating-notification-stop"),
+        bar.buttonContainer.querySelector(
+          'moz-button[data-l10n-id="smartwindow-aitab-creating-notification-stop"]'
+        ),
         "It offers to stop"
       );
     });
 
     it("stops creation and closes when Stop is clicked", async () => {
-      const bar = getNotification(gTab, "aitab-creating");
-      await clickButton(bar, "smartwindow-aitab-creating-notification-stop");
+      const bar = getAITabNotification(window, "aitab-creating");
+      await clickNotificationButton(
+        bar,
+        "smartwindow-aitab-creating-notification-stop"
+      );
       Assert.equal(gStopCount, 1, "Stop stops creation");
-      Assert.ok(!getNotification(gTab, "aitab-creating"), "The bar closes");
+      Assert.ok(
+        !getAITabNotification(window, "aitab-creating"),
+        "The bar closes"
+      );
     });
 
     it("keeps creating when the bar is dismissed", async () => {
-      getNotification(gTab, "aitab-creating").dismiss();
-      Assert.ok(!getNotification(gTab, "aitab-creating"), "The bar closes");
+      getAITabNotification(window, "aitab-creating").dismiss();
+      Assert.ok(
+        !getAITabNotification(window, "aitab-creating"),
+        "The bar closes"
+      );
       Assert.equal(gStopCount, 0, "Dismissing does not stop creation");
     });
 
     it("stays when the tab navigates", async () => {
       await navigate(gTab, OTHER_URL);
-      Assert.ok(getNotification(gTab, "aitab-creating"), "The bar stays");
+      Assert.ok(
+        getAITabNotification(window, "aitab-creating"),
+        "The bar stays"
+      );
       Assert.equal(gStopCount, 0, "Navigating does not stop creation");
+    });
+
+    it("stays visible when another tab is selected", async () => {
+      await tabs.open(OTHER_URL);
+
+      Assert.ok(
+        BrowserTestUtils.isVisible(
+          getAITabNotification(window, "aitab-creating")
+        ),
+        "The other tab shows the bar too"
+      );
     });
   });
 
@@ -111,11 +117,11 @@ describe("AITabCreationNotification", () => {
 
     it("replaces the creating bar with a success bar naming the page", () => {
       Assert.ok(
-        !getNotification(gTab, "aitab-creating"),
+        !getAITabNotification(window, "aitab-creating"),
         "The creating bar is gone"
       );
-      const bar = getNotification(gTab, "aitab-ready");
-      Assert.ok(bar, "The tab shows the ready bar");
+      const bar = getAITabNotification(window, "aitab-ready");
+      Assert.ok(bar, "The window shows the ready bar");
       Assert.equal(bar.getAttribute("type"), "success", "It is a success bar");
       Assert.equal(
         bar.messageL10nId,
@@ -127,12 +133,26 @@ describe("AITabCreationNotification", () => {
         { title: "Lisbon hotels" },
         "It names the page"
       );
-      Assert.ok(!bar.dismissable, "It cannot be dismissed");
+      Assert.ok(bar.dismissable, "It can be dismissed");
+    });
+
+    it("closes without opening the page when dismissed", () => {
+      const tabCount = gBrowser.tabs.length;
+
+      getAITabNotification(window, "aitab-ready").dismiss();
+
+      Assert.ok(!getAITabNotification(window, "aitab-ready"), "The bar closes");
+      Assert.equal(gBrowser.tabs.length, tabCount, "No tab opens");
+      Assert.equal(
+        gTab.linkedBrowser.currentURI.spec,
+        TEST_URL,
+        "The tab keeps its page"
+      );
     });
 
     it("stays when the tab navigates", async () => {
       await navigate(gTab, OTHER_URL);
-      Assert.ok(getNotification(gTab, "aitab-ready"), "The bar stays");
+      Assert.ok(getAITabNotification(window, "aitab-ready"), "The bar stays");
     });
 
     it("opens the page in this tab", async () => {
@@ -141,13 +161,13 @@ describe("AITabCreationNotification", () => {
         false,
         VIEWER_URL
       );
-      await clickButton(
-        getNotification(gTab, "aitab-ready"),
+      await clickNotificationButton(
+        getAITabNotification(window, "aitab-ready"),
         "smartwindow-aitab-ready-notification-open-current"
       );
       await loaded;
       Assert.equal(gBrowser.selectedTab, gTab, "The tab stays selected");
-      Assert.ok(!getNotification(gTab, "aitab-ready"), "The bar closes");
+      Assert.ok(!getAITabNotification(window, "aitab-ready"), "The bar closes");
       Assert.deepEqual(
         Glean.smartWindow.aitabOpen.testGetValue().map(event => event.extra),
         [{ open_target: "current", card_state: "notification" }],
@@ -155,10 +175,32 @@ describe("AITabCreationNotification", () => {
       );
     });
 
+    it("opens the page in the tab selected now, not the one it was asked from", async () => {
+      const otherTab = await tabs.open(OTHER_URL);
+      const loaded = BrowserTestUtils.browserLoaded(
+        otherTab.linkedBrowser,
+        false,
+        VIEWER_URL
+      );
+
+      await clickNotificationButton(
+        getAITabNotification(window, "aitab-ready"),
+        "smartwindow-aitab-ready-notification-open-current"
+      );
+      await loaded;
+
+      Assert.equal(gBrowser.selectedTab, otherTab, "The tab stays selected");
+      Assert.equal(
+        gTab.linkedBrowser.currentURI.spec,
+        TEST_URL,
+        "The first tab keeps its page"
+      );
+    });
+
     it("opens the page in a selected new tab next to this one", async () => {
       const opened = BrowserTestUtils.waitForNewTab(gBrowser, VIEWER_URL, true);
-      await clickButton(
-        getNotification(gTab, "aitab-ready"),
+      await clickNotificationButton(
+        getAITabNotification(window, "aitab-ready"),
         "smartwindow-aitab-ready-notification-open-new"
       );
       const newTab = tabs.track(await opened);
@@ -173,7 +215,7 @@ describe("AITabCreationNotification", () => {
         TEST_URL,
         "The tab keeps its page"
       );
-      Assert.ok(!getNotification(gTab, "aitab-ready"), "The bar closes");
+      Assert.ok(!getAITabNotification(window, "aitab-ready"), "The bar closes");
       Assert.deepEqual(
         Glean.smartWindow.aitabOpen.testGetValue().map(event => event.extra),
         [{ open_target: "new", card_state: "notification" }],
@@ -190,11 +232,11 @@ describe("AITabCreationNotification", () => {
 
     it("replaces the creating bar with a dismissable warning bar", async () => {
       Assert.ok(
-        !getNotification(gTab, "aitab-creating"),
+        !getAITabNotification(window, "aitab-creating"),
         "The creating bar is gone"
       );
-      const bar = getNotification(gTab, "aitab-failed");
-      Assert.ok(bar, "The tab shows the failed bar");
+      const bar = getAITabNotification(window, "aitab-failed");
+      Assert.ok(bar, "The window shows the failed bar");
       Assert.equal(bar.getAttribute("type"), "warning", "It is a warning bar");
       Assert.equal(
         bar.dataset.l10nId,
@@ -213,35 +255,41 @@ describe("AITabCreationNotification", () => {
     });
 
     it("closes when Dismiss is clicked", async () => {
-      await clickButton(
-        getNotification(gTab, "aitab-failed"),
+      await clickNotificationButton(
+        getAITabNotification(window, "aitab-failed"),
         "smartwindow-aitab-failed-notification-dismiss"
       );
-      Assert.ok(!getNotification(gTab, "aitab-failed"), "The bar closes");
+      Assert.ok(
+        !getAITabNotification(window, "aitab-failed"),
+        "The bar closes"
+      );
     });
 
     it("stays when the tab navigates", async () => {
       await navigate(gTab, OTHER_URL);
-      Assert.ok(getNotification(gTab, "aitab-failed"), "The bar stays");
+      Assert.ok(getAITabNotification(window, "aitab-failed"), "The bar stays");
     });
 
-    it("closes when the tab asks for another page", async () => {
-      const next = new AITabCreationNotification(gTab);
+    it("closes when the window asks for another page", async () => {
+      const next = new AITabCreationNotification(window);
       await next.showCreating({ onStop() {} });
-      Assert.ok(!getNotification(gTab, "aitab-failed"), "The bar closes");
       Assert.ok(
-        getNotification(gTab, "aitab-creating"),
-        "The tab shows the creating bar"
+        !getAITabNotification(window, "aitab-failed"),
+        "The bar closes"
+      );
+      Assert.ok(
+        getAITabNotification(window, "aitab-creating"),
+        "The window shows the creating bar"
       );
     });
 
-    it("closes every failed bar when the tab asks for another page", async () => {
-      const other = new AITabCreationNotification(gTab);
+    it("closes every failed bar when the window asks for another page", async () => {
+      const other = new AITabCreationNotification(window);
       await other.showFailed();
-      const next = new AITabCreationNotification(gTab);
+      const next = new AITabCreationNotification(window);
       await next.showCreating({ onStop() {} });
       Assert.ok(
-        !getNotification(gTab, "aitab-failed"),
+        !getAITabNotification(window, "aitab-failed"),
         "No failed bar is left"
       );
     });
@@ -255,10 +303,10 @@ describe("AITabCreationNotification", () => {
 
     it("replaces the creating bar with a dismissable warning bar", () => {
       Assert.ok(
-        !getNotification(gTab, "aitab-creating"),
+        !getAITabNotification(window, "aitab-creating"),
         "The creating bar is gone"
       );
-      const bar = getNotification(gTab, "aitab-failed");
+      const bar = getAITabNotification(window, "aitab-failed");
       Assert.equal(bar.getAttribute("type"), "warning", "It is a warning bar");
       Assert.equal(
         bar.dataset.l10nId,
@@ -270,47 +318,28 @@ describe("AITabCreationNotification", () => {
       Assert.ok(bar.dismissable, "It can be dismissed");
     });
 
-    it("closes when the tab asks for another page", async () => {
-      const next = new AITabCreationNotification(gTab);
+    it("closes when the window asks for another page", async () => {
+      const next = new AITabCreationNotification(window);
       await next.showCreating({ onStop() {} });
-      Assert.ok(!getNotification(gTab, "aitab-failed"), "The bar closes");
+      Assert.ok(
+        !getAITabNotification(window, "aitab-failed"),
+        "The bar closes"
+      );
     });
   });
 
-  describe("once the tab is closed", () => {
-    let gSelectedTab;
+  it("shows the ready bar after the tab is closed", async () => {
+    await gNotification.showCreating({ onStop() {} });
 
-    beforeEach(async () => {
-      await gNotification.showCreating({ onStop() {} });
-      BrowserTestUtils.removeTab(gTab, { skipSessionStore: true });
-      gSelectedTab = gBrowser.selectedTab;
+    BrowserTestUtils.removeTab(gTab, { skipSessionStore: true });
+    await gNotification.showReady({
+      title: "Lisbon hotels",
+      viewerURL: VIEWER_URL,
     });
 
-    it("shows no creating bar on the selected tab", async () => {
-      await gNotification.showCreating({ onStop() {} });
-      Assert.ok(
-        !getNotification(gSelectedTab, "aitab-creating"),
-        "The selected tab shows no creating bar"
-      );
-    });
-
-    it("shows no ready bar on the selected tab", async () => {
-      await gNotification.showReady({
-        title: "Lisbon hotels",
-        viewerURL: VIEWER_URL,
-      });
-      Assert.ok(
-        !getNotification(gSelectedTab, "aitab-ready"),
-        "The selected tab shows no ready bar"
-      );
-    });
-
-    it("shows no failed bar on the selected tab", async () => {
-      await gNotification.showFailed();
-      Assert.ok(
-        !getNotification(gSelectedTab, "aitab-failed"),
-        "The selected tab shows no failed bar"
-      );
-    });
+    Assert.ok(
+      getAITabNotification(window, "aitab-ready"),
+      "The window shows the ready bar"
+    );
   });
 });
