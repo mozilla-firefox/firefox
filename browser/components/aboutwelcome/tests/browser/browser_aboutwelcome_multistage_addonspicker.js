@@ -44,6 +44,11 @@ add_setup(async function () {
   });
 });
 
+// The return-to-amo-* messages are from browser/newtab/onboarding.ftl.
+// The test only needs each add-on button to have its own real message id,
+// so that it can be found by its data-l10n-id;
+// what the messages say is irrelevant.
+
 add_task(async function test_aboutwelcome_addonspicker() {
   const TEST_ADDON_CONTENT = [
     {
@@ -56,9 +61,9 @@ add_task(async function test_aboutwelcome_addonspicker() {
             {
               id: "addon-one-id",
               name: "uBlock Origin",
-              install_label: { string_id: "btn-1-install" },
+              install_label: { string_id: "return-to-amo-add-extension-label" },
               install_complete_label: {
-                string_id: "btn-1-install-complete",
+                string_id: "return-to-amo-extension-install-complete-label",
               },
               icon: "",
               type: "extension",
@@ -75,9 +80,9 @@ add_task(async function test_aboutwelcome_addonspicker() {
             {
               id: "addon-two-id",
               name: "Tree-Style Tabs",
-              install_label: { string_id: "btn-2-install" },
+              install_label: { string_id: "return-to-amo-add-theme-label" },
               install_complete_label: {
-                string_id: "btn-2-install-complete",
+                string_id: "return-to-amo-theme-install-complete-label",
               },
               icon: "",
               type: "extension",
@@ -188,7 +193,7 @@ add_task(async function test_aboutwelcome_addonspicker() {
     [
       "main.AW_ADDONS_PICKER",
       "div.addons-picker-container",
-      "button[data-l10n-id='btn-1-install']",
+      "button[data-l10n-id='return-to-amo-add-extension-label']",
       "button[value='secondary_button']",
       "button[value='additional_button']",
     ],
@@ -198,7 +203,7 @@ add_task(async function test_aboutwelcome_addonspicker() {
       `main.screen[pos="split"]`,
       "main.AW_SET_DEFAULT",
       "button[value='primary_button']",
-      "button[data-l10n-id='btn-1-install-complete']",
+      "button[data-l10n-id='return-to-amo-extension-install-complete-label']",
     ]
   );
 
@@ -248,10 +253,10 @@ add_task(async function test_aboutwelcome_addonspicker() {
     browser,
     "renders the install complete label if addon is added successfully",
     //Expected selectors
-    ["button[data-l10n-id='btn-1-install-complete']"],
+    ["button[data-l10n-id='return-to-amo-extension-install-complete-label']"],
 
     //Unexpected selectors:
-    ["button[data-l10n-id='btn-1-install']"]
+    ["button[data-l10n-id='return-to-amo-add-extension-label']"]
   );
 
   // Mark the first entry as having been interacted with.
@@ -274,11 +279,11 @@ add_task(async function test_aboutwelcome_addonspicker() {
     "renders the install complete label if addon is already installed",
     //Expected selectors
     [
-      "button[data-l10n-id='btn-1-install-complete']",
+      "button[data-l10n-id='return-to-amo-extension-install-complete-label']",
       "button[data-l10n-id='amo-picker-install-complete-label']",
     ],
     //Unexpected selectors:
-    ["button[data-l10n-id='btn-2-install-complete']"]
+    ["button[data-l10n-id='return-to-amo-theme-install-complete-label']"]
   );
 
   await clickVisibleButton(browser, ".addon-container button[value='1']"); //click the second install button
@@ -300,10 +305,10 @@ add_task(async function test_aboutwelcome_addonspicker() {
     browser,
     "renders the install label if addon is not added successfully",
     //Expected selectors
-    ["button[data-l10n-id='btn-2-install']"],
+    ["button[data-l10n-id='return-to-amo-add-theme-label']"],
 
     //Unexpected selectors:
-    ["button[data-l10n-id='btn-2-install-complete']"]
+    ["button[data-l10n-id='return-to-amo-theme-install-complete-label']"]
   );
 
   // cleanup
