@@ -1230,11 +1230,6 @@ class GCRuntime {
 #endif
 
  private:
-  // Arenas used for permanent things created at startup and shared by child
-  // runtimes.
-  MainThreadData<ArenaList> permanentAtoms;
-  MainThreadData<ArenaList> permanentWellKnownSymbols;
-
   // When chunks are empty, they reside in the emptyChunks pool and are
   // re-used as needed or eventually expired if not re-used. The emptyChunks
   // pool gets refilled from the background allocation task heuristically so

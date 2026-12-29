@@ -477,8 +477,6 @@ class BaselineCompiler final : private BaselineCompilerCodeGen {
       Vector<BaselineScript::DebugTrapEntry, 0, SystemAllocPolicy>;
   DebugTrapEntryVector debugTrapEntries_;
 
-  CodeOffset profilerPushToggleOffset_;
-
   CodeOffset debugModeOSREpilogueOffset_;
 
   BaselinePerfSpewer perfSpewer_;

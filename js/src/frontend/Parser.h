@@ -1278,9 +1278,6 @@ class MOZ_STACK_CLASS GeneralParser : public PerHandlerParser<ParseHandler> {
     // The number of static class fields.
     size_t staticFields = 0;
 
-    // The number of static blocks
-    size_t staticBlocks = 0;
-
     // The number of static class fields with computed property names.
     size_t staticFieldKeys = 0;
 

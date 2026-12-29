@@ -817,7 +817,6 @@ class MOZ_STACK_CLASS ClassEmitter : public PropertyEmitter {
 #endif
 
   TaggedParserAtomIndex name_;
-  TaggedParserAtomIndex nameForAnonymousClass_;
   bool hasNameOnStack_ = false;
   mozilla::Maybe<NameOpEmitter> initializersAssignment_;
   size_t initializerIndex_ = 0;

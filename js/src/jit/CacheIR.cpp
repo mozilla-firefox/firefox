@@ -16055,7 +16055,6 @@ AttachDecision UnaryArithIRGenerator::tryAttachStringNumber() {
   StringOperandId stringId = writer.guardToString(valId);
   NumberOperandId numId = writer.guardStringToNumber(stringId);
 
-  Int32OperandId truncatedId;
   switch (op_) {
     case JSOp::Pos:
       writer.loadDoubleResult(numId);

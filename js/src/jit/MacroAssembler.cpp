@@ -1514,7 +1514,6 @@ void MacroAssembler::equalStrings(JSOp op, Register input,
     Label* compareCharsOrFail =
         canCompareStringCharsInline(str) ? &compareChars : fail;
 
-    Label forwardedPtrEqual;
     tryFastAtomize(input, result, result, compareCharsOrFail);
     {
       // We now have two atoms. Just check pointer equality.
@@ -4750,7 +4749,6 @@ void MacroAssembler::truncateValueToInt32(
 
   // First try loading a string index. If that fails, try converting a string
   // into a double, then jump to the double case.
-  Label handleStringIndex;
   if (handleStrings) {
     bind(&isString);
     unboxString(value, stringReg);

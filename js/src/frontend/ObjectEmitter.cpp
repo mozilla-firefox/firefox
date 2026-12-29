@@ -545,7 +545,6 @@ bool ClassEmitter::emitClass(TaggedParserAtomIndex name,
   //                [stack]
 
   name_ = name;
-  nameForAnonymousClass_ = nameForAnonymousClass;
   hasNameOnStack_ = hasNameOnStack;
   isDerived_ = false;
 
@@ -573,7 +572,6 @@ bool ClassEmitter::emitDerivedClass(TaggedParserAtomIndex name,
   //                [stack] HERITAGE
 
   name_ = name;
-  nameForAnonymousClass_ = nameForAnonymousClass;
   hasNameOnStack_ = hasNameOnStack;
   isDerived_ = true;
 
