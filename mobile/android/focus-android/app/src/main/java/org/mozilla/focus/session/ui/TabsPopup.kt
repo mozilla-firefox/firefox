@@ -61,6 +61,9 @@ class TabsPopup(
     }
 
     override fun dismiss() {
+        if (!isShowing) {
+            return
+        }
         super.dismiss()
         val openedTabs = components.store.state.tabs.size
         TabCount.sessionListClosed.record(TabCount.SessionListClosedExtra(openedTabs))

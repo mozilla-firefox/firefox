@@ -859,6 +859,7 @@ class BrowserFragment : BaseFragment(), UserInteractionHandler, AccessibilityMan
     override fun onStop() {
         super.onStop()
         tabsPopup?.dismiss()
+        tabsPopup = null
         trackingProtectionPanel?.hide()
         requireComponents.sessionUseCases.exitFullscreen(tabId)
     }
