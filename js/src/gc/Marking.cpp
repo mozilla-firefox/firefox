@@ -1875,9 +1875,9 @@ scan_value_range:
     // Initialization fence for value referent.
     MemoryAcquireFence<opts>(this->runtime());
 
-    if (v.isString()) {
-      markAndTraverseEdge(obj, v.toString());
-    } else if (v.isObject()) {
+    // Test for objects first. The compiler does not move the range compare in
+    // isObject ahead of the equality tests.
+    if (v.isObject()) {
       JSObject* obj2 = &v.toObject();
 #ifdef DEBUG
       if (!obj2) {
@@ -1898,6 +1898,8 @@ scan_value_range:
         obj = obj2;
         goto scan_obj;
       }
+    } else if (v.isString()) {
+      markAndTraverseEdge(obj, v.toString());
     } else if (v.isSymbol()) {
       if (!markAndTraverseSymbol(obj, v.toSymbol())) {
         return true;
