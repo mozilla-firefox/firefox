@@ -28,7 +28,7 @@ asyncTest(async function() {
 
   async function RunTestDisposeMethodAndUserCodeThrow() {
     try {
-      TestDisposeMethodAndUserCodeThrow();
+      await TestDisposeMethodAndUserCodeThrow();
     } catch (error) {
       assert(
           error instanceof SuppressedError,
@@ -37,5 +37,5 @@ asyncTest(async function() {
       assert.sameValue(error.suppressed, userCodeError, 'error.suppressed');
     }
   }
-  RunTestDisposeMethodAndUserCodeThrow();
+  await RunTestDisposeMethodAndUserCodeThrow();
 });

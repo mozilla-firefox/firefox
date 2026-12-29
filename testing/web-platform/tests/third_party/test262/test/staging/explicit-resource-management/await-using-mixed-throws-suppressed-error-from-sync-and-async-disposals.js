@@ -34,7 +34,7 @@ asyncTest(async function() {
 
   async function RunTestTwoDisposeMethodsThrow() {
     try {
-      TestTwoDisposeMethodsThrow();
+      await TestTwoDisposeMethodsThrow();
     } catch (error) {
       assert(
           error instanceof SuppressedError,

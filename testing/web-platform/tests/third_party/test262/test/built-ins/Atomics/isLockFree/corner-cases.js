@@ -67,6 +67,22 @@ assert.sameValue(
   'Atomics.isLockFree(3) returns Atomics.isLockFree({toString: () => \'3\'})'
 );
 
+assert.sameValue(
+  Atomics.isLockFree(2.1),
+  Atomics.isLockFree(2),
+  'Atomics.isLockFree(2.1) returns Atomics.isLockFree(2)'
+);
+assert.sameValue(
+  Atomics.isLockFree(2.9),
+  Atomics.isLockFree(2),
+  'Atomics.isLockFree(2.9) returns Atomics.isLockFree(2)'
+);
+assert.sameValue(
+  Atomics.isLockFree(4.5),
+  Atomics.isLockFree(4),
+  'Atomics.isLockFree(4.5) returns Atomics.isLockFree(4)'
+);
+
 function hide(k, x) {
   if (k) {
     return hide(k - 3, x) + x;

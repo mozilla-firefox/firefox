@@ -25,8 +25,11 @@ asyncTest(async function() {
       let iter = gen();
       await iter.next();
       assert.compareArray(generatorBodyValues, []);
-      iter.next().then((result) => assert.sameValue(result.value, 1));
+      const completion = iter.next();
       generatorBodyValues.push(43);
+      const result = await completion;
+      assert.sameValue(result.value, undefined);
+      assert.sameValue(result.done, true);
     }
     await TestUsingInGeneratorBody();
     assert.compareArray(generatorBodyValues, [42, 43]);

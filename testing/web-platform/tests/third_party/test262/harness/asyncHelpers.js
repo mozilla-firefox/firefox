@@ -15,7 +15,7 @@ defines: [asyncTest, assert.throwsAsync]
  * @returns {void}
  */
 function asyncTest(testFunc) {
-  if (!Object.prototype.hasOwnProperty.call(globalThis, "$DONE")) {
+  if (typeof $DONE !== "function") {
     throw new Test262Error("asyncTest called without async flag");
   }
   if (typeof testFunc !== "function") {

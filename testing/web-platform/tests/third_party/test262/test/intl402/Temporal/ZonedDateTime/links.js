@@ -214,7 +214,6 @@ const otherTestCases = {
   "Brazil/East": "America/Sao_Paulo",
   "Brazil/West": "America/Manaus",
   "CET": "Europe/Brussels",
-  "CST6CDT": "America/Chicago",
   "Canada/Atlantic": "America/Halifax",
   "Canada/Central": "America/Winnipeg",
   "Canada/Eastern": "America/Toronto",
@@ -228,7 +227,6 @@ const otherTestCases = {
   "Cuba": "America/Havana",
   "EET": "Europe/Athens",
   "EST": "America/Panama",
-  "EST5EDT": "America/New_York",
   "Egypt": "Africa/Cairo",
   "Eire": "Europe/Dublin",
   "Etc/GMT": "UTC",
@@ -258,7 +256,6 @@ const otherTestCases = {
   "Libya": "Africa/Tripoli",
   "MET": "Europe/Brussels",
   "MST": "America/Phoenix",
-  "MST7MDT": "America/Denver",
   "Mexico/BajaNorte": "America/Tijuana",
   "Mexico/BajaSur": "America/Mazatlan",
   "Mexico/General": "America/Mexico_City",
@@ -266,7 +263,6 @@ const otherTestCases = {
   "NZ-CHAT": "Pacific/Chatham",
   "Navajo": "America/Denver",
   "PRC": "Asia/Shanghai",
-  "PST8PDT": "America/Los_Angeles",
   "Poland": "Europe/Warsaw",
   "Portugal": "Europe/Lisbon",
   "ROC": "Asia/Taipei",
@@ -279,6 +275,16 @@ const otherTestCases = {
   "WET": "Europe/Lisbon",
   "Zulu": "UTC",
 };
+
+// Each backward-compatibility name became a Link in tzdata 2024b and a separate Zone again in 2026d.
+// https://github.com/eggert/tz/blob/2024b/NEWS#L51-L62
+// https://github.com/eggert/tz/blob/2026d/NEWS#L30-L39
+const otherHistoricalTestCases = [
+  "CST6CDT",
+  "EST5EDT",
+  "MST7MDT",
+  "PST8PDT",
+];
 
 
 let epochNanoseconds = [
@@ -298,7 +304,8 @@ for (const testCases of [asiaHistoricalTestCases,
                          africaHistoricalTestCases,
                          australasiaHistoricalTestCases,
                          europeHistoricalTestCases,
-                         northAmericaHistoricalTestCases]) {
+                         northAmericaHistoricalTestCases,
+                         otherHistoricalTestCases]) {
   for (let link of testCases) {
     const instanceLink = new Temporal.ZonedDateTime(0n, link);
     assert.sameValue(instanceLink.timeZoneId, link, `creating ZonedDateTime for ${link}`);

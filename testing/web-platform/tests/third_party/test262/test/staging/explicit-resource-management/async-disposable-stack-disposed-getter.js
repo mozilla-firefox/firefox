@@ -19,11 +19,11 @@ asyncTest(async function() {
       }
     };
     stack.use(disposable);
-    stack.dispose();
+    await stack.disposeAsync();
     assert.sameValue(stack.disposed, true, 'disposed should be true');
   };
 
-  TestDisposableStackDisposedTrue();
+  await TestDisposableStackDisposedTrue();
 
   // disposed should be false --------
   async function TestDisposableStackDisposedFalse() {
@@ -37,5 +37,5 @@ asyncTest(async function() {
     stack.use(disposable);
     assert.sameValue(stack.disposed, false, 'disposed should be false');
   };
-  TestDisposableStackDisposedFalse();
+  await TestDisposableStackDisposedFalse();
 });

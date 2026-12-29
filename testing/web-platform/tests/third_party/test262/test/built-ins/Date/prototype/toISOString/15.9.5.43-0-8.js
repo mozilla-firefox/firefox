@@ -5,18 +5,11 @@
 esid: sec-date.prototype.toisostring
 description: >
     Date.prototype.toISOString - RangeError is thrown when value of
-    date is Date(1970, 0, -99999999, 0, 0, 0, -1), the time zone is
-    UTC(0)
+    date is Date.UTC(1970, 0, -99999999, 0, 0, 0, -1)
 ---*/
 
-var timeZoneMinutes = new Date(0).getTimezoneOffset() * (-1);
-var date, dateStr;
-assert.throws(RangeError, function() {
-  if (timeZoneMinutes > 0) {
-    date = new Date(1970, 0, -99999999, 0, 0, 0, -1);
-  } else {
-    date = new Date(1970, 0, -99999999, 0, 0 + timeZoneMinutes - 60, 0, -1);
-  }
+var date = new Date(Date.UTC(1970, 0, -99999999, 0, 0, 0, -1));
 
-  dateStr = date.toISOString();
+assert.throws(RangeError, function() {
+  date.toISOString();
 });
