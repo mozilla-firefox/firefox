@@ -14,7 +14,7 @@
 
 #include <stddef.h>
 
-static const PRTime kCTExpirationTime = INT64_C(1804190751000000);
+static const PRTime kCTExpirationTime = INT64_C(1804449790000000);
 
 namespace mozilla::ct {
 
@@ -308,7 +308,7 @@ const CTLogInfo kCTLogList[] = {
      "\xc9",
      91},
     {"Sectigo Monument2027h1", CTLogState::Admissible, CTLogFormat::Tiled,
-     1791985800000,  // 2026-10-14T13:50:00Z
+     1798206000000,  // 2026-12-25T13:40:00Z
      3,              // operated by Sectigo
      "\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48"
      "\xce\x3d\x03\x01\x07\x03\x42\x00\x04\xdf\x94\x74\xcb\x11\xa7\xd5\x27\x90"
@@ -318,7 +318,7 @@ const CTLogInfo kCTLogList[] = {
      "\x42",
      91},
     {"Sectigo Monument2027h2", CTLogState::Admissible, CTLogFormat::Tiled,
-     1791985800000,  // 2026-10-14T13:50:00Z
+     1798206000000,  // 2026-12-25T13:40:00Z
      3,              // operated by Sectigo
      "\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48"
      "\xce\x3d\x03\x01\x07\x03\x42\x00\x04\xcc\x05\xaf\xa1\x87\xc7\xb0\x35\xf0"
@@ -328,7 +328,7 @@ const CTLogInfo kCTLogList[] = {
      "\x8f",
      91},
     {"Sectigo Monument2028h1", CTLogState::Admissible, CTLogFormat::Tiled,
-     1791985800000,  // 2026-10-14T13:50:00Z
+     1798206000000,  // 2026-12-25T13:40:00Z
      3,              // operated by Sectigo
      "\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48"
      "\xce\x3d\x03\x01\x07\x03\x42\x00\x04\xf7\x54\x40\xa0\x6e\x11\x4b\xbf\x0b"
@@ -338,7 +338,7 @@ const CTLogInfo kCTLogList[] = {
      "\x81",
      91},
     {"Sectigo Monument2028h2", CTLogState::Admissible, CTLogFormat::Tiled,
-     1791985800000,  // 2026-10-14T13:50:00Z
+     1798206000000,  // 2026-12-25T13:40:00Z
      3,              // operated by Sectigo
      "\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48"
      "\xce\x3d\x03\x01\x07\x03\x42\x00\x04\x23\xb8\x95\x50\x29\x00\x68\x63\xf4"
@@ -348,7 +348,7 @@ const CTLogInfo kCTLogList[] = {
      "\x63",
      91},
     {"Sectigo Statue2027h1", CTLogState::Admissible, CTLogFormat::Tiled,
-     1791985800000,  // 2026-10-14T13:50:00Z
+     1798206000000,  // 2026-12-25T13:40:00Z
      3,              // operated by Sectigo
      "\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48"
      "\xce\x3d\x03\x01\x07\x03\x42\x00\x04\x16\x22\xbd\x9c\x18\xed\x50\x38\x85"
@@ -358,7 +358,7 @@ const CTLogInfo kCTLogList[] = {
      "\xae",
      91},
     {"Sectigo Statue2027h2", CTLogState::Admissible, CTLogFormat::Tiled,
-     1791985800000,  // 2026-10-14T13:50:00Z
+     1798206000000,  // 2026-12-25T13:40:00Z
      3,              // operated by Sectigo
      "\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48"
      "\xce\x3d\x03\x01\x07\x03\x42\x00\x04\x9f\xe3\x6c\x34\x04\x2a\xbe\x38\x11"
@@ -368,7 +368,7 @@ const CTLogInfo kCTLogList[] = {
      "\xc6",
      91},
     {"Sectigo Statue2028h1", CTLogState::Admissible, CTLogFormat::Tiled,
-     1791985800000,  // 2026-10-14T13:50:00Z
+     1798206000000,  // 2026-12-25T13:40:00Z
      3,              // operated by Sectigo
      "\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48"
      "\xce\x3d\x03\x01\x07\x03\x42\x00\x04\x7d\xf8\x19\xb1\x34\x53\xfb\xa0\xa8"
@@ -378,7 +378,7 @@ const CTLogInfo kCTLogList[] = {
      "\x05",
      91},
     {"Sectigo Statue2028h2", CTLogState::Admissible, CTLogFormat::Tiled,
-     1791985800000,  // 2026-10-14T13:50:00Z
+     1798206000000,  // 2026-12-25T13:40:00Z
      3,              // operated by Sectigo
      "\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48"
      "\xce\x3d\x03\x01\x07\x03\x42\x00\x04\x35\x61\xab\x05\x9a\xec\x8b\x60\xbb"
@@ -438,7 +438,7 @@ const CTLogInfo kCTLogList[] = {
      "\x75",
      91},
     {"Let's Encrypt Sycamore2028h1", CTLogState::Admissible, CTLogFormat::Tiled,
-     1791985800000,  // 2026-10-14T13:50:00Z
+     1798206000000,  // 2026-12-25T13:40:00Z
      4,              // operated by Let's Encrypt
      "\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48"
      "\xce\x3d\x03\x01\x07\x03\x42\x00\x04\x69\x09\xdf\x6c\x11\x41\x4c\xae\x47"
@@ -448,7 +448,7 @@ const CTLogInfo kCTLogList[] = {
      "\xea",
      91},
     {"Let's Encrypt Sycamore2028h2", CTLogState::Admissible, CTLogFormat::Tiled,
-     1791985800000,  // 2026-10-14T13:50:00Z
+     1798206000000,  // 2026-12-25T13:40:00Z
      4,              // operated by Let's Encrypt
      "\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48"
      "\xce\x3d\x03\x01\x07\x03\x42\x00\x04\xc4\xbe\x45\x22\xe7\xfc\xd0\xbe\x31"
@@ -458,7 +458,7 @@ const CTLogInfo kCTLogList[] = {
      "\x1f",
      91},
     {"Let's Encrypt Willow2028h1", CTLogState::Admissible, CTLogFormat::Tiled,
-     1791985800000,  // 2026-10-14T13:50:00Z
+     1798206000000,  // 2026-12-25T13:40:00Z
      4,              // operated by Let's Encrypt
      "\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48"
      "\xce\x3d\x03\x01\x07\x03\x42\x00\x04\x35\x28\x57\x16\x9a\x62\xf4\x43\x8b"
@@ -468,7 +468,7 @@ const CTLogInfo kCTLogList[] = {
      "\xf7",
      91},
     {"Let's Encrypt Willow2028h2", CTLogState::Admissible, CTLogFormat::Tiled,
-     1791985800000,  // 2026-10-14T13:50:00Z
+     1798206000000,  // 2026-12-25T13:40:00Z
      4,              // operated by Let's Encrypt
      "\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48"
      "\xce\x3d\x03\x01\x07\x03\x42\x00\x04\x9c\xdc\x22\x74\x1f\x0f\xf2\xeb\x8c"
