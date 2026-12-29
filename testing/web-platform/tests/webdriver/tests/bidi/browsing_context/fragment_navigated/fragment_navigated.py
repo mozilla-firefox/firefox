@@ -89,18 +89,25 @@ async def test_timestamp(bidi_session, current_time, subscribe_events, url, new_
     )
 
 
+@pytest.mark.parametrize(
+    "hash_before, hash_after",
+    [
+        ("", "#foo"),
+        ("#foo", "#foo"),
+    ]
+)
 async def test_navigation_id(
-    bidi_session, new_tab, url, subscribe_events, wait_for_event, wait_for_future_safe
+    bidi_session, new_tab, url, subscribe_events, wait_for_event, wait_for_future_safe, hash_before, hash_after
 ):
     await bidi_session.browsing_context.navigate(
-        context=new_tab["context"], url=url(EMPTY_PAGE), wait="complete"
+        context=new_tab["context"], url=url(EMPTY_PAGE + hash_before), wait="complete"
     )
 
     await subscribe_events([FRAGMENT_NAVIGATED_EVENT])
 
     on_fragment_navigated = wait_for_event(FRAGMENT_NAVIGATED_EVENT)
 
-    target_url = url(EMPTY_PAGE + '#foo')
+    target_url = url(EMPTY_PAGE + hash_after)
     result = await bidi_session.browsing_context.navigate(
         context=new_tab["context"], url=target_url, wait="complete")
 
