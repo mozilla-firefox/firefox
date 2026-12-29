@@ -97,7 +97,6 @@ class nsJPEGDecoder : public Decoder {
   uint32_t mBackBufferUnreadLen;  // amount of data currently in mBackBuffer
 
   JOCTET* mProfile;
-  uint32_t mProfileLength;
 
   uint32_t* mCMSLine;
 

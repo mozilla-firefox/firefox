@@ -60,7 +60,6 @@ nsJPEGDecoder::nsJPEGDecoder(RasterImage* aImage,
                                       State::JPEG_DATA, SIZE_MAX),
              Transition::TerminateSuccess()),
       mProfile(nullptr),
-      mProfileLength(0),
       mCMSLine(nullptr),
       mDecodeStyle(aDecodeStyle),
       mIsPDF(aIsPDF) {
