@@ -52,6 +52,9 @@ interface SportsWidgetInteractor {
     /** Called when the sports widget is shown on the homepage. */
     fun onSportsWidgetShown()
 
+    /** Called when the sports widget onboarding is shown on the homepage. */
+    fun onSportsWidgetOnboardingShown()
+
     /** Called when the sports widget get started button is clicked. */
     fun onSportsWidgetGetStartedClicked()
 

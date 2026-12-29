@@ -403,6 +403,28 @@ class SportsWidgetControllerTest {
     }
 
     @Test
+    fun `WHEN handleSportsWidgetOnboardingShown is called THEN record an onboarding shown event`() {
+        assertNull(FootballWidget.onboardingShown.testGetValue())
+
+        controller.handleSportsWidgetOnboardingShown()
+
+        val events = FootballWidget.onboardingShown.testGetValue()!!
+        assertEquals(1, events.size)
+        assertEquals(FootballClub.WREXHAM.value, events.single().extra?.get("club"))
+    }
+
+    @Test
+    fun `WHEN handleSportsWidgetGetStartedClicked is called THEN record an onboarding get started event`() {
+        assertNull(FootballWidget.onboardingGetStartedClicked.testGetValue())
+
+        controller.handleSportsWidgetGetStartedClicked()
+
+        val events = FootballWidget.onboardingGetStartedClicked.testGetValue()!!
+        assertEquals(1, events.size)
+        assertEquals(FootballClub.WREXHAM.value, events.single().extra?.get("club"))
+    }
+
+    @Test
     fun `WHEN handleSportsWidgetOnboardingCloseClicked is called THEN record an onboarding dismissed event`() {
         assertNull(FootballWidget.onboardingCloseClicked.testGetValue())
 

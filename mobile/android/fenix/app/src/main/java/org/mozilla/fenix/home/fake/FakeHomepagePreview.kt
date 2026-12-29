@@ -155,6 +155,10 @@ internal object FakeHomepagePreview {
                     /* no op */
                 }
 
+                override fun onSportsWidgetOnboardingShown() {
+                    /* no op */
+                }
+
                 override fun onSportsWidgetGetStartedClicked() {
                     /* no op */
                 }

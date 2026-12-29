@@ -18781,6 +18781,42 @@ browser:
     expires: never
 
 football_widget:
+  onboarding_shown:
+    type: event
+    description: |
+      Triggered when the widget's onboarding is shown.
+    extra_keys:
+      club:
+        type: string
+        description: |
+          Identifier of the football club shown by the widget. Possible values: wrexham
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2099987
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D354186
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+  onboarding_get_started_clicked:
+    type: event
+    description: |
+      Triggered when the "Get started" button is clicked on the widget's onboarding.
+    extra_keys:
+      club:
+        type: string
+        description: |
+          Identifier of the football club shown by the widget. Possible values: wrexham
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2099987
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D354186
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
   onboarding_close_clicked:
     type: event
     description: |
