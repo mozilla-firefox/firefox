@@ -1491,6 +1491,9 @@ void nsContainerFrame::NormalizeChildLists() {
             parent != this && parent != firstNIF) {
           parent->StealFrame(childNIF);
           ReparentFrame(childNIF, parent, firstNIF);
+          // Make sure it gets reflowed, so that it pulls up its own
+          // next-in-flow.
+          childNIF->MarkSubtreeDirty();
           if (childNIF->HasAnyStateBits(NS_FRAME_IS_OVERFLOW_CONTAINER)) {
             childOCNIFs.AppendFrame(nullptr, childNIF);
           } else {
