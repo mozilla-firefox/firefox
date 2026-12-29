@@ -129,6 +129,14 @@ struct BasicStringHash {
   size_t operator()(std::basic_string_view<TChar> v) const {
     return absl::Hash<std::basic_string_view<TChar>>{}(v);
   }
+
+ private:
+  friend struct absl::hash_internal::HashWithSeed;
+
+  size_t hash_with_seed(std::basic_string_view<TChar> v, size_t seed) const {
+    return absl::hash_internal::HashWithSeed().hash(
+        absl::Hash<std::basic_string_view<TChar>>{}, v, seed);
+  }
 };
 
 template <typename TChar>
@@ -174,6 +182,15 @@ struct HashEq<T*> {
     template <class U>
     size_t operator()(const U& ptr) const {
       return absl::Hash<const T*>{}(HashEq::ToPtr(ptr));
+    }
+
+   private:
+    friend struct absl::hash_internal::HashWithSeed;
+
+    template <class U>
+    size_t hash_with_seed(const U& ptr, size_t seed) const {
+      return absl::hash_internal::HashWithSeed().hash(absl::Hash<const T*>{},
+                                                      HashEq::ToPtr(ptr), seed);
     }
   };
   struct Eq {
@@ -226,17 +243,6 @@ struct AbslContainerEq<
   using type = typename T::absl_container_eq;
 };
 
-template <typename T, typename E = void>
-struct AbslContainerHash {
-  using type = void;
-};
-
-template <typename T>
-struct AbslContainerHash<
-    T, typename std::enable_if_t<HasAbslContainerHash<T>::value>> {
-  using type = typename T::absl_container_hash;
-};
-
 // HashEq specialization for user types that provide `absl_container_hash` and
 // (optionally) `absl_container_eq`. This specialization allows user types to
 // provide heterogeneous lookup without requiring to explicitly specify Hash/Eq
@@ -256,7 +262,7 @@ struct AbslContainerHash<
 // should be an equivalent to the `std::equal_to<T>`.
 template <typename T>
 struct HashEq<T, typename std::enable_if_t<HasAbslContainerHash<T>::value>> {
-  using Hash = typename AbslContainerHash<T>::type;
+  using Hash = typename T::absl_container_hash;
   using Eq = typename AbslContainerEq<T>::type;
   static_assert(IsTransparent<Hash>::value,
                 "absl_container_hash must be transparent. To achieve it add a "

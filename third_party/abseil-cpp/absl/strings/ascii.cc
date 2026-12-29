@@ -14,6 +14,8 @@
 
 #include "absl/strings/ascii.h"
 
+#include <algorithm>
+#include <array>
 #include <climits>
 #include <cstddef>
 #include <cstring>
@@ -21,6 +23,8 @@
 
 #include "absl/base/config.h"
 #include "absl/base/nullability.h"
+#include "absl/strings/resize_and_overwrite.h"
+#include "absl/strings/string_view.h"
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN
@@ -183,9 +187,7 @@ constexpr bool AsciiInAZRangeNaive(unsigned char c) {
 }
 
 template <bool ToUpper, bool Naive>
-constexpr void AsciiStrCaseFoldImpl(char* absl_nonnull dst,
-                                    const char* absl_nullable src,
-                                    size_t size) {
+constexpr char AsciiCharCaseFold(char c) {
   // The upper- and lowercase versions of ASCII characters differ by only 1 bit.
   // When we need to flip the case, we can xor with this bit to achieve the
   // desired result. Note that the choice of 'a' and 'A' here is arbitrary. We
@@ -193,15 +195,27 @@ constexpr void AsciiStrCaseFoldImpl(char* absl_nonnull dst,
   // have the same single bit difference.
   constexpr unsigned char kAsciiCaseBitFlip = 'a' ^ 'A';
 
-  for (size_t i = 0; i < size; ++i) {
-    unsigned char v = static_cast<unsigned char>(src[i]);
-    if constexpr (Naive) {
-      v ^= AsciiInAZRangeNaive<ToUpper>(v) ? kAsciiCaseBitFlip : 0;
-    } else {
-      v ^= AsciiInAZRange<ToUpper>(v) ? kAsciiCaseBitFlip : 0;
-    }
-    dst[i] = static_cast<char>(v);
+  unsigned char v = static_cast<unsigned char>(c);
+  if constexpr (Naive) {
+    v ^= AsciiInAZRangeNaive<ToUpper>(v) ? kAsciiCaseBitFlip : 0;
+  } else {
+    v ^= AsciiInAZRange<ToUpper>(v) ? kAsciiCaseBitFlip : 0;
   }
+  return static_cast<char>(v);
+}
+
+template <bool ToUpper, bool Naive, typename Container>
+constexpr void AsciiStrCaseFoldInPlaceImpl(Container& s) {
+  for (char& c : s) {
+    c = AsciiCharCaseFold<ToUpper, Naive>(c);
+  }
+}
+
+template <bool ToUpper, bool Naive>
+void AsciiStrCaseFoldToBufferImpl(char* absl_nonnull dst,
+                                  absl::string_view src) {
+  std::transform(src.begin(), src.end(), dst,
+                 [](char c) { return AsciiCharCaseFold<ToUpper, Naive>(c); });
 }
 
 // Splitting to short and long strings to allow vectorization decisions
@@ -209,34 +223,29 @@ constexpr void AsciiStrCaseFoldImpl(char* absl_nonnull dst,
 // Using slightly different implementations so the compiler won't optimize them
 // into the same code (the non-naive version is needed for SIMD, so for short
 // strings it's not important).
-// `src` may be null iff `size` is zero.
+template <bool ToUpper, typename Container>
+constexpr void AsciiStrCaseFoldInPlace(Container& s) {
+  s.size() < 16 ? AsciiStrCaseFoldInPlaceImpl<ToUpper, /*Naive=*/true>(s)
+                : AsciiStrCaseFoldInPlaceImpl<ToUpper, /*Naive=*/false>(s);
+}
+
 template <bool ToUpper>
-constexpr void AsciiStrCaseFold(char* absl_nonnull dst,
-                                const char* absl_nullable src, size_t size) {
-  size < 16 ? AsciiStrCaseFoldImpl<ToUpper, /*Naive=*/true>(dst, src, size)
-            : AsciiStrCaseFoldImpl<ToUpper, /*Naive=*/false>(dst, src, size);
-}
-
-void AsciiStrToLower(char* absl_nonnull dst, const char* absl_nullable src,
-                     size_t n) {
-  return AsciiStrCaseFold<false>(dst, src, n);
-}
-
-void AsciiStrToUpper(char* absl_nonnull dst, const char* absl_nullable src,
-                     size_t n) {
-  return AsciiStrCaseFold<true>(dst, src, n);
+void AsciiStrCaseFoldToBuffer(char* absl_nonnull dst, absl::string_view src) {
+  src.size() < 16
+      ? AsciiStrCaseFoldToBufferImpl<ToUpper, /*Naive=*/true>(dst, src)
+      : AsciiStrCaseFoldToBufferImpl<ToUpper, /*Naive=*/false>(dst, src);
 }
 
 static constexpr size_t ValidateAsciiCasefold() {
   constexpr size_t num_chars = 1 + CHAR_MAX - CHAR_MIN;
   size_t incorrect_index = 0;
-  char lowered[num_chars] = {};
-  char uppered[num_chars] = {};
-  for (unsigned int i = 0; i < num_chars; ++i) {
+  std::array<char, num_chars> lowered = {};
+  std::array<char, num_chars> uppered = {};
+  for (size_t i = 0; i < num_chars; ++i) {
     uppered[i] = lowered[i] = static_cast<char>(i);
   }
-  AsciiStrCaseFold<false>(&lowered[0], &lowered[0], num_chars);
-  AsciiStrCaseFold<true>(&uppered[0], &uppered[0], num_chars);
+  AsciiStrCaseFoldInPlace<false>(lowered);
+  AsciiStrCaseFoldInPlace<true>(uppered);
   for (size_t i = 0; i < num_chars; ++i) {
     const char ch = static_cast<char>(i),
                ch_upper = ('a' <= ch && ch <= 'z' ? 'A' + (ch - 'a') : ch),
@@ -254,13 +263,58 @@ static_assert(ValidateAsciiCasefold() == 0, "error in case conversion");
 }  // namespace ascii_internal
 
 void AsciiStrToLower(std::string* absl_nonnull s) {
-  char* p = &(*s)[0];
-  return ascii_internal::AsciiStrCaseFold<false>(p, p, s->size());
+  ascii_internal::AsciiStrCaseFoldInPlace<false>(*s);
+}
+
+std::string AsciiStrToLower(absl::string_view s) {
+  std::string result;
+  StringResizeAndOverwrite(result, s.size(), [s](char* buf, size_t buf_size) {
+    ascii_internal::AsciiStrCaseFoldToBuffer<false>(buf, s);
+    return buf_size;
+  });
+  return result;
 }
 
 void AsciiStrToUpper(std::string* absl_nonnull s) {
-  char* p = &(*s)[0];
-  return ascii_internal::AsciiStrCaseFold<true>(p, p, s->size());
+  ascii_internal::AsciiStrCaseFoldInPlace<true>(*s);
+}
+
+std::string AsciiStrToUpper(absl::string_view s) {
+  std::string result;
+  StringResizeAndOverwrite(result, s.size(), [s](char* buf, size_t buf_size) {
+    ascii_internal::AsciiStrCaseFoldToBuffer<true>(buf, s);
+    return buf_size;
+  });
+  return result;
+}
+
+absl::string_view StripLeadingAsciiWhitespace(absl::string_view str) {
+  auto it = std::find_if_not(str.begin(), str.end(), absl::ascii_isspace);
+  return str.substr(static_cast<size_t>(it - str.begin()));
+}
+
+void StripLeadingAsciiWhitespace(std::string* absl_nonnull str) {
+  auto it = std::find_if_not(str->begin(), str->end(), absl::ascii_isspace);
+  str->erase(str->begin(), it);
+}
+
+absl::string_view StripTrailingAsciiWhitespace(absl::string_view str) {
+  auto it = std::find_if_not(str.rbegin(), str.rend(), absl::ascii_isspace);
+  return str.substr(0, static_cast<size_t>(str.rend() - it));
+}
+
+void StripTrailingAsciiWhitespace(std::string* absl_nonnull str) {
+  auto it = std::find_if_not(str->rbegin(), str->rend(), absl::ascii_isspace);
+  str->erase(static_cast<size_t>(str->rend() - it));
+}
+
+absl::string_view StripAsciiWhitespace(absl::string_view str) {
+  return StripTrailingAsciiWhitespace(StripLeadingAsciiWhitespace(str));
+}
+
+void StripAsciiWhitespace(std::string* absl_nonnull str) {
+  StripTrailingAsciiWhitespace(str);
+  StripLeadingAsciiWhitespace(str);
 }
 
 void RemoveExtraAsciiWhitespace(std::string* absl_nonnull str) {
@@ -271,25 +325,23 @@ void RemoveExtraAsciiWhitespace(std::string* absl_nonnull str) {
     return;
   }
 
-  auto input_it = stripped.begin();
-  auto input_end = stripped.end();
-  auto output_it = &(*str)[0];
+  auto output_it = str->begin();
   bool is_ws = false;
 
-  for (; input_it < input_end; ++input_it) {
+  for (char c : stripped) {
     if (is_ws) {
       // Consecutive whitespace?  Keep only the last.
-      is_ws = absl::ascii_isspace(static_cast<unsigned char>(*input_it));
+      is_ws = absl::ascii_isspace(static_cast<unsigned char>(c));
       if (is_ws) --output_it;
     } else {
-      is_ws = absl::ascii_isspace(static_cast<unsigned char>(*input_it));
+      is_ws = absl::ascii_isspace(static_cast<unsigned char>(c));
     }
 
-    *output_it = *input_it;
+    *output_it = c;
     ++output_it;
   }
 
-  str->erase(static_cast<size_t>(output_it - &(*str)[0]));
+  str->erase(static_cast<size_t>(output_it - str->begin()));
 }
 
 ABSL_NAMESPACE_END

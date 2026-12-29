@@ -38,6 +38,7 @@ absl_cc_library(
     "has_absl_stringify.h"
     "internal/damerau_levenshtein_distance.h"
     "internal/string_constant.h"
+    "internal/string_search.h"
     "match.h"
     "numbers.h"
     "str_cat.h"
@@ -401,9 +402,10 @@ absl_cc_test(
   COPTS
     ${ABSL_TEST_COPTS}
   DEPS
+    absl::algorithm_container
     absl::btree
+    absl::config
     absl::core_headers
-    absl::dynamic_annotations
     absl::flat_hash_map
     absl::hash
     absl::node_hash_map
@@ -608,6 +610,7 @@ absl_cc_library(
   COPTS
     ${ABSL_DEFAULT_COPTS}
   DEPS
+    absl::algorithm_container
     absl::bits
     absl::config
     absl::core_headers
@@ -713,6 +716,8 @@ absl_cc_test(
     absl::string_view
     absl::strings
     GTest::gmock_main
+  SHARD_COUNT
+    4
 )
 
 absl_cc_test(
@@ -941,6 +946,7 @@ absl_cc_library(
   COPTS
     ${ABSL_DEFAULT_COPTS}
   DEPS
+    absl::algorithm_container
     absl::base
     absl::config
     absl::cord_internal
@@ -1195,6 +1201,8 @@ absl_cc_test(
     absl::string_view
     absl::strings
     GTest::gmock_main
+  SHARD_COUNT
+    4
 )
 
 absl_cc_test(
@@ -1232,6 +1240,8 @@ absl_cc_test(
     absl::string_view
     absl::strings
     GTest::gmock_main
+  SHARD_COUNT
+    4
 )
 
 absl_cc_test(

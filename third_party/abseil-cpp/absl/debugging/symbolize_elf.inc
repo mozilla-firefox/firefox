@@ -80,10 +80,6 @@
 #include "absl/debugging/internal/vdso_support.h"
 #include "absl/strings/string_view.h"
 
-#if defined(__FreeBSD__) && !defined(ElfW)
-#define ElfW(x) __ElfN(x)
-#endif
-
 namespace absl {
 ABSL_NAMESPACE_BEGIN
 
@@ -148,6 +144,7 @@ inline constexpr bool kPlatformUsesOPDSections = false;
 const size_t kFunctionDescriptorSize = sizeof(void *) * 2;
 
 std::atomic<SymbolDecorator::Factory*> g_decorator_factory = nullptr;
+std::atomic<size_t> g_addr_map_generation{0};
 
 struct FileMappingHint {
   const void *start;
@@ -285,6 +282,7 @@ class Symbolizer {
   const char *GetSymbol(const void *const pc);
 
   void UpdateDecoratorsIfNeeded(SymbolDecorator::Factory* decorator_factory);
+  void ClearAddrMapIfNeeded(size_t addr_map_generation);
 
  private:
   char *CopyString(const char *s) {
@@ -296,8 +294,8 @@ class Symbolizer {
     memcpy(dst, s, len + 1);
     return dst;
   }
-  ObjFile *FindObjFile(const void *const start,
-                       size_t size) ABSL_ATTRIBUTE_NOINLINE;
+  ABSL_ATTRIBUTE_NOINLINE ObjFile* FindObjFile(const void* const start,
+                                               size_t size);
   static bool RegisterObjFile(const char *filename,
                               const void *const start_addr,
                               const void *const end_addr, uint64_t offset,
@@ -306,6 +304,7 @@ class Symbolizer {
   const char *FindSymbolInCache(const void *const pc);
   const char *InsertSymbolInCache(const void *const pc, const char *name);
   void AgeSymbols(SymbolCacheLine *line);
+  void ClearSymbolCache();
   void ClearAddrMap();
   FindSymbolResult GetSymbolFromObjectFile(const ObjFile &obj,
                                            const void *const pc,
@@ -323,6 +322,7 @@ class Symbolizer {
 
   AddrMap addr_map_;
   SymbolDecorator::Factory* decorator_factory_ = nullptr;
+  size_t addr_map_generation_ = 0;
 
   bool ok_;
   bool addr_map_read_;
@@ -386,11 +386,7 @@ static std::atomic<Symbolizer *> g_cached_symbolizer;
 }  // namespace
 
 static size_t SymbolizerSize() {
-#if defined(__wasm__) || defined(__asmjs__)
-  auto pagesize = static_cast<size_t>(getpagesize());
-#else
   auto pagesize = static_cast<size_t>(sysconf(_SC_PAGESIZE));
-#endif
   return ((sizeof(Symbolizer) - 1) / pagesize + 1) * pagesize;
 }
 
@@ -407,6 +403,8 @@ static Symbolizer *AllocateSymbolizer() {
   }
   symbolizer->UpdateDecoratorsIfNeeded(
       g_decorator_factory.load(std::memory_order_acquire));
+  symbolizer->ClearAddrMapIfNeeded(
+      g_addr_map_generation.load(std::memory_order_acquire));
   return symbolizer;
 }
 
@@ -441,10 +439,7 @@ Symbolizer::~Symbolizer() {
   ClearAddrMap();
 }
 
-void Symbolizer::UpdateDecoratorsIfNeeded(
-    SymbolDecorator::Factory* decorator_factory) {
-  if (decorator_factory_ == decorator_factory) return;
-
+void Symbolizer::ClearSymbolCache() {
   for (SymbolCacheLine& symbol_cache_line : symbol_cache_) {
     for (size_t j = 0; j < std::size(symbol_cache_line.name); ++j) {
       symbol_cache_line.pc[j] = nullptr;
@@ -453,12 +448,26 @@ void Symbolizer::UpdateDecoratorsIfNeeded(
       symbol_cache_line.age[j] = 0;
     }
   }
+}
+
+void Symbolizer::UpdateDecoratorsIfNeeded(
+    SymbolDecorator::Factory* decorator_factory) {
+  if (decorator_factory_ == decorator_factory) return;
+
+  ClearSymbolCache();
 
   decorator_factory_ = decorator_factory;
   for (size_t i = 0, end = addr_map_.Size(); i < end; ++i) {
     ObjFile* obj = addr_map_.At(i);
     obj->decorator.reset();
   }
+}
+
+void Symbolizer::ClearAddrMapIfNeeded(size_t addr_map_generation) {
+  if (addr_map_generation_ == addr_map_generation) return;
+  ClearSymbolCache();
+  ClearAddrMap();
+  addr_map_generation_ = addr_map_generation;
 }
 
 // We don't use assert() since it's not guaranteed to be
@@ -555,9 +564,9 @@ static int FileGetElfType(CachingFile *file) {
 // and return true.  Otherwise, return false.
 // To keep stack consumption low, we would like this function to not get
 // inlined.
-static ABSL_ATTRIBUTE_NOINLINE bool GetSectionHeaderByType(
-    CachingFile *file, ElfW(Half) sh_num, const off_t sh_offset,
-    ElfW(Word) type, ElfW(Shdr) * out, char *tmp_buf, size_t tmp_buf_size) {
+ABSL_ATTRIBUTE_NOINLINE static bool GetSectionHeaderByType(
+    CachingFile* file, ElfW(Half) sh_num, const off_t sh_offset,
+    ElfW(Word) type, ElfW(Shdr) * out, char* tmp_buf, size_t tmp_buf_size) {
   ElfW(Shdr) *buf = reinterpret_cast<ElfW(Shdr) *>(tmp_buf);
   const size_t buf_entries = tmp_buf_size / sizeof(buf[0]);
   const size_t buf_bytes = buf_entries * sizeof(buf[0]);
@@ -766,10 +775,10 @@ static const char *ComputeOffset(const char *base, ptrdiff_t offset) {
 // If the symbol is not found, SYMBOL_NOT_FOUND is returned;
 // To keep stack consumption low, we would like this function to not get
 // inlined.
-static ABSL_ATTRIBUTE_NOINLINE FindSymbolResult FindSymbol(
-    const void *const pc, CachingFile *file, char *out, size_t out_size,
+ABSL_ATTRIBUTE_NOINLINE static FindSymbolResult FindSymbol(
+    const void* const pc, CachingFile* file, char* out, size_t out_size,
     ptrdiff_t relocation, const ElfW(Shdr) * strtab, const ElfW(Shdr) * symtab,
-    const ElfW(Shdr) * opd, char *tmp_buf, size_t tmp_buf_size) {
+    const ElfW(Shdr) * opd, char* tmp_buf, size_t tmp_buf_size) {
   if (symtab == nullptr) {
     return SYMBOL_NOT_FOUND;
   }
@@ -1100,10 +1109,10 @@ static bool ShouldUseMapping(const char *const flags) {
 // Read /proc/self/maps and run "callback" for each mmapped file found.  If
 // "callback" returns false, stop scanning and return true. Else continue
 // scanning /proc/self/maps. Return true if no parse error is found.
-static ABSL_ATTRIBUTE_NOINLINE bool ReadAddrMap(
-    bool (*callback)(const char *filename, const void *const start_addr,
-                     const void *const end_addr, uint64_t offset, void *arg),
-    void *arg, void *tmp_buf, size_t tmp_buf_size) {
+ABSL_ATTRIBUTE_NOINLINE static bool ReadAddrMap(
+    bool (*callback)(const char* filename, const void* const start_addr,
+                     const void* const end_addr, uint64_t offset, void* arg),
+    void* arg, void* tmp_buf, size_t tmp_buf_size) {
   // Use /proc/self/task/<pid>/maps instead of /proc/self/maps. The latter
   // requires kernel to stop all threads, and is significantly slower when there
   // are 1000s of threads.
@@ -1204,13 +1213,38 @@ static ABSL_ATTRIBUTE_NOINLINE bool ReadAddrMap(
   return true;
 }
 
+// Returns true for addresses that cannot live in a user-space ELF mapping or
+// vDSO (and therefore do not warrant reading or clearing the cached map).
+static bool IsImpossibleUserAddress(const void* addr) {
+  const uintptr_t uaddr = reinterpret_cast<uintptr_t>(addr);
+  // Reject the zeroth page (nullptr and near-null values that frequently appear
+  // in corrupted frames): Linux defaults vm.mmap_min_addr to at least 4096, so
+  // no valid ELF mapping or vDSO resides below 4 KiB.
+  if (uaddr < 4096) return true;
+#if defined(__linux__) && defined(__LP64__) &&                                \
+    (defined(__x86_64__) || defined(__aarch64__) || defined(__powerpc64__) || \
+     (defined(__riscv) && defined(__riscv_xlen) && __riscv_xlen == 64))
+  // User-space virtual addresses on these 64-bit Linux architectures fit in 56
+  // bits (including x86_64 5-level paging / LA57), so a non-zero top byte
+  // indicates a kernel, non-canonical, or high-byte-tagged address that cannot
+  // match an ELF object mapping or vDSO.
+  // NOTE: If/when we support tagged code pointers (ARM TBI / x86 LAM), this
+  // check will need to be updated to account for the pointer tag.
+  return (uaddr >> 56) != 0;
+#else
+  return false;
+#endif
+}
+
 // Find the objfile mapped in address region containing [addr, addr + len).
 ObjFile *Symbolizer::FindObjFile(const void *const addr, size_t len) {
+  if (IsImpossibleUserAddress(addr)) return nullptr;
   for (int i = 0; i < 2; ++i) {
     if (!ok_) return nullptr;
 
-    // Read /proc/self/maps if necessary
-    if (!addr_map_read_) {
+    // Read /proc/self/maps if necessary.
+    const bool freshly_read = !addr_map_read_;
+    if (freshly_read) {
       addr_map_read_ = true;
       if (!ReadAddrMap(RegisterObjFile, this, tmp_buf_, TMP_BUF_SIZE)) {
         ok_ = false;
@@ -1237,7 +1271,11 @@ ObjFile *Symbolizer::FindObjFile(const void *const addr, size_t len) {
         return obj;
     }
 
-    // The address mapping may have changed since it was last read.  Retry.
+    // If the map was just refreshed above, keep it populated so subsequent
+    // lookups do not re-read /proc/self/maps and re-open ELF files.
+    if (freshly_read) break;
+
+    // The address mapping may have changed since it was last read. Retry once.
     ClearAddrMap();
   }
   return nullptr;
@@ -1308,8 +1346,8 @@ bool Symbolizer::RegisterObjFile(const char *filename,
 // where the input symbol is demangled in-place.
 // To keep stack consumption low, we would like this function to not
 // get inlined.
-static ABSL_ATTRIBUTE_NOINLINE void DemangleInplace(char *out, size_t out_size,
-                                                    char *tmp_buf,
+ABSL_ATTRIBUTE_NOINLINE static void DemangleInplace(char* out, size_t out_size,
+                                                    char* tmp_buf,
                                                     size_t tmp_buf_size) {
   if (Demangle(out, tmp_buf, tmp_buf_size)) {
     // Demangling succeeded. Copy to out if the space allows.
@@ -1505,6 +1543,7 @@ static bool MaybeInitializeObjFile(
 // To keep stack consumption low, we would like this function to not
 // get inlined.
 const char *Symbolizer::GetUncachedSymbol(const void *pc) {
+  if (IsImpossibleUserAddress(pc)) return nullptr;
   ObjFile *const obj = FindObjFile(pc, 1);
   ptrdiff_t relocation = 0;
   if (obj != nullptr) {
@@ -1685,6 +1724,18 @@ bool GetFileMappingHint(const void **start, const void **end, uint64_t *offset,
   }
   g_file_mapping_mu.unlock();
   return found;
+}
+
+void FlushSymbolizeAddressMap() {
+  g_addr_map_generation.fetch_add(1, std::memory_order_acq_rel);
+  ABSL_ANNOTATE_IGNORE_READS_AND_WRITES_BEGIN();
+  if (Symbolizer* s = g_cached_symbolizer.exchange(
+          nullptr, std::memory_order_acquire)) {
+    s->ClearAddrMapIfNeeded(
+        g_addr_map_generation.load(std::memory_order_acquire));
+    FreeSymbolizer(s);
+  }
+  ABSL_ANNOTATE_IGNORE_READS_AND_WRITES_END();
 }
 
 }  // namespace debugging_internal

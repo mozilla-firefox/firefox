@@ -30,8 +30,7 @@
 
 #ifdef ABSL_INTERNAL_HAVE_ELF_SYMBOLIZE
 #error ABSL_INTERNAL_HAVE_ELF_SYMBOLIZE cannot be directly set
-#elif defined(__ELF__) && defined(__GLIBC__) && !defined(__asmjs__) \
-      && !defined(__wasm__)
+#elif defined(__ELF__) && defined(__linux__) && !defined(__ANDROID__)
 #define ABSL_INTERNAL_HAVE_ELF_SYMBOLIZE 1
 
 #include <elf.h>
@@ -143,6 +142,11 @@ bool RegisterFileMappingHint(const void* start, const void* end,
 // whether any hint was found.
 bool GetFileMappingHint(const void** start, const void** end, uint64_t* offset,
                         const char** filename);
+
+// Flushes the cached address-to-object-file mapping (e.g. /proc/self/maps on
+// ELF platforms) and symbol cache so subsequent Symbolize() lookups re-read
+// current mappings and file mapping hints. Useful for testing.
+void FlushSymbolizeAddressMap();
 
 }  // namespace debugging_internal
 ABSL_NAMESPACE_END

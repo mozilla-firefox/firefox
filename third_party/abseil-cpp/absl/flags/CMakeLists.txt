@@ -92,7 +92,6 @@ absl_cc_library(
     absl::int128
     absl::log_severity
     absl::optional
-    absl::str_format
     absl::string_view
     absl::strings
 )
@@ -174,6 +173,7 @@ absl_cc_library(
     absl::flags_private_handle_accessor
     absl::flat_hash_map
     absl::no_destructor
+    absl::nullability
     absl::string_view
     absl::strings
     absl::synchronization
@@ -200,6 +200,8 @@ absl_cc_library(
     absl::flags_commandlineflag_internal
     absl::flags_config
     absl::flags_marshalling
+    absl::flat_hash_map
+    absl::int128
     absl::meta
     absl::no_destructor
     absl::synchronization
@@ -301,6 +303,7 @@ absl_cc_library(
     absl::flags_program_name
     absl::flags_reflection
     absl::flags_usage
+    absl::int128
     absl::no_destructor
     absl::string_view
     absl::strings
@@ -374,7 +377,7 @@ absl_cc_test(
     ${ABSL_TEST_COPTS}
   DEPS
     absl::flags_marshalling
-    GTest::gtest_main
+    GTest::gmock_main
 )
 
 absl_cc_test(
@@ -454,6 +457,8 @@ absl_cc_test(
     absl::flags_internal
     absl::time
     GTest::gmock_main
+  SHARD_COUNT
+    31
 )
 
 absl_cc_test(

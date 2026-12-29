@@ -618,67 +618,10 @@ void swap(flat_hash_map<K, V, H, E, A>& x,
 
 namespace container_internal {
 
-// c_for_each_fast(flat_hash_map<>, Function)
-//
-// Container-based version of the <algorithm> `std::for_each()` function to
-// apply a function to a container's elements.
-// There is no guarantees on the order of the function calls.
-// Erasure and/or insertion of elements in the function is not allowed.
-template <typename K, typename V, typename H, typename E, typename A,
-          typename Function>
-std::decay_t<Function> c_for_each_fast(const flat_hash_map<K, V, H, E, A>& c,
-                                       Function&& f) {
-  container_internal::ForEach(f, &c);
-  return f;
-}
-template <typename K, typename V, typename H, typename E, typename A,
-          typename Function>
-std::decay_t<Function> c_for_each_fast(flat_hash_map<K, V, H, E, A>& c,
-                                       Function&& f) {
-  container_internal::ForEach(f, &c);
-  return f;
-}
-template <typename K, typename V, typename H, typename E, typename A,
-          typename Function>
-std::decay_t<Function> c_for_each_fast(flat_hash_map<K, V, H, E, A>&& c,
-                                       Function&& f) {
-  container_internal::ForEach(f, &c);
-  return f;
-}
-
-}  // namespace container_internal
-
-namespace container_internal {
-
-template <class K, class V>
-struct FlatHashMapPolicy {
-  using slot_policy = container_internal::map_slot_policy<K, V>;
-  using slot_type = typename slot_policy::slot_type;
-  using key_type = K;
-  using mapped_type = V;
-  using init_type = std::pair</*non const*/ key_type, mapped_type>;
-
-  using DefaultHash = DefaultHashContainerHash<K>;
-  using DefaultEq = DefaultHashContainerEq<K>;
-  using DefaultAlloc = std::allocator<std::pair<const K, V>>;
-
-  template <class Allocator, class... Args>
-  static void construct(Allocator* alloc, slot_type* slot, Args&&... args) {
-    slot_policy::construct(alloc, slot, std::forward<Args>(args)...);
-  }
-
-  // Returns std::true_type in case destroy is trivial.
-  template <class Allocator>
-  static auto destroy(Allocator* alloc, slot_type* slot) {
-    return slot_policy::destroy(alloc, slot);
-  }
-
-  template <class Allocator>
-  static auto transfer(Allocator* alloc, slot_type* new_slot,
-                       slot_type* old_slot) {
-    return slot_policy::transfer(alloc, new_slot, old_slot);
-  }
-
+// These members are common to all template instantiations, so we factor them
+// out into this base class to avoid re-instantiating similar templates multiple
+// times, reducing compilation time.
+struct FlatHashMapPolicyBase {
   template <class F, class... Args>
   static decltype(absl::container_internal::DecomposePair(
       std::declval<F>(), std::declval<Args>()...))
@@ -687,19 +630,36 @@ struct FlatHashMapPolicy {
                                                    std::forward<Args>(args)...);
   }
 
-  template <class Hash, bool kIsDefault, size_t kSeedShift>
-  static constexpr HashSlotFn get_hash_slot_fn() {
-    return memory_internal::IsLayoutCompatible<K, V>::value
-               ? &TypeErasedApplyToSlotFn<Hash, K, kIsDefault, kSeedShift>
-               : nullptr;
+  static size_t space_used(const void*) { return 0; }
+
+  template <class K, class V>
+  static V& value(std::pair<const K, V>* kv) {
+    return kv->second;
   }
 
-  static size_t space_used(const slot_type*) { return 0; }
+  template <class K, class V>
+  static const V& value(const std::pair<const K, V>* kv) {
+    return kv->second;
+  }
+};
 
-  static std::pair<const K, V>& element(slot_type* slot) { return slot->value; }
+template <class K, class V>
+struct FlatHashMapPolicy : FlatHashMapPolicyBase, map_slot_policy<K, V> {
+  using key_type = K;
+  using mapped_type = V;
+  using init_type = std::pair</*non const*/ key_type, mapped_type>;
 
-  static V& value(std::pair<const K, V>* kv) { return kv->second; }
-  static const V& value(const std::pair<const K, V>* kv) { return kv->second; }
+  using DefaultHash = DefaultHashContainerHash<K>;
+  using DefaultEq = DefaultHashContainerEq<K>;
+  using DefaultAlloc = std::allocator<std::pair<const K, V>>;
+  using SlotEq = SlotEqFn<K, /*kDerefSlot=*/false>;
+
+  template <class Hash, bool kIsDefault, size_t kSeedShift>
+  static constexpr HashSlotFn get_hash_slot_fn() {
+    static_assert(memory_internal::OffsetOf<std::pair<const K, V>>::kFirst ==
+                  0);
+    return GetTypeErasedApplyToSlotFn<Hash, K, kIsDefault, kSeedShift>();
+  }
 };
 
 }  // namespace container_internal

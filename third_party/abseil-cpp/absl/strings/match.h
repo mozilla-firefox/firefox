@@ -36,6 +36,7 @@
 #include <cstring>
 
 #include "absl/base/config.h"
+#include "absl/strings/internal/string_search.h"
 #include "absl/strings/string_view.h"
 
 namespace absl {
@@ -46,7 +47,7 @@ ABSL_NAMESPACE_BEGIN
 // Returns whether a given string `haystack` contains the substring `needle`.
 inline bool StrContains(absl::string_view haystack,
                         absl::string_view needle) noexcept {
-  return haystack.find(needle, 0) != haystack.npos;
+  return strings_internal::FindSubstring(haystack, needle) != haystack.npos;
 }
 
 inline bool StrContains(absl::string_view haystack, char needle) noexcept {
@@ -80,7 +81,8 @@ inline constexpr bool EndsWith(absl::string_view text,
   if (text.size() < suffix.size()) {
     return false;
   }
-  absl::string_view possible_match = text.substr(text.size() - suffix.size());
+  absl::string_view possible_match =
+      text.substr(text.size() - suffix.size(), suffix.size());
   return possible_match == suffix;
 }
 // StrContainsIgnoreCase()

@@ -17,12 +17,14 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <memory>
 
 #include "absl/base/config.h"
 #include "absl/crc/crc32c.h"
 #include "absl/crc/internal/crc.h"
 #include "absl/crc/internal/crc32_x86_arm_combined_simd.h"
+#include "absl/crc/internal/crc32c_inline.h"
 
 // Defined if the class AcceleratedCrcMemcpyEngine exists.
 // TODO(b/299127771): Consider relaxing the pclmul requirement once the other
@@ -52,10 +54,17 @@ class CrcMemcpy {
  public:
   static crc32c_t CrcAndCopy(void* __restrict dst, const void* __restrict src,
                              std::size_t length,
-                             crc32c_t initial_crc = crc32c_t{0}) {
+                             crc32c_t initial_crc = crc32c_t{0},
+                             bool non_temporal = false) {
     uint32_t crc = static_cast<uint32_t>(initial_crc);
+    // Short inputs are faster to process inline with a simple serial loop.
+    if (length < kSmallCutoff &&
+        ExtendCrc32cInline(&crc, static_cast<const char*>(src), length)) {
+      std::memcpy(dst, src, length);
+      return crc32c_t{crc};
+    }
     crc ^= 0xffffffffU;
-    CRC::Crc32c()->ExtendAndCopy(&crc, dst, src, length);
+    CRC::Crc32c()->ExtendAndCopy(&crc, dst, src, length, non_temporal);
     crc ^= 0xffffffffU;
     return crc32c_t{crc};
   }
@@ -113,8 +122,9 @@ class CrcNonTemporalMemcpyAVXEngine : public CrcMemcpyEngine {
 // the generic fallback version.
 inline crc32c_t Crc32CAndCopy(void* __restrict dst, const void* __restrict src,
                               std::size_t length,
-                              crc32c_t initial_crc = crc32c_t{0}) {
-  return CrcMemcpy::CrcAndCopy(dst, src, length, initial_crc);
+                              crc32c_t initial_crc = crc32c_t{0},
+                              bool non_temporal = false) {
+  return CrcMemcpy::CrcAndCopy(dst, src, length, initial_crc, non_temporal);
 }
 
 }  // namespace crc_internal

@@ -538,7 +538,14 @@ struct SynchLocksHeld {
   struct {
     Mutex* mu;      // lock acquired
     int32_t count;  // times acquired
-    GraphId id;     // deadlock_graph id of acquired lock
+    // True iff this thread called mu->ForgetDeadlockInfo() while holding mu.
+    // The entry is then ignored for lock ordering until it is released.
+    bool forgotten;
+    // deadlock_graph id of mu, or InvalidGraphId() until DeadlockCheck()
+    // needs it, which is when this thread acquires another lock while
+    // holding mu. This way, acquiring a lock while holding no others, and
+    // releasing a lock, do not need deadlock_graph_mu.
+    GraphId id;
   } locks[40];
   // If a thread overfills the array during deadlock detection, we
   // continue, discarding information as needed.  If no overflow has
@@ -557,6 +564,14 @@ static SynchLocksHeld* LocksHeldAlloc() {
   ret->n = 0;
   ret->overflow = false;
   return ret;
+}
+
+static void RemoveHeldLockEntry(SynchLocksHeld* held_locks, int i) {
+  const int last = --held_locks->n;
+  held_locks->locks[i] = held_locks->locks[last];
+  held_locks->locks[last].id = InvalidGraphId();
+  held_locks->locks[last].mu =
+      nullptr;  // clear mu to please the leak detector.
 }
 
 // Return the PerThreadSynch-struct for this thread.
@@ -757,6 +772,20 @@ Mutex::~Mutex() { Dtor(); }
     defined(ABSL_BUILD_DLL)
 void Mutex::Dtor() {
   if (kDebugMode) {
+    // If this thread is destroying a locked Mutex, remove any held-lock
+    // entries for it so their slots are not leaked.
+    ThreadIdentity* identity = CurrentThreadIdentityIfPresent();
+    if (identity != nullptr &&
+        identity->per_thread_synch.all_locks != nullptr) {
+      SynchLocksHeld* held_locks = identity->per_thread_synch.all_locks;
+      for (int i = 0; i < held_locks->n;) {
+        if (held_locks->locks[i].mu == this) {
+          RemoveHeldLockEntry(held_locks, i);
+        } else {
+          i++;
+        }
+      }
+    }
     this->ForgetDeadlockInfo();
   }
   ABSL_TSAN_MUTEX_DESTROY(this, __tsan_mutex_not_static);
@@ -1231,28 +1260,35 @@ static GraphId GetGraphIdLocked(Mutex* mu)
   return deadlock_graph->GetId(mu);
 }
 
-static GraphId GetGraphId(Mutex* mu) ABSL_LOCKS_EXCLUDED(deadlock_graph_mu) {
-  base_internal::SpinLockHolder l(deadlock_graph_mu);
-  GraphId id = GetGraphIdLocked(mu);
-  return id;
+// Returns the index of the entry for mu in held_locks, or -1 if there is none.
+// Prefers the entry that is not marked forgotten (there is at most one), and
+// otherwise returns the first entry that is.
+static int FindHeldLock(const SynchLocksHeld* held_locks, const Mutex* mu) {
+  int forgotten_index = -1;
+  for (int i = 0; i != held_locks->n; i++) {
+    if (held_locks->locks[i].mu == mu) {
+      if (!held_locks->locks[i].forgotten) return i;
+      if (forgotten_index == -1) forgotten_index = i;
+    }
+  }
+  return forgotten_index;
 }
 
 // Record a lock acquisition.  This is used in debug mode for deadlock
 // detection.  The held_locks pointer points to the relevant data
 // structure for each case.
-static void LockEnter(Mutex* mu, GraphId id, SynchLocksHeld* held_locks) {
+static void LockEnter(Mutex* mu, SynchLocksHeld* held_locks) {
   int n = held_locks->n;
-  int i = 0;
-  while (i != n && held_locks->locks[i].id != id) {
-    i++;
-  }
-  if (i == n) {
+  int i = FindHeldLock(held_locks, mu);
+  // A forgotten hold stays ignored, so a new hold of mu gets its own entry.
+  if (i == -1 || held_locks->locks[i].forgotten) {
     if (n == static_cast<int>(std::size(held_locks->locks))) {
       held_locks->overflow = true;  // lost some data
     } else {                        // we have room for lock
-      held_locks->locks[i].mu = mu;
-      held_locks->locks[i].count = 1;
-      held_locks->locks[i].id = id;
+      held_locks->locks[n].mu = mu;
+      held_locks->locks[n].count = 1;
+      held_locks->locks[n].forgotten = false;
+      held_locks->locks[n].id = InvalidGraphId();
       held_locks->n = n + 1;
     }
   } else {
@@ -1260,39 +1296,28 @@ static void LockEnter(Mutex* mu, GraphId id, SynchLocksHeld* held_locks) {
   }
 }
 
-// Record a lock release.  Each call to LockEnter(mu, id, x) should be
-// eventually followed by a call to LockLeave(mu, id, x) by the same thread.
+// Record a lock release.  Each call to LockEnter(mu, x) should be
+// eventually followed by a call to LockLeave(mu, x) by the same thread.
 // It does not process the event if is not needed when deadlock detection is
 // disabled.
-static void LockLeave(Mutex* mu, GraphId id, SynchLocksHeld* held_locks) {
-  int n = held_locks->n;
-  int i = 0;
-  while (i != n && held_locks->locks[i].id != id) {
-    i++;
-  }
-  if (i == n) {
-    if (!held_locks->overflow) {
-      // The deadlock id may have been reassigned after ForgetDeadlockInfo,
-      // but in that case mu should still be present.
-      i = 0;
-      while (i != n && held_locks->locks[i].mu != mu) {
-        i++;
-      }
-      if (i == n) {  // mu missing means releasing unheld lock
-        SynchEvent* mu_events = GetSynchEvent(mu);
-        ABSL_RAW_LOG(FATAL,
-                     "thread releasing lock it does not hold: %p %s; "
-                     ,
-                     static_cast<void*>(mu),
-                     mu_events == nullptr ? "" : mu_events->name);
-      }
+static void LockLeave(Mutex* mu, SynchLocksHeld* held_locks) {
+  // If mu was forgotten while held, this releases the forgotten entry.
+  int i = FindHeldLock(held_locks, mu);
+  if (i == -1) {
+    // The thread does not hold mu, unless held_locks was full when mu was
+    // acquired.
+    if (held_locks->overflow) {
+      return;
     }
-  } else if (held_locks->locks[i].count == 1) {
-    held_locks->n = n - 1;
-    held_locks->locks[i] = held_locks->locks[n - 1];
-    held_locks->locks[n - 1].id = InvalidGraphId();
-    held_locks->locks[n - 1].mu =
-        nullptr;  // clear mu to please the leak detector.
+    SynchEvent* mu_events = GetSynchEvent(mu);
+    ABSL_RAW_LOG(FATAL,
+                 "thread releasing lock it does not hold: %p %s; "
+                 ,
+                 static_cast<void*>(mu),
+                 mu_events == nullptr ? "" : mu_events->name);
+  }
+  if (held_locks->locks[i].count == 1) {
+    RemoveHeldLockEntry(held_locks, i);
   } else {
     assert(held_locks->locks[i].count > 0);
     held_locks->locks[i].count--;
@@ -1304,17 +1329,7 @@ static inline void DebugOnlyLockEnter(Mutex* mu) {
   if (kDebugMode) {
     if (synch_deadlock_detection.load(std::memory_order_acquire) !=
         OnDeadlockCycle::kIgnore) {
-      LockEnter(mu, GetGraphId(mu), Synch_GetAllLocks());
-    }
-  }
-}
-
-// Call LockEnter() if in debug mode and deadlock detection is enabled.
-static inline void DebugOnlyLockEnter(Mutex* mu, GraphId id) {
-  if (kDebugMode) {
-    if (synch_deadlock_detection.load(std::memory_order_acquire) !=
-        OnDeadlockCycle::kIgnore) {
-      LockEnter(mu, id, Synch_GetAllLocks());
+      LockEnter(mu, Synch_GetAllLocks());
     }
   }
 }
@@ -1324,7 +1339,7 @@ static inline void DebugOnlyLockLeave(Mutex* mu) {
   if (kDebugMode) {
     if (synch_deadlock_detection.load(std::memory_order_acquire) !=
         OnDeadlockCycle::kIgnore) {
-      LockLeave(mu, GetGraphId(mu), Synch_GetAllLocks());
+      LockLeave(mu, Synch_GetAllLocks());
     }
   }
 }
@@ -1384,26 +1399,55 @@ int GetStack(void** stack, int max_depth) {
 }
 }  // anonymous namespace
 
+// Returns true iff held_locks has an entry that counts for lock ordering, that
+// is, one that is not marked forgotten.
+static bool HoldsUnforgottenLock(const SynchLocksHeld* held_locks) {
+  for (int i = 0; i != held_locks->n; i++) {
+    if (!held_locks->locks[i].forgotten) return true;
+  }
+  return false;
+}
+
+// Looks up ids for the entries in held_locks that are not marked forgotten and
+// do not have a current id, because this thread has not needed it yet, or
+// because another thread called ForgetDeadlockInfo() on that Mutex.
+static void UpdateHeldLockIds(SynchLocksHeld* held_locks)
+    ABSL_EXCLUSIVE_LOCKS_REQUIRED(deadlock_graph_mu) {
+  for (int i = 0; i != held_locks->n; i++) {
+    if (held_locks->locks[i].forgotten) continue;
+    const GraphId id = held_locks->locks[i].id;
+    if (id == InvalidGraphId() || deadlock_graph->Ptr(id) == nullptr) {
+      held_locks->locks[i].id = GetGraphIdLocked(held_locks->locks[i].mu);
+    }
+  }
+}
+
 // Called in debug mode when a thread is about to acquire a lock in a way that
 // may block.
-static GraphId DeadlockCheck(Mutex* mu) {
+static void DeadlockCheck(Mutex* mu) {
   if (synch_deadlock_detection.load(std::memory_order_acquire) ==
       OnDeadlockCycle::kIgnore) {
-    return InvalidGraphId();
+    return;
   }
 
   SynchLocksHeld* all_locks = Synch_GetAllLocks();
 
-  absl::base_internal::SpinLockHolder lock(deadlock_graph_mu);
-  const GraphId mu_id = GetGraphIdLocked(mu);
-
-  if (all_locks->n == 0) {
-    // There are no other locks held. Return now so that we don't need to
-    // call GetSynchEvent(). This way we do not record the stack trace
-    // for this Mutex. It's ok, since if this Mutex is involved in a deadlock,
-    // it can't always be the first lock acquired by a thread.
-    return mu_id;
+  if (!HoldsUnforgottenLock(all_locks)) {
+    // There are no other locks held, so there are no edges to add. Return now
+    // so that we don't need to take deadlock_graph_mu or call GetSynchEvent().
+    // This way we do not record the stack trace for this Mutex. It's ok, since
+    // if this Mutex is involved in a deadlock, it can't always be the first
+    // lock acquired by a thread.
+    return;
   }
+
+  absl::base_internal::SpinLockHolder lock(deadlock_graph_mu);
+
+  // Look up the held locks' ids before mu's, so that when both need new graph
+  // slots, the held lock's slot ranks below mu's and the edge between them is
+  // already in rank order.
+  UpdateHeldLockIds(all_locks);
+  const GraphId mu_id = GetGraphIdLocked(mu);
 
   // We prefer to keep stack traces that show a thread holding and acquiring
   // as many locks as possible.  This increases the chances that a given edge
@@ -1413,6 +1457,7 @@ static GraphId DeadlockCheck(Mutex* mu) {
 
   // For each other mutex already held by this thread:
   for (int i = 0; i != all_locks->n; i++) {
+    if (all_locks->locks[i].forgotten) continue;
     const GraphId other_node_id = all_locks->locks[i].id;
     const Mutex* other =
         static_cast<const Mutex*>(deadlock_graph->Ptr(other_node_id));
@@ -1433,6 +1478,7 @@ static GraphId DeadlockCheck(Mutex* mu) {
                    CurrentStackString(b->buf, sizeof (b->buf), symbolize));
       size_t len = 0;
       for (int j = 0; j != all_locks->n; j++) {
+        if (all_locks->locks[j].forgotten) continue;
         void* pr = deadlock_graph->Ptr(all_locks->locks[j].id);
         if (pr != nullptr) {
           snprintf(b->buf + len, sizeof(b->buf) - len, " %p", pr);
@@ -1467,29 +1513,37 @@ static GraphId DeadlockCheck(Mutex* mu) {
           OnDeadlockCycle::kAbort) {
         deadlock_graph_mu.unlock();  // avoid deadlock in fatal sighandler
         ABSL_RAW_LOG(FATAL, "dying due to potential deadlock");
-        return mu_id;
       }
       break;  // report at most one potential deadlock per acquisition
     }
   }
-
-  return mu_id;
 }
 
 // Invoke DeadlockCheck() iff we're in debug mode and
 // deadlock checking has been enabled.
-static inline GraphId DebugOnlyDeadlockCheck(Mutex* mu) {
+static inline void DebugOnlyDeadlockCheck(Mutex* mu) {
   if (kDebugMode && synch_deadlock_detection.load(std::memory_order_acquire) !=
                         OnDeadlockCycle::kIgnore) {
-    return DeadlockCheck(mu);
-  } else {
-    return InvalidGraphId();
+    DeadlockCheck(mu);
   }
 }
 
 void Mutex::ForgetDeadlockInfo() {
   if (kDebugMode && synch_deadlock_detection.load(std::memory_order_acquire) !=
                         OnDeadlockCycle::kIgnore) {
+    // If this thread holds this Mutex, ignore that hold from now on (see
+    // SynchLocksHeld::forgotten). Holds by other threads keep counting:
+    // RemoveNode() makes their ids stale, and DeadlockCheck() looks up the
+    // new id when they are next needed.
+    ThreadIdentity* identity = CurrentThreadIdentityIfPresent();
+    if (identity != nullptr &&
+        identity->per_thread_synch.all_locks != nullptr) {
+      SynchLocksHeld* held_locks = identity->per_thread_synch.all_locks;
+      int i = FindHeldLock(held_locks, this);
+      if (i != -1) {
+        held_locks->locks[i].forgotten = true;
+      }
+    }
     deadlock_graph_mu.lock();
     if (deadlock_graph != nullptr) {
       deadlock_graph->RemoveNode(this);
@@ -1505,10 +1559,9 @@ void Mutex::AssertNotHeld() const {
       (mu_.load(std::memory_order_relaxed) & (kMuWriter | kMuReader)) != 0 &&
       synch_deadlock_detection.load(std::memory_order_acquire) !=
           OnDeadlockCycle::kIgnore) {
-    GraphId id = GetGraphId(const_cast<Mutex*>(this));
     SynchLocksHeld* locks = Synch_GetAllLocks();
     for (int i = 0; i != locks->n; i++) {
-      if (locks->locks[i].id == id) {
+      if (locks->locks[i].mu == this) {
         SynchEvent* mu_events = GetSynchEvent(this);
         ABSL_RAW_LOG(FATAL, "thread should not hold mutex %p %s",
                      static_cast<const void*>(this),
@@ -1519,9 +1572,10 @@ void Mutex::AssertNotHeld() const {
 }
 
 // Attempt to acquire *mu, and return whether successful.  The implementation
-// may spin for a short while if the lock cannot be acquired immediately.
-static bool TryAcquireWithSpinning(std::atomic<intptr_t>* mu) {
-  int c = globals.spinloop_iterations.load(std::memory_order_relaxed);
+// may spin up to `iterations` times if the lock cannot be acquired immediately.
+// Noinline so ProbeMutexSpinLoop() times the same loop.
+ABSL_ATTRIBUTE_NOINLINE static bool TryAcquireWithSpinning(
+    std::atomic<intptr_t>* mu, int iterations) {
   do {  // do/while somewhat faster on AMD
     intptr_t v = mu->load(std::memory_order_relaxed);
     if ((v & (kMuReader | kMuEvent)) != 0) {
@@ -1532,13 +1586,29 @@ static bool TryAcquireWithSpinning(std::atomic<intptr_t>* mu) {
                                            std::memory_order_relaxed)) {
       return true;
     }
-  } while (--c > 0);
+  } while (--iterations > 0);
   return false;
+}
+
+// Target duration of TryAcquireWithSpinning() on multi-CPU hosts.
+static constexpr int64_t kSpinNanoseconds = 800;
+
+ABSL_ATTRIBUTE_NOINLINE static void ProbeMutexSpinLoop(int iterations) {
+  std::atomic<intptr_t> mu{kMuWriter};
+  ABSL_RAW_CHECK(!TryAcquireWithSpinning(&mu, iterations),
+                 "TryAcquireWithSpinning acquired held mutex");
+}
+
+ABSL_ATTRIBUTE_NOINLINE void Mutex::LockSlowWithSpinning() {
+  if (!TryAcquireWithSpinning(
+          &mu_, globals.spinloop_iterations.load(std::memory_order_relaxed))) {
+    LockSlow(kExclusive, nullptr, 0);
+  }
 }
 
 void Mutex::lock() {
   ABSL_TSAN_MUTEX_PRE_LOCK(this, 0);
-  GraphId id = DebugOnlyDeadlockCheck(this);
+  DebugOnlyDeadlockCheck(this);
   intptr_t v = mu_.load(std::memory_order_relaxed);
   // try fast acquire, then spin loop
   if (ABSL_PREDICT_FALSE((v & (kMuWriter | kMuReader | kMuEvent)) != 0) ||
@@ -1546,17 +1616,15 @@ void Mutex::lock() {
           v, kMuWriter | v, std::memory_order_acquire,
           std::memory_order_relaxed))) {
     // try spin acquire, then slow loop
-    if (ABSL_PREDICT_FALSE(!TryAcquireWithSpinning(&this->mu_))) {
-      this->LockSlow(kExclusive, nullptr, 0);
-    }
+    this->LockSlowWithSpinning();
   }
-  DebugOnlyLockEnter(this, id);
+  DebugOnlyLockEnter(this);
   ABSL_TSAN_MUTEX_POST_LOCK(this, 0, 0);
 }
 
 void Mutex::lock_shared() {
   ABSL_TSAN_MUTEX_PRE_LOCK(this, __tsan_mutex_read_lock);
-  GraphId id = DebugOnlyDeadlockCheck(this);
+  DebugOnlyDeadlockCheck(this);
   intptr_t v = mu_.load(std::memory_order_relaxed);
   for (;;) {
     // If there are non-readers holding the lock, use the slow loop.
@@ -1572,7 +1640,7 @@ void Mutex::lock_shared() {
       break;
     }
   }
-  DebugOnlyLockEnter(this, id);
+  DebugOnlyLockEnter(this);
   ABSL_TSAN_MUTEX_POST_LOCK(this, __tsan_mutex_read_lock, 0);
 }
 
@@ -1581,9 +1649,9 @@ bool Mutex::LockWhenCommon(const Condition& cond,
                            bool write) {
   MuHow how = write ? kExclusive : kShared;
   ABSL_TSAN_MUTEX_PRE_LOCK(this, TsanFlags(how));
-  GraphId id = DebugOnlyDeadlockCheck(this);
+  DebugOnlyDeadlockCheck(this);
   bool res = LockSlowWithDeadline(how, &cond, t, 0);
-  DebugOnlyLockEnter(this, id);
+  DebugOnlyLockEnter(this);
   ABSL_TSAN_MUTEX_POST_LOCK(this, TsanFlags(how), 0);
   return res;
 }
@@ -1712,6 +1780,61 @@ ABSL_ATTRIBUTE_NOINLINE bool Mutex::ReaderTryLockSlow() {
                                 __tsan_mutex_try_lock_failed,
                             0);
   return false;
+}
+
+ABSL_ATTRIBUTE_COLD ABSL_ATTRIBUTE_NOINLINE static bool
+TryLockSharedLoopingSlow(Mutex* mu, std::atomic<intptr_t>* mu_word,
+                         intptr_t v) {
+  // Recording events (`kMuEvent` set): retry until acquired or writer/waiter.
+  for (;;) {
+    if ((v & kShared->slow_need_zero) != 0) {
+      PostSynchEvent(mu, SYNCH_EV_READERTRYLOCK_FAILED);
+      ABSL_TSAN_MUTEX_POST_LOCK(mu,
+                                __tsan_mutex_read_lock | __tsan_mutex_try_lock |
+                                    __tsan_mutex_try_lock_failed,
+                                0);
+      return false;
+    }
+    if (mu_word->compare_exchange_weak(v, (kMuReader | v) + kMuOne,
+                                       std::memory_order_acquire,
+                                       std::memory_order_relaxed)) {
+      DebugOnlyLockEnter(mu);
+      PostSynchEvent(mu, SYNCH_EV_READERTRYLOCK_SUCCESS);
+      ABSL_TSAN_MUTEX_POST_LOCK(
+          mu, __tsan_mutex_read_lock | __tsan_mutex_try_lock, 0);
+      return true;
+    }
+  }
+}
+
+bool Mutex::TryLockSharedLooping() {
+  ABSL_TSAN_MUTEX_PRE_LOCK(this,
+                           __tsan_mutex_read_lock | __tsan_mutex_try_lock);
+  intptr_t v = mu_.load(std::memory_order_relaxed);
+  // Loop unboundedly while `mu_` changes under concurrent reader-only traffic,
+  // matching Rust's futex `RwLock::try_read()`. Exit on any writer, waiter, or
+  // event bit.
+  for (;;) {
+    if (ABSL_PREDICT_FALSE((v & (kMuWriter | kMuWait | kMuEvent)) != 0)) {
+      break;
+    }
+    if (ABSL_PREDICT_TRUE(mu_.compare_exchange_weak(
+            v, (kMuReader | v) + kMuOne, std::memory_order_acquire,
+            std::memory_order_relaxed))) {
+      DebugOnlyLockEnter(this);
+      ABSL_TSAN_MUTEX_POST_LOCK(
+          this, __tsan_mutex_read_lock | __tsan_mutex_try_lock, 0);
+      return true;
+    }
+  }
+  if (ABSL_PREDICT_TRUE((v & kMuEvent) == 0)) {
+    ABSL_TSAN_MUTEX_POST_LOCK(this,
+                              __tsan_mutex_read_lock | __tsan_mutex_try_lock |
+                                  __tsan_mutex_try_lock_failed,
+                              0);
+    return false;
+  }
+  return TryLockSharedLoopingSlow(this, &mu_, v);
 }
 
 void Mutex::unlock() {
@@ -1847,7 +1970,10 @@ ABSL_ATTRIBUTE_NOINLINE void Mutex::LockSlow(MuHow how, const Condition* cond,
           globals.spinloop_iterations.load(std::memory_order_relaxed) == 0)) {
     if (absl::base_internal::NumCPUs() > 1) {
       // If this is multiprocessor, allow spinning.
-      globals.spinloop_iterations.store(1500, std::memory_order_relaxed);
+      globals.spinloop_iterations.store(
+          absl::base_internal::CalibrateSpinIterations(&ProbeMutexSpinLoop,
+                                                       kSpinNanoseconds),
+          std::memory_order_relaxed);
     } else {
       // If this a uniprocessor, only yield/sleep.
       globals.spinloop_iterations.store(-1, std::memory_order_relaxed);
@@ -2422,7 +2548,9 @@ ABSL_ATTRIBUTE_NOINLINE void Mutex::UnlockSlow(SynchWaitParams* waitp) {
         int64_t cycles_waited =
             (now - wake_list->waitp->contention_start_cycles);
         total_wait_cycles += cycles_waited;
-        if (max_wait_cycles == 0) max_wait_cycles = cycles_waited;
+        // Waiters in wake_list are not ordered by contention_start_cycles
+        // (e.g. due to priority queueing or LIFO requeueing).
+        max_wait_cycles = std::max(max_wait_cycles, cycles_waited);
         wake_list->waitp->contention_start_cycles = now;
         wake_list->waitp->should_submit_contention_data = true;
       }
