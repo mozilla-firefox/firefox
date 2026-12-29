@@ -451,24 +451,30 @@ add_task(async function test_deleted_during_final_save_still_completes() {
     Services.fog.testResetFOG();
     const id = await createMonitorWatching(url);
 
-    let releaseFinalSave = null;
+    const reachedFinalSave = Promise.withResolvers();
+    const releaseFinalSave = Promise.withResolvers();
+    let held = false;
     MonitorAgent._saveAndNotify = async function (monitor) {
-      if (monitor?.history.at(-1)?.status === "success" && !releaseFinalSave) {
-        await new Promise(resolve => {
-          releaseFinalSave = resolve;
-        });
+      if (
+        monitor?.id === id &&
+        monitor.history.at(-1)?.status === "success" &&
+        !held
+      ) {
+        held = true;
+        reachedFinalSave.resolve();
+        await releaseFinalSave.promise;
       }
       return originalSaveAndNotify.call(this, monitor);
     };
 
     const runPromise = MonitorAgent.runNow(id);
     await respondToMonitorCheck(mockEngineManager, true);
-    await TestUtils.waitForCondition(
-      () => !!releaseFinalSave,
-      "The run reached the save of its result"
-    );
-    await MonitorAgent.deleteMonitor(id);
-    releaseFinalSave();
+    await reachedFinalSave.promise;
+    try {
+      await MonitorAgent.deleteMonitor(id);
+    } finally {
+      releaseFinalSave.resolve();
+    }
     await runPromise;
 
     const complete = singleEventExtra(

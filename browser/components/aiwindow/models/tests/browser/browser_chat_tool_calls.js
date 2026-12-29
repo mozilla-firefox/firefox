@@ -542,10 +542,16 @@ add_task(async function test_two_searches_in_one_batch() {
     set: [[SEARCH_THE_WEB_FAST_PREF, true]],
   });
   const mockSearchManager = new MockSearchManager();
-  const handoffStub = sinon.stub(AIWindow, "openSidebarAndContinue");
+  const handoff = Promise.withResolvers();
+  const handoffStub = sinon
+    .stub(AIWindow, "openSidebarAndContinue")
+    .callsFake(() => handoff.resolve());
   const runSearchStub = sinon
     .stub(RunSearch, "runSearch")
-    .resolves("Search handoff results");
+    .callsFake(async () => {
+      handoff.resolve();
+      return "Search handoff results";
+    });
   const queries = ["first query", "second query"];
   const resultFor = index => ({
     title: `Result ${index + 1}`,
@@ -581,20 +587,19 @@ add_task(async function test_two_searches_in_one_batch() {
         );
         firstSearch.respond({ results: [resultFor(0)] });
 
-        await TestUtils.waitForCondition(
-          () =>
-            mockSearchManager.requests.length ||
-            runSearchStub.called ||
-            handoffStub.called,
-          "Waiting for the second search to run or hand off"
-        );
+        const continuation = captureChatRequest();
+        const secondSearch = await Promise.race([
+          waitForSearchOrChat(mockSearchManager, continuation),
+          handoff.promise.then(() => null),
+          fetchPromise.then(() => null),
+        ]);
         Assert.ok(
           !runSearchStub.called && !handoffStub.called,
           "A second search_the_web in the same batch runs a search rather than a search handoff"
         );
 
-        if (mockSearchManager.requests.length) {
-          const secondSearch = await mockSearchManager.captureRequest();
+        Assert.ok(secondSearch, "The second search reaches Exa");
+        if (secondSearch) {
           Assert.equal(
             JSON.parse(secondSearch.request.options.body).query,
             queries[1],
@@ -602,7 +607,7 @@ add_task(async function test_two_searches_in_one_batch() {
           );
           secondSearch.respond({ results: [resultFor(1)] });
 
-          const followupTurn = await captureChatRequest();
+          const followupTurn = await continuation;
           const { results } = getToolResults(
             followupTurn.request.args,
             toolCalls
@@ -621,6 +626,12 @@ add_task(async function test_two_searches_in_one_batch() {
             );
           });
           followupTurn.respond("Both searches are done.");
+        } else {
+          const unexpected = await Promise.race([
+            continuation,
+            fetchPromise.then(() => null),
+          ]);
+          unexpected?.respond("The second search did not run.");
         }
 
         await fetchPromise;
@@ -724,7 +735,6 @@ add_task(async function test_search_limit_across_rounds() {
         Services.fog.testResetFOG();
         const conversation = await createConversation();
         const fetchPromise = fetchWithHistory(conversation);
-        const chatEngine = mockEngineManager.engines.get(PURPOSES.CHAT);
         let turn = await captureChatRequest();
         let searches = 0;
         for (let index = 1; index <= 4; index++) {
@@ -734,18 +744,16 @@ add_task(async function test_search_limit_across_rounds() {
             `Round ${index} may call tools`
           );
           turn.respond({ text: "", toolCalls: [searchToolCall(index)] });
-          await TestUtils.waitForCondition(
-            () =>
-              mockSearchManager.requests.length || chatEngine.runRequests.size,
-            `Waiting for search ${index} to run or be refused`
+          const continuation = captureChatRequest();
+          const search = await waitForSearchOrChat(
+            mockSearchManager,
+            continuation
           );
-          if (mockSearchManager.requests.length) {
-            (await mockSearchManager.captureRequest()).respond({
-              results: [searchResult(index)],
-            });
+          if (search) {
+            search.respond({ results: [searchResult(index)] });
             searches++;
           }
-          turn = await captureChatRequest();
+          turn = await continuation;
         }
 
         const refused = turn.request.args.findLast(m => m.role === "tool");
@@ -828,23 +836,15 @@ add_task(async function test_search_limit_within_one_batch() {
           );
           search.respond({ results: [searchResult(index)] });
         }
-        const chatEngine = mockEngineManager.engines.get(PURPOSES.CHAT);
-        await TestUtils.waitForCondition(
-          () =>
-            mockSearchManager.requests.length || chatEngine.runRequests.size,
-          "Waiting for the fourth search to run or be refused"
+        const continuation = captureChatRequest();
+        const unexpectedSearch = await waitForSearchOrChat(
+          mockSearchManager,
+          continuation
         );
-        Assert.ok(
-          !mockSearchManager.requests.length,
-          "The fourth search never reaches Exa"
-        );
-        if (mockSearchManager.requests.length) {
-          (await mockSearchManager.captureRequest()).respond({
-            results: [searchResult(4)],
-          });
-        }
+        Assert.ok(!unexpectedSearch, "The fourth search never reaches Exa");
+        unexpectedSearch?.respond({ results: [searchResult(4)] });
 
-        const followupTurn = await captureChatRequest();
+        const followupTurn = await continuation;
         const { results } = getToolResults(
           followupTurn.request.args,
           toolCalls
@@ -932,21 +932,12 @@ add_task(async function test_model_ignoring_tool_choice_none_ends_the_turn() {
           text: "Here is what I found.",
           toolCalls: ignoredCalls,
         });
-        const chatEngine = mockEngineManager.engines.get(PURPOSES.CHAT);
-        let turnEnded = false;
-        fetchPromise.then(() => (turnEnded = true));
-        await TestUtils.waitForCondition(
-          () => turnEnded || chatEngine.runRequests.size,
-          "Waiting for the turn to end or request another model turn"
-        );
-        Assert.equal(
-          chatEngine.runRequests.size,
-          0,
-          "No further model request is made"
-        );
-        if (chatEngine.runRequests.size) {
-          (await captureChatRequest()).respond("Another turn was requested.");
-        }
+        const extraRequest = await Promise.race([
+          captureChatRequest(),
+          fetchPromise.then(() => null),
+        ]);
+        Assert.ok(!extraRequest, "No further model request is made");
+        extraRequest?.respond("Another turn was requested.");
         const result = await fetchPromise;
 
         Assert.ok(result, "The turn completes");
@@ -1163,22 +1154,17 @@ add_task(async function test_retry_gets_a_fresh_search_budget() {
           text: "",
           toolCalls: [searchToolCall(2)],
         });
-        const chatEngine = mockEngineManager.engines.get(PURPOSES.CHAT);
-        await TestUtils.waitForCondition(
-          () =>
-            mockSearchManager.requests.length || chatEngine.runRequests.size,
-          "Waiting for the second search to run or be refused"
+        const continuation = captureChatRequest();
+        const unexpectedSearch = await waitForSearchOrChat(
+          mockSearchManager,
+          continuation
         );
         Assert.ok(
-          !mockSearchManager.requests.length,
+          !unexpectedSearch,
           "The first attempt's second search is refused"
         );
-        if (mockSearchManager.requests.length) {
-          (await mockSearchManager.captureRequest()).respond({
-            results: [searchResult(2)],
-          });
-        }
-        const answerTurn = await captureChatRequest();
+        unexpectedSearch?.respond({ results: [searchResult(2)] });
+        const answerTurn = await continuation;
         Assert.equal(
           answerTurn.request.inferenceParams.tool_choice,
           "none",
@@ -1587,19 +1573,14 @@ add_task(async function test_stop_before_move_to_sidebar_cancels_search() {
                 ),
               ],
             });
-            const chatEngine = mockEngineManager.engines.get(PURPOSES.CHAT);
-            await TestUtils.waitForCondition(
-              () =>
-                mockSearchManager.requests.length ||
-                chatEngine.runRequests.size,
-              "Waiting for the retried search to run or be blocked"
+            const continuation = captureChatRequest();
+            const search = await waitForSearchOrChat(
+              mockSearchManager,
+              continuation
             );
-            if (mockSearchManager.requests.length) {
-              (await mockSearchManager.captureRequest()).respond({
-                results: [searchResult(1)],
-              });
-            }
-            (await captureChatRequest()).respond("Here is what I found.");
+            Assert.ok(search, "The retried search runs");
+            search?.respond({ results: [searchResult(1)] });
+            (await continuation).respond("Here is what I found.");
             await retryPromise;
             mockEngineManager.assertAllRequestsHandled();
 
@@ -1783,14 +1764,11 @@ add_task(async function test_handoff_uses_one_engine_lookup() {
           "upstream exploded",
           { status: 503 }
         );
-        const chatEngine = mockEngineManager.engines.get(PURPOSES.CHAT);
-        await TestUtils.waitForCondition(
-          () => handoffStub.called || chatEngine.runRequests.size,
-          "Waiting for the search to hand off or return to the model"
-        );
-        if (chatEngine.runRequests.size) {
-          (await captureChatRequest()).respond("The handoff was undone.");
-        }
+        const continuation = await Promise.race([
+          captureChatRequest(),
+          fetchPromise.then(() => null),
+        ]);
+        continuation?.respond("The handoff was undone.");
         await fetchPromise;
         mockEngineManager.assertAllRequestsHandled();
 
@@ -1906,18 +1884,13 @@ add_task(async function test_handoff_needs_a_default_engine() {
             searchFailed = true;
             search.respond("upstream exploded", { status: 503 });
 
-            const chatEngine = mockEngineManager.engines.get(PURPOSES.CHAT);
-            await TestUtils.waitForCondition(
-              () => handoffStub.called || chatEngine.runRequests.size,
-              "Waiting for the search to hand off or return to the model"
-            );
+            const followupTurn = await Promise.race([
+              captureChatRequest(),
+              fetchPromise.then(() => null),
+            ]);
             Assert.ok(lookupFailed, "The handoff's engine lookup failed");
-            Assert.ok(
-              chatEngine.runRequests.size,
-              "The model gets the turn back"
-            );
-            if (chatEngine.runRequests.size) {
-              const followupTurn = await captureChatRequest();
+            Assert.ok(followupTurn, "The model gets the turn back");
+            if (followupTurn) {
               const { results } = getToolResults(
                 followupTurn.request.args,
                 toolCalls
@@ -2244,10 +2217,7 @@ add_task(async function test_abort_during_tool_stops_batch() {
             () => (outcome = "rejected")
           );
           const chatEngine = mockEngineManager.engines.get(PURPOSES.CHAT);
-          await TestUtils.waitForCondition(
-            () => outcome || chatEngine.runRequests.size,
-            "Waiting for fetchWithHistory to return or request another model turn"
-          );
+          await Promise.race([settled, captureChatRequest()]);
           Assert.ok(
             tabsStub.calledOnce,
             "The tool running when the user aborted finishes"
@@ -2319,3 +2289,17 @@ add_task(async function test_abort_during_tool_stops_batch() {
     );
   }
 });
+
+/**
+ * Waits for a search attempt or for the continuation that skips it.
+ *
+ * @param {MockSearchManager} searchManager
+ * @param {Promise<object>} continuation - The next model request, if made.
+ * @returns {Promise<?object>} The captured search, if any.
+ */
+function waitForSearchOrChat(searchManager, continuation) {
+  return Promise.race([
+    searchManager.captureRequest(),
+    continuation.then(() => null),
+  ]);
+}

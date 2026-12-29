@@ -617,47 +617,42 @@ describe("SmartFormFillModel", () => {
         SmartFormFillModel.generateFormValues(makeRequest(id))
       );
 
-      const engine = await TestUtils.waitForCondition(
-        () => mockEngineMan.engines.get(PURPOSE),
-        "Wait for the value generation engine"
-      );
-      await TestUtils.waitForCondition(
-        () => engine.runRequests.size === 2,
-        "Wait for two concurrent value generation requests"
-      );
-      await TestUtils.waitForTick();
-
+      const forField = id => request =>
+        getRequestedFields(request)[0].id === id;
+      const first = await mockEngineMan.captureRequest({
+        purpose: PURPOSE,
+        predicate: forField("field-1"),
+      });
+      const second = await mockEngineMan.captureRequest({
+        purpose: PURPOSE,
+        predicate: forField("field-2"),
+      });
+      const engine = mockEngineMan.engines.get(PURPOSE);
       Assert.equal(
         engine.runRequests.size,
         2,
         "The third request remains queued"
       );
 
-      const [firstRequestId] = engine.getNextRequest();
-      engine.respond(
-        firstRequestId,
-        JSON.stringify({
-          memories_used: [],
-          tabs_used: [],
-          fields: [],
-        })
+      const response = JSON.stringify({
+        memories_used: [],
+        tabs_used: [],
+        fields: [],
+      });
+      first.respond(response);
+
+      const third = await mockEngineMan.captureRequest({
+        purpose: PURPOSE,
+        predicate: forField("field-3"),
+      });
+      Assert.equal(
+        engine.runRequests.size,
+        2,
+        "The third request starts while the second still uses a slot"
       );
 
-      await TestUtils.waitForCondition(
-        () => engine.runRequests.size === 2,
-        "The queued request starts when a slot becomes available"
-      );
-
-      for (const requestId of [...engine.runRequests.keys()]) {
-        engine.respond(
-          requestId,
-          JSON.stringify({
-            memories_used: [],
-            tabs_used: [],
-            fields: [],
-          })
-        );
-      }
+      second.respond(response);
+      third.respond(response);
 
       const results = await Promise.all(requestPromises);
       Assert.deepEqual(

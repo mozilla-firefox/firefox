@@ -24,9 +24,10 @@ async function openContextTab(title) {
   let tab;
   try {
     tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, url, true);
-    await TestUtils.waitForCondition(
-      () => tab.label === title,
-      `Waiting for tab label: ${title}`
+    await BrowserTestUtils.waitForMutationCondition(
+      tab,
+      { attributeFilter: ["label"] },
+      () => tab.label === title
     );
   } catch (e) {
     if (tab) {
