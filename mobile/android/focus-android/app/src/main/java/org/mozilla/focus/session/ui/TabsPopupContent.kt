@@ -82,8 +82,8 @@ object TabsPopupTestTags {
 }
 
 /**
- * Card listing the open tabs between an "Add new tab" row and a "Close other tabs" row. Each tab can be selected or
- * closed.
+ * Card listing the open tabs between an "Add new tab" row and, when there is more than one tab, a "Close other tabs"
+ * row. Each tab can be selected or closed.
  *
  * @param state The [TabsPopupUiState] to display.
  * @param onAddNewTabClick Invoked when the "Add new tab" row is clicked.
@@ -125,13 +125,15 @@ fun TabsPopupContent(
                     onCloseClick = { onCloseTabClick(tab.id) },
                 )
             }
-            item(key = TabsPopupTestTags.CLOSE_OTHER_TABS) {
-                ActionRow(
-                    text = stringResource(R.string.tabs_tray_action_erase_other),
-                    iconRes = null,
-                    onClick = onCloseOtherTabsClick,
-                    labelTestTag = TabsPopupTestTags.CLOSE_OTHER_TABS,
-                )
+            if (state.tabs.size > 1) {
+                item(key = TabsPopupTestTags.CLOSE_OTHER_TABS) {
+                    ActionRow(
+                        text = stringResource(R.string.tabs_tray_action_erase_other),
+                        iconRes = null,
+                        onClick = onCloseOtherTabsClick,
+                        labelTestTag = TabsPopupTestTags.CLOSE_OTHER_TABS,
+                    )
+                }
             }
         }
     }

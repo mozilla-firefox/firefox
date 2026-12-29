@@ -157,7 +157,7 @@ class MultitaskingTest {
             .openTabsTray {
                 verifyTheAddNewTabButtonIsDisplayed()
                 verifyTabsOrder("Add new tab", tab1.title)
-                verifyTheCloseOtherTabsButtonIsDisplayed()
+                verifyTheCloseOtherTabsButtonIsNotDisplayed()
             }
             .clickTheAddNewTabButton {}
 
@@ -165,7 +165,7 @@ class MultitaskingTest {
             .loadPage(tab2.url) {
                 verifyNumberOfTabsOpened(2)
             }
-            .openTabsTray {}
+            .openTabsTray { verifyTheCloseOtherTabsButtonIsDisplayed() }
             .clickTheAddNewTabButton {}
 
         searchScreen {}

@@ -10,7 +10,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.filter
@@ -85,15 +84,11 @@ class TabsPopupContentTest {
     }
 
     @Test
-    fun `close other tabs is shown with a single tab`() {
+    fun `close other tabs is not shown with a single tab`() {
         setContent(TabsPopupUiState(tabs = tabs.take(1), selectedTabId = "1"))
 
-        assertRowTexts(
-            testContext.getString(R.string.tabs_tray_action_add_new_tab),
-            "Mozilla",
-            testContext.getString(R.string.tabs_tray_action_erase_other),
-        )
-        composeTestRule.onNodeWithTag(Tags.CLOSE_OTHER_TABS).assertIsDisplayed()
+        assertRowTexts(testContext.getString(R.string.tabs_tray_action_add_new_tab), "Mozilla")
+        composeTestRule.onNodeWithTag(Tags.CLOSE_OTHER_TABS).assertDoesNotExist()
     }
 
     @Test
