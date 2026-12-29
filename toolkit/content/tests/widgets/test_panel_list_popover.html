@@ -11,6 +11,7 @@
       rel="stylesheet"
       href="chrome://mochikit/content/tests/SimpleTest/test.css"
     />
+    <link rel="stylesheet" href="chrome://global/skin/global.css" />
   </head>
   <body>
     <p id="display"></p>
@@ -155,6 +156,97 @@
           !panelList.matches(":popover-open"),
           "Panel should no longer match :popover-open after hide()"
         );
+      });
+
+      add_task(async function testCloseAnimationKeepsPopoverOpen() {
+        await SpecialPowers.pushPrefEnv({
+          set: [["ui.prefersReducedMotion", 0]],
+        });
+
+        let shown = BrowserTestUtils.waitForEvent(panelList, "shown");
+        panelList.show();
+        await shown;
+
+        let hidden = BrowserTestUtils.waitForEvent(panelList, "hidden");
+        panelList.hide();
+
+        ok(
+          panelList.matches(":popover-open"),
+          "Panel should stay in the top layer while the close animation runs"
+        );
+        ok(
+          panelList.getAnimations().length,
+          "Panel should be running its close animation"
+        );
+
+        await hidden;
+
+        ok(
+          !panelList.matches(":popover-open"),
+          "Panel should leave the top layer once the close animation ends"
+        );
+
+        await SpecialPowers.popPrefEnv();
+      });
+
+      add_task(async function testClosingPanelIsInert() {
+        await SpecialPowers.pushPrefEnv({
+          set: [["ui.prefersReducedMotion", 0]],
+        });
+
+        let shown = BrowserTestUtils.waitForEvent(panelList, "shown");
+        panelList.show();
+        await shown;
+
+        let item = panelList.querySelector("panel-item");
+        item.focus();
+        is(document.activeElement, item, "Item should be focused");
+
+        let hidden = BrowserTestUtils.waitForEvent(panelList, "hidden");
+        panelList.hide();
+        ok(panelList.inert, "Panel should be inert while it closes");
+        // Focus leaves inert content after the frame's callbacks have run.
+        await new Promise(resolve =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve))
+        );
+        isnot(
+          document.activeElement,
+          item,
+          "Closing panel should not keep the focus"
+        );
+
+        await hidden;
+        ok(!panelList.inert, "Panel should not be inert once closed");
+
+        await SpecialPowers.popPrefEnv();
+      });
+
+      add_task(async function testHiddenSentWhenCloseAnimationIsPaused() {
+        await SpecialPowers.pushPrefEnv({
+          set: [["ui.prefersReducedMotion", 0]],
+        });
+
+        let shown = BrowserTestUtils.waitForEvent(panelList, "shown");
+        panelList.show();
+        await shown;
+
+        let hidden = BrowserTestUtils.waitForEvent(panelList, "hidden");
+        panelList.hide();
+        ok(
+          panelList.getAnimations().length,
+          "Panel should be running its close animation"
+        );
+        let container = panelList.parentElement;
+        container.style.contentVisibility = "hidden";
+
+        await hidden;
+        ok(
+          !panelList.matches(":popover-open"),
+          "Panel should close although its animation is paused"
+        );
+
+        container.style.contentVisibility = "";
+        await SpecialPowers.popPrefEnv();
       });
 
       add_task(async function testNoRecursionOnShow() {
