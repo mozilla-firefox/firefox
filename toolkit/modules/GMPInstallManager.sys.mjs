@@ -14,7 +14,7 @@ import {
   WIDEVINE_L3_ID,
 } from "resource://gre/modules/GMPUtils.sys.mjs";
 
-import { ProductAddonChecker } from "resource://gre/modules/addons/ProductAddonChecker.sys.mjs";
+import { ProductAddonChecker } from "moz-src:///toolkit/mozapps/extensions/internal/ProductAddonChecker.sys.mjs";
 
 const lazy = {};
 

@@ -5,8 +5,8 @@ category update-timer addonManager @mozilla.org/addons/integration;1,getService,
 #endif
 #ifndef MOZ_THUNDERBIRD
 #ifndef MOZ_WIDGET_ANDROID
-category addon-provider-module GMPProvider resource://gre/modules/addons/GMPProvider.sys.mjs
-category addon-provider-module ModelHubProvider resource://gre/modules/addons/ModelHubProvider.sys.mjs
-category addon-provider-module SitePermsAddonProvider resource://gre/modules/addons/SitePermsAddonProvider.sys.mjs
+category addon-provider-module GMPProvider moz-src:///toolkit/mozapps/extensions/internal/GMPProvider.sys.mjs
+category addon-provider-module ModelHubProvider moz-src:///toolkit/mozapps/extensions/internal/ModelHubProvider.sys.mjs
+category addon-provider-module SitePermsAddonProvider moz-src:///toolkit/mozapps/extensions/internal/SitePermsAddonProvider.sys.mjs
 #endif
 #endif

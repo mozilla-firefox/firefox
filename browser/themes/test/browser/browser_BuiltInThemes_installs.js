@@ -5,7 +5,7 @@ const { BuiltInThemes } = ChromeUtils.importESModule(
   "resource:///modules/BuiltInThemes.sys.mjs"
 );
 const { XPIExports } = ChromeUtils.importESModule(
-  "resource://gre/modules/addons/XPIExports.sys.mjs"
+  "moz-src:///toolkit/mozapps/extensions/internal/XPIExports.sys.mjs"
 );
 const { sinon } = ChromeUtils.importESModule(
   "resource://testing-common/Sinon.sys.mjs"

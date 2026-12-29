@@ -3,7 +3,7 @@
  */
 
 let { AddonUpdateChecker } = ChromeUtils.importESModule(
-  "resource://gre/modules/addons/AddonUpdateChecker.sys.mjs"
+  "moz-src:///toolkit/mozapps/extensions/internal/AddonUpdateChecker.sys.mjs"
 );
 
 const updatejson = RELATIVE_DIR + "browser_updatessl.json";

@@ -44,7 +44,7 @@ var { XPCOMUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
 );
 var { AddonRepository } = ChromeUtils.importESModule(
-  "resource://gre/modules/addons/AddonRepository.sys.mjs"
+  "moz-src:///toolkit/mozapps/extensions/internal/AddonRepository.sys.mjs"
 );
 
 var { AddonTestUtils, MockAsyncShutdown } = ChromeUtils.importESModule(

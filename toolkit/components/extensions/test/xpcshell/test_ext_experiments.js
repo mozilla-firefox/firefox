@@ -2,7 +2,7 @@
 
 /* globals browser */
 const { AddonSettings } = ChromeUtils.importESModule(
-  "resource://gre/modules/addons/AddonSettings.sys.mjs"
+  "moz-src:///toolkit/mozapps/extensions/internal/AddonSettings.sys.mjs"
 );
 
 AddonTestUtils.init(this);

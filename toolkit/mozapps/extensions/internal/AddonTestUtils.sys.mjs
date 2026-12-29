@@ -212,22 +212,37 @@ function resetXPIExports(XPIExports) {
   // eslint-disable-next-line mozilla/lazy-getter-object-name
   ChromeUtils.defineESModuleGetters(XPIExports, {
     // XPIDatabase.sys.mjs
-    AddonInternal: "resource://gre/modules/addons/XPIDatabase.sys.mjs" + suffix,
+    AddonInternal:
+      "moz-src:///toolkit/mozapps/extensions/internal/XPIDatabase.sys.mjs" +
+      suffix,
     BuiltInThemesHelpers:
-      "resource://gre/modules/addons/XPIDatabase.sys.mjs" + suffix,
-    XPIDatabase: "resource://gre/modules/addons/XPIDatabase.sys.mjs" + suffix,
+      "moz-src:///toolkit/mozapps/extensions/internal/XPIDatabase.sys.mjs" +
+      suffix,
+    XPIDatabase:
+      "moz-src:///toolkit/mozapps/extensions/internal/XPIDatabase.sys.mjs" +
+      suffix,
     XPIDatabaseReconcile:
-      "resource://gre/modules/addons/XPIDatabase.sys.mjs" + suffix,
+      "moz-src:///toolkit/mozapps/extensions/internal/XPIDatabase.sys.mjs" +
+      suffix,
 
     // XPIInstall.sys.mjs
-    UpdateChecker: "resource://gre/modules/addons/XPIInstall.sys.mjs" + suffix,
-    XPIInstall: "resource://gre/modules/addons/XPIInstall.sys.mjs" + suffix,
+    UpdateChecker:
+      "moz-src:///toolkit/mozapps/extensions/internal/XPIInstall.sys.mjs" +
+      suffix,
+    XPIInstall:
+      "moz-src:///toolkit/mozapps/extensions/internal/XPIInstall.sys.mjs" +
+      suffix,
     verifyBundleSignedState:
-      "resource://gre/modules/addons/XPIInstall.sys.mjs" + suffix,
+      "moz-src:///toolkit/mozapps/extensions/internal/XPIInstall.sys.mjs" +
+      suffix,
 
     // XPIProvider.sys.mjs
-    XPIProvider: "resource://gre/modules/addons/XPIProvider.sys.mjs" + suffix,
-    XPIInternal: "resource://gre/modules/addons/XPIProvider.sys.mjs" + suffix,
+    XPIProvider:
+      "moz-src:///toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs" +
+      suffix,
+    XPIInternal:
+      "moz-src:///toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs" +
+      suffix,
   });
 }
 
@@ -425,7 +440,7 @@ export var AddonTestUtils = {
 
   getXPIExports() {
     return ChromeUtils.importESModule(
-      "resource://gre/modules/addons/XPIExports.sys.mjs"
+      "moz-src:///toolkit/mozapps/extensions/internal/XPIExports.sys.mjs"
     ).XPIExports;
   },
 
@@ -855,7 +870,7 @@ export var AddonTestUtils = {
     lazy.ExtensionAddonObserver.init();
 
     const { XPIExports } = ChromeUtils.importESModule(
-      "resource://gre/modules/addons/XPIExports.sys.mjs"
+      "moz-src:///toolkit/mozapps/extensions/internal/XPIExports.sys.mjs"
     );
     XPIExports.XPIInternal.overrideAsyncShutdown(MockAsyncShutdown);
 
@@ -918,7 +933,7 @@ export var AddonTestUtils = {
     }
 
     const { XPIExports } = ChromeUtils.importESModule(
-      "resource://gre/modules/addons/XPIExports.sys.mjs"
+      "moz-src:///toolkit/mozapps/extensions/internal/XPIExports.sys.mjs"
     );
 
     // Ensure some startup observers in XPIProvider are released.
@@ -1025,7 +1040,7 @@ export var AddonTestUtils = {
   async loadAddonsList(flush = false) {
     if (flush) {
       const { XPIExports } = ChromeUtils.importESModule(
-        "resource://gre/modules/addons/XPIExports.sys.mjs"
+        "moz-src:///toolkit/mozapps/extensions/internal/XPIExports.sys.mjs"
       );
       XPIExports.XPIInternal.XPIStates.save();
       await XPIExports.XPIInternal.XPIStates._jsonFile._save();

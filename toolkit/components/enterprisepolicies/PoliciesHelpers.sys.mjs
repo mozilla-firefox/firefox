@@ -15,9 +15,10 @@ XPCOMUtils.defineLazyServiceGetters(lazy, {
 
 ChromeUtils.defineESModuleGetters(lazy, {
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
-  AddonRepository: "resource://gre/modules/addons/AddonRepository.sys.mjs",
+  AddonRepository:
+    "moz-src:///toolkit/mozapps/extensions/internal/AddonRepository.sys.mjs",
   AddonUpdateChecker:
-    "resource://gre/modules/addons/AddonUpdateChecker.sys.mjs",
+    "moz-src:///toolkit/mozapps/extensions/internal/AddonUpdateChecker.sys.mjs",
   setEnterpriseGuards: "resource://gre/modules/ExtensionPermissions.sys.mjs",
   FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
   SitePolicyUtils: "resource://gre/modules/SitePolicyUtils.sys.mjs",

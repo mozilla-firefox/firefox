@@ -9,7 +9,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
   AddonManagerPrivate: "resource://gre/modules/AddonManager.sys.mjs",
   computeSha256HashAsString:
-    "resource://gre/modules/addons/crypto-utils.sys.mjs",
+    "moz-src:///toolkit/mozapps/extensions/internal/crypto-utils.sys.mjs",
   ModelHub: "chrome://global/content/ml/ModelHub.sys.mjs",
   fileDisplayInfoForEngineIds: "chrome://global/content/ml/Utils.sys.mjs",
 });

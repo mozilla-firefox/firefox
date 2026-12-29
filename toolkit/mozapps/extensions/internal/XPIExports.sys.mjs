@@ -18,18 +18,26 @@
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   // XPIDatabase.sys.mjs
-  AddonInternal: "resource://gre/modules/addons/XPIDatabase.sys.mjs",
-  XPIDatabase: "resource://gre/modules/addons/XPIDatabase.sys.mjs",
-  XPIDatabaseReconcile: "resource://gre/modules/addons/XPIDatabase.sys.mjs",
+  AddonInternal:
+    "moz-src:///toolkit/mozapps/extensions/internal/XPIDatabase.sys.mjs",
+  XPIDatabase:
+    "moz-src:///toolkit/mozapps/extensions/internal/XPIDatabase.sys.mjs",
+  XPIDatabaseReconcile:
+    "moz-src:///toolkit/mozapps/extensions/internal/XPIDatabase.sys.mjs",
 
   // XPIInstall.sys.mjs
-  UpdateChecker: "resource://gre/modules/addons/XPIInstall.sys.mjs",
-  XPIInstall: "resource://gre/modules/addons/XPIInstall.sys.mjs",
-  verifyBundleSignedState: "resource://gre/modules/addons/XPIInstall.sys.mjs",
+  UpdateChecker:
+    "moz-src:///toolkit/mozapps/extensions/internal/XPIInstall.sys.mjs",
+  XPIInstall:
+    "moz-src:///toolkit/mozapps/extensions/internal/XPIInstall.sys.mjs",
+  verifyBundleSignedState:
+    "moz-src:///toolkit/mozapps/extensions/internal/XPIInstall.sys.mjs",
 
   // XPIProvider.sys.mjs
-  XPIProvider: "resource://gre/modules/addons/XPIProvider.sys.mjs",
-  XPIInternal: "resource://gre/modules/addons/XPIProvider.sys.mjs",
+  XPIProvider:
+    "moz-src:///toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs",
+  XPIInternal:
+    "moz-src:///toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs",
 });
 
 export { lazy as XPIExports };

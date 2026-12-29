@@ -11,12 +11,13 @@ const { XPCOMUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
 );
 const { AddonSettings } = ChromeUtils.importESModule(
-  "resource://gre/modules/addons/AddonSettings.sys.mjs"
+  "moz-src:///toolkit/mozapps/extensions/internal/AddonSettings.sys.mjs"
 );
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
-  AddonRepository: "resource://gre/modules/addons/AddonRepository.sys.mjs",
+  AddonRepository:
+    "moz-src:///toolkit/mozapps/extensions/internal/AddonRepository.sys.mjs",
   AbuseReporter: "resource://gre/modules/AbuseReporter.sys.mjs",
   AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit

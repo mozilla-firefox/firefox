@@ -11,7 +11,7 @@ const {
     XPIInternal: { DB_SCHEMA },
   },
 } = ChromeUtils.importESModule(
-  "resource://gre/modules/addons/XPIExports.sys.mjs"
+  "moz-src:///toolkit/mozapps/extensions/internal/XPIExports.sys.mjs"
 );
 
 createAppInfo("xpcshell@tests.mozilla.org", "XPCShell", "1", "1.9.2");

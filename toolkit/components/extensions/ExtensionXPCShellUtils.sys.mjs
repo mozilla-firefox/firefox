@@ -29,7 +29,7 @@ let BASE_MANIFEST = Object.freeze({
 });
 
 class ExtensionWrapper {
-  /** @type {import("resource://gre/modules/addons/XPIDatabase.sys.mjs").AddonWrapper} */
+  /** @type {import("moz-src:///toolkit/mozapps/extensions/internal/XPIDatabase.sys.mjs").AddonWrapper} */
   addon;
   /** @type {Promise} */
   addonPromise;

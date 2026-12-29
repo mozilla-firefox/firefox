@@ -34,7 +34,8 @@ import { Log } from "resource://gre/modules/Log.sys.mjs";
 const lazy = XPCOMUtils.declareLazy({
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
   AddonManagerPrivate: "resource://gre/modules/AddonManager.sys.mjs",
-  AddonSettings: "resource://gre/modules/addons/AddonSettings.sys.mjs",
+  AddonSettings:
+    "moz-src:///toolkit/mozapps/extensions/internal/AddonSettings.sys.mjs",
   AsyncShutdown: "resource://gre/modules/AsyncShutdown.sys.mjs",
   E10SUtils: "resource://gre/modules/E10SUtils.sys.mjs",
   ExtensionDNR: "resource://gre/modules/ExtensionDNR.sys.mjs",
@@ -55,11 +56,11 @@ const lazy = XPCOMUtils.declareLazy({
     "resource://gre/modules/LightweightThemeManager.sys.mjs",
   NetUtil: "resource://gre/modules/NetUtil.sys.mjs",
   SITEPERMS_ADDON_TYPE:
-    "resource://gre/modules/addons/siteperms-addon-utils.sys.mjs",
+    "moz-src:///toolkit/mozapps/extensions/internal/siteperms-addon-utils.sys.mjs",
   getSitePermsShortDescriptionStringId:
-    "resource://gre/modules/addons/siteperms-addon-utils.sys.mjs",
+    "moz-src:///toolkit/mozapps/extensions/internal/siteperms-addon-utils.sys.mjs",
   getSitePermsPermissionsPromptStringIds:
-    "resource://gre/modules/addons/siteperms-addon-utils.sys.mjs",
+    "moz-src:///toolkit/mozapps/extensions/internal/siteperms-addon-utils.sys.mjs",
   Schemas: "resource://gre/modules/Schemas.sys.mjs",
   ServiceWorkerCleanUp:
     "moz-src:///toolkit/components/cleardata/ServiceWorkerCleanUp.sys.mjs",

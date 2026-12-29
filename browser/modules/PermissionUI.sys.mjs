@@ -104,7 +104,7 @@ XPCOMUtils.defineLazyServiceGetter(
   Ci.nsISiteCategory
 );
 
-import { SITEPERMS_ADDON_PROVIDER_PREF } from "resource://gre/modules/addons/siteperms-addon-utils.sys.mjs";
+import { SITEPERMS_ADDON_PROVIDER_PREF } from "moz-src:///toolkit/mozapps/extensions/internal/siteperms-addon-utils.sys.mjs";
 
 XPCOMUtils.defineLazyPreferenceGetter(
   lazy,

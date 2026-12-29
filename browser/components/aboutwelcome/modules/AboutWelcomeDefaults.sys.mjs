@@ -21,7 +21,8 @@ import {
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  AddonRepository: "resource://gre/modules/addons/AddonRepository.sys.mjs",
+  AddonRepository:
+    "moz-src:///toolkit/mozapps/extensions/internal/AddonRepository.sys.mjs",
   AttributionCode:
     "moz-src:///browser/components/attribution/AttributionCode.sys.mjs",
   ASRouterScreenUtils:

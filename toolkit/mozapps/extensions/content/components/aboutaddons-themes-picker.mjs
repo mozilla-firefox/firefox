@@ -13,7 +13,7 @@ const { XPCOMUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
 );
 const { getL10nIdForThemeProp, themeIdPrefix } = ChromeUtils.importESModule(
-  "resource://gre/modules/addons/ThemesBundledLocalization.sys.mjs"
+  "moz-src:///toolkit/mozapps/extensions/internal/ThemesBundledLocalization.sys.mjs"
 );
 
 const PREF_ACTIVE_THEME_ID = "extensions.activeThemeID";

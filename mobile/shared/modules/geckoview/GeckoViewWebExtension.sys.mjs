@@ -23,8 +23,10 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
-  AddonRepository: "resource://gre/modules/addons/AddonRepository.sys.mjs",
-  AddonSettings: "resource://gre/modules/addons/AddonSettings.sys.mjs",
+  AddonRepository:
+    "moz-src:///toolkit/mozapps/extensions/internal/AddonRepository.sys.mjs",
+  AddonSettings:
+    "moz-src:///toolkit/mozapps/extensions/internal/AddonSettings.sys.mjs",
   EventDispatcher: "resource://gre/modules/Messaging.sys.mjs",
   Extension: "resource://gre/modules/Extension.sys.mjs",
   ExtensionData: "resource://gre/modules/Extension.sys.mjs",

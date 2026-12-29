@@ -17,7 +17,7 @@ function verifySignatures() {
 
     info("Verifying signatures");
     const { XPIExports } = ChromeUtils.importESModule(
-      "resource://gre/modules/addons/XPIExports.sys.mjs"
+      "moz-src:///toolkit/mozapps/extensions/internal/XPIExports.sys.mjs"
     );
     XPIExports.XPIDatabase.verifySignatures();
   });
@@ -41,7 +41,7 @@ add_setup(async () => {
 
 add_task(function test_hasStrongSignature_helper() {
   const { hasStrongSignature } = ChromeUtils.importESModule(
-    "resource://gre/modules/addons/crypto-utils.sys.mjs"
+    "moz-src:///toolkit/mozapps/extensions/internal/crypto-utils.sys.mjs"
   );
   const { PKCS7_WITH_SHA1, PKCS7_WITH_SHA256, COSE_WITH_SHA256 } =
     Ci.nsIAppSignatureInfo;
@@ -622,7 +622,7 @@ add_task(
     );
 
     const { XPIExports } = ChromeUtils.importESModule(
-      "resource://gre/modules/addons/XPIExports.sys.mjs"
+      "moz-src:///toolkit/mozapps/extensions/internal/XPIExports.sys.mjs"
     );
     sinon
       .stub(XPIExports.XPIInstall, "loadManifestFromFile")

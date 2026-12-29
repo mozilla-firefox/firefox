@@ -18,9 +18,9 @@ ChromeUtils.defineESModuleGetters(lazy, {
   OriginControls: "resource://gre/modules/ExtensionPermissions.sys.mjs",
   PERMISSION_L10N: "resource://gre/modules/ExtensionPermissionMessages.sys.mjs",
   SITEPERMS_ADDON_TYPE:
-    "resource://gre/modules/addons/siteperms-addon-utils.sys.mjs",
+    "moz-src:///toolkit/mozapps/extensions/internal/siteperms-addon-utils.sys.mjs",
   getSitePermsInstallPromptStringIds:
-    "resource://gre/modules/addons/siteperms-addon-utils.sys.mjs",
+    "moz-src:///toolkit/mozapps/extensions/internal/siteperms-addon-utils.sys.mjs",
 });
 ChromeUtils.defineLazyGetter(lazy, "l10n", function () {
   return new Localization(

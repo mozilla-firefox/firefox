@@ -191,7 +191,7 @@ let AddonRepositoryUpdateSpy;
 
 add_setup(async function setup() {
   const { AddonRepository } = ChromeUtils.importESModule(
-    "resource://gre/modules/addons/AddonRepository.sys.mjs"
+    "moz-src:///toolkit/mozapps/extensions/internal/AddonRepository.sys.mjs"
   );
   AddonRepositoryUpdateSpy = sinon.spy(
     AddonRepository,

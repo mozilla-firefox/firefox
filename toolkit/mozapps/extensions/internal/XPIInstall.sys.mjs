@@ -15,12 +15,12 @@
 
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
-import { XPIExports } from "resource://gre/modules/addons/XPIExports.sys.mjs";
+import { XPIExports } from "moz-src:///toolkit/mozapps/extensions/internal/XPIExports.sys.mjs";
 import {
   computeSha256HashAsString,
   getHashStringForCrypto,
   hasStrongSignature,
-} from "resource://gre/modules/addons/crypto-utils.sys.mjs";
+} from "moz-src:///toolkit/mozapps/extensions/internal/crypto-utils.sys.mjs";
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import {
   AddonManager,
@@ -30,13 +30,15 @@ import {
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  AddonRepository: "resource://gre/modules/addons/AddonRepository.sys.mjs",
-  AddonSettings: "resource://gre/modules/addons/AddonSettings.sys.mjs",
+  AddonRepository:
+    "moz-src:///toolkit/mozapps/extensions/internal/AddonRepository.sys.mjs",
+  AddonSettings:
+    "moz-src:///toolkit/mozapps/extensions/internal/AddonSettings.sys.mjs",
   CertUtils: "resource://gre/modules/CertUtils.sys.mjs",
   ExtensionData: "resource://gre/modules/Extension.sys.mjs",
   FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
   ProductAddonChecker:
-    "resource://gre/modules/addons/ProductAddonChecker.sys.mjs",
+    "moz-src:///toolkit/mozapps/extensions/internal/ProductAddonChecker.sys.mjs",
   NetUtil: "resource://gre/modules/NetUtil.sys.mjs",
   UpdateUtils: "resource://gre/modules/UpdateUtils.sys.mjs",
 });
@@ -3174,7 +3176,7 @@ export var UpdateChecker = function (
   }
 
   ({ AddonUpdateChecker } = ChromeUtils.importESModule(
-    "resource://gre/modules/addons/AddonUpdateChecker.sys.mjs"
+    "moz-src:///toolkit/mozapps/extensions/internal/AddonUpdateChecker.sys.mjs"
   ));
 
   this.addon = aAddon;

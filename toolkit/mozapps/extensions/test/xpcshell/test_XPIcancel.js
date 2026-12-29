@@ -5,7 +5,7 @@
 // Test the cancellable doing/done/cancelAll API in XPIProvider
 
 const { XPIExports } = ChromeUtils.importESModule(
-  "resource://gre/modules/addons/XPIExports.sys.mjs"
+  "moz-src:///toolkit/mozapps/extensions/internal/XPIExports.sys.mjs"
 );
 
 function run_test() {

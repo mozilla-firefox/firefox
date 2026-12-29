@@ -5,7 +5,7 @@
 // This verifies that AddonUpdateChecker works correctly
 
 const { AddonUpdateChecker } = ChromeUtils.importESModule(
-  "resource://gre/modules/addons/AddonUpdateChecker.sys.mjs"
+  "moz-src:///toolkit/mozapps/extensions/internal/AddonUpdateChecker.sys.mjs"
 );
 
 createAppInfo("xpcshell@tests.mozilla.org", "XPCShell", "1", "1");

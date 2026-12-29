@@ -4,7 +4,7 @@ const { ASRouter } = ChromeUtils.importESModule(
   "resource:///modules/asrouter/ASRouter.sys.mjs"
 );
 const { AddonRepository } = ChromeUtils.importESModule(
-  "resource://gre/modules/addons/AddonRepository.sys.mjs"
+  "moz-src:///toolkit/mozapps/extensions/internal/AddonRepository.sys.mjs"
 );
 
 const TEST_ADDON_INFO = [

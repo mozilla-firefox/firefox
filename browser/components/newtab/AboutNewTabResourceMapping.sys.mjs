@@ -39,7 +39,8 @@ const TOPIC_LANGPACK_SHUTDOWN = "webextension-langpack-shutdown";
 
 const lazy = XPCOMUtils.declareLazy({
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
-  AddonSettings: "resource://gre/modules/addons/AddonSettings.sys.mjs",
+  AddonSettings:
+    "moz-src:///toolkit/mozapps/extensions/internal/AddonSettings.sys.mjs",
   Langpack: "resource://gre/modules/Extension.sys.mjs",
   AboutHomeStartupCache: "resource:///modules/AboutHomeStartupCache.sys.mjs",
   DeferredTask: "resource://gre/modules/DeferredTask.sys.mjs",

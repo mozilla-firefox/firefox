@@ -4,7 +4,7 @@
 "use strict";
 
 const { GMPTestUtils } = ChromeUtils.importESModule(
-  "resource://gre/modules/addons/GMPProvider.sys.mjs"
+  "moz-src:///toolkit/mozapps/extensions/internal/GMPProvider.sys.mjs"
 );
 const { GMPInstallManager } = ChromeUtils.importESModule(
   "resource://gre/modules/GMPInstallManager.sys.mjs"

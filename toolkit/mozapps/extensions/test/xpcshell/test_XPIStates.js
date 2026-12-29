@@ -56,7 +56,7 @@ function checkChange(XS, aPath, aChange) {
 // Get a reference to the XPIState (loaded by startupManager) so we can unit test it.
 function getXS() {
   const { XPIExports } = ChromeUtils.importESModule(
-    "resource://gre/modules/addons/XPIExports.sys.mjs"
+    "moz-src:///toolkit/mozapps/extensions/internal/XPIExports.sys.mjs"
   );
   return XPIExports.XPIInternal.XPIStates;
 }

@@ -12,15 +12,17 @@
 
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
-import { XPIExports } from "resource://gre/modules/addons/XPIExports.sys.mjs";
+import { XPIExports } from "moz-src:///toolkit/mozapps/extensions/internal/XPIExports.sys.mjs";
 
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
   AddonManagerPrivate: "resource://gre/modules/AddonManager.sys.mjs",
-  AddonRepository: "resource://gre/modules/addons/AddonRepository.sys.mjs",
-  AddonSettings: "resource://gre/modules/addons/AddonSettings.sys.mjs",
+  AddonRepository:
+    "moz-src:///toolkit/mozapps/extensions/internal/AddonRepository.sys.mjs",
+  AddonSettings:
+    "moz-src:///toolkit/mozapps/extensions/internal/AddonSettings.sys.mjs",
   Blocklist: "resource://gre/modules/Blocklist.sys.mjs",
   DeferredTask: "resource://gre/modules/DeferredTask.sys.mjs",
   ExtensionData: "resource://gre/modules/Extension.sys.mjs",
@@ -30,9 +32,9 @@ ChromeUtils.defineESModuleGetters(lazy, {
   QuarantinedDomains: "resource://gre/modules/ExtensionPermissions.sys.mjs",
   ExtensionPermissions: "resource://gre/modules/ExtensionPermissions.sys.mjs",
   getL10nThemeString:
-    "resource://gre/modules/addons/ThemesBundledLocalization.sys.mjs",
+    "moz-src:///toolkit/mozapps/extensions/internal/ThemesBundledLocalization.sys.mjs",
   hasThemeIdBundledLocalization:
-    "resource://gre/modules/addons/ThemesBundledLocalization.sys.mjs",
+    "moz-src:///toolkit/mozapps/extensions/internal/ThemesBundledLocalization.sys.mjs",
 });
 
 // A temporary hidden pref just meant to be used as a last resort, in case

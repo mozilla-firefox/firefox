@@ -29,7 +29,7 @@ const { GMPPrefs, OPEN_H264_ID } = ChromeUtils.importESModule(
   "resource://gre/modules/GMPUtils.sys.mjs"
 );
 const { ProductAddonCheckerTestUtils } = ChromeUtils.importESModule(
-  "resource://gre/modules/addons/ProductAddonChecker.sys.mjs"
+  "moz-src:///toolkit/mozapps/extensions/internal/ProductAddonChecker.sys.mjs"
 );
 
 Services.prefs.setBoolPref("security.allow_eval_with_system_principal", true);

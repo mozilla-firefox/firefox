@@ -15,7 +15,7 @@
 
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
-import { XPIExports } from "resource://gre/modules/addons/XPIExports.sys.mjs";
+import { XPIExports } from "moz-src:///toolkit/mozapps/extensions/internal/XPIExports.sys.mjs";
 import {
   AddonManager,
   AddonManagerPrivate,
@@ -25,7 +25,8 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  AddonSettings: "resource://gre/modules/addons/AddonSettings.sys.mjs",
+  AddonSettings:
+    "moz-src:///toolkit/mozapps/extensions/internal/AddonSettings.sys.mjs",
   AsyncShutdown: "resource://gre/modules/AsyncShutdown.sys.mjs",
   Dictionary: "resource://gre/modules/Extension.sys.mjs",
   Extension: "resource://gre/modules/Extension.sys.mjs",

@@ -7,7 +7,7 @@ const { AddonManager } = ChromeUtils.importESModule(
   "resource://gre/modules/AddonManager.sys.mjs"
 );
 const { AddonSettings } = ChromeUtils.importESModule(
-  "resource://gre/modules/addons/AddonSettings.sys.mjs"
+  "moz-src:///toolkit/mozapps/extensions/internal/AddonSettings.sys.mjs"
 );
 const { Extension } = ChromeUtils.importESModule(
   "resource://gre/modules/Extension.sys.mjs"

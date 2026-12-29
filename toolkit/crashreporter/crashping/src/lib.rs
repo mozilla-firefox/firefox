@@ -536,17 +536,17 @@ mod test {
 
     test_annotations! {
         test_async_shutdown_timeout(AsyncShutdownTimeout) {
-            r#"{"phase":"AddonManager: Waiting to start provider shutdown.","conditions":[{"name":"AddonRepository Background Updater","state":"(none)","filename":"resource://gre/modules/addons/AddonRepository.sys.mjs","lineNumber":576,"stack":["resource://gre/modules/addons/AddonRepository.sys.mjs:backgroundUpdateCheck:576","resource://gre/modules/AddonManager.sys.mjs:backgroundUpdateCheck/buPromise<:1269"]}],"brokenAddBlockers":["JSON store: writing data for 'creditcards' - IOUtils: waiting for profileBeforeChange IO to complete finished","StorageSyncService: shutdown - profile-change-teardown finished"]}"#
+            r#"{"phase":"AddonManager: Waiting to start provider shutdown.","conditions":[{"name":"AddonRepository Background Updater","state":"(none)","filename":"moz-src:///toolkit/mozapps/extensions/internal/AddonRepository.sys.mjs","lineNumber":576,"stack":["moz-src:///toolkit/mozapps/extensions/internal/AddonRepository.sys.mjs:backgroundUpdateCheck:576","resource://gre/modules/AddonManager.sys.mjs:backgroundUpdateCheck/buPromise<:1269"]}],"brokenAddBlockers":["JSON store: writing data for 'creditcards' - IOUtils: waiting for profileBeforeChange IO to complete finished","StorageSyncService: shutdown - profile-change-teardown finished"]}"#
             => {
                 "phase": "AddonManager: Waiting to start provider shutdown.",
                 "conditions": serde_json::json!([
                     {
                         "name": "AddonRepository Background Updater",
                         "state": "(none)",
-                        "filename": "resource://gre/modules/addons/AddonRepository.sys.mjs",
+                        "filename": "moz-src:///toolkit/mozapps/extensions/internal/AddonRepository.sys.mjs",
                         "lineNumber": 576,
                         "stack": [
-                            "resource://gre/modules/addons/AddonRepository.sys.mjs:backgroundUpdateCheck:576",
+                            "moz-src:///toolkit/mozapps/extensions/internal/AddonRepository.sys.mjs:backgroundUpdateCheck:576",
                             "resource://gre/modules/AddonManager.sys.mjs:backgroundUpdateCheck/buPromise<:1269",
                         ]
                     }

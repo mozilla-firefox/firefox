@@ -14,7 +14,7 @@ const { getThemesList } = ChromeUtils.importESModule(
 );
 
 const { getL10nIdForThemeProp, themeIdPrefix } = ChromeUtils.importESModule(
-  "resource://gre/modules/addons/ThemesBundledLocalization.sys.mjs"
+  "moz-src:///toolkit/mozapps/extensions/internal/ThemesBundledLocalization.sys.mjs"
 );
 
 AddonTestUtils.initMochitest(this);

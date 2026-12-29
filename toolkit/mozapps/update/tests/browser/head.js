@@ -9,7 +9,7 @@ ChromeUtils.defineESModuleGetters(this, {
   UpdateListener: "resource://gre/modules/UpdateListener.sys.mjs",
 });
 const { XPIExports } = ChromeUtils.importESModule(
-  "resource://gre/modules/addons/XPIExports.sys.mjs"
+  "moz-src:///toolkit/mozapps/extensions/internal/XPIExports.sys.mjs"
 );
 
 const BIN_SUFFIX = AppConstants.platform == "win" ? ".exe" : "";

@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-EXTRA_JS_MODULES.addons += [
+MOZ_SRC_FILES += [
     "AddonRepository.sys.mjs",
     "AddonSettings.sys.mjs",
     "AddonUpdateChecker.sys.mjs",
@@ -17,7 +17,7 @@ EXTRA_JS_MODULES.addons += [
 ]
 
 if CONFIG["MOZ_WIDGET_TOOLKIT"] != "android":
-    EXTRA_JS_MODULES.addons += [
+    MOZ_SRC_FILES += [
         "GMPProvider.sys.mjs",
         "ModelHubProvider.sys.mjs",
         ## TODO consider extending it to mobile builds too (See Bug 1790084).

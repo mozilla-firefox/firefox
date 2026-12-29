@@ -3,7 +3,7 @@
 
 "use strict";
 const { ModelHubProvider } = ChromeUtils.importESModule(
-  "resource://gre/modules/addons/ModelHubProvider.sys.mjs"
+  "moz-src:///toolkit/mozapps/extensions/internal/ModelHubProvider.sys.mjs"
 );
 ChromeUtils.defineESModuleGetters(this, {
   FEATURES: "chrome://global/content/ml/EngineProcess.sys.mjs",

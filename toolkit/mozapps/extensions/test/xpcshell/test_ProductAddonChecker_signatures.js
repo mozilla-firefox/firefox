@@ -1,7 +1,7 @@
 "use strict";
 
 const { ProductAddonChecker } = ChromeUtils.importESModule(
-  "resource://gre/modules/addons/ProductAddonChecker.sys.mjs"
+  "moz-src:///toolkit/mozapps/extensions/internal/ProductAddonChecker.sys.mjs"
 );
 
 Services.prefs.setBoolPref("media.gmp-manager.updateEnabled", true);

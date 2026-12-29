@@ -734,7 +734,7 @@ add_task(async function test_policy_installed_only_addon() {
 
   {
     const { XPIExports } = ChromeUtils.importESModule(
-      "resource://gre/modules/addons/XPIExports.sys.mjs"
+      "moz-src:///toolkit/mozapps/extensions/internal/XPIExports.sys.mjs"
     );
     await XPIExports.XPIDatabase.verifySignatures();
   }

@@ -485,7 +485,7 @@ async function waitForSystemAddonStagingDirReleased() {
   // if done while system addon updates are still running in the background.
 
   const { XPIExports } = ChromeUtils.importESModule(
-    "resource://gre/modules/addons/XPIExports.sys.mjs"
+    "moz-src:///toolkit/mozapps/extensions/internal/XPIExports.sys.mjs"
   );
   let systemAddonLocation = XPIExports.XPIInternal.XPIStates.getLocation(
     XPIExports.XPIInternal.KEY_APP_SYSTEM_ADDONS

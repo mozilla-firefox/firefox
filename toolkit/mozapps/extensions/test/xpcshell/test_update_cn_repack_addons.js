@@ -42,7 +42,7 @@ add_setup(async () => {
   // HttpServer does not support https (bug 1742061), so we replace all https
   // update requests with http.
   const { AddonUpdateChecker } = ChromeUtils.importESModule(
-    "resource://gre/modules/addons/AddonUpdateChecker.sys.mjs"
+    "moz-src:///toolkit/mozapps/extensions/internal/AddonUpdateChecker.sys.mjs"
   );
   const { sinon } = ChromeUtils.importESModule(
     "resource://testing-common/Sinon.sys.mjs"

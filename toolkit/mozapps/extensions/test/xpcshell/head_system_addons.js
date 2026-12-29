@@ -44,7 +44,7 @@ async function installSystemAddons(xml, waitIDs = []) {
     xml,
     async function () {
       let { XPIExports } = ChromeUtils.importESModule(
-        "resource://gre/modules/addons/XPIExports.sys.mjs"
+        "moz-src:///toolkit/mozapps/extensions/internal/XPIExports.sys.mjs"
       );
       await Promise.all([
         XPIExports.XPIProvider.updateSystemAddons(),

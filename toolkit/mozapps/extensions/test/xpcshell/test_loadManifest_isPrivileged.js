@@ -4,7 +4,7 @@
 "use strict";
 
 const { XPIExports } = ChromeUtils.importESModule(
-  "resource://gre/modules/addons/XPIExports.sys.mjs"
+  "moz-src:///toolkit/mozapps/extensions/internal/XPIExports.sys.mjs"
 );
 
 // NOTE: Only constants can be extracted from XPIExports.

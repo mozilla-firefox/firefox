@@ -10,7 +10,7 @@ const { AttributionCode } = ChromeUtils.importESModule(
   "moz-src:///browser/components/attribution/AttributionCode.sys.mjs"
 );
 const { AddonRepository } = ChromeUtils.importESModule(
-  "resource://gre/modules/addons/AddonRepository.sys.mjs"
+  "moz-src:///toolkit/mozapps/extensions/internal/AddonRepository.sys.mjs"
 );
 
 const TEST_ATTRIBUTION_DATA = {

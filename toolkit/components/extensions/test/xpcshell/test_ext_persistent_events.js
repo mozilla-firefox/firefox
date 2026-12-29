@@ -1642,7 +1642,7 @@ add_task(async function test_migrate_startupData_to_new_format() {
 
   function getXPIStatesFilePath() {
     let { path } = ChromeUtils.importESModule(
-      "resource://gre/modules/addons/XPIExports.sys.mjs"
+      "moz-src:///toolkit/mozapps/extensions/internal/XPIExports.sys.mjs"
     ).XPIExports.XPIInternal.XPIStates._jsonFile;
     ok(
       typeof path === "string" && !!path.length,
@@ -1667,7 +1667,7 @@ add_task(async function test_migrate_startupData_to_new_format() {
     testExtensionWrapper.extension.saveStartupData();
     await AddonTestUtils.loadAddonsList(/* flush */ true);
     const { XPIExports } = ChromeUtils.importESModule(
-      "resource://gre/modules/addons/XPIExports.sys.mjs"
+      "moz-src:///toolkit/mozapps/extensions/internal/XPIExports.sys.mjs"
     );
     XPIExports.XPIInternal.XPIStates.save();
     await XPIExports.XPIInternal.XPIStates._jsonFile._save();

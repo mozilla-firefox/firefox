@@ -4,7 +4,7 @@
 
 const { getL10nIdForThemeProp, getL10nThemeString } =
   ChromeUtils.importESModule(
-    "resource://gre/modules/addons/ThemesBundledLocalization.sys.mjs"
+    "moz-src:///toolkit/mozapps/extensions/internal/ThemesBundledLocalization.sys.mjs"
   );
 
 const DEFAULT_THEME_ID = "default-theme@mozilla.org";

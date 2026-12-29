@@ -109,7 +109,7 @@ add_task(async function test_wait_addons_startup_before_granting_quit() {
 
   info("Test early shutdown while enabled addons are still being started");
   const { XPIExports } = ChromeUtils.importESModule(
-    "resource://gre/modules/addons/XPIExports.sys.mjs"
+    "moz-src:///toolkit/mozapps/extensions/internal/XPIExports.sys.mjs"
   );
   function listener(_evt, extension) {
     ok(
@@ -145,7 +145,7 @@ add_task(async function test_late_XPIDB_load_rejected() {
 
   // Mock a late XPIDB load and expect to be rejected.
   const { XPIExports } = ChromeUtils.importESModule(
-    "resource://gre/modules/addons/XPIExports.sys.mjs"
+    "moz-src:///toolkit/mozapps/extensions/internal/XPIExports.sys.mjs"
   );
 
   const resolveDBReadySpy = sinon.spy(XPIExports.XPIInternal, "resolveDBReady");

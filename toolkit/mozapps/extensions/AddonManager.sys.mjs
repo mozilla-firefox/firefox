@@ -85,7 +85,8 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   AbuseReporter: "resource://gre/modules/AbuseReporter.sys.mjs",
-  AddonRepository: "resource://gre/modules/addons/AddonRepository.sys.mjs",
+  AddonRepository:
+    "moz-src:///toolkit/mozapps/extensions/internal/AddonRepository.sys.mjs",
   DeferredTask: "resource://gre/modules/DeferredTask.sys.mjs",
   Extension: "resource://gre/modules/Extension.sys.mjs",
   GuardSets: "resource://gre/modules/ExtensionPermissions.sys.mjs",
@@ -93,11 +94,11 @@ ChromeUtils.defineESModuleGetters(lazy, {
   RemoteSettings: "resource://services-settings/remote-settings.sys.mjs",
   TelemetryUtils: "resource://gre/modules/TelemetryUtils.sys.mjs",
   isGatedPermissionType:
-    "resource://gre/modules/addons/siteperms-addon-utils.sys.mjs",
+    "moz-src:///toolkit/mozapps/extensions/internal/siteperms-addon-utils.sys.mjs",
   isKnownPublicSuffix:
-    "resource://gre/modules/addons/siteperms-addon-utils.sys.mjs",
+    "moz-src:///toolkit/mozapps/extensions/internal/siteperms-addon-utils.sys.mjs",
   isPrincipalInSitePermissionsBlocklist:
-    "resource://gre/modules/addons/siteperms-addon-utils.sys.mjs",
+    "moz-src:///toolkit/mozapps/extensions/internal/siteperms-addon-utils.sys.mjs",
 });
 
 XPCOMUtils.defineLazyPreferenceGetter(
@@ -754,7 +755,7 @@ var AddonManagerInternal = {
 
       // Ensure all default providers have had a chance to register themselves.
       const { XPIExports } = ChromeUtils.importESModule(
-        "resource://gre/modules/addons/XPIExports.sys.mjs"
+        "moz-src:///toolkit/mozapps/extensions/internal/XPIExports.sys.mjs"
       );
       gXPIProvider = XPIExports.XPIProvider;
       gXPIProvider.registerProvider();

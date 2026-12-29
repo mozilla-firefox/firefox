@@ -51,7 +51,7 @@ declare module "resource://testing-common/Assert.sys.mjs" {
   }
 }
 
-declare module "resource://gre/modules/addons/XPIDatabase.sys.mjs" {
+declare module "moz-src:///toolkit/mozapps/extensions/internal/XPIDatabase.sys.mjs" {
   interface AddonWrapper {
     id: string;
     version: string;
