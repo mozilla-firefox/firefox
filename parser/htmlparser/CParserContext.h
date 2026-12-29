@@ -61,9 +61,6 @@ class CParserContext {
   eStreamState mStreamListenerState;
   eAutoDetectResult mAutoDetectStatus = eUnknownDetect;
   eParserCommands mParserCommand;
-
-  bool mMultipart;
-  bool mCopyUnused;
 };
 
 #endif  // CParserContext_h

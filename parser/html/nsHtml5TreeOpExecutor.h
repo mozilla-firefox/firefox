@@ -56,11 +56,6 @@ class nsHtml5TreeOpExecutor final
   static uint32_t sTimesFlushLoopInterrupted;
 #endif
 
-  /**
-   * Whether EOF needs to be suppressed
-   */
-  bool mSuppressEOF;
-
   bool mReadingFromStage;
   nsTArray<nsHtml5TreeOperation> mOpQueue;
   nsHtml5StreamParser* mStreamParser;
@@ -82,8 +77,6 @@ class nsHtml5TreeOpExecutor final
   nsHtml5TreeOpStage mStage;
 
   bool mRunFlushLoopOnStack;
-
-  bool mCallContinueInterruptedParsingIfEnabled;
 
   /**
    * Whether this executor has already complained about matters related

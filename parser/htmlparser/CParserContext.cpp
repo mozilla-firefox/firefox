@@ -12,9 +12,7 @@ CParserContext::CParserContext(nsIURI* aURI, eParserCommands aCommand)
       mDTDMode(eDTDMode_autodetect),
       mDocType(eUnknown),
       mStreamListenerState(eNone),
-      mParserCommand(aCommand),
-      mMultipart(true),
-      mCopyUnused(false) {
+      mParserCommand(aCommand) {
   MOZ_COUNT_CTOR(CParserContext);
 }
 
@@ -25,9 +23,7 @@ CParserContext::CParserContext(const nsAString& aBuffer,
       mDTDMode(eDTDMode_full_standards),
       mDocType(eXML),
       mStreamListenerState(aLastBuffer ? eOnStop : eOnDataAvail),
-      mParserCommand(aCommand),
-      mMultipart(!aLastBuffer),
-      mCopyUnused(aLastBuffer) {
+      mParserCommand(aCommand) {
   MOZ_COUNT_CTOR(CParserContext);
 }
 

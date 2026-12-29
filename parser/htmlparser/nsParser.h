@@ -303,7 +303,6 @@ class nsParser final : public nsIParser,
 
   eParserCommands mCommand;
   nsresult mInternalState;
-  nsresult mStreamStatus;
   int32_t mCharsetSource;
 
   uint16_t mFlags;

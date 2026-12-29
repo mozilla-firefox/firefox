@@ -105,7 +105,6 @@ void nsParser::Initialize() {
   mCharsetSource = kCharsetUninitialized;
   mCharset = WINDOWS_1252_ENCODING;
   mInternalState = NS_OK;
-  mStreamStatus = NS_OK;
   mCommand = eViewNormal;
   mBlocked = 0;
   mFlags = NS_PARSER_FLAG_CAN_TOKENIZE;
@@ -1039,8 +1038,6 @@ nsresult nsParser::OnStopRequest(nsIRequest* request, nsresult status) {
   }
 
   nsresult rv = NS_OK;
-
-  mStreamStatus = status;
 
   // If the load was aborted (because we were removed from the DOM tree for
   // instance) we should abort the parser and terminate early. Resuming the

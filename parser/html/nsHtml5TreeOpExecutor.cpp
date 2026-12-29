@@ -194,13 +194,11 @@ void nsHtml5TreeOpExecutor::InitializeStatics() {
 
 nsHtml5TreeOpExecutor::nsHtml5TreeOpExecutor()
     : nsHtml5DocumentBuilder(false),
-      mSuppressEOF(false),
       mReadingFromStage(false),
       mStreamParser(nullptr),
       mPreloadedURLs(23),  // Mean # of preloadable resources per page on dmoz
       mStarted(false),
       mRunFlushLoopOnStack(false),
-      mCallContinueInterruptedParsingIfEnabled(false),
       mAlreadyComplainedAboutCharset(false),
       mAlreadyComplainedAboutDeepTree(false) {}
 
