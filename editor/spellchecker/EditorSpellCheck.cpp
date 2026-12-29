@@ -108,7 +108,6 @@ static nsCString DictionariesToString(
 
 static void StringToDictionaries(const nsCString& aString,
                                  nsTArray<nsCString>& aDictionaries) {
-  nsTArray<nsCString> asDictionaries;
   for (const nsACString& token :
        nsCCharSeparatedTokenizer(aString, ',').ToRange()) {
     if (token.IsEmpty()) {
