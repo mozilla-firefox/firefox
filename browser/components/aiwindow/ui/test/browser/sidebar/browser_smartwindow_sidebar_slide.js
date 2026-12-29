@@ -21,10 +21,17 @@ describe("Smart Window sidebar slide animation", () => {
   let box;
 
   add_setup(async () => {
-    await TestUtils.waitForCondition(
-      () => !page.win.matchMedia("(prefers-reduced-motion: reduce)").matches,
-      "Wait for reduced motion to turn off"
+    const reducedMotion = page.win.matchMedia(
+      "(prefers-reduced-motion: reduce)"
     );
+    if (reducedMotion.matches) {
+      await BrowserTestUtils.waitForEvent(
+        reducedMotion,
+        "change",
+        false,
+        event => !event.matches
+      );
+    }
   });
 
   beforeEach(async () => {
@@ -50,6 +57,10 @@ describe("Smart Window sidebar slide animation", () => {
 
   it("slides open from the Ask button", async () => {
     AIWindowUI.closeSidebar(win);
+    const shown = BrowserTestUtils.waitForEvent(
+      win,
+      AIWINDOW_EVENT.SIDEBAR_SHOWN
+    );
 
     AIWindowUI.toggleSidebar(win);
 
@@ -58,7 +69,7 @@ describe("Smart Window sidebar slide animation", () => {
       0,
       "Opening via the Ask button should animate"
     );
-    await waitForSidebarOpen(win);
+    await shown;
   });
 
   it("closes instantly on a sourceless close", async () => {

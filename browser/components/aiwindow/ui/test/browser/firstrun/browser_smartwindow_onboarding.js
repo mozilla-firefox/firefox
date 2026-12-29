@@ -24,14 +24,22 @@ describe("smartwindow-onboarding", () => {
         "smartwindow-onboarding"
       );
       onboarding.autoAdvanceMS = 100;
+      const setupFocused = ContentTaskUtils.waitForEvent(
+        onboarding,
+        "focusin",
+        false,
+        event => event.composedPath()[0].id === "setup-title"
+      );
       content.document.body.append(onboarding);
       await onboarding.updateComplete;
       Assert.ok(
         onboarding.shadowRoot.getElementById("welcome-title"),
         "Starts on welcome"
       );
-      await ContentTaskUtils.waitForCondition(
-        () => onboarding.shadowRoot?.activeElement?.id === "setup-title",
+      await setupFocused;
+      Assert.equal(
+        onboarding.shadowRoot.activeElement?.id,
+        "setup-title",
         "Setup heading receives focus after advancing"
       );
       Assert.ok(

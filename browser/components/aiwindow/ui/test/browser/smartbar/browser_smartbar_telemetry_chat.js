@@ -23,13 +23,11 @@ describe("Smartbar chat telemetry", () => {
       await typeInSmartbar(browser, "tell me a joke");
       await waitForSmartbarAction(browser, "chat");
 
+      const committed = promiseSmartbarCommit(browser);
       await submitSmartbar(browser, { action: null });
+      await committed;
 
-      // A submit can wait for a pending query.
-      const events = await TestUtils.waitForCondition(
-        () => Glean.smartWindow.chatSubmit.testGetValue(),
-        "Wait for the chat_submit event"
-      );
+      const events = Glean.smartWindow.chatSubmit.testGetValue();
       Assert.equal(events.length, 1, "Should have one chat_submit event");
       const extra = events[0].extra;
       Assert.ok(extra.chat_id, "chat_submit has chat_id");
@@ -67,12 +65,11 @@ describe("Smartbar chat telemetry", () => {
       await typeInSmartbar(browser, "tell me a joke");
       await waitForSmartbarAction(browser, "chat");
 
+      const committed = promiseSmartbarCommit(browser);
       await submitSmartbar(browser, { useButton: true, action: null });
+      await committed;
 
-      const events = await TestUtils.waitForCondition(
-        () => Glean.smartWindow.chatSubmit.testGetValue(),
-        "Wait for the chat_submit event"
-      );
+      const events = Glean.smartWindow.chatSubmit.testGetValue();
       Assert.equal(events.length, 1, "Should have one chat_submit event");
       Assert.equal(
         events[0].extra.submit_type,

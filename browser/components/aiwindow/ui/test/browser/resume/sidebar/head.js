@@ -53,11 +53,8 @@ function useSidebarJourneys() {
   });
   beforeEach(async () => {
     answerStarterRequests(page.engine, [MODEL_STARTERS.join("\n")]);
-    await TestUtils.waitForCondition(
-      () => page.stubs.suggestSpy.called,
-      "The new tab loads its journeys"
-    );
-    await page.stubs.suggestSpy.firstCall.returnValue;
+    await page.aiWindow.resumeCardsSettled;
+    Assert.ok(page.stubs.suggestSpy.called, "The new tab loads its journeys");
   });
 
   return page;
@@ -83,9 +80,71 @@ function getPromptLabels(win) {
   );
 }
 
-function waitForResumeChip(win) {
-  return TestUtils.waitForCondition(
-    () => getPromptLabels(win)[0] === RESUME_HEADLINE,
-    "The journey starter should lead the sidebar starters"
+/**
+ * Waits for the model's starters, as static ones can show before them.
+ *
+ * @param {ChromeWindow} win
+ * @returns {Promise<object[]>} The starters.
+ */
+function waitForModelStarters(win) {
+  return waitForSidebarStarters(win, starters =>
+    starters.some(({ text }) => text === MODEL_STARTERS[0])
   );
+}
+
+/**
+ * Waits for the journey starter to lead the sidebar's starters.
+ *
+ * @param {ChromeWindow} win
+ * @returns {Promise<object[]>} The starters.
+ */
+function waitForResumeChip(win) {
+  return waitForSidebarStarters(
+    win,
+    ([first]) => first?.text === RESUME_HEADLINE
+  );
+}
+
+/**
+ * Waits for the sidebar to show a tab's conversation, with the starters it
+ * already had.
+ *
+ * @param {ChromeWindow} win
+ * @param {MozTabbrowserTab} tab
+ * @returns {Promise<void>}
+ */
+async function promiseSidebarShowsTab(win, tab) {
+  await BrowserTestUtils.waitForEvent(
+    win,
+    AIWINDOW_EVENT.CONVERSATION_CHANGED,
+    false,
+    ({ detail }) => detail.mode === "sidebar" && detail.tab === tab
+  );
+  await waitForSidebarStarters(win);
+}
+
+/**
+ * Picks the journey starter and answers the chat it starts.
+ *
+ * @param {AIWindowTestPage} page
+ * @returns {Promise<void>} Resolves once the reply renders and its turn ends.
+ */
+async function resumeFromSidebar({ win, engine }) {
+  const aiWindow = getSidebarAIWindow(win);
+  const finished = BrowserTestUtils.waitForEvent(
+    aiWindow,
+    AIWINDOW_EVENT.TURN_FINISHED
+  );
+  const rendered = BrowserTestUtils.waitForEvent(
+    aiWindow,
+    AIWINDOW_EVENT.ASSISTANT_MESSAGE_RENDERED
+  );
+  querySidebarPrompts(win, ".sw-prompt-button")[0].click();
+  await engine.respondTo({
+    purpose: "chat",
+    response: "Sure.",
+  });
+  const { detail } = await finished;
+  Assert.equal(detail.outcome, "completed", "The resumed turn completes");
+  await rendered;
 }

@@ -18,12 +18,12 @@ describe("Ctrl+L in a Smart Window", () => {
     await waitForSidebarClosed(win);
 
     win.gBrowser.selectedTab.focus();
-    EventUtils.synthesizeKey("l", { accelKey: true }, win);
-
-    await TestUtils.waitForCondition(
-      () => win.document.activeElement === win.gURLBar.inputField,
-      "Waiting for URL bar input field to be focused"
+    const focused = BrowserTestUtils.waitForEvent(
+      win.gURLBar.inputField,
+      "focus"
     );
+    EventUtils.synthesizeKey("l", { accelKey: true }, win);
+    await focused;
     Assert.equal(
       win.document.activeElement,
       win.gURLBar.inputField,
@@ -33,10 +33,7 @@ describe("Ctrl+L in a Smart Window", () => {
 
   it("focuses the Smartbar on the Smart Window page", async () => {
     const browser = win.gBrowser.selectedBrowser;
-    const smartbar = await TestUtils.waitForCondition(
-      () => AIWindow.getSmartbarForWindow(win),
-      "Wait for the Smartbar"
-    );
+    const { smartbar } = await AIWindowUI.waitForAiWindowReady(browser);
 
     win.gBrowser.selectedTab.focus();
     EventUtils.synthesizeKey("l", { accelKey: true }, win);

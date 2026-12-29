@@ -8,7 +8,9 @@ async function assertButtonHiddenOnContent(win, reason) {
   // the Ask button to show means the immersive view has been left; only then is
   // the group-tabs button's visibility down to the feature gate.
   const askButton = win.document.getElementById("smartwindow-ask-button");
-  await TestUtils.waitForCondition(
+  await waitForAttribute(
+    askButton,
+    "hidden",
     () => BrowserTestUtils.isVisible(askButton),
     "Left the immersive view (the Ask button is shown)"
   );
@@ -140,7 +142,9 @@ describe("Auto Tab Grouping toolbar button", () => {
       const groupTabsButton = win.document.getElementById(
         "smartwindow-group-tabs-button"
       );
-      await TestUtils.waitForCondition(
+      await waitForAttribute(
+        askButton,
+        "hidden",
         () => BrowserTestUtils.isHidden(askButton),
         "In the immersive new-tab view (the Ask button is hidden)"
       );

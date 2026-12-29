@@ -57,8 +57,8 @@ describe("Smart Window incomplete replies", () => {
 });
 
 /**
- * Submits one chat turn against the mock server and waits for its
- * model_response event.
+ * Submits one chat turn against the mock server and waits for the turn and
+ * its conversation view to settle.
  *
  * @param {string|null} finishReason - Sent with the last streamed chunk.
  * @returns {Promise<object>} The turn's stored reply, rendered messages,
@@ -66,90 +66,41 @@ describe("Smart Window incomplete replies", () => {
  */
 async function runTurn(finishReason) {
   let result;
-  await MockOpenAIServer.withServer(
+  await MockOpenAIServer.withChatWindow(
     { streamChunks: [PARTIAL_REPLY], finishReason },
-    async () => {
-      const win = await openAIWindow();
-      try {
-        const browser = win.gBrowser.selectedBrowser;
-        const aiWindow = AIWindowUI.findAiWindow(browser);
-        let completions = 0;
-        aiWindow.conversation.on(
-          "chat-conversation:message-complete",
-          () => completions++
-        );
+    async ({ browser }) => {
+      const aiWindow = await AIWindowUI.waitForAiWindowReady(browser);
+      let completions = 0;
+      aiWindow.conversation.on(
+        "chat-conversation:message-complete",
+        () => completions++
+      );
 
-        await typeInSmartbar(browser, "How do I set up my router?");
-        await submitSmartbar(browser);
+      const aichatBrowser = await getAichatBrowser(browser);
+      const expectError = finishReason !== "stop";
+      await typeInSmartbar(browser, "How do I set up my router?");
+      const turnFinished = promiseChatTurnFinished(aiWindow);
+      const replyRendered = expectError
+        ? null
+        : promiseAssistantMessageRendered(browser);
 
-        const [modelResponse] = await TestUtils.waitForCondition(
-          () => Glean.smartWindow.modelResponse.testGetValue(),
-          "Wait for the model_response event"
-        );
-        await TestUtils.waitForCondition(
-          () => !aiWindow.isGenerating,
-          "Wait for the turn to end"
-        );
+      await submitSmartbar(browser);
+      await Promise.all([turnFinished, replyRendered]);
 
-        const expectError = finishReason !== "stop";
-        const aichatBrowser = await getAichatBrowser(browser);
-        const rendered = await SpecialPowers.spawn(
-          aichatBrowser,
-          [expectError],
-          async waitForError => {
-            const contentEl = await ContentTaskUtils.waitForCondition(
-              () => content.document.querySelector("ai-chat-content"),
-              "Wait for ai-chat-content"
-            );
-            await contentEl.updateComplete;
-            if (waitForError) {
-              await ContentTaskUtils.waitForCondition(
-                () =>
-                  contentEl.shadowRoot.querySelector("chat-assistant-error"),
-                "Wait for the error to render"
-              );
-            }
-            const errorEl = contentEl.shadowRoot.querySelector(
-              "chat-assistant-error"
-            );
-            await errorEl?.updateComplete;
-            const assistantMessages = () =>
-              Array.from(
-                contentEl.shadowRoot.querySelectorAll("ai-chat-message"),
-                el => el.wrappedJSObject || el
-              ).filter(el => el.role === "assistant");
-            if (!waitForError) {
-              await ContentTaskUtils.waitForCondition(
-                () => assistantMessages().some(el => el.complete),
-                "Wait for the reply to be marked complete"
-              );
-            }
-            return {
-              assistantMessages: assistantMessages().map(el => ({
-                text: el.message,
-                complete: el.complete,
-              })),
-              errorHeader: errorEl?.shadowRoot
-                ?.querySelector(".chat-assistant-error__header")
-                ?.getAttribute("data-l10n-id"),
-              errorButton: errorEl?.shadowRoot
-                ?.querySelector(".chat-assistant-error__button")
-                ?.getAttribute("data-l10n-id"),
-            };
-          }
-        );
+      const [modelResponse] = Glean.smartWindow.modelResponse.testGetValue();
+      const reply = getLastTextReply(aiWindow);
+      const rendered = await readRenderedReply(
+        aichatBrowser,
+        reply.id,
+        expectError
+      );
 
-        result = {
-          storedReply: aiWindow.conversation.messages.findLast(
-            m => m.role === MESSAGE_ROLE.ASSISTANT && m.content?.type === "text"
-          )?.content.body,
-          rendered,
-          completions,
-          modelResponse,
-        };
-      } finally {
-        await BrowserTestUtils.closeWindow(win);
-      }
+      result = {
+        storedReply: reply.content.body,
+        rendered,
+        completions,
+        modelResponse,
+      };
     }
   );
   return result;
@@ -204,7 +155,7 @@ async function assertCutOffReply(finishReason) {
  */
 async function assertRetryRegenerates(failure, serverOptions) {
   const chatRequests = [];
-  await MockOpenAIServer.withServer(
+  await MockOpenAIServer.withChatWindow(
     {
       streamChunks: [PARTIAL_REPLY],
       ...serverOptions,
@@ -214,95 +165,151 @@ async function assertRetryRegenerates(failure, serverOptions) {
         }
       },
     },
-    async () => {
-      const win = await openAIWindow();
-      try {
-        const browser = win.gBrowser.selectedBrowser;
-        const aiWindow = AIWindowUI.findAiWindow(browser);
-        const aichatBrowser = await getAichatBrowser(browser);
+    async ({ browser }) => {
+      const aiWindow = await AIWindowUI.waitForAiWindowReady(browser);
+      const aichatBrowser = await getAichatBrowser(browser);
 
-        await typeInSmartbar(browser, "How do I set up my router?");
-        await submitSmartbar(browser);
-        await TestUtils.waitForCondition(
-          () => Glean.smartWindow.modelResponse.testGetValue()?.length === 1,
-          `Wait for the first attempt (${failure})`
-        );
+      await typeInSmartbar(browser, "How do I set up my router?");
+      const firstFinished = promiseChatTurnFinished(aiWindow);
 
-        await SpecialPowers.spawn(aichatBrowser, [], async () => {
-          const contentEl = content.document.querySelector("ai-chat-content");
-          const errorEl = await ContentTaskUtils.waitForCondition(
-            () => contentEl.shadowRoot.querySelector("chat-assistant-error"),
-            "Wait for the error to render"
-          );
-          await errorEl.updateComplete;
-          errorEl.shadowRoot
-            .querySelector(".chat-assistant-error__button")
-            .click();
-        });
+      await submitSmartbar(browser);
+      await firstFinished;
+      Assert.equal(
+        Glean.smartWindow.modelResponse.testGetValue()?.length,
+        1,
+        `The first attempt reports a response (${failure})`
+      );
 
-        await TestUtils.waitForCondition(
-          () => Glean.smartWindow.modelResponse.testGetValue()?.length === 2,
-          "Wait for the retried attempt"
+      const retryFinished = promiseChatTurnFinished(aiWindow);
+      await SpecialPowers.spawn(aichatBrowser, [], async () => {
+        const root =
+          content.document.querySelector("ai-chat-content").shadowRoot;
+        const getError = () => root.querySelector("chat-assistant-error");
+        await ContentTaskUtils.waitForMutationCondition(
+          root,
+          { childList: true, subtree: true },
+          getError
         );
-        await TestUtils.waitForCondition(
-          () => !aiWindow.isGenerating && !aiWindow._isRetrying,
-          "Wait for the retry to end"
-        );
+        const errorEl = getError();
+        await (errorEl.wrappedJSObject ?? errorEl).updateComplete;
+        errorEl.shadowRoot
+          .querySelector(".chat-assistant-error__button")
+          .click();
+      });
 
-        Assert.equal(chatRequests.length, 2, "Retry sent a second request");
-        Assert.ok(
-          !chatRequests[1].messages.some(
-            message =>
-              message.role === "assistant" &&
-              String(message.content).includes(PARTIAL_REPLY)
-          ),
-          `The retry does not send the failed reply back (${failure})`
-        );
+      await retryFinished;
+      Assert.equal(
+        Glean.smartWindow.modelResponse.testGetValue()?.length,
+        2,
+        "The retry reports a second response"
+      );
+      Assert.ok(
+        !aiWindow.isGenerating && !aiWindow._isRetrying,
+        "The retry is idle once its turn finishes"
+      );
 
-        const assistantBodies = messages =>
-          messages
-            .filter(
-              m =>
-                m.role === MESSAGE_ROLE.ASSISTANT && m.content?.type === "text"
-            )
-            .map(m => m.content.body);
-        Assert.deepEqual(
-          assistantBodies(aiWindow.conversation.messages),
-          [PARTIAL_REPLY],
-          `The retried reply replaces the failed one (${failure})`
-        );
+      Assert.equal(chatRequests.length, 2, "Retry sent a second request");
+      Assert.ok(
+        !chatRequests[1].messages.some(
+          message =>
+            message.role === "assistant" &&
+            String(message.content).includes(PARTIAL_REPLY)
+        ),
+        `The retry does not send the failed reply back (${failure})`
+      );
 
-        await ChatStore.endStreamingWrites(aiWindow.conversationId);
-        const stored = await ChatStore.findConversationById(
-          aiWindow.conversationId
-        );
-        Assert.deepEqual(
-          assistantBodies(stored.messages),
-          [PARTIAL_REPLY],
-          `Reopening the chat shows the reply once (${failure})`
-        );
-
-        const shown = await SpecialPowers.spawn(aichatBrowser, [], async () => {
-          const contentEl = content.document.querySelector("ai-chat-content");
-          await ContentTaskUtils.waitForCondition(
-            () => contentEl.shadowRoot.querySelector("chat-assistant-error"),
-            "Wait for the retried attempt's error to render"
-          );
-          return Array.from(
-            contentEl.shadowRoot.querySelectorAll("ai-chat-message"),
-            el => el.wrappedJSObject || el
+      const assistantBodies = messages =>
+        messages
+          .filter(
+            m => m.role === MESSAGE_ROLE.ASSISTANT && m.content?.type === "text"
           )
-            .filter(el => el.role === "assistant")
-            .map(el => el.message);
-        });
-        Assert.deepEqual(
-          shown,
-          [PARTIAL_REPLY],
-          `The screen shows one reply, not the attempts joined (${failure})`
+          .map(m => m.content.body);
+      Assert.deepEqual(
+        assistantBodies(aiWindow.conversation.messages),
+        [PARTIAL_REPLY],
+        `The retried reply replaces the failed one (${failure})`
+      );
+
+      await ChatStore.endStreamingWrites(aiWindow.conversationId);
+      const stored = await ChatStore.findConversationById(
+        aiWindow.conversationId
+      );
+      Assert.deepEqual(
+        assistantBodies(stored.messages),
+        [PARTIAL_REPLY],
+        `Reopening the chat shows the reply once (${failure})`
+      );
+
+      const rendered = await readRenderedReply(
+        aichatBrowser,
+        getLastTextReply(aiWindow).id,
+        true
+      );
+      Assert.deepEqual(
+        rendered.assistantMessages.map(message => message.text),
+        [PARTIAL_REPLY],
+        `The screen shows one reply, not the attempts joined (${failure})`
+      );
+    }
+  );
+}
+
+/**
+ * @param {Element} aiWindow - The Smart Window hosting the conversation.
+ * @returns {ChatMessage} The latest assistant text reply.
+ */
+function getLastTextReply(aiWindow) {
+  return aiWindow.conversation.messages.findLast(
+    message =>
+      message.role === MESSAGE_ROLE.ASSISTANT &&
+      message.content?.type === "text"
+  );
+}
+
+/**
+ * Reads the visible replies and error after the identified message renders.
+ *
+ * @param {MozBrowser} browser - The chat content browser.
+ * @param {string} messageId - The assistant message produced by this attempt.
+ * @param {boolean} expectError - Whether this attempt ends with an error.
+ * @returns {Promise<object>}
+ */
+function readRenderedReply(browser, messageId, expectError) {
+  return SpecialPowers.spawn(
+    browser,
+    [messageId, expectError],
+    async (id, waitForError) => {
+      const contentEl = content.document.querySelector("ai-chat-content");
+      await (contentEl.wrappedJSObject ?? contentEl).updateComplete;
+      const root = contentEl.shadowRoot;
+      const getError = () => root.querySelector("chat-assistant-error");
+      if (waitForError) {
+        const escapedId = content.CSS.escape(id);
+        const replySelector = `ai-chat-message[data-message-id="${escapedId}"]`;
+        await ContentTaskUtils.waitForMutationCondition(
+          root,
+          { childList: true, subtree: true, attributes: true },
+          () => getError() && root.querySelector(replySelector)
         );
-      } finally {
-        await BrowserTestUtils.closeWindow(win);
       }
+      const errorEl = getError();
+      await (errorEl?.wrappedJSObject ?? errorEl)?.updateComplete;
+      const assistantMessages = Array.from(
+        root.querySelectorAll("ai-chat-message"),
+        el => el.wrappedJSObject ?? el
+      ).filter(el => el.role === "assistant");
+      return {
+        assistantMessages: assistantMessages.map(el => ({
+          text: el.message,
+          complete: el.complete,
+        })),
+        errorHeader: errorEl?.shadowRoot
+          ?.querySelector(".chat-assistant-error__header")
+          ?.getAttribute("data-l10n-id"),
+        errorButton: errorEl?.shadowRoot
+          ?.querySelector(".chat-assistant-error__button")
+          ?.getAttribute("data-l10n-id"),
+      };
     }
   );
 }

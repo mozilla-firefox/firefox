@@ -453,10 +453,6 @@ async function getCustomModelLabels(browser) {
     const aiWindowElement = content.document.querySelector("ai-window");
     const smartbar = aiWindowElement.smartbar;
     const modelSelect = smartbar.querySelector("input-model-select");
-    await ContentTaskUtils.waitForCondition(
-      () => modelSelect.shadowRoot?.querySelector("moz-button"),
-      "Model select button should render"
-    );
     await modelSelect.updateComplete;
     const button = modelSelect.shadowRoot.querySelector("moz-button");
     const customItemLabel = modelSelect.shadowRoot.querySelector(

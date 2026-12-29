@@ -62,11 +62,6 @@ async function stubMentionSearch() {
  * @param {MozBrowser} browser - The page's browser.
  * @returns {Promise<Element>} The page's ai-window element.
  */
-async function waitForSmartbarEditor(browser) {
-  const aiWindow = browser.contentDocument.querySelector("ai-window");
-  await TestUtils.waitForCondition(
-    () => aiWindow.smartbar?.inputField?.view,
-    "Wait for the Smartbar editor"
-  );
-  return aiWindow;
+function waitForSmartbarEditor(browser) {
+  return AIWindowUI.waitForAiWindowReady(browser);
 }

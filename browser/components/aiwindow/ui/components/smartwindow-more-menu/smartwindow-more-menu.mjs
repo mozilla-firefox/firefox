@@ -9,6 +9,10 @@ import "chrome://global/content/elements/panel-list.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://global/content/elements/moz-button.mjs";
 
+const { AIWINDOW_TOPIC } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/AIWindowConstants.sys.mjs"
+);
+
 const HISTORY_MENU_ID = "history-menu";
 const FULLPAGE_CHATS_MENU_ID = "fullpage-chats-menu";
 const FULLPAGE_MORE_MENU_ID = "fullpage-more-menu";
@@ -48,6 +52,38 @@ export class SmartwindowMoreMenu extends MozLitElement {
     this.recentChats = [];
     this.view = "main";
   }
+
+  connectedCallback() {
+    super.connectedCallback();
+    // Storybook has neither the topic nor Services.
+    if (AIWINDOW_TOPIC) {
+      Services.obs.addObserver(
+        this.#onConversationSaved,
+        AIWINDOW_TOPIC.CONVERSATION_SAVED
+      );
+    }
+  }
+
+  disconnectedCallback() {
+    if (AIWINDOW_TOPIC) {
+      Services.obs.removeObserver(
+        this.#onConversationSaved,
+        AIWINDOW_TOPIC.CONVERSATION_SAVED
+      );
+    }
+    super.disconnectedCallback();
+  }
+
+  #onConversationSaved = () => {
+    const panelId =
+      this.mode === "fullpage" ? FULLPAGE_CHATS_MENU_ID : HISTORY_MENU_ID;
+    if (
+      this.shadowRoot?.getElementById(panelId)?.open &&
+      (this.mode === "fullpage" || this.view === "chats")
+    ) {
+      this.#requestRecentChats();
+    }
+  };
 
   #dispatch(type, detail) {
     this.dispatchEvent(

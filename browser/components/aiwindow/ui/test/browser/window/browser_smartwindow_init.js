@@ -13,19 +13,21 @@ describe("Smart Window init", () => {
   afterEach(closeTestWindows);
 
   it("sends ASRouter the smartWindowNewTab trigger when a Smart Window opens", async () => {
+    const triggerSent = Promise.withResolvers();
     const sendTrigger = sandbox.stub(ASRouter, "sendTriggerMessage");
+    sendTrigger
+      .withArgs(sinon.match({ id: "smartWindowNewTab" }))
+      .callsFake(trigger => triggerSent.resolve(trigger));
 
-    closeAfterTest(
+    const win = closeAfterTest(
       await BrowserTestUtils.openNewBrowserWindow({ aiWindow: true })
     );
 
-    await TestUtils.waitForCondition(
-      () => sendTrigger.calledWithMatch({ id: "smartWindowNewTab" }),
-      "Wait for the smartWindowNewTab trigger"
-    );
-    Assert.ok(
-      sendTrigger.calledWithMatch({ id: "smartWindowNewTab" }),
-      "ASRouter smartWindowNewTab trigger fired with the correct id"
+    const { browser } = await triggerSent.promise;
+    Assert.equal(
+      browser,
+      win.gBrowser.selectedBrowser,
+      "The trigger targets the new Smart Window's tab"
     );
   });
 });

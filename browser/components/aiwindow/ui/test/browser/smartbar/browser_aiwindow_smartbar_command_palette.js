@@ -38,13 +38,11 @@ describe("Smartbar command palette", () => {
         groups[0]?.items.some(item => item.id === "watch"),
         "The command palette opens in the full-page smartbar"
       );
-      await SpecialPowers.spawn(browser, [], async () => {
-        const smartbar = content.document.querySelector("ai-window").smartbar;
-        await ContentTaskUtils.waitForCondition(
-          () => !smartbar.view?.isOpen,
-          "The urlbar results view stays closed while the command palette is open"
-        );
-      });
+      const { smartbar } = AIWindowUI.findAiWindow(browser);
+      Assert.ok(
+        !smartbar.view.isOpen,
+        "The urlbar results view stays closed while the command palette is open"
+      );
     });
 
     it("switches the new tab into the chat view when a command runs", async () => {
@@ -100,8 +98,9 @@ describe("Smartbar command palette", () => {
       await SpecialPowers.spawn(sidebarBrowser, [], async () => {
         const smartbar = content.document.querySelector("ai-window").smartbar;
         const panelList = smartbar.querySelector("smartwindow-panel-list");
-        await ContentTaskUtils.waitForCondition(
-          () => panelList.selectedItemId === "watch",
+        Assert.equal(
+          panelList.selectedItemId,
+          "watch",
           "The first command is selected by default"
         );
         smartbar.inputField.view.focus();
@@ -145,16 +144,18 @@ describe("Smartbar command palette", () => {
       await typeInSmartbar(sidebarBrowser, "/");
       await waitForPanelOpen(sidebarBrowser);
 
-      await SpecialPowers.spawn(sidebarBrowser, [], async () => {
-        const smartbar = content.document.querySelector("ai-window").smartbar;
-        smartbar.inputField.view.focus();
-        EventUtils.synthesizeKey("KEY_Escape", {}, content);
-
-        await ContentTaskUtils.waitForCondition(
-          () => smartbar.inputField.isHandlingCommands === false,
-          "Escape closes the command palette"
-        );
-      });
+      const { smartbar } = AIWindowUI.findAiWindow(sidebarBrowser);
+      const panelList = smartbar
+        .querySelector("smartwindow-panel-list")
+        .shadowRoot.querySelector("panel-list");
+      const hidden = BrowserTestUtils.waitForEvent(panelList, "hidden");
+      smartbar.inputField.view.focus();
+      EventUtils.synthesizeKey("KEY_Escape", {}, sidebarBrowser.contentWindow);
+      await hidden;
+      Assert.ok(
+        !smartbar.inputField.isHandlingCommands,
+        "Escape closes the command palette"
+      );
     });
 
     it("filters commands by the typed query", async () => {
@@ -168,15 +169,11 @@ describe("Smartbar command palette", () => {
 
       await typeInSmartbar(sidebarBrowser, "xyz");
 
-      await SpecialPowers.spawn(sidebarBrowser, [], async () => {
-        const panelList = content.document
-          .querySelector("ai-window")
-          .smartbar.querySelector("smartwindow-panel-list");
-        await ContentTaskUtils.waitForCondition(
-          () => !panelList.groups.length,
-          "Command panel empties when nothing matches"
-        );
-      });
+      Assert.deepEqual(
+        await getCommandGroups(sidebarBrowser),
+        [],
+        "Command panel empties when nothing matches"
+      );
     });
 
     it("inserts a line break instead of completing on Shift+Enter", async () => {
@@ -235,13 +232,11 @@ describe("Smartbar command palette", () => {
     it("stops handling input for an unknown command", async () => {
       await typeInSmartbar(sidebarBrowser, "/wats");
 
-      await SpecialPowers.spawn(sidebarBrowser, [], async () => {
-        const smartbar = content.document.querySelector("ai-window").smartbar;
-        await ContentTaskUtils.waitForCondition(
-          () => smartbar.inputField.isHandlingCommands === false,
-          "Unknown '/wats' does not keep the command palette handling input"
-        );
-      });
+      const { smartbar } = AIWindowUI.findAiWindow(sidebarBrowser);
+      Assert.ok(
+        !smartbar.inputField.isHandlingCommands,
+        "Unknown '/wats' does not keep the command palette handling input"
+      );
     });
 
     it("classifies a command with text as chat", async () => {
@@ -266,16 +261,16 @@ describe("Smartbar command palette", () => {
       it("stays closed when / is typed", async () => {
         await typeInSmartbar(sidebarBrowser, "/");
 
-        await SpecialPowers.spawn(sidebarBrowser, [], async () => {
-          const smartbar = content.document.querySelector("ai-window").smartbar;
-          const panelList = smartbar.querySelector("smartwindow-panel-list");
-          await ContentTaskUtils.waitForCondition(
-            () =>
-              !panelList.groups.length &&
-              smartbar.inputField.isHandlingCommands === false,
-            "Command palette stays closed when the agent pref is disabled"
-          );
-        });
+        const { smartbar } = AIWindowUI.findAiWindow(sidebarBrowser);
+        Assert.ok(
+          !smartbar.inputField.isHandlingCommands,
+          "Command palette stays closed when the agent pref is disabled"
+        );
+        Assert.deepEqual(
+          await getCommandGroups(sidebarBrowser),
+          [],
+          "The palette lists no commands"
+        );
       });
     });
 

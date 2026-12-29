@@ -22,25 +22,55 @@ function useSidebarTestWindow(options) {
 }
 
 /**
- * Chats in the selected Smart Window full page, then browses away so the
- * conversation moves to the sidebar.
+ * Chats in the selected Smart Window full page, then browses away and waits
+ * for the sidebar policy to run for that navigation.
  *
  * @param {ChromeWindow} win
  * @param {MockEngineManager} mockEngine
  * @param {string} url - The page to browse to, with a trailing slash.
+ * @returns {Promise<CustomEvent>} The sidebar policy result.
  */
 async function chatAndBrowseAway(win, mockEngine, url) {
-  const browser = win.gBrowser.selectedBrowser;
+  const tab = win.gBrowser.selectedTab;
+  const browser = tab.linkedBrowser;
+  const aiWindow = await AIWindowUI.waitForAiWindowReady(browser);
   await typeInSmartbar(browser, "hello");
+  const finished = promiseChatTurnFinished(aiWindow);
   await submitSmartbar(browser);
   await mockEngine.respondTo({ purpose: "chat", response: "Mock" });
-  await TestUtils.waitForCondition(
-    () =>
-      browser.contentDocument?.querySelector("ai-window")
-        ?.conversationMessageCount > 0,
-    "Wait for the chat to be answered"
+  const { detail } = await finished;
+  Assert.equal(detail.outcome, "completed", "The chat was answered");
+  const policyApplied = promiseSidebarPolicyApplied(
+    tab,
+    "location-change",
+    url
   );
   await promiseNavigateAndLoad(browser, url);
+  return policyApplied;
+}
+
+/**
+ * Waits for the sidebar to decide its visibility for a tab.
+ *
+ * @param {MozTabbrowserTab} tab - The tab whose policy will run.
+ * @param {"tab-select"|"location-change"} source - What triggers the decision.
+ * @param {string} [pageUrl] - The expected URL, defaulting to the tab's current one.
+ * @returns {Promise<CustomEvent>} The matching sidebar visibility decision.
+ */
+function promiseSidebarPolicyApplied(
+  tab,
+  source,
+  pageUrl = tab.linkedBrowser.currentURI.spec
+) {
+  return BrowserTestUtils.waitForEvent(
+    tab.documentGlobal,
+    AIWINDOW_EVENT.SIDEBAR_POLICY_APPLIED,
+    false,
+    ({ detail }) =>
+      detail.tab === tab &&
+      detail.source === source &&
+      detail.pageUrl === pageUrl
+  );
 }
 
 /**
@@ -57,8 +87,5 @@ function openAIWindowPageTab(win) {
  */
 function waitForSidebarAIWindow(win) {
   const sidebarBrowser = win.document.getElementById(AIWindowUI.BROWSER_ID);
-  return TestUtils.waitForCondition(
-    () => sidebarBrowser?.contentDocument?.querySelector("ai-window:defined"),
-    "Wait for the sidebar ai-window to be defined"
-  );
+  return AIWindowUI.waitForAiWindowReady(sidebarBrowser);
 }

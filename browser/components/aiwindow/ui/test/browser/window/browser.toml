@@ -23,6 +23,8 @@ support-files = [
 
 ["browser_aiwindow_switcher.js"]
 
+["browser_aiwindow_switcher_controls.js"]
+
 ["browser_aiwindow_theme.js"]
 
 ["browser_aiwindow_transparency.js"]
@@ -52,3 +54,7 @@ support-files = [
 ["browser_smartwindow_shortcut.js"]
 
 ["browser_smartwindow_tab_move.js"]
+
+["browser_smartwindow_tab_move_to_classic.js"]
+
+["browser_smartwindow_tab_move_to_smart.js"]

@@ -62,10 +62,7 @@ async function submitAITabPrompt(context, prompt, toolParams, title) {
       response: "The page has been updated.",
     });
   }
-  await waitForSmartbarIdle(
-    browser,
-    "The smartbar finishes processing the prompt"
-  );
+  await waitForSmartbarIdle(browser);
 }
 
 async function createTestAITab(context, title) {
@@ -114,18 +111,6 @@ async function openGeneratedAITab(context, viewerURL) {
       .click();
   });
   return opened;
-}
-
-async function waitForAITabHeading(tab, title) {
-  await SpecialPowers.spawn(tab.linkedBrowser, [title], async expectedTitle => {
-    await ContentTaskUtils.waitForCondition(() => {
-      const page = content.document.querySelector("aitab-page");
-      const header = page?.shadowRoot?.querySelector("aitab-header");
-      return (
-        header?.shadowRoot?.querySelector("h1")?.textContent === expectedTitle
-      );
-    }, `The page renders the heading "${expectedTitle}"`);
-  });
 }
 
 const PAGE_CONFIG = {

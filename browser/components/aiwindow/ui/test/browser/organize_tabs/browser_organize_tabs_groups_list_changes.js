@@ -28,12 +28,9 @@ describe("Auto Tab Grouping toolbar button", () => {
       const panel = await openPanelWithSuggestions(win);
       const row = await showViewTabGroupsRow(panel);
 
+      const shown = promiseGroupingFlyoutShown(panel);
       row.click();
-      await TestUtils.waitForCondition(
-        () => panel._flyoutPanel?.state === "open",
-        "The list is open"
-      );
-      const flyout = panel._flyoutPanel;
+      const flyout = await shown;
 
       win.dispatchEvent(new win.Event("deactivate"));
       await waitForChange(
@@ -53,11 +50,13 @@ describe("Auto Tab Grouping toolbar button", () => {
         () => panel.querySelector(".swgt-view-tab-groups"),
         "The row appears once the created groups exist"
       );
+      const shown = promiseGroupingFlyoutShown(panel);
+      const focused = promiseGroupingFlyoutFocus(panel, ".tab-group-row");
       row.click();
-      const groupRows = await TestUtils.waitForCondition(() => {
-        const rows = panel._flyoutPanel?.querySelectorAll(".tab-group-row");
-        return rows?.length === 2 ? [...rows] : null;
-      }, "The list is open on both groups");
+      const flyout = await shown;
+      const groupRows = [...flyout.querySelectorAll(".tab-group-row")];
+      Assert.equal(groupRows.length, 2, "The list is open on both groups");
+      await focused;
       const group = win.gBrowser.getTabGroupById(
         groupRows[0].dataset.tabGroupId
       );
@@ -67,13 +66,14 @@ describe("Auto Tab Grouping toolbar button", () => {
       );
       // A trusted contextmenu must be a PointerEvent (MouseEvent.cpp asserts
       // on it in debug builds).
+      const contextMenuShown = BrowserTestUtils.waitForEvent(
+        contextMenu,
+        "popupshown"
+      );
       groupRows[0].dispatchEvent(
         new win.PointerEvent("contextmenu", { bubbles: true, cancelable: true })
       );
-      await TestUtils.waitForCondition(
-        () => contextMenu.state === "open",
-        "The group's context menu opens"
-      );
+      await contextMenuShown;
       contextMenu.dispatchEvent(
         new win.MouseEvent("mousedown", {
           bubbles: true,
@@ -87,11 +87,18 @@ describe("Auto Tab Grouping toolbar button", () => {
         new win.MouseEvent("mouseup", { bubbles: true })
       );
 
+      const removed = BrowserTestUtils.waitForEvent(group, "TabGroupRemoved");
+      const remainingGroupId = groupRows[1].dataset.tabGroupId;
+      const refocused = promiseGroupingFlyoutFocus(
+        panel,
+        ".tab-group-row[data-tab-group-id='" + remainingGroupId + "']"
+      );
       contextMenu.activateItem(
         win.document.getElementById("open-tab-group-context-menu_delete")
       );
-      await TestUtils.waitForCondition(
-        () => !win.gBrowser.getTabGroupById(group.id),
+      await removed;
+      Assert.ok(
+        !win.gBrowser.getTabGroupById(group.id),
         "The group is deleted"
       );
 
@@ -99,19 +106,21 @@ describe("Auto Tab Grouping toolbar button", () => {
         win.document.getElementById("smartwindow-group-tabs-panel"),
         "Deleting a group leaves the panel open"
       );
-      await TestUtils.waitForCondition(
-        () =>
-          panel._flyoutPanel.state === "open" &&
-          panel._flyoutPanel.querySelectorAll(".tab-group-row").length === 1,
-        "The list stays open, without the group that is gone"
+      await waitForChange(
+        flyout,
+        () => flyout.querySelectorAll(".tab-group-row").length === 1,
+        "The list updates without the group that is gone"
       );
+      Assert.equal(flyout.state, "open", "The list stays open");
       await waitForChange(
         panel,
         () => panel.querySelectorAll(".swgt-recent-row").length === 1,
         "'Just created' drops it too"
       );
-      await TestUtils.waitForCondition(
-        () => win.document.activeElement?.classList.contains("tab-group-row"),
+      const { target: remainingRow } = await refocused;
+      Assert.equal(
+        win.document.activeElement,
+        remainingRow,
         "Focus lands back on the list the deleted row was in"
       );
     });
@@ -125,23 +134,18 @@ describe("Auto Tab Grouping toolbar button", () => {
         () => panel.querySelector(".swgt-view-tab-groups"),
         "The row appears once the created groups exist"
       );
+      const shown = promiseGroupingFlyoutShown(panel);
+      const focused = promiseGroupingFlyoutFocus(panel, ".tab-group-row");
       row.click();
-      const groupRows = await TestUtils.waitForCondition(() => {
-        const rows = panel._flyoutPanel?.querySelectorAll(".tab-group-row");
-        return rows?.length === 2 ? [...rows] : null;
-      }, "The list is open on both groups");
+      const flyout = await shown;
+      const groupRows = [...flyout.querySelectorAll(".tab-group-row")];
+      Assert.equal(groupRows.length, 2, "The list is open on both groups");
+      await focused;
       // Deleting a group closes its tabs, and closing the selected tab moves
       // focus on its own; take the group that leaves the selection alone.
       const group = groupRows
         .map(r => win.gBrowser.getTabGroupById(r.dataset.tabGroupId))
         .find(g => !g.tabs.includes(win.gBrowser.selectedTab));
-
-      // The click hands focus into the list once the flyout finishes
-      // opening; let it land before putting focus back on the row.
-      await TestUtils.waitForCondition(
-        () => panel._flyoutPanel.contains(win.document.activeElement),
-        "The click's focus hand-off into the list has settled"
-      );
 
       // The user is on a row of the main panel when the group goes away on
       // its own, with no context menu in between to drop their focus.
@@ -149,12 +153,12 @@ describe("Auto Tab Grouping toolbar button", () => {
       Assert.equal(win.document.activeElement, row, "The panel row has focus");
 
       win.gBrowser.removeTabGroup(group);
-      await TestUtils.waitForCondition(
-        () =>
-          panel._flyoutPanel.state === "open" &&
-          panel._flyoutPanel.querySelectorAll(".tab-group-row").length === 1,
+      await waitForChange(
+        flyout,
+        () => flyout.querySelectorAll(".tab-group-row").length === 1,
         "The list refreshes to the remaining group"
       );
+      Assert.equal(flyout.state, "open", "The list stays open");
       Assert.equal(
         win.document.activeElement,
         row,

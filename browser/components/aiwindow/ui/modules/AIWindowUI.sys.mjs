@@ -8,6 +8,7 @@ import {
   AIWINDOW_URL,
   AIWindow,
 } from "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs";
+import { AIWINDOW_EVENT } from "moz-src:///browser/components/aiwindow/ui/modules/AIWindowConstants.sys.mjs";
 import { getSmartPageName } from "chrome://browser/content/aiwindow/modules/TrustedInternalURLs.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
@@ -211,20 +212,25 @@ export const AIWindowUI = {
     ).matches;
     if (!animate || reduceMotion) {
       this._cancelSidebarAnimation(box);
-      this._commitSidebarCollapsed(box, splitter, collapse);
+      this._commitSidebarCollapsed(win, box, splitter, collapse);
       return;
     }
 
     this._animateSidebarToggle(win, box, splitter, collapse);
   },
 
-  _commitSidebarCollapsed(box, splitter, collapse) {
+  _commitSidebarCollapsed(win, box, splitter, collapse) {
     this._clearSidebarAnimationStyles(box);
     box.collapsed = collapse;
     splitter.collapsed = collapse;
     if (!collapse) {
       box.parentElement.collapsed = false;
     }
+    win.dispatchEvent(
+      new win.CustomEvent(
+        collapse ? AIWINDOW_EVENT.SIDEBAR_HIDDEN : AIWINDOW_EVENT.SIDEBAR_SHOWN
+      )
+    );
   },
 
   _clearSidebarAnimationStyles(box) {
@@ -275,7 +281,7 @@ export const AIWindowUI = {
       : tabboxRect.left - (browserRect.left + paddingLeft);
 
     if (boxRect.width <= 0 || clipAmount <= 0) {
-      this._commitSidebarCollapsed(box, splitter, collapse);
+      this._commitSidebarCollapsed(win, box, splitter, collapse);
       return;
     }
 
@@ -320,7 +326,7 @@ export const AIWindowUI = {
           return;
         }
         gSidebarAnimations.delete(box);
-        this._commitSidebarCollapsed(box, splitter, collapse);
+        this._commitSidebarCollapsed(win, box, splitter, collapse);
       }
     );
   },
@@ -398,7 +404,7 @@ export const AIWindowUI = {
 
     // Dispatch event to notify tab state manager that sidebar was toggled
     win.dispatchEvent(
-      new win.CustomEvent("ai-window:sidebar-toggle", {
+      new win.CustomEvent(AIWINDOW_EVENT.SIDEBAR_TOGGLE, {
         detail: {
           tab: win.gBrowser.selectedTab,
           isOpen: true,
@@ -457,6 +463,21 @@ export const AIWindowUI = {
   },
 
   /**
+   * Waits for the Smartbar and initial conversation of the Smart Window page.
+   *
+   * @param {XULElement} aiBrowser
+   * @returns {Promise<?AIWindow>} The ready element, or null if it went away.
+   */
+  async waitForAiWindowReady(aiBrowser) {
+    const aiWindow = await this.waitForAiWindow(aiBrowser);
+    await aiWindow?.ready;
+    return aiWindow?.isConnected &&
+      aiWindow.ownerDocument === aiBrowser.contentDocument
+      ? aiWindow
+      : null;
+  },
+
+  /**
    * Finds the ai-window element of a browser showing the Smart Window page,
    * without waiting for it as `waitForAiWindow()` does.
    *
@@ -489,14 +510,21 @@ export const AIWindowUI = {
       return false;
     }
 
+    const tab = win.gBrowser.selectedTab;
     aiBrowser.focus();
 
     const aiWindowElement = await this.waitForAiWindow(aiBrowser);
-    if (!this.isSidebarOpen(win)) {
+    if (
+      !aiWindowElement ||
+      !this.isSidebarOpen(win) ||
+      win.gBrowser.selectedTab !== tab
+    ) {
       return false;
     }
 
-    aiWindowElement.focusSmartbar?.();
+    // Not awaited, since chats wait for this, and a hidden window's sidebar has
+    // no Smartbar until it's shown.
+    aiWindowElement.focusSmartbar();
     return true;
   },
 
@@ -522,7 +550,7 @@ export const AIWindowUI = {
 
     // Dispatch event to notify tab state manager that sidebar was toggled
     win.dispatchEvent(
-      new win.CustomEvent("ai-window:sidebar-toggle", {
+      new win.CustomEvent(AIWINDOW_EVENT.SIDEBAR_TOGGLE, {
         detail: {
           tab: win.gBrowser?.selectedTab,
           isOpen: false,
@@ -571,7 +599,7 @@ export const AIWindowUI = {
 
     // Dispatch event to notify tab state manager that sidebar was toggled
     win.dispatchEvent(
-      new win.CustomEvent("ai-window:sidebar-toggle", {
+      new win.CustomEvent(AIWINDOW_EVENT.SIDEBAR_TOGGLE, {
         detail: {
           tab: win.gBrowser?.selectedTab,
           isOpen: true,
@@ -742,7 +770,7 @@ export const AIWindowUI = {
     }
 
     aiWindow.loadStarterPrompts(clear, win.gBrowser.selectedTab);
-    aiWindow.loadResumeCards(win.gBrowser.selectedTab);
+    aiWindow.loadResumeCards();
   },
 
   /**

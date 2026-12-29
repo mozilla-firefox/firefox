@@ -7,55 +7,24 @@ const isWindows = AppConstants.platform == "win";
 
 describe("Smartbar keyboard navigation", () => {
   const page = useSharedAIWindow();
-  let browser;
-
-  beforeEach(async () => {
-    browser = page.browser;
-  });
 
   describe("on the full page", () => {
-    it("moves the cursor with the horizontal arrows", async () => {
-      await typeInSmartbar(browser, "abc");
-      await setSmartbarCursor(browser, 0);
+    let browser;
+    let inputField;
 
-      await BrowserTestUtils.synthesizeKey("KEY_ArrowRight", {}, browser);
-
-      is(
-        await getSelectionStart(browser),
-        1,
-        "ArrowRight moves cursor forward by one"
-      );
-
-      await BrowserTestUtils.synthesizeKey("KEY_ArrowLeft", {}, browser);
-
-      is(
-        await getSelectionStart(browser),
-        0,
-        "ArrowLeft moves cursor back by one"
-      );
+    beforeEach(() => {
+      browser = page.browser;
+      ({ inputField } = page.smartbar);
     });
 
-    it("moves the cursor between lines with the vertical arrows", async () => {
-      await setTwoLineSmartbarValue(browser);
+    it("moves the cursor one character to the right", () =>
+      assertHorizontalArrowMovement(browser, inputField, "KEY_ArrowRight", 3));
 
-      // TODO(bug 2022453): On Windows, ArrowDown/Up open suggestions instead of
-      // moving the cursor between lines but probably should be cross platform.
-      await BrowserTestUtils.synthesizeKey("KEY_ArrowDown", {}, browser);
+    it("moves the cursor one character to the left", () =>
+      assertHorizontalArrowMovement(browser, inputField, "KEY_ArrowLeft", 1));
 
-      Assert.greaterOrEqual(
-        await getSelectionStart(browser),
-        isWindows ? 3 : 7,
-        "ArrowDown moves to second line"
-      );
-
-      await BrowserTestUtils.synthesizeKey("KEY_ArrowUp", {}, browser);
-
-      Assert.less(
-        await getSelectionStart(browser),
-        7,
-        "ArrowUp moves to first line"
-      );
-    });
+    it("moves the cursor between lines with the vertical arrows", () =>
+      assertVerticalArrowMovement(browser, inputField));
 
     it("doesn't insert a space that activates the selected element", async () => {
       await promiseSmartbarSuggestionsOpen(browser, () =>
@@ -97,113 +66,101 @@ describe("Smartbar keyboard navigation", () => {
 
   describe("in the sidebar", () => {
     let sidebarBrowser;
+    let inputField;
 
     beforeEach(async () => {
       ({ sidebarBrowser } = await page.openSidebar());
+      const { smartbar } =
+        await AIWindowUI.waitForAiWindowReady(sidebarBrowser);
+      ({ inputField } = smartbar);
     });
 
-    it("moves the cursor with the horizontal arrows", async () => {
-      await typeInSmartbar(sidebarBrowser, "abc");
-      await setSmartbarCursor(sidebarBrowser, 0);
-
-      await BrowserTestUtils.synthesizeKey(
+    it("moves the cursor one character to the right", () =>
+      assertHorizontalArrowMovement(
+        sidebarBrowser,
+        inputField,
         "KEY_ArrowRight",
-        {},
-        sidebarBrowser
-      );
+        3
+      ));
 
-      is(
-        await getSelectionStart(sidebarBrowser),
-        1,
-        "ArrowRight moves cursor forward by one"
-      );
+    it("moves the cursor one character to the left", () =>
+      assertHorizontalArrowMovement(
+        sidebarBrowser,
+        inputField,
+        "KEY_ArrowLeft",
+        1
+      ));
 
-      await BrowserTestUtils.synthesizeKey("KEY_ArrowLeft", {}, sidebarBrowser);
-
-      is(
-        await getSelectionStart(sidebarBrowser),
-        0,
-        "ArrowLeft moves cursor back by one"
-      );
-    });
-
-    it("moves the cursor between lines with the vertical arrows", async () => {
-      await setTwoLineSmartbarValue(sidebarBrowser);
-
-      // TODO(bug 2022453): On Windows, ArrowDown/Up open suggestions instead of
-      // moving the cursor between lines but probably should be cross platform.
-      await BrowserTestUtils.synthesizeKey("KEY_ArrowDown", {}, sidebarBrowser);
-
-      Assert.greaterOrEqual(
-        await getSelectionStart(sidebarBrowser),
-        isWindows ? 3 : 7,
-        "ArrowDown moves to second line"
-      );
-
-      await BrowserTestUtils.synthesizeKey("KEY_ArrowUp", {}, sidebarBrowser);
-
-      Assert.less(
-        await getSelectionStart(sidebarBrowser),
-        7,
-        "ArrowUp moves to first line"
-      );
-    });
+    it("moves the cursor between lines with the vertical arrows", () =>
+      assertVerticalArrowMovement(sidebarBrowser, inputField));
   });
 });
 
 /**
- * @param {MozBrowser} browser - The browser hosting the Smartbar
- * @returns {Promise<number>} The Smartbar input's selection start
+ * @param {MozBrowser} browser - The browser hosting the Smartbar.
+ * @param {Element} inputField - Its editor.
+ * @param {string} key - The arrow key to synthesize.
+ * @param {number} expectedOffset - The resulting caret offset.
  */
-async function getSelectionStart(browser) {
-  return SpecialPowers.spawn(browser, [], async () => {
-    const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement.smartbar,
-      "Wait for Smartbar to be rendered"
-    );
-    return smartbar.inputField.selectionStart;
-  });
+async function assertHorizontalArrowMovement(
+  browser,
+  inputField,
+  key,
+  expectedOffset
+) {
+  await typeInSmartbar(browser, "abcd");
+  inputField.setSelectionRange(2, 2);
+
+  await pressArrow(browser, inputField, key);
+  Assert.equal(
+    inputField.selectionStart,
+    expectedOffset,
+    "The caret moved one character"
+  );
 }
 
 /**
- * Collapses the Smartbar input's selection to an offset.
+ * Sets two lines directly because typing can't enter a line break.
  *
- * @param {MozBrowser} browser - The browser hosting the Smartbar
- * @param {number} offset - The cursor position
+ * @param {MozBrowser} browser - The browser hosting the Smartbar.
+ * @param {Element} inputField - Its editor.
  */
-async function setSmartbarCursor(browser, offset) {
-  await SpecialPowers.spawn(browser, [offset], async cursor => {
-    const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement?.smartbar,
-      "Wait for Smartbar to be rendered"
-    );
-    smartbar.inputField.setSelectionRange(cursor, cursor);
-  });
+async function assertVerticalArrowMovement(browser, inputField) {
+  await typeInSmartbar(browser, "Line 1");
+  AIWindowUI.findAiWindow(browser).smartbar.view.close();
+  inputField.value = "Line 1\nLine 2";
+  inputField.setSelectionRange(3, 3);
+
+  // TODO(bug 2022453): On Windows, the vertical arrows can open suggestions
+  // without moving the cursor between lines.
+  await pressArrow(browser, inputField, "KEY_ArrowDown", !isWindows);
+  Assert.greaterOrEqual(
+    inputField.selectionStart,
+    isWindows ? 3 : 7,
+    "ArrowDown moves to second line"
+  );
+
+  await pressArrow(browser, inputField, "KEY_ArrowUp", !isWindows);
+  Assert.less(inputField.selectionStart, 7, "ArrowUp moves to first line");
 }
 
 /**
- * Focuses the Smartbar, sets it to two lines, which typing can't enter, and
- * puts the cursor on the first line.
- *
- * @param {MozBrowser} browser - The browser hosting the Smartbar
+ * @param {MozBrowser} browser - The browser hosting the Smartbar.
+ * @param {Element} inputField - Its editor.
+ * @param {string} key - The arrow key to synthesize.
+ * @param {boolean} [waitForMove] - Whether the caret must change position.
  */
-async function setTwoLineSmartbarValue(browser) {
-  await SpecialPowers.spawn(browser, [], async () => {
-    const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement?.smartbar,
-      "Wait for Smartbar to be rendered"
-    );
-    smartbar.inputField.focus();
-    await ContentTaskUtils.waitForCondition(
-      () => smartbar.matches(":focus-within"),
-      "Wait for the Smartbar to receive focus"
-    );
-
-    smartbar.inputField.value = "Line 1\nLine 2";
-    await new Promise(r => content.requestAnimationFrame(r));
-    smartbar.inputField.setSelectionRange(3, 3);
-  });
+async function pressArrow(browser, inputField, key, waitForMove = true) {
+  const previous = inputField.selectionStart;
+  const moved = waitForMove
+    ? BrowserTestUtils.waitForEvent(
+        inputField,
+        "selectionchange",
+        false,
+        () => inputField.selectionStart !== previous,
+        true
+      )
+    : null;
+  await BrowserTestUtils.synthesizeKey(key, {}, browser);
+  await moved;
 }

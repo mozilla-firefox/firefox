@@ -164,7 +164,7 @@ describe("jump-to-bottom button in the sidebar chat", () => {
   });
 
   /**
-   * Drives real conversation turns through the mock engine and switches tabs
+   * Drives a real conversation turn through the mock engine and switches tabs
    * via a real user action, so both the overflow and the conversation change
    * happen through the production path.
    */
@@ -173,36 +173,13 @@ describe("jump-to-bottom button in the sidebar chat", () => {
       purpose: "convo-starters-sidebar",
       response: "A suggested conversation starter.",
     });
-    // Send a few follow-up turns so the chat overflows enough for the button
-    // to appear, waiting for each assistant reply to render before the next
-    // turn.
-    for (let i = 0; i < 6; i++) {
-      await typeInSmartbar(sidebarBrowser, `message ${i}`);
-      await submitSmartbar(sidebarBrowser);
-      await page.engine.respondTo({
-        purpose: "chat",
-        response: `Response ${i}. `.repeat(20),
-      });
-      await SpecialPowers.spawn(aichatBrowser, [i], async turn => {
-        await ContentTaskUtils.waitForCondition(() => {
-          const messages =
-            content.document
-              .querySelector("ai-chat-content")
-              ?.shadowRoot?.querySelectorAll("ai-chat-message") ?? [];
-          return (
-            [...messages].filter(
-              el =>
-                el.wrappedJSObject.role === "assistant" &&
-                el.shadowRoot?.querySelector(
-                  ".message-assistant, .message-user"
-                )
-            ).length ===
-            turn + 1
-          );
-        }, `Assistant reply ${turn} should render`);
-      });
-    }
-    const conv1Id = await getConversationId(sidebarBrowser);
+    await sendChatTurn(
+      sidebarBrowser,
+      page.engine,
+      "Show a long response",
+      "A paragraph of the response.\n\n".repeat(80)
+    );
+    const previousConversationId = await getConversationId(sidebarBrowser);
     await SpecialPowers.spawn(aichatBrowser, [], async () => {
       const chatContent = content.document.querySelector("ai-chat-content");
       await chatContent.updateComplete;
@@ -213,30 +190,49 @@ describe("jump-to-bottom button in the sidebar chat", () => {
         ".jump-to-bottom-button"
       );
       wrapper.style.scrollBehavior = "auto";
-      await ContentTaskUtils.waitForCondition(
-        () => wrapper.scrollHeight > wrapper.clientHeight,
-        "Chat content should overflow after several turns"
+      await ContentTaskUtils.waitForMutationCondition(
+        wrapper,
+        { attributes: true, attributeFilter: ["overflowing"] },
+        () => wrapper.hasAttribute("overflowing")
       );
       // The last reply auto-scrolled to the bottom, so scrolling up reveals the
       // button.
       wrapper.scrollTop = 0;
       await ContentTaskUtils.waitForMutationCondition(
         jumpButton,
-        { attributes: true, attributeFilter: ["visible"] },
-        () => jumpButton.hasAttribute("visible")
+        { attributes: true, attributeFilter: ["visible", "disabled"] },
+        () =>
+          jumpButton.hasAttribute("visible") &&
+          !jumpButton.hasAttribute("disabled")
       );
     });
 
     // Switch to a new tab, whose sidebar shows a fresh empty conversation. This
     // is the reported repro: the conversation changes without a scroll event.
-    await BrowserTestUtils.openNewForegroundTab(
-      win.gBrowser,
-      "https://example.com/"
+    const tab = await page.openTab("https://example.com/", {
+      background: true,
+    });
+    const changed = BrowserTestUtils.waitForEvent(
+      win,
+      AIWINDOW_EVENT.CONVERSATION_CHANGED,
+      false,
+      ({ detail }) =>
+        detail.mode === "sidebar" && detail.tab === tab && detail.conversation
     );
-    await TestUtils.waitForCondition(async () => {
-      const id = await getConversationId(sidebarBrowser);
-      return id !== conv1Id;
-    }, "Sidebar should switch to the new tab's empty conversation");
+    await BrowserTestUtils.switchTab(win.gBrowser, tab);
+    const {
+      detail: { conversation },
+    } = await changed;
+    Assert.notEqual(
+      conversation.id,
+      previousConversationId,
+      "The sidebar switched conversations"
+    );
+    Assert.equal(
+      conversation.messageCount,
+      0,
+      "The selected tab has an empty conversation"
+    );
 
     await SpecialPowers.spawn(aichatBrowser, [], async () => {
       const chatContent = content.document.querySelector("ai-chat-content");
@@ -245,12 +241,10 @@ describe("jump-to-bottom button in the sidebar chat", () => {
       );
       await ContentTaskUtils.waitForMutationCondition(
         jumpButton,
-        { attributes: true, attributeFilter: ["visible"] },
-        () => !jumpButton.hasAttribute("visible")
-      );
-      Assert.ok(
-        jumpButton.hasAttribute("disabled"),
-        "Button should be disabled once the conversation is empty"
+        { attributes: true, attributeFilter: ["visible", "disabled"] },
+        () =>
+          !jumpButton.hasAttribute("visible") &&
+          jumpButton.hasAttribute("disabled")
       );
     });
   });
@@ -290,9 +284,10 @@ async function showOverflowingChat(aichatBrowser) {
       Cu.cloneInto(messages, content);
     await chatContent.updateComplete;
 
-    await ContentTaskUtils.waitForCondition(
-      () => wrapper.scrollHeight > wrapper.clientHeight,
-      "Chat content should overflow"
+    await ContentTaskUtils.waitForMutationCondition(
+      wrapper,
+      { attributes: true, attributeFilter: ["overflowing"] },
+      () => wrapper.hasAttribute("overflowing")
     );
   });
 }

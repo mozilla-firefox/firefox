@@ -39,6 +39,10 @@ describe("Monitor panel task row", () => {
     it("opens the pages in a tab group named after the task", async () => {
       const { panel, contents } = await openMonitorPanel(win, 1);
       const hidden = BrowserTestUtils.waitForEvent(panel, "popuphidden");
+      const firstOpened = BrowserTestUtils.waitForNewTab(
+        win.gBrowser,
+        DAY_DATE_URLS[0]
+      );
 
       contents.shadowRoot.querySelector(".monitor-row").click();
 
@@ -54,10 +58,10 @@ describe("Monitor panel task row", () => {
         TASK_TITLE,
         "The group is named after the task that was activated"
       );
-      // The eagerly loaded tab reports about:blank until its load starts.
-      await TestUtils.waitForCondition(
-        () => group.tabs[0].linkedBrowser.currentURI.spec === DAY_DATE_URLS[0],
-        "Waiting for the first watched page to start loading"
+      Assert.equal(
+        await firstOpened,
+        group.tabs[0],
+        "The first watched page opens in the group"
       );
       Assert.deepEqual(
         group.tabs.map(tab => tab.linkedBrowser.currentURI.spec),

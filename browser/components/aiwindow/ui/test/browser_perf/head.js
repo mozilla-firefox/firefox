@@ -6,6 +6,12 @@
 /* Unlike the functional suite's head.js, this installs no stub: only the MLPA
  * network boundary is mocked, through MockOpenAIServer.withServer. */
 
+const { AIWINDOW_EVENT } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/AIWindowConstants.sys.mjs"
+);
+const { AIWindowUI } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/AIWindowUI.sys.mjs"
+);
 const { AIWindowTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/AIWindowTestUtils.sys.mjs"
 );

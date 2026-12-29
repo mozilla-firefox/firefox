@@ -69,56 +69,57 @@ describe("Smart Window beta badge", () => {
     });
 
     it("is visible in the heading", async () => {
-      await SpecialPowers.spawn(win.gBrowser.selectedBrowser, [], async () => {
-        const aiWindow = content.document.querySelector("ai-window");
-        const heading = await ContentTaskUtils.waitForCondition(
-          () => aiWindow.shadowRoot?.querySelector("smartwindow-heading"),
-          "Wait for fullpage heading"
-        );
-        const badge = heading.shadowRoot.querySelector("moz-badge");
-
-        await ContentTaskUtils.waitForCondition(
-          () =>
-            badge.shadowRoot?.querySelector(".moz-badge-label")?.textContent,
-          "Badge label should render"
-        );
-
-        Assert.ok(
-          badge.checkVisibility(),
-          "Beta badge should be visible in the fullpage heading"
-        );
-      });
+      const heading = await getFullPageHeading(win.gBrowser.selectedBrowser);
+      const badge = heading.shadowRoot.querySelector("moz-badge");
+      await badge.updateComplete;
+      await waitForChange(
+        badge.shadowRoot,
+        () => badge.shadowRoot.querySelector(".moz-badge-label")?.textContent,
+        "The badge label renders"
+      );
+      Assert.ok(
+        badge.checkVisibility(),
+        "Beta badge should be visible in the fullpage heading"
+      );
     });
 
     it("hides with the heading while a chat is active", async () => {
-      await SpecialPowers.spawn(win.gBrowser.selectedBrowser, [], async () => {
-        const aiWindow = content.document.querySelector("ai-window");
-        const heading = await ContentTaskUtils.waitForCondition(
-          () => aiWindow.shadowRoot?.querySelector("smartwindow-heading"),
-          "Wait for fullpage heading"
-        );
-        await ContentTaskUtils.waitForCondition(
-          () => heading.checkVisibility(),
-          "Wait for the heading to show"
-        );
+      const browser = win.gBrowser.selectedBrowser;
+      const heading = await getFullPageHeading(browser);
+      const aiWindow = AIWindowUI.findAiWindow(browser);
+      Assert.ok(heading.checkVisibility(), "The heading is shown");
 
-        aiWindow.classList.add("chat-active");
+      aiWindow.classList.add("chat-active");
 
-        await ContentTaskUtils.waitForCondition(
-          () => !heading.checkVisibility(),
-          "Heading with badge should be hidden when chat is active"
-        );
+      Assert.ok(
+        !heading.checkVisibility(),
+        "Heading with badge should be hidden when chat is active"
+      );
 
-        aiWindow.classList.remove("chat-active");
+      aiWindow.classList.remove("chat-active");
 
-        await ContentTaskUtils.waitForCondition(
-          () => heading.checkVisibility(),
-          "Heading with badge should reappear when chat-active is removed"
-        );
-      });
+      Assert.ok(
+        heading.checkVisibility(),
+        "Heading with badge should reappear when chat-active is removed"
+      );
     });
   });
 });
+
+/**
+ * @param {MozBrowser} browser - The full page Smart Window browser.
+ * @returns {Promise<Element>} The rendered Smart Window heading.
+ */
+async function getFullPageHeading(browser) {
+  const aiWindow = await AIWindowUI.waitForAiWindowReady(browser);
+  const heading = await waitForChange(
+    aiWindow.shadowRoot,
+    () => aiWindow.shadowRoot.querySelector("smartwindow-heading"),
+    "Wait for fullpage heading"
+  );
+  await heading.updateComplete;
+  return heading;
+}
 
 /**
  * Waits for a moz-badge to render its label.

@@ -190,10 +190,15 @@ describe("Smart Form Fill form review generation", () => {
   });
 
   it("closes correctly when tab closes before the review loaded", async () => {
-    const { item } = await getFormReviewAutocomplete(
+    const { row } = await openAutocomplete(
       context.win,
       "#email",
-      context.engine
+      context.engine,
+      { selectedSourceUrl: SOURCE_URL }
+    );
+    const selectedRow = await pointerSelectSmartFormFillRow(
+      context.win,
+      row.closest("panel")
     );
     const dialogLoaded = TestUtils.topicObserved(
       "subdialog-loaded",
@@ -201,7 +206,7 @@ describe("Smart Form Fill form review generation", () => {
         subject.location.href ===
         "chrome://browser/content/aiwindow/smartformfill-form-review.html"
     );
-    EventUtils.synthesizeMouseAtCenter(item, {}, context.win);
+    EventUtils.synthesizeMouseAtCenter(selectedRow, {}, context.win);
     await dialogLoaded;
 
     const dialogClosed = BrowserTestUtils.waitForEvent(

@@ -509,10 +509,13 @@ describe("tool UI in the Smart Window chat", () => {
 function waitForToolUI(aichatBrowser, tagName) {
   return SpecialPowers.spawn(aichatBrowser, [tagName], async tag => {
     const chatContent = content.document.querySelector("ai-chat-content");
-    const element = await ContentTaskUtils.waitForCondition(
-      () => chatContent.shadowRoot?.querySelector(tag),
-      `Wait for ${tag} to render`
+    await chatContent.updateComplete;
+    await ContentTaskUtils.waitForMutationCondition(
+      chatContent.shadowRoot,
+      { childList: true, subtree: true },
+      () => chatContent.shadowRoot.querySelector(tag)
     );
+    const element = chatContent.shadowRoot.querySelector(tag);
     Assert.ok(element, `${tag} component should be rendered`);
     return {
       inAssistantBubble:
@@ -531,9 +534,14 @@ function waitForToolUI(aichatBrowser, tagName) {
 function hasRetryButton(aichatBrowser) {
   return SpecialPowers.spawn(aichatBrowser, [], async () => {
     const chatContent = content.document.querySelector("ai-chat-content");
-    const footer = await ContentTaskUtils.waitForCondition(
-      () => chatContent.shadowRoot?.querySelector("assistant-message-footer"),
-      "Wait for assistant-message-footer to render"
+    await chatContent.updateComplete;
+    await ContentTaskUtils.waitForMutationCondition(
+      chatContent.shadowRoot,
+      { childList: true, subtree: true },
+      () => chatContent.shadowRoot.querySelector("assistant-message-footer")
+    );
+    const footer = chatContent.shadowRoot.querySelector(
+      "assistant-message-footer"
     );
     await footer.updateComplete;
     return !!footer.shadowRoot.querySelector("moz-button.retry-button");
@@ -550,9 +558,14 @@ function hasRetryButton(aichatBrowser) {
 function toggleAllTwice(aichatBrowser) {
   return SpecialPowers.spawn(aichatBrowser, [], async () => {
     const chatContent = content.document.querySelector("ai-chat-content");
-    const confirmation = await ContentTaskUtils.waitForCondition(
-      () => chatContent.shadowRoot?.querySelector("ai-website-confirmation"),
-      "Wait for confirmation component"
+    await chatContent.updateComplete;
+    await ContentTaskUtils.waitForMutationCondition(
+      chatContent.shadowRoot,
+      { childList: true, subtree: true },
+      () => chatContent.shadowRoot.querySelector("ai-website-confirmation")
+    );
+    const confirmation = chatContent.shadowRoot.querySelector(
+      "ai-website-confirmation"
     );
     await confirmation.updateComplete;
     const updates = [];

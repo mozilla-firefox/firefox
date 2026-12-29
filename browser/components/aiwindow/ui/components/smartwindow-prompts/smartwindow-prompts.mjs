@@ -14,6 +14,19 @@ import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
 import "chrome://global/content/elements/moz-button.mjs";
 import { createPreviewFavicons } from "chrome://browser/content/aiwindow/preview-favicons.mjs";
 
+const FOLLOW_UP_QTY = 2;
+
+/**
+ * @param {object} message - The assistant reply.
+ * @returns {string[]} The follow-ups shown when search results do not take precedence.
+ */
+export function getFollowUpSuggestions(message) {
+  const { webSearchQueries = [], followUpSuggestions = [] } = message;
+  return webSearchQueries.length
+    ? []
+    : followUpSuggestions.slice(0, FOLLOW_UP_QTY);
+}
+
 /**
  * @param {object} [swPrompt]
  * @returns {string|undefined} A key that stays the same across re-renders of

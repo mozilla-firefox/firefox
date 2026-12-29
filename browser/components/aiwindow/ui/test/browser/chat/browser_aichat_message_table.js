@@ -243,27 +243,18 @@ describe("chat message table copy button in a Smart Window", () => {
     const messageWithTable = `Here is a markdown table:\n\n${TABLE_MARKDOWN}\n\nThis was a markdown table.`;
 
     await typeInSmartbar(browser, "show me a table");
+    const rendered = promiseAssistantMessageRendered(browser);
     await submitSmartbar(browser);
     const aichatBrowser = await getAichatBrowser(browser);
     await mock.engine.respondTo({
       purpose: "chat",
       response: messageWithTable,
     });
+    await rendered;
 
-    await SimpleTest.promiseClipboardChange(TABLE_MARKDOWN, async () => {
-      await SpecialPowers.spawn(aichatBrowser, [], async () => {
-        const chatContent = content.document.querySelector("ai-chat-content");
-        let copyButton;
-        await ContentTaskUtils.waitForCondition(() => {
-          const message =
-            chatContent.shadowRoot?.querySelectorAll("ai-chat-message")[1];
-          const table = message?.shadowRoot?.querySelector("ai-chat-table");
-          copyButton = table?.shadowRoot?.querySelector(".table-copy-button");
-          return copyButton;
-        }, "Wait for the table copy button");
-        copyButton.click();
-      });
-    });
+    await SimpleTest.promiseClipboardChange(TABLE_MARKDOWN, () =>
+      clickTableCopyButton(aichatBrowser, 0)
+    );
   });
 
   it("should copy correct table when message contains multiple tables", async () => {
@@ -274,49 +265,37 @@ describe("chat message table copy button in a Smart Window", () => {
     const messageWithTwoTables = `First table:\n\n${TABLE_MARKDOWN}\n\nSecond table:\n\n${TABLE_MARKDOWN_SECOND}`;
 
     await typeInSmartbar(browser, "show me two tables");
+    const rendered = promiseAssistantMessageRendered(browser);
     await submitSmartbar(browser);
     const aichatBrowser = await getAichatBrowser(browser);
     await mock.engine.respondTo({
       purpose: "chat",
       response: messageWithTwoTables,
     });
+    await rendered;
 
-    // Copy first table
-    await SimpleTest.promiseClipboardChange(TABLE_MARKDOWN, async () => {
-      await SpecialPowers.spawn(aichatBrowser, [], async () => {
-        const chatContent = content.document.querySelector("ai-chat-content");
-        let copyButton;
-        await ContentTaskUtils.waitForCondition(() => {
-          const message =
-            chatContent.shadowRoot?.querySelectorAll("ai-chat-message")[1];
-          const table =
-            message?.shadowRoot?.querySelectorAll("ai-chat-table")[0];
-          copyButton = table?.shadowRoot?.querySelector(".table-copy-button");
-          return copyButton;
-        }, "Wait for the table copy button");
-        copyButton.click();
-      });
-    });
-
-    // Copy second table
-    await SimpleTest.promiseClipboardChange(TABLE_MARKDOWN_SECOND, async () => {
-      await SpecialPowers.spawn(aichatBrowser, [], async () => {
-        const chatContent = content.document.querySelector("ai-chat-content");
-        let copyButton;
-        await ContentTaskUtils.waitForMutationCondition(
-          chatContent.shadowRoot,
-          { childList: true, subtree: true },
-          () => {
-            const message =
-              chatContent.shadowRoot?.querySelectorAll("ai-chat-message")[1];
-            const table =
-              message?.shadowRoot?.querySelectorAll("ai-chat-table")[1];
-            copyButton = table?.shadowRoot?.querySelector(".table-copy-button");
-            return copyButton;
-          }
-        );
-        copyButton.click();
-      });
-    });
+    await SimpleTest.promiseClipboardChange(TABLE_MARKDOWN, () =>
+      clickTableCopyButton(aichatBrowser, 0)
+    );
+    await SimpleTest.promiseClipboardChange(TABLE_MARKDOWN_SECOND, () =>
+      clickTableCopyButton(aichatBrowser, 1)
+    );
   });
 });
+
+/**
+ * @param {MozBrowser} aichatBrowser - The chat content browser.
+ * @param {number} index - The table to copy within the rendered reply.
+ */
+async function clickTableCopyButton(aichatBrowser, index) {
+  await SpecialPowers.spawn(aichatBrowser, [index], async tableIndex => {
+    const chat = content.document.querySelector("ai-chat-content");
+    const reply = chat.shadowRoot.querySelector(
+      'ai-chat-message[data-message-role="assistant"]'
+    );
+    const table =
+      reply.shadowRoot.querySelectorAll("ai-chat-table")[tableIndex];
+    await table.updateComplete;
+    table.shadowRoot.querySelector(".table-copy-button").click();
+  });
+}

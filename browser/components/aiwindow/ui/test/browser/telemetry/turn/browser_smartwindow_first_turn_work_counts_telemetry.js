@@ -144,6 +144,7 @@ async function completeToolTurn(
     },
   });
   const pending = await engineManager.captureRequest({ purpose: "chat" });
+  const turnFinished = promiseTelemetryTurnFinished(browser);
   pending.respond({
     text: "Done.",
     usage:
@@ -151,10 +152,7 @@ async function completeToolTurn(
         ? undefined
         : { completion_tokens: finalTokens },
   });
-  await TestUtils.waitForCondition(
-    () => Glean.smartWindow.modelResponse.testGetValue()?.length === 1,
-    "The turn completes after the tool result"
-  );
+  await turnFinished;
 
   const [event] = Glean.smartWindow.timeToTurnComplete.testGetValue();
   return event.extra;

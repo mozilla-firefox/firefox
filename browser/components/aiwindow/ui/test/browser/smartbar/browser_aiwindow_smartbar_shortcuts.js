@@ -28,8 +28,23 @@ describe("Smartbar text selection", () => {
     await promiseSmartbarSuggestionsOpen(browser, () =>
       typeInSmartbar(browser, "tell me a random fact")
     );
-    const spy = sinon.spy(GenAI, "handleShortcutsMessage");
-    onTestFinished(() => spy.restore());
+    const handled = Promise.withResolvers();
+    const handle = sinon
+      .stub(GenAI, "handleShortcutsMessage")
+      .callsFake(function (name, data, sourceBrowser, ...args) {
+        const result = handle.wrappedMethod.call(
+          this,
+          name,
+          data,
+          sourceBrowser,
+          ...args
+        );
+        if (sourceBrowser === browser && name === "GenAI:ShowShortcuts") {
+          handled.resolve();
+        }
+        return result;
+      });
+    onTestFinished(() => handle.restore());
 
     await SpecialPowers.spawn(browser, [], async () => {
       const smartbar = content.document.querySelector("ai-window").smartbar;
@@ -41,7 +56,7 @@ describe("Smartbar text selection", () => {
       EventUtils.synthesizeMouse(input, 200, y, { type: "mouseup" }, content);
     });
 
-    await TestUtils.waitForCondition(() => spy.callCount, "shortcut");
+    await handled.promise;
     Assert.equal(
       page.win.document.getElementById("selection-shortcut-action-panel").state,
       "closed",

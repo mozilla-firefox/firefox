@@ -94,13 +94,9 @@ describe("run_search from a Smart Window chat", () => {
             expectedBrowsingContext,
             "The tool receives the adjacent tab's browsing context"
           );
-          const ctxBrowser = browsingContext.embedderElement;
-          const loaded = BrowserTestUtils.browserLoaded(ctxBrowser);
-          BrowserTestUtils.startLoadingURIString(
-            ctxBrowser,
-            "https://example.com/search_results"
+          await AIWindowTestUtils.loadSearchResults(
+            browsingContext.embedderElement
           );
-          await loaded;
 
           return "Mock search results";
         });

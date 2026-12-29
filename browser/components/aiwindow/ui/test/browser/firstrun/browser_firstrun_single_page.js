@@ -16,14 +16,9 @@ describe("Single-page onboarding", () => {
   it("is selected by the pref", async () => {
     const tab = await openFirstrunPage();
 
-    await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
-      await ContentTaskUtils.waitForCondition(
-        () =>
-          content.document
-            .querySelector("smartwindow-onboarding")
-            ?.shadowRoot?.getElementById("save"),
-        "The pref selects the single-page onboarding"
-      );
+    await waitForSinglePageSetup(tab.linkedBrowser);
+
+    await SpecialPowers.spawn(tab.linkedBrowser, [], () => {
       Assert.ok(
         !content.document.getElementById("multi-stage-message-root"),
         "The old onboarding root is not created"
@@ -124,14 +119,12 @@ describe("Single-page onboarding", () => {
     it("saves the choices and opens the explainer", async () => {
       const tab = await useTabs().open("about:blank");
       await launchFirstrun(tab);
-      await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
-        await ContentTaskUtils.waitForCondition(
-          () =>
-            content.document
-              .querySelector("smartwindow-onboarding")
-              ?.shadowRoot?.getElementById("save"),
-          "Setup is rendered"
-        );
+      const browser = tab.linkedBrowser;
+      await waitForSinglePageSetup(browser);
+      const completed = BrowserTestUtils.browserLoaded(browser, {
+        wantLoad: AIWindow.newTabURL,
+      });
+      await SpecialPowers.spawn(browser, [], async () => {
         const onboarding = content.document.querySelector(
           "smartwindow-onboarding"
         );
@@ -142,10 +135,7 @@ describe("Single-page onboarding", () => {
         onboarding.shadowRoot.getElementById("save").click();
       });
 
-      await TestUtils.waitForCondition(
-        () => openLinkIn.called,
-        "Explainer opened"
-      );
+      await completed;
       Assert.deepEqual(
         openLinkIn.args.map(([url, where]) => ({ url, where })),
         [{ url: explainerURL, where: "tab" }],
@@ -178,10 +168,6 @@ describe("Single-page onboarding", () => {
         Services.prefs.getBoolPref("browser.smartwindow.firstrun.hasCompleted"),
         "Onboarding is marked completed"
       );
-      await TestUtils.waitForCondition(
-        () => tab.linkedBrowser.currentURI.spec === AIWindow.newTabURL,
-        "Navigates to the Smart Window new tab page"
-      );
     });
 
     describe("with the welcome shown", () => {
@@ -191,14 +177,13 @@ describe("Single-page onboarding", () => {
         const tab = await useTabs().open("about:blank");
         await launchFirstrun(tab);
 
-        await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
-          await ContentTaskUtils.waitForCondition(
-            () =>
-              content.document
-                .querySelector("smartwindow-onboarding")
-                ?.shadowRoot?.getElementById("save"),
-            "Setup is rendered"
-          );
+        const browser = tab.linkedBrowser;
+        await waitForSinglePageSetup(browser);
+        const completed = BrowserTestUtils.browserLoaded(browser, {
+          wantLoad: AIWindow.newTabURL,
+        });
+
+        await SpecialPowers.spawn(browser, [], async () => {
           const { shadowRoot } = content.document.querySelector(
             "smartwindow-onboarding"
           );
@@ -211,20 +196,29 @@ describe("Single-page onboarding", () => {
             toggle.updateComplete,
           ]);
           const selectOption = async (select, value) => {
+            const getOption = () =>
+              select.shadowRoot.querySelector(`[data-value="${value}"]`);
+            await ContentTaskUtils.waitForMutationCondition(
+              select.shadowRoot,
+              { childList: true, subtree: true },
+              getOption
+            );
+
+            const shown = ContentTaskUtils.waitForEvent(
+              select.panelList,
+              "shown"
+            );
             EventUtils.synthesizeMouseAtCenter(select.button, {}, content);
-            await ContentTaskUtils.waitForCondition(
-              () => select.panelOpen,
-              `${select.id} menu is shown`
+            await shown;
+            Assert.ok(select.panelOpen, `${select.id} menu is shown`);
+
+            const hidden = ContentTaskUtils.waitForEvent(
+              select.panelList,
+              "hidden"
             );
-            EventUtils.synthesizeMouseAtCenter(
-              select.shadowRoot.querySelector(`[data-value="${value}"]`),
-              {},
-              content
-            );
-            await ContentTaskUtils.waitForCondition(
-              () => !select.panelOpen,
-              `${select.id} menu is hidden`
-            );
+            EventUtils.synthesizeMouseAtCenter(getOption(), {}, content);
+            await hidden;
+            Assert.ok(!select.panelOpen, `${select.id} menu is hidden`);
           };
           await selectOption(model, "2");
           await selectOption(memories, "browsing");
@@ -237,10 +231,7 @@ describe("Single-page onboarding", () => {
           );
         });
 
-        await TestUtils.waitForCondition(
-          () => Glean.smartWindow.onboardingComplete.testGetValue()?.length,
-          "Completion is recorded"
-        );
+        await completed;
         Assert.deepEqual(
           Glean.smartWindow.onboardingScreenImpression
             .testGetValue()
@@ -292,10 +283,6 @@ describe("Single-page onboarding", () => {
             `${navigate} is not recorded`
           );
         }
-        await TestUtils.waitForCondition(
-          () => tab.linkedBrowser.currentURI.spec === AIWindow.newTabURL,
-          "Navigates to the Smart Window new tab page"
-        );
       });
     });
 
@@ -309,15 +296,7 @@ describe("Single-page onboarding", () => {
         const tab = await useTabs().open("about:blank");
         await launchFirstrun(tab);
 
-        await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
-          await ContentTaskUtils.waitForCondition(
-            () =>
-              content.document
-                .querySelector("smartwindow-onboarding")
-                ?.shadowRoot?.getElementById("save"),
-            "Setup is rendered"
-          );
-        });
+        await waitForSinglePageSetup(tab.linkedBrowser);
 
         Assert.deepEqual(
           Glean.smartWindow.onboardingScreenImpression
@@ -341,14 +320,12 @@ describe("Single-page onboarding", () => {
       const tab = await useTabs().open("about:blank");
       await launchFirstrun(tab);
 
-      await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
-        await ContentTaskUtils.waitForCondition(
-          () =>
-            content.document
-              .querySelector("smartwindow-onboarding")
-              ?.shadowRoot?.getElementById("save"),
-          "Setup is rendered"
-        );
+      const browser = tab.linkedBrowser;
+      await waitForSinglePageSetup(browser);
+      const completed = BrowserTestUtils.browserLoaded(browser, {
+        wantLoad: AIWindow.newTabURL,
+      });
+      await SpecialPowers.spawn(browser, [], () => {
         EventUtils.synthesizeMouseAtCenter(
           content.document
             .querySelector("smartwindow-onboarding")
@@ -358,10 +335,7 @@ describe("Single-page onboarding", () => {
         );
       });
 
-      await TestUtils.waitForCondition(
-        () => Glean.smartWindow.onboardingComplete.testGetValue()?.length,
-        "Completion is recorded"
-      );
+      await completed;
       Assert.deepEqual(
         Glean.smartWindow.onboardingScreenImpression
           .testGetValue()
@@ -401,25 +375,45 @@ describe("Single-page onboarding", () => {
  * @param {MozTabbrowserTab} tab - A tab showing firstrun.html.
  * @returns {Promise<object>}
  */
-function getSinglePageOnboardingDefaults(tab) {
-  return SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
-    await ContentTaskUtils.waitForCondition(
-      () =>
-        content.document
-          .querySelector("smartwindow-onboarding")
-          ?.shadowRoot?.getElementById("save"),
-      "Setup is rendered"
-    );
-    const onboarding = content.document.querySelector("smartwindow-onboarding");
-    return {
-      recommendedModelChoiceId: onboarding.shadowRoot
-        .getElementById("model")
-        .options.find(option => option.secondaryLabelL10nId)?.value,
-      modelChoiceId: onboarding.modelChoiceId,
-      memoriesChoice: onboarding.memoriesChoice,
-      isDefaultWindow: onboarding.isDefaultWindow,
-    };
-  });
+async function getSinglePageOnboardingDefaults(tab) {
+  const onboarding = await waitForSinglePageSetup(tab.linkedBrowser);
+  const model = onboarding.shadowRoot.getElementById("model");
+  await model.updateComplete;
+  await waitForChange(
+    model.shadowRoot,
+    () => model.shadowRoot.querySelector(".option-item"),
+    "The onboarding model options are rendered"
+  );
+  return {
+    recommendedModelChoiceId: model.options.find(
+      option => option.secondaryLabelL10nId
+    )?.value,
+    modelChoiceId: onboarding.modelChoiceId,
+    memoriesChoice: onboarding.memoriesChoice,
+    isDefaultWindow: onboarding.isDefaultWindow,
+  };
+}
+
+/**
+ * Waits for the single-page onboarding's setup screen.
+ *
+ * @param {MozBrowser} browser - The browser showing firstrun.html.
+ * @returns {Promise<Element>} The onboarding component.
+ */
+async function waitForSinglePageSetup(browser) {
+  const doc = browser.contentDocument;
+  const onboarding = await waitForChange(
+    doc.getElementById("onboarding-root"),
+    () => doc.querySelector("smartwindow-onboarding"),
+    "Single-page onboarding is mounted"
+  );
+  await onboarding.updateComplete;
+  await waitForChange(
+    onboarding.shadowRoot,
+    () => onboarding.shadowRoot.getElementById("save"),
+    "Setup is rendered"
+  );
+  return onboarding;
 }
 
 /**
@@ -429,11 +423,12 @@ function getSinglePageOnboardingDefaults(tab) {
  * @param {MozTabbrowserTab} tab
  */
 async function launchFirstrun(tab) {
-  await AIWindow.launchWindow(tab.linkedBrowser, false, "other", {
+  const browser = tab.linkedBrowser;
+  const loaded = BrowserTestUtils.browserLoaded(browser, {
+    wantLoad: FIRSTRUN_URL,
+  });
+  await AIWindow.launchWindow(browser, false, "other", {
     where: "current",
   });
-  await TestUtils.waitForCondition(
-    () => tab.linkedBrowser.currentURI.spec === FIRSTRUN_URL,
-    "Navigated to firstrun.html"
-  );
+  await loaded;
 }

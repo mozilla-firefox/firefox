@@ -319,24 +319,23 @@ describe("Smart actions toolbar prompt", () => {
       "chrome://global/skin/icons/arrow-down.svg",
       "The jump shows the arrow icon"
     );
-    const waitForScroll = description =>
-      SpecialPowers.spawn(page.tab.linkedBrowser, [description], desc =>
-        ContentTaskUtils.waitForCondition(() => content.scrollY > 0, desc)
-      );
-
+    const browser = page.tab.linkedBrowser;
+    const sectionScrolled = waitForPageScroll(browser);
     anchorButton.click();
-    await waitForScroll("Waiting for the page to scroll to the section");
+    await sectionScrolled;
     Assert.equal(
       page.tab.linkedBrowser.currentURI.ref,
       "serving",
       "Goes to the section's #id"
     );
 
-    await SpecialPowers.spawn(page.tab.linkedBrowser, [], () =>
-      content.scrollTo(0, 0)
-    );
+    await SpecialPowers.spawn(browser, [], () => {
+      content.scrollTo({ top: 0, behavior: "instant" });
+      Assert.equal(content.scrollY, 0, "Start the text jump at the top");
+    });
+    const textScrolled = waitForPageScroll(browser);
     textButton.click();
-    await waitForScroll("Waiting for the page to scroll to the text");
+    await textScrolled;
     Assert.equal(
       page.tab.linkedBrowser.currentURI.specIgnoringRef,
       RECIPE_URL,
@@ -562,4 +561,22 @@ async function clickSearch(page, sandbox, modifiers) {
   Assert.equal(performSearch.callCount, 1, "The click starts one search");
   const { where, inBackground } = performSearch.firstCall?.args[3] ?? {};
   return { where, inBackground };
+}
+
+/**
+ * Waits for the page to scroll below the top after a jump action.
+ *
+ * @param {MozBrowser} browser - The tab receiving the jump.
+ * @returns {Promise<string>}
+ */
+function waitForPageScroll(browser) {
+  return BrowserTestUtils.waitForContentEvent(
+    browser,
+    "scroll",
+    true,
+    event => {
+      const doc = event.target;
+      return !!doc.defaultView && doc.defaultView.scrollY > 0;
+    }
+  );
 }

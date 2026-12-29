@@ -24,39 +24,24 @@ describe("Smartbar action button keyboard navigation", () => {
     });
 
     it("keeps the suggestions open while focus is in the input-cta dropdown", async () => {
-      const { viewOpenBeforeMove, viewOpenAfterMove } =
-        await SpecialPowers.spawn(browser, [], async () => {
-          const aiWindowElement = content.document.querySelector("ai-window");
-          const smartbar = await ContentTaskUtils.waitForCondition(
-            () => aiWindowElement.smartbar,
-            "Wait for Smartbar"
-          );
-          const inputCta = smartbar.querySelector("input-cta");
-          const mozButton = inputCta.shadowRoot.querySelector("moz-button");
-          const chevron = await ContentTaskUtils.waitForCondition(
-            () => mozButton.shadowRoot.querySelector("#chevron-button"),
-            "Wait for chevron button"
-          );
-          const panelList = inputCta.shadowRoot.querySelector("panel-list");
-          const panelShown = new Promise(resolve =>
-            panelList.addEventListener("shown", resolve, { once: true })
-          );
-          chevron.click();
-          await panelShown;
-          const isOpenBeforeMove = smartbar.hasAttribute("open");
+      const { smartbar } = await AIWindowUI.waitForAiWindowReady(browser);
+      const inputCta = smartbar.querySelector("input-cta");
+      await inputCta.updateComplete;
+      const mozButton = inputCta.shadowRoot.querySelector("moz-button");
+      await mozButton.updateComplete;
+      const chevron = mozButton.shadowRoot.querySelector("#chevron-button");
+      const panel = inputCta.shadowRoot.querySelector("panel-list");
+      const shown = BrowserTestUtils.waitForEvent(panel, "shown");
+      chevron.click();
+      await shown;
 
-          inputCta.focus();
-
-          // The Smartbar's blur handler closes the view synchronously.
-          await ContentTaskUtils.waitForCondition(
-            () => inputCta.matches(":focus-within"),
-            "Wait for focus to move into input-cta"
-          );
-          return {
-            viewOpenBeforeMove: isOpenBeforeMove,
-            viewOpenAfterMove: smartbar.hasAttribute("open"),
-          };
-        });
+      const viewOpenBeforeMove = smartbar.hasAttribute("open");
+      const focused = inputCta.matches(":focus-within")
+        ? null
+        : BrowserTestUtils.waitForEvent(inputCta, "focusin");
+      inputCta.focus();
+      await focused;
+      const viewOpenAfterMove = smartbar.hasAttribute("open");
 
       ok(
         viewOpenBeforeMove,
@@ -139,8 +124,9 @@ describe("Smartbar action button keyboard navigation", () => {
       await SpecialPowers.spawn(browser, [], async () => {
         const smartbar = content.document.querySelector("ai-window").smartbar;
         const lastIndex = smartbar.view.visibleRowCount - 1;
-        await ContentTaskUtils.waitForCondition(
-          () => smartbar.view.selectedRowIndex === lastIndex,
+        Assert.equal(
+          smartbar.view.selectedRowIndex,
+          lastIndex,
           "Shift+Tab from first action button should wrap to last result"
         );
         Assert.ok(
@@ -218,26 +204,18 @@ describe("Smartbar action button keyboard navigation", () => {
   });
 
   it("keeps the context chips on Shift+Tab", async () => {
-    await SpecialPowers.spawn(browser, [], async () => {
-      const aiWindowElement = content.document.querySelector("ai-window");
-      const smartbar = await ContentTaskUtils.waitForCondition(
-        () => aiWindowElement.smartbar,
-        "Wait for Smartbar to be rendered"
-      );
-      smartbar.addContextMention({
-        type: "tab",
-        url: "https://example.com/preserved",
-        label: "Preserved Tab",
-        iconSrc: "",
-      });
-      const chipContainer = smartbar.querySelector(
-        ".smartbar-context-chips-header"
-      );
-      await ContentTaskUtils.waitForCondition(
-        () => chipContainer.websites.length >= 1,
-        "Chip should be added"
-      );
+    const { smartbar } = await AIWindowUI.waitForAiWindowReady(browser);
+    smartbar.addContextMention({
+      type: "tab",
+      url: "https://example.com/preserved",
+      label: "Preserved Tab",
+      iconSrc: "",
     });
+    const chipContainer = smartbar.querySelector(
+      ".smartbar-context-chips-header"
+    );
+    await chipContainer.updateComplete;
+    Assert.greaterOrEqual(chipContainer.websites.length, 1, "Chip is added");
     await promiseSmartbarSuggestionsOpen(browser, () =>
       typeInSmartbar(browser, "hello")
     );
@@ -248,16 +226,11 @@ describe("Smartbar action button keyboard navigation", () => {
       browser
     );
 
-    await SpecialPowers.spawn(browser, [], async () => {
-      const chipContainer = content.document
-        .querySelector("ai-window")
-        .smartbar.querySelector(".smartbar-context-chips-header");
-      Assert.greaterOrEqual(
-        chipContainer.websites.length,
-        1,
-        "Context chips should be preserved after Shift+Tab"
-      );
-    });
+    Assert.greaterOrEqual(
+      chipContainer.websites.length,
+      1,
+      "Context chips should be preserved after Shift+Tab"
+    );
   });
 });
 
@@ -277,37 +250,23 @@ async function selectLastSelectableElement(browser) {
 }
 
 /**
- * Walks the activeElement chain across shadow-DOM boundaries in the
- * content document. Returns each element's localName and id so the
- * result is serializable across the process boundary.
- *
- * @param {MozBrowser} browser
- * @returns {Promise<Array<{localName: string, id: string}>>}
- */
-async function getFocusChain(browser) {
-  return SpecialPowers.spawn(browser, [], () => {
-    const chain = [];
-    let root = content.document;
-    while (root?.activeElement) {
-      chain.push({
-        localName: root.activeElement.localName,
-        id: root.activeElement.id,
-      });
-      root = root.activeElement.shadowRoot;
-    }
-    return chain;
-  });
-}
-
-/**
- * Polls until the activeElement chain matches a predicate.
- *
- * @param {MozBrowser} browser
- * @param {(chain: Array<{localName: string, id: string}>) => boolean} predicate
- * @param {string} message
+ * @param {MozBrowser} browser - The browser hosting the Smartbar.
+ * @param {Function} predicate - Checks the active element chain for the target.
+ * @param {string} message - The expected focus movement.
  */
 async function waitForFocusChain(browser, predicate, message) {
-  return TestUtils.waitForCondition(async () => {
-    return predicate(await getFocusChain(browser));
-  }, message);
+  const { shadowRoot } = await AIWindowUI.waitForAiWindowReady(browser);
+  const matches = () => {
+    const chain = [];
+    let root = shadowRoot;
+    while (root?.activeElement) {
+      chain.push(root.activeElement);
+      root = root.activeElement.shadowRoot;
+    }
+    return predicate(chain);
+  };
+  if (!matches()) {
+    await BrowserTestUtils.waitForEvent(shadowRoot, "focusin", true, matches);
+  }
+  Assert.ok(matches(), message);
 }

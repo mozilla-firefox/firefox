@@ -58,9 +58,14 @@ describe("agent-monitor-item", () => {
           !chip.shadowRoot.querySelector("span"),
           "A monitor with no status has no pill"
         );
-        await ContentTaskUtils.waitForCondition(
-          () => content.getComputedStyle(chip).display === "none",
-          "an empty pill takes up no room"
+        const style = chip.shadowRoot.querySelector('link[rel="stylesheet"]');
+        if (!style.sheet) {
+          await ContentTaskUtils.waitForEvent(style, "load");
+        }
+        Assert.equal(
+          content.getComputedStyle(chip).display,
+          "none",
+          "An empty pill takes up no room"
         );
       });
     });
@@ -224,11 +229,8 @@ describe("agent-monitor-item", () => {
               pauseDetails.push(e.detail)
             );
 
-            const clickWhenLaidOut = async button => {
-              await ContentTaskUtils.waitForCondition(() => {
-                const rect = button.getBoundingClientRect();
-                return rect.width > 0 && rect.height > 0;
-              }, "button is laid out before clicking");
+            const clickButton = async button => {
+              await button.updateComplete;
               button.click();
             };
 
@@ -236,7 +238,7 @@ describe("agent-monitor-item", () => {
               'moz-button[data-l10n-id="smartwindow-tasks-pause-button"]'
             );
             Assert.ok(pauseButton, "Active monitor shows a Pause button");
-            await clickWhenLaidOut(pauseButton);
+            await clickButton(pauseButton);
             await el.updateComplete;
             Assert.deepEqual(
               pauseDetails.at(-1),
@@ -251,7 +253,7 @@ describe("agent-monitor-item", () => {
               'moz-button[data-l10n-id="smartwindow-tasks-resume-button"]'
             );
             Assert.ok(resumeButton, "Paused monitor shows a Resume button");
-            await clickWhenLaidOut(resumeButton);
+            await clickButton(resumeButton);
             await el.updateComplete;
             Assert.deepEqual(
               pauseDetails.at(-1),
@@ -335,10 +337,7 @@ describe("agent-monitor-item", () => {
             'moz-button[data-l10n-id="smartwindow-tasks-check-now-button"]'
           );
 
-          await ContentTaskUtils.waitForCondition(() => {
-            const rect = checkNowButton.getBoundingClientRect();
-            return rect.width > 0 && rect.height > 0;
-          }, "Check now button is laid out before clicking");
+          await checkNowButton.updateComplete;
           checkNowButton.click();
           await el.updateComplete;
 
@@ -832,9 +831,10 @@ describe("agent-monitor-item", () => {
           await el.updateComplete;
           Assert.ok(button().disabled, "The button starts out unavailable");
 
-          await ContentTaskUtils.waitForCondition(
-            () => !button().disabled,
-            "The button re-enables once the wait elapses"
+          await ContentTaskUtils.waitForMutationCondition(
+            button(),
+            { attributeFilter: ["disabled"] },
+            () => !button().disabled
           );
           Assert.equal(
             el.shadowRoot.querySelector("#check-limit-reason"),
@@ -1620,6 +1620,13 @@ describe("agent-monitor-item", () => {
           "agent-monitor-item:draft-change",
           e => (draft = e.detail?.draft)
         );
+        const draftChanged = ContentTaskUtils.waitForEvent(
+          el,
+          "agent-monitor-item:draft-change",
+          false,
+          event => !!event.detail.draft,
+          true
+        );
 
         // Typing and switching away without ever leaving the field: no change
         // event fires, so the coalesced input is all the host will ever get
@@ -1638,10 +1645,7 @@ describe("agent-monitor-item", () => {
           "Typing does not emit a draft on every keystroke"
         );
 
-        await ContentTaskUtils.waitForCondition(
-          () => draft,
-          "Waiting for the coalesced draft"
-        );
+        await draftChanged;
 
         Assert.equal(
           draft.monitorName,

@@ -114,28 +114,20 @@ describe("Smartbar in chat-active state", () => {
  * @param {MockEngineManager} mockEngineManager
  */
 async function enterChatActiveState(browser, mockEngineManager) {
+  await getAichatBrowser(browser);
   await typeInSmartbar(browser, "hello");
+  const aiWindow = AIWindowUI.findAiWindow(browser);
+  const rendered = promiseAssistantMessageRendered(browser);
+  const finished = promiseChatTurnFinished(aiWindow);
   await submitSmartbar(browser);
 
   await mockEngineManager.respondTo({
     purpose: "chat",
     response: "Hello from mock.",
   });
+  await rendered;
+  await finished;
 
-  const aichatBrowser = await getAichatBrowser(browser);
-  await SpecialPowers.spawn(aichatBrowser, [], async () => {
-    const chatContent = await ContentTaskUtils.waitForCondition(
-      () => content.document.querySelector("ai-chat-content")?.shadowRoot,
-      "Wait for ai-chat-content"
-    );
-    await ContentTaskUtils.waitForMutationCondition(
-      chatContent,
-      { childList: true, subtree: true },
-      () => chatContent.querySelector("assistant-message-footer")
-    );
-  });
-
-  const aiWindow = AIWindowUI.findAiWindow(browser);
   await waitForAttribute(
     aiWindow,
     "class",
@@ -157,16 +149,11 @@ async function enterChatActiveState(browser, mockEngineManager) {
  * @param {MockEngineManager} mockEngineManager
  */
 async function finishChatTurn(browser, mockEngineManager) {
+  const finished = promiseChatTurnFinished(AIWindowUI.findAiWindow(browser));
   await mockEngineManager.respondTo({
     purpose: "chat",
     response: "Second response from mock.",
   });
-  const inputCta =
-    AIWindowUI.findAiWindow(browser).smartbar.querySelector("input-cta");
-  await waitForAttribute(
-    inputCta,
-    "action",
-    () => inputCta.getAttribute("action") != "stop",
-    "Smartbar should return to idle before teardown"
-  );
+  const { detail } = await finished;
+  Assert.equal(detail.outcome, "completed", "The follow-up turn completed");
 }

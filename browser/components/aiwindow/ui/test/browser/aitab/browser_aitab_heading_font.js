@@ -36,6 +36,7 @@ const client = RemoteSettings("ai-window-aitab");
 let RECORD;
 let fontBytes;
 let pageSlug;
+let viewRecorded;
 
 useFilePrefs([[AITAB_PREF, true]]);
 
@@ -109,8 +110,8 @@ async function seedCollection(withRecord) {
  * before inspecting the heading.
  *
  * @param {object} [options]
- * @param {boolean} [options.expectFont] - Waits for the page to register the
- *   heading font, which it adds after rendering.
+ * @param {boolean} [options.expectFont] - Whether the page should
+ *   register the heading font.
  * @returns {Promise<object>} faces: families registered on the document,
  *   used: families the h1 actually renders with, fontFamily: its CSS value,
  *   family: the heading font name from aitab-base.css.
@@ -120,19 +121,19 @@ async function openPageAndReadHeadingFont({ expectFont = false } = {}) {
   return BrowserTestUtils.withNewTab(
     `about:smartpage?page=${pageSlug}`,
     async browser => {
-      await TestUtils.waitForCondition(
-        () => Glean.smartWindow.aitabView.testGetValue()?.length,
-        "The view is recorded"
-      );
+      await viewRecorded(browser);
       return SpecialPowers.spawn(browser, [expectFont], async waitForFont => {
         const page = content.document.querySelector("aitab-page");
-        await ContentTaskUtils.waitForCondition(
-          () => page.wrappedJSObject.status == "ready",
-          "The page renders"
+        await page.wrappedJSObject.updateComplete;
+        await ContentTaskUtils.waitForMutationCondition(
+          page.shadowRoot,
+          { childList: true },
+          () => page.shadowRoot.querySelector(".aitab-sheet")
         );
         const header = page.shadowRoot.querySelector("aitab-header");
-        await ContentTaskUtils.waitForCondition(
-          () => header.shadowRoot?.querySelector("h1")?.textContent,
+        await header.wrappedJSObject.updateComplete;
+        Assert.ok(
+          header.shadowRoot.querySelector("h1").textContent,
           "The header renders its title"
         );
 
@@ -145,9 +146,11 @@ async function openPageAndReadHeadingFont({ expectFont = false } = {}) {
           .getPropertyValue("--aitab-heading-font-family")
           .trim()
           .replace(/"/g, "");
+        const font = await page.wrappedJSObject.headingFontReady;
         if (waitForFont) {
-          await ContentTaskUtils.waitForCondition(
-            () => faceFamilies().includes(family),
+          Assert.equal(font, "ready");
+          Assert.ok(
+            faceFamilies().includes(family),
             "The page registers the heading font"
           );
         }
@@ -174,6 +177,7 @@ describe("AI Tab heading font", () => {
   let download;
 
   beforeEach(async () => {
+    viewRecorded = observeAITabView();
     await syncHeadingFont();
     await seedCollection(true);
     await client.attachments.deleteDownloaded(RECORD);
@@ -211,13 +215,16 @@ describe("AI Tab heading font", () => {
         async browser => {
           await SpecialPowers.spawn(browser, [], async () => {
             const page = content.document.querySelector("aitab-page");
-            await ContentTaskUtils.waitForCondition(
-              () => page.wrappedJSObject.status == "ready",
-              "The page renders while the font is still downloading"
+            await page.wrappedJSObject.updateComplete;
+            await ContentTaskUtils.waitForMutationCondition(
+              page.shadowRoot,
+              { childList: true },
+              () => page.shadowRoot.querySelector(".aitab-sheet")
             );
             const header = page.shadowRoot.querySelector("aitab-header");
-            await ContentTaskUtils.waitForCondition(
-              () => header.shadowRoot?.querySelector("h1")?.textContent,
+            await header.wrappedJSObject.updateComplete;
+            Assert.ok(
+              header.shadowRoot.querySelector("h1").textContent,
               "The header renders its title"
             );
             const family = content
@@ -233,10 +240,7 @@ describe("AI Tab heading font", () => {
             );
           });
 
-          await TestUtils.waitForCondition(
-            () => Glean.smartWindow.aitabView.testGetValue()?.length,
-            "The view is recorded while the font is still downloading"
-          );
+          await viewRecorded(browser);
           Assert.equal(
             Glean.smartWindow.aitabView.testGetValue()[0].extra.font,
             "unavailable",
@@ -250,11 +254,12 @@ describe("AI Tab heading font", () => {
               .getPropertyValue("--aitab-heading-font-family")
               .trim()
               .replace(/"/g, "");
-            await ContentTaskUtils.waitForCondition(
-              () =>
-                [...content.document.fonts].some(
-                  face => face.family.replace(/"/g, "") == family
-                ),
+            const page = content.document.querySelector("aitab-page");
+            Assert.equal(await page.wrappedJSObject.headingFontReady, "ready");
+            Assert.ok(
+              [...content.document.fonts].some(
+                face => face.family.replace(/"/g, "") == family
+              ),
               "The heading font is installed after the page rendered"
             );
           });
@@ -272,11 +277,13 @@ describe("AI Tab heading font", () => {
         .stub(AITab, "generateAITab")
         .resolves({ error: "test" });
       onTestFinished(() => generate.restore());
+      const started = Promise.withResolvers();
+      download.callsFake(async () => {
+        started.resolve();
+        return fontBytes;
+      });
       await createAITab({}, {});
-      await TestUtils.waitForCondition(
-        () => download.callCount,
-        "The font downloads without a page being opened"
-      );
+      await started.promise;
       Assert.equal(download.callCount, 1, "The font is downloaded once");
     });
 
@@ -350,11 +357,15 @@ describe("AI Tab heading font", () => {
     });
 
     it("serves the font from disk after a restart", async () => {
+      const cache = client.attachments.cacheImpl;
+      const save = sandbox.spy(cache, "set");
       await openPageAndReadHeadingFont({ expectFont: true });
-      await TestUtils.waitForCondition(
-        () => client.attachments.cacheImpl.get(RECORD.id),
-        "The download is written to the Remote Settings cache"
-      );
+      const write = save.withArgs(RECORD.id).firstCall;
+      if (!write) {
+        throw new Error("The font download did not start a cache write");
+      }
+      await write.returnValue;
+      Assert.ok(await cache.get(RECORD.id), "The download is cached on disk");
 
       // A sync drops the in-memory copy, and the network is down.
       await syncHeadingFont();

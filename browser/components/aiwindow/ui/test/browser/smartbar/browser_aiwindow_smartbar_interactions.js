@@ -81,8 +81,10 @@ function assertInteractionCount(expectedCount, message) {
  * @param {number} expectedCount - The count to wait for.
  */
 async function waitForInteractionCount(expectedCount) {
-  await TestUtils.waitForCondition(
-    () => Services.prefs.getIntPref(PREF_NAME, 0) == expectedCount,
-    `Wait for the interaction count to reach ${expectedCount}`
-  );
+  if (Services.prefs.getIntPref(PREF_NAME, 0) !== expectedCount) {
+    await TestUtils.waitForPrefChange(
+      PREF_NAME,
+      value => value === expectedCount
+    );
+  }
 }

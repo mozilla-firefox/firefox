@@ -31,8 +31,9 @@ describe("Sidebar memories toggle across tab switches", () => {
     );
 
     await openAIWindowPageTab(win);
-    await TestUtils.waitForCondition(
-      () => !AIWindowUI.isSidebarOpen(win),
+    await waitForSidebarClosed(win);
+    Assert.ok(
+      !AIWindowUI.isSidebarOpen(win),
       "Sidebar closes on a new Smart Window tab"
     );
     await BrowserTestUtils.switchTab(win.gBrowser, chatTab);

@@ -122,14 +122,26 @@ describe("recent chats", () => {
       const expectedConversationId =
         recentChatItem.getAttribute("data-conv-id");
 
-      useTabs().track(await triggerMenuItem(historyMenu, recentChatItem));
+      const restored = BrowserTestUtils.waitForEvent(
+        page.win,
+        AIWINDOW_EVENT.CONVERSATION_RESTORED,
+        false,
+        ({ detail }) =>
+          detail.mode === "sidebar" &&
+          detail.conversationId === expectedConversationId
+      );
+      const reopenedTab = useTabs().track(
+        await triggerMenuItem(historyMenu, recentChatItem)
+      );
+      Assert.equal(
+        (await restored).detail.tab,
+        reopenedTab,
+        "The reopened tab received the chat"
+      );
 
       const sidebarBrowser =
         page.win.document.getElementById("ai-window-browser");
-      await TestUtils.waitForCondition(
-        () => AIWindowUI.isSidebarOpen(page.win),
-        "Sidebar should open"
-      );
+      Assert.ok(AIWindowUI.isSidebarOpen(page.win), "Sidebar should open");
 
       Assert.equal(
         sidebarBrowser.getAttribute("data-conversation-id"),

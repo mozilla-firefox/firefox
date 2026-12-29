@@ -10,12 +10,10 @@ describe("sidebar journey starter", () => {
     const { win, stubs } = page;
     stubs.suggestSpy.resetHistory();
     await openAIWindowSidebar(win, OTHER_URL);
-    await TestUtils.waitForCondition(
-      () => getPromptLabels(win).includes(MODEL_STARTERS[0]),
-      "The model starters render for the page"
-    );
-    Assert.ok(
-      !getPromptLabels(win).includes(RESUME_HEADLINE),
+    await waitForModelStarters(win);
+    Assert.deepEqual(
+      getPromptLabels(win),
+      MODEL_STARTERS,
       "No journey starter for a page outside every journey"
     );
 
@@ -27,11 +25,10 @@ describe("sidebar journey starter", () => {
       "The journey starter leads the model starters"
     );
     const aiWindow = getSidebarAIWindow(win);
-    await TestUtils.waitForCondition(
-      () =>
-        pageEvents("quickPromptDisplayed", aiWindow).some(
-          ({ extra }) => extra.resume_prompts === "1"
-        ),
+    Assert.ok(
+      pageEvents("quickPromptDisplayed", aiWindow).some(
+        ({ extra }) => extra.resume_prompts === "1"
+      ),
       "The impression counts the journey starter"
     );
 
@@ -52,10 +49,6 @@ describe("sidebar journey starter", () => {
     await waitForResumeChip(win);
     const { conversation } = getSidebarAIWindow(win);
     const journeyTab = win.gBrowser.selectedTab;
-    await TestUtils.waitForCondition(
-      () => conversation.transientStarters,
-      "The journey tab’s starters settle"
-    );
     await page.openTab(OTHER_JOURNEY_PAGE_URL);
     await waitForResumeChip(win);
 
@@ -63,15 +56,17 @@ describe("sidebar journey starter", () => {
       { memory: stubs.memories[0] },
       Date.now() + DAY_MS
     );
+    const shown = promiseSidebarShowsTab(win, journeyTab);
     await BrowserTestUtils.switchTab(win.gBrowser, journeyTab);
-    await TestUtils.waitForCondition(
-      () =>
-        getSidebarAIWindow(win).conversation === conversation &&
-        getPromptLabels(win).length,
-      "The journey tab restores its starters"
+    await shown;
+    Assert.equal(
+      getSidebarAIWindow(win).conversation,
+      conversation,
+      "The journey tab restores its chat"
     );
-    Assert.ok(
-      !getPromptLabels(win).includes(RESUME_HEADLINE),
+    Assert.deepEqual(
+      getPromptLabels(win),
+      MODEL_STARTERS,
       "The restored starters leave out the snoozed journey"
     );
   });
@@ -85,10 +80,7 @@ describe("sidebar journey starter", () => {
 
       await openAIWindowSidebar(win, JOURNEY_URL);
 
-      await TestUtils.waitForCondition(
-        () => getPromptLabels(win).includes(MODEL_STARTERS[0]),
-        "The model starters render for the page"
-      );
+      await waitForModelStarters(win);
       Assert.deepEqual(
         getPromptLabels(win),
         MODEL_STARTERS,

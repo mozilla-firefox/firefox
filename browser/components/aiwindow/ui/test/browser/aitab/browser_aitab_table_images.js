@@ -31,10 +31,10 @@ describe("aitab-table row images", () => {
             throw new Error("aitab-image did not render an img element");
           }
           img.scrollIntoView();
-          await ContentTaskUtils.waitForCondition(
-            () => img.complete && img.naturalWidth > 0,
-            "The row image finishes loading"
-          );
+          if (!img.complete) {
+            await ContentTaskUtils.waitForEvent(img, "load");
+          }
+          Assert.greater(img.naturalWidth, 0, "The row image finishes loading");
           Assert.equal(img.currentSrc, src, "The row image loads");
         }
       );

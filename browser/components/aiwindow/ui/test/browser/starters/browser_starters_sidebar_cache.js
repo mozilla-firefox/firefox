@@ -20,10 +20,13 @@ describe("sidebar conversation starter prompts", () => {
     it("should evict the oldest cached prompts after exceeding the cache limit", async () => {
       for (let i = 0; i <= 20; i++) {
         responseContent[0] = `prompt ${i}a\nprompt ${i}b`;
-        await navigateTo(`https://example.com/${i}`, smartWindow.win);
-        await TestUtils.waitForCondition(
-          () =>
-            getSidebarPromptButtons(smartWindow.win).includes(`prompt ${i}a`),
+        const prompts = await navigateToSidebarStarters(
+          `https://example.com/${i}`,
+          smartWindow.win
+        );
+        Assert.deepEqual(
+          prompts,
+          [`prompt ${i}a`, `prompt ${i}b`],
           `Prompts for URI ${i} should be rendered`
         );
       }
@@ -31,10 +34,13 @@ describe("sidebar conversation starter prompts", () => {
       const requestCountAfterFillingCache = starters.requestCount;
 
       responseContent[0] = "prompt evicted a\nprompt evicted b";
-      await navigateTo("https://example.com/0", smartWindow.win);
-      await TestUtils.waitForCondition(
-        () =>
-          getSidebarPromptButtons(smartWindow.win).includes("prompt evicted a"),
+      const prompts = await navigateToSidebarStarters(
+        "https://example.com/0",
+        smartWindow.win
+      );
+      Assert.deepEqual(
+        prompts,
+        ["prompt evicted a", "prompt evicted b"],
         "Evicted prompts should be regenerated for the oldest URI"
       );
 

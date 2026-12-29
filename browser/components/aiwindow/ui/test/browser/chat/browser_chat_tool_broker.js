@@ -82,24 +82,19 @@ describe("chat tool broker", () => {
       toolParams: { prompt: "A page about cats" },
     });
 
-    const toolMessage = await TestUtils.waitForCondition(
-      () =>
-        conversation.messages.find(
-          message =>
-            message.role === MESSAGE_ROLE.TOOL &&
-            message.content.tool_call_id === callId &&
-            !message.content.body?.pending
-        ),
-      "The generate_page call gets a result"
+    const { request, respond } = await mockEngineManager.captureRequest({
+      purpose: "chat",
+    });
+    const toolMessage = conversation.messages.find(
+      message =>
+        message.role === MESSAGE_ROLE.TOOL &&
+        message.content.tool_call_id === callId
     );
     Assert.stringContains(
       toolMessage.content.body.error,
       `No such tool: ${GeneratePageTool.name}`,
       "The call is refused"
     );
-    const { request, respond } = await mockEngineManager.captureRequest({
-      purpose: "chat",
-    });
     Assert.stringContains(
       JSON.stringify(request.args),
       `No such tool: ${GeneratePageTool.name}`,
@@ -107,17 +102,21 @@ describe("chat tool broker", () => {
     );
 
     const answer = "I can't make pages right now.";
+    const finished = promiseChatTurnFinished(
+      AIWindowUI.findAiWindow(context.chatTab.linkedBrowser)
+    );
     respond(answer);
 
-    await TestUtils.waitForCondition(
-      () =>
-        conversation.messages.some(
-          message =>
-            message.role === MESSAGE_ROLE.ASSISTANT &&
-            message.content?.type === "text" &&
-            message.content.body === answer
-        ),
-      "The turn completes with the model's answer"
+    const { detail } = await finished;
+    Assert.equal(detail.outcome, "completed", "The turn completes");
+    Assert.ok(
+      conversation.messages.some(
+        message =>
+          message.role === MESSAGE_ROLE.ASSISTANT &&
+          message.content?.type === "text" &&
+          message.content.body === answer
+      ),
+      "The model's answer is in the chat"
     );
     Assert.equal(win.gBrowser.tabs.length, tabCount, "No AI tab is opened");
   });
@@ -191,10 +190,7 @@ async function sendChatMessage(context, text) {
   const browser = context.chatTab.linkedBrowser;
   await typeInSmartbar(browser, text);
   await submitSmartbar(browser);
-  return TestUtils.waitForCondition(
-    () => AIWindow.getActiveConversation(context.win),
-    "The conversation is created"
-  );
+  return AIWindowUI.findAiWindow(browser).conversation;
 }
 
 /**

@@ -64,9 +64,10 @@ describe("Agent monitor card in a Smart Window chat", () => {
         await SpecialPowers.spawn(aichatBrowser, [], async () => {
           const chatContent = content.document.querySelector("ai-chat-content");
 
-          await ContentTaskUtils.waitForCondition(
-            () => chatContent.shadowRoot?.querySelector("agent-monitor-item"),
-            "Wait for agent-monitor-item to render"
+          await ContentTaskUtils.waitForMutationCondition(
+            chatContent.shadowRoot,
+            { childList: true, subtree: true },
+            () => chatContent.shadowRoot.querySelector("agent-monitor-item")
           );
 
           const card =
@@ -90,19 +91,27 @@ describe("Agent monitor card in a Smart Window chat", () => {
         await SpecialPowers.spawn(aichatBrowser, [], async () => {
           const chatContent = content.document.querySelector("ai-chat-content");
 
-          const card = await ContentTaskUtils.waitForCondition(
-            () => chatContent.shadowRoot?.querySelector("agent-monitor-item"),
-            "Wait for agent-monitor-item"
+          await ContentTaskUtils.waitForMutationCondition(
+            chatContent.shadowRoot,
+            { childList: true, subtree: true },
+            () => chatContent.shadowRoot.querySelector("agent-monitor-item")
           );
+          const card =
+            chatContent.shadowRoot.querySelector("agent-monitor-item");
           await card.updateComplete;
 
           // Keyboard users must land on the task name field without a click.
-          await ContentTaskUtils.waitForCondition(() => {
-            const nameInput = card.shadowRoot?.querySelector(
-              ".monitor-name-input"
-            );
-            return nameInput && card.shadowRoot?.activeElement === nameInput;
-          }, "The task name field is focused when a create card is seeded");
+          const nameInput = card.shadowRoot.querySelector(
+            ".monitor-name-input"
+          );
+          if (card.shadowRoot.activeElement !== nameInput) {
+            await ContentTaskUtils.waitForEvent(nameInput, "focus");
+          }
+          Assert.equal(
+            card.shadowRoot.activeElement,
+            nameInput,
+            "The seeded create card focuses the task name field"
+          );
         });
       });
 
@@ -110,10 +119,13 @@ describe("Agent monitor card in a Smart Window chat", () => {
         await SpecialPowers.spawn(aichatBrowser, [], async () => {
           const chatContent = content.document.querySelector("ai-chat-content");
 
-          const card = await ContentTaskUtils.waitForCondition(
-            () => chatContent.shadowRoot?.querySelector("agent-monitor-item"),
-            "Wait for agent-monitor-item"
+          await ContentTaskUtils.waitForMutationCondition(
+            chatContent.shadowRoot,
+            { childList: true, subtree: true },
+            () => chatContent.shadowRoot.querySelector("agent-monitor-item")
           );
+          const card =
+            chatContent.shadowRoot.querySelector("agent-monitor-item");
           await card.updateComplete;
 
           const updated = ContentTaskUtils.waitForEvent(
@@ -168,10 +180,13 @@ describe("Agent monitor card in a Smart Window chat", () => {
             const chatContent =
               content.document.querySelector("ai-chat-content");
 
-            const card = await ContentTaskUtils.waitForCondition(
-              () => chatContent.shadowRoot?.querySelector("agent-monitor-item"),
-              "Wait for agent-monitor-item"
+            await ContentTaskUtils.waitForMutationCondition(
+              chatContent.shadowRoot,
+              { childList: true, subtree: true },
+              () => chatContent.shadowRoot.querySelector("agent-monitor-item")
             );
+            const card =
+              chatContent.shadowRoot.querySelector("agent-monitor-item");
             await card.updateComplete;
 
             const updated = ContentTaskUtils.waitForEvent(
@@ -229,10 +244,13 @@ describe("Agent monitor card in a Smart Window chat", () => {
         await SpecialPowers.spawn(aichatBrowser, [], async () => {
           const chatContent = content.document.querySelector("ai-chat-content");
 
-          const card = await ContentTaskUtils.waitForCondition(
-            () => chatContent.shadowRoot?.querySelector("agent-monitor-item"),
-            "Wait for agent-monitor-item"
+          await ContentTaskUtils.waitForMutationCondition(
+            chatContent.shadowRoot,
+            { childList: true, subtree: true },
+            () => chatContent.shadowRoot.querySelector("agent-monitor-item")
           );
+          const card =
+            chatContent.shadowRoot.querySelector("agent-monitor-item");
           await card.updateComplete;
 
           const updated = ContentTaskUtils.waitForEvent(
@@ -408,10 +426,13 @@ describe("Agent monitor card in a Smart Window chat", () => {
 
         await SpecialPowers.spawn(aichatBrowser, [openTitle], async title => {
           const chatContent = content.document.querySelector("ai-chat-content");
-          const card = await ContentTaskUtils.waitForCondition(
-            () => chatContent.shadowRoot?.querySelector("agent-monitor-item"),
-            "Wait for agent-monitor-item"
+          await ContentTaskUtils.waitForMutationCondition(
+            chatContent.shadowRoot,
+            { childList: true, subtree: true },
+            () => chatContent.shadowRoot.querySelector("agent-monitor-item")
           );
+          const card =
+            chatContent.shadowRoot.querySelector("agent-monitor-item");
           const chipLabels = () =>
             [
               ...card.shadowRoot.querySelectorAll(
@@ -536,10 +557,12 @@ function getDisplayCardActionDetail(
     [{ selector, matchText, edit, eventType, innerSelector }],
     async args => {
       const chatContent = content.document.querySelector("ai-chat-content");
-      const card = await ContentTaskUtils.waitForCondition(
-        () => chatContent.shadowRoot?.querySelector("agent-monitor-item"),
-        "Wait for agent-monitor-item"
+      await ContentTaskUtils.waitForMutationCondition(
+        chatContent.shadowRoot,
+        { childList: true, subtree: true },
+        () => chatContent.shadowRoot.querySelector("agent-monitor-item")
       );
+      const card = chatContent.shadowRoot.querySelector("agent-monitor-item");
       await card.updateComplete;
       Assert.equal(
         card.getAttribute("mode"),
@@ -602,10 +625,12 @@ function getDisplayCardActionDetail(
 function showTimeDropdown(aichatBrowser, pinTo) {
   return SpecialPowers.spawn(aichatBrowser, [pinTo], async edge => {
     const chatContent = content.document.querySelector("ai-chat-content");
-    const cardEl = await ContentTaskUtils.waitForCondition(
-      () => chatContent.shadowRoot?.querySelector("agent-monitor-item"),
-      "Wait for agent-monitor-item"
+    await ContentTaskUtils.waitForMutationCondition(
+      chatContent.shadowRoot,
+      { childList: true, subtree: true },
+      () => chatContent.shadowRoot.querySelector("agent-monitor-item")
     );
+    const cardEl = chatContent.shadowRoot.querySelector("agent-monitor-item");
     const card = cardEl.wrappedJSObject || cardEl;
     await card.updateComplete;
 

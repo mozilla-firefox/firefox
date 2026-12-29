@@ -1,6 +1,9 @@
 /* Any copyright is dedicated to the Public Domain.
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 
+const { AIWindowTelemetry } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/AIWindowTelemetry.sys.mjs"
+);
 const { SearchBrowsingHistoryTool } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/tools/SearchBrowsingHistoryTool.sys.mjs"
 );
@@ -9,6 +12,20 @@ describe("smartwindow history thumbnails", () => {
   const page = useSharedAIWindow({ engine: true });
   const sandbox = useSandbox();
   let fakeHistoryResults;
+
+  function promiseGridRecording(name) {
+    const recorded = Promise.withResolvers();
+    const { recordHistoryGridEvent } = AIWindowTelemetry;
+    sandbox
+      .stub(AIWindowTelemetry, "recordHistoryGridEvent")
+      .callsFake((aiWindow, data, event) => {
+        recordHistoryGridEvent(aiWindow, data, event);
+        if (aiWindow === page.aiWindow && event === name) {
+          recorded.resolve();
+        }
+      });
+    return recorded.promise;
+  }
 
   beforeEach(async () => {
     await Services.fog.testFlushAllChildren();
@@ -25,6 +42,7 @@ describe("smartwindow history thumbnails", () => {
   describe("when user searches for history results", () => {
     it("records a history_displayed event", async () => {
       const browser = page.browser;
+      const recorded = promiseGridRecording("AIChatContent:HistoryGridRender");
 
       await typeInSmartbar(browser, "show me sites in browsing history");
       await submitSmartbar(browser);
@@ -41,7 +59,8 @@ describe("smartwindow history thumbnails", () => {
       );
       Assert.ok(hasAIChatGrid, "Should have rendered the grid");
 
-      const events = await waitForHistoryTelemetry("historyDisplayed");
+      await recorded;
+      const events = Glean.smartWindow.historyDisplayed.testGetValue();
       Assert.equal(
         events.length,
         1,
@@ -67,6 +86,9 @@ describe("smartwindow history thumbnails", () => {
     describe("when the user clicks on an item", () => {
       it("records a history_click event", async () => {
         const browser = page.browser;
+        const recorded = promiseGridRecording(
+          "AIChatContent:HistoryGridItemClick"
+        );
 
         await typeInSmartbar(browser, "show me sites in browsing history");
         await submitSmartbar(browser);
@@ -82,7 +104,8 @@ describe("smartwindow history thumbnails", () => {
         Assert.ok(clicked, "Should have clicked a grid item");
         useTabs().track(await newTabPromise);
 
-        const events = await waitForHistoryTelemetry("historyClick");
+        await recorded;
+        const events = Glean.smartWindow.historyClick.testGetValue();
         Assert.equal(events.length, 1, "Should record one history_click event");
 
         const { extra } = events[0];

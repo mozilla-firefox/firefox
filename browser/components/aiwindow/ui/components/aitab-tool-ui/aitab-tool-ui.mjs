@@ -35,6 +35,7 @@ export const STATES = [STATE_CHOOSE, STATE_COMPLETE, STATE_DELETED];
  */
 export class AITabToolUI extends MozLitElement {
   static properties = {
+    messageId: { attribute: false },
     state: { type: String },
     title: { type: String },
     viewerURL: { type: String },
@@ -47,6 +48,19 @@ export class AITabToolUI extends MozLitElement {
     this.title = "";
     this.viewerURL = "";
     this.actionsStateOpen = true;
+  }
+
+  updated(changedProperties) {
+    super.updated(changedProperties);
+    if (changedProperties.has("state") || changedProperties.has("messageId")) {
+      this.dispatchEvent(
+        new CustomEvent("aitab-tool-ui:state-changed", {
+          bubbles: true,
+          composed: true,
+          detail: { messageId: this.messageId, state: this.state },
+        })
+      );
+    }
   }
 
   #handleTitleClick(event) {

@@ -130,31 +130,29 @@ describe("smartwindow-option-select", () => {
         select.shadowRoot.querySelector("moz-button"),
         "Focus is delegated to the button"
       );
-    });
-    await BrowserTestUtils.synthesizeKey("KEY_Enter", {}, browser);
-    await SpecialPowers.spawn(browser, [], async () => {
-      const select = content.document.getElementById("test-select");
-      await ContentTaskUtils.waitForCondition(
-        () => select.shadowRoot?.activeElement?.matches(".option-item"),
+
+      const shown = ContentTaskUtils.waitForEvent(select.panelList, "shown");
+      EventUtils.synthesizeKey("KEY_Enter", {}, content);
+      await shown;
+      Assert.ok(
+        select.shadowRoot.activeElement?.matches(".option-item"),
         "An option is focused once the menu is open"
       );
-    });
-    await BrowserTestUtils.synthesizeKey("KEY_ArrowDown", {}, browser);
-    await SpecialPowers.spawn(browser, [], async () => {
-      const select = content.document.getElementById("test-select");
+
+      EventUtils.synthesizeKey("KEY_ArrowDown", {}, content);
       Assert.equal(
         select.shadowRoot.activeElement.dataset.value,
         "b",
         "ArrowDown moves focus to the next option"
       );
-    });
-    await BrowserTestUtils.synthesizeKey("KEY_Enter", {}, browser);
-    await SpecialPowers.spawn(browser, [], async () => {
-      const select = content.document.getElementById("test-select");
-      await ContentTaskUtils.waitForCondition(
-        () => select.value == "b",
-        "Enter selects the focused option"
+
+      const changed = ContentTaskUtils.waitForEvent(
+        select,
+        "smartwindow-option-select:change"
       );
+      EventUtils.synthesizeKey("KEY_Enter", {}, content);
+      await changed;
+      Assert.equal(select.value, "b", "Enter selects the focused option");
     });
   });
 
@@ -178,14 +176,16 @@ describe("smartwindow-option-select", () => {
         ["Model A", "Model B"],
         "Menu items show their plain-text labels"
       );
-      await ContentTaskUtils.waitForCondition(
-        () => select.button.label === "A",
+      Assert.equal(
+        select.button.label,
+        "A",
         "Closed button shows the buttonLabel"
       );
       select.value = "b";
       await select.updateComplete;
-      await ContentTaskUtils.waitForCondition(
-        () => select.button.label === "Model B",
+      Assert.equal(
+        select.button.label,
+        "Model B",
         "Closed button falls back to the label"
       );
     });
@@ -207,14 +207,16 @@ describe("smartwindow-option-select", () => {
       ];
       select.value = "auto";
       await select.updateComplete;
-      await ContentTaskUtils.waitForCondition(
-        () => select.button.textContent.trim() === "Auto",
-        "Closed button shows the Fluent label"
+      await ContentTaskUtils.waitForMutationCondition(
+        select.button,
+        { childList: true, subtree: true, characterData: true },
+        () => select.button.textContent.trim() === "Auto"
       );
       select.value = "qwen";
       await select.updateComplete;
-      await ContentTaskUtils.waitForCondition(
-        () => select.button.label === "Qwen",
+      Assert.equal(
+        select.button.label,
+        "Qwen",
         "Closed button shows the plain-text label"
       );
     });

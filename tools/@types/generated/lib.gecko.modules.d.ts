@@ -348,6 +348,7 @@ export interface Modules {
   "moz-src:///browser/components/aiwindow/models/tools/Tool.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/models/tools/Tool.sys.mjs"),
   "moz-src:///browser/components/aiwindow/models/tools/ToolBroker.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/models/tools/ToolBroker.sys.mjs"),
   "moz-src:///browser/components/aiwindow/ui/actors/AIChatContentChild.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/actors/AIChatContentChild.sys.mjs"),
+  "moz-src:///browser/components/aiwindow/ui/actors/AIChatContentParent.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/actors/AIChatContentParent.sys.mjs"),
   "moz-src:///browser/components/aiwindow/ui/actors/AITabParent.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/actors/AITabParent.sys.mjs"),
   "moz-src:///browser/components/aiwindow/ui/actors/SmartActionsPageParent.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/actors/SmartActionsPageParent.sys.mjs"),
   "moz-src:///browser/components/aiwindow/ui/modules/A2UI.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/A2UI.sys.mjs"),

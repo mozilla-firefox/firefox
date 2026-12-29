@@ -9,65 +9,6 @@ const MODEL_REPLY = "Hello from mock.";
 
 const l10n = new Localization(["browser/aiWindow.ftl"]);
 
-/**
- * Waits for the last assistant message to show `text`, then clicks a button
- * in its footer.
- *
- * @param {MozBrowser} aichatBrowser - The chat content browser
- * @param {string} text - The text the message shows
- * @param {string} buttonSelector - The button, inside the footer's shadow root
- */
-async function clickLastAssistantFooterButton(
-  aichatBrowser,
-  text,
-  buttonSelector
-) {
-  await SpecialPowers.spawn(
-    aichatBrowser,
-    [text, buttonSelector],
-    async (shownText, selector) => {
-      const chatContent = content.document.querySelector("ai-chat-content");
-      const lastOf = query =>
-        [...chatContent.shadowRoot.querySelectorAll(query)].at(-1);
-      await ContentTaskUtils.waitForCondition(
-        () =>
-          lastOf('ai-chat-message[data-message-role="assistant"]')
-            ?.shadowRoot?.querySelector(".message-assistant")
-            ?.innerText.trim() === shownText,
-        "Waiting for the assistant message to show its text"
-      );
-      const find = () => lastOf("assistant-message-footer");
-      await ContentTaskUtils.waitForMutationCondition(
-        chatContent.shadowRoot,
-        { childList: true, subtree: true },
-        find
-      );
-      const footer = find();
-      await footer.updateComplete;
-      footer.shadowRoot.querySelector(selector).click();
-    }
-  );
-}
-
-/**
- * Asserts that copying the last assistant message puts `expected` on the
- * clipboard.
- *
- * @param {MozBrowser} aichatBrowser - The chat content browser
- * @param {string} expected - The text the message shows
- */
-async function assertLastAssistantMessageCopied(aichatBrowser, expected) {
-  // promiseClipboardChange starts watching the clipboard before it calls
-  // the click, so the click has to be passed in rather than awaited first
-  await SimpleTest.promiseClipboardChange(expected, () =>
-    clickLastAssistantFooterButton(
-      aichatBrowser,
-      expected,
-      "moz-button.copy-button"
-    )
-  );
-}
-
 describe("when the user copies an assistant message", () => {
   useHomeRegion("US");
   let gSidebarBrowser;
@@ -107,23 +48,86 @@ describe("when the user copies an assistant message", () => {
         card.shadowRoot.querySelector("#cancel-create-button").click();
       });
 
-      await assertLastAssistantMessageCopied(
-        gAichatBrowser,
-        await l10n.formatValue("smartwindow-tasks-chat-canceled")
+      const expected = await l10n.formatValue(
+        "smartwindow-tasks-chat-canceled"
       );
+      const messageId = await SpecialPowers.spawn(
+        gAichatBrowser,
+        [expected],
+        shownText => {
+          const root =
+            content.document.querySelector("ai-chat-content").shadowRoot;
+          return ContentTaskUtils.waitForCondition(() => {
+            const reply = [
+              ...root.querySelectorAll(
+                'ai-chat-message[data-message-role="assistant"]'
+              ),
+            ].at(-1);
+            return (
+              reply?.shadowRoot
+                ?.querySelector(".message-assistant")
+                ?.innerText.trim() === shownText && reply.dataset.messageId
+            );
+          }, "Wait for the existing message to show the localized cancellation");
+        }
+      );
+      await assertAssistantMessageCopied(gAichatBrowser, messageId, expected);
     });
   });
 
   describe("that is not localized", () => {
     it("should copy the model's reply", async () => {
       await typeInSmartbar(gSidebarBrowser, "hello");
+      const rendered = promiseAssistantMessageRendered(gSidebarBrowser);
+
       await submitSmartbar(gSidebarBrowser);
       await page.engine.respondTo({
         purpose: "chat",
         response: MODEL_REPLY,
       });
 
-      await assertLastAssistantMessageCopied(gAichatBrowser, MODEL_REPLY);
+      const {
+        detail: { messageId },
+      } = await rendered;
+      await assertAssistantMessageCopied(
+        gAichatBrowser,
+        messageId,
+        MODEL_REPLY
+      );
     });
   });
 });
+
+/**
+ * Copies one assistant message through its footer and checks the clipboard.
+ *
+ * @param {MozBrowser} aichatBrowser - The chat content browser
+ * @param {string} messageId - ID of the assistant message to copy
+ * @param {string} expected - The text the message shows
+ */
+async function assertAssistantMessageCopied(
+  aichatBrowser,
+  messageId,
+  expected
+) {
+  // promiseClipboardChange starts watching the clipboard before it calls
+  // the click, so the click has to be passed in rather than awaited first
+  await SimpleTest.promiseClipboardChange(expected, () =>
+    SpecialPowers.spawn(aichatBrowser, [messageId], async id => {
+      const root = content.document.querySelector("ai-chat-content").shadowRoot;
+      let footer;
+      await ContentTaskUtils.waitForMutationCondition(
+        root,
+        { childList: true, subtree: true },
+        () => {
+          footer = [...root.querySelectorAll("assistant-message-footer")].find(
+            element => (element.wrappedJSObject ?? element).messageId === id
+          );
+          return footer;
+        }
+      );
+      await (footer.wrappedJSObject ?? footer).updateComplete;
+      footer.shadowRoot.querySelector("moz-button.copy-button").click();
+    })
+  );
+}

@@ -425,11 +425,12 @@ function serpHtml(query, { empty }) {
  */
 async function waitForSerp(win, serpUrl) {
   const browser = win.gBrowser.selectedBrowser;
-  await TestUtils.waitForCondition(
-    () => browser.currentURI?.spec?.startsWith(serpUrl),
-    "Foreground tab navigates to the mock SERP URL."
-  );
-  return browser.currentURI.spec;
+  if (browser.currentURI.spec.startsWith(serpUrl)) {
+    return browser.currentURI.spec;
+  }
+  return BrowserTestUtils.browserLoaded(browser, {
+    wantLoad: url => url.startsWith(serpUrl),
+  });
 }
 
 /**

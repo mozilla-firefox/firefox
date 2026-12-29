@@ -38,10 +38,7 @@ describe("Smart Window Ask button", () => {
       await promiseNavigateAndLoad(browser, EXAMPLE_URL);
       // Navigation away from aiWindow.html may auto-open the sidebar via
       // AIWindowTabStatesManager, wait for it to settle.
-      await TestUtils.waitForCondition(
-        () => AIWindowUI.isSidebarOpen(win),
-        "Wait for sidebar to auto-open after navigation"
-      );
+      await waitForSidebarOpen(win);
     });
 
     it("is shown", () => {
@@ -60,10 +57,6 @@ describe("Smart Window Ask button", () => {
     it("is unchecked once the sidebar's close button closes it", async () => {
       Assert.ok(!sidebar.collapsed, "Sidebar is open");
       const aiWindow = await waitForSidebarAIWindow(win);
-      await TestUtils.waitForCondition(
-        () => aiWindow.shadowRoot,
-        "Wait for ai-window shadow root to be ready"
-      );
       const closeButton = aiWindow.shadowRoot.querySelector(
         ".close-sidebar-button"
       );
@@ -90,10 +83,7 @@ describe("Smart Window Ask button", () => {
     describe("with the sidebar closed", () => {
       beforeEach(async () => {
         AIWindowUI.closeSidebar(win);
-        await TestUtils.waitForCondition(
-          () => !AIWindowUI.isSidebarOpen(win),
-          "Wait for sidebar to close"
-        );
+        await waitForSidebarClosed(win);
         // The window switcher feature callout gets in front of the Ask
         // button if it exists, so close it before clicking the button.
         const switcherFeatureCallout = win.document.querySelector(

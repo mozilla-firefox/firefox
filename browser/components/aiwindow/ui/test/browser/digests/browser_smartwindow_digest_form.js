@@ -78,10 +78,7 @@ async function clickSubmit(win, el) {
   const button = $(el, ".submit-button");
   await button.updateComplete;
   button.scrollIntoView({ block: "center" });
-  await TestUtils.waitForCondition(
-    () => button.getBoundingClientRect().width,
-    "The submit button has rendered"
-  );
+  await waitForRenderedWidth(button);
   await new Promise(resolve => win.requestAnimationFrame(resolve));
   EventUtils.synthesizeMouseAtCenter(button, {}, win);
 }
@@ -176,12 +173,10 @@ describe("smartwindow-digest-form", () => {
       el.addEventListener("digest-form:save-success", onSaveEvent);
       el.addEventListener("digest-form:save-error", onSaveEvent);
 
-      await clickSubmit(win, el);
       const description = $(el, ".description-input");
-      await TestUtils.waitForCondition(
-        () => el.shadowRoot?.activeElement == description,
-        "Focus moves to the description"
-      );
+      const focused = BrowserTestUtils.waitForEvent(description, "focus");
+      await clickSubmit(win, el);
+      await focused;
 
       ok(
         description.hasAttribute("invalid"),
@@ -286,8 +281,11 @@ describe("smartwindow-digest-form", () => {
           await el.updateComplete;
         }
 
-        await TestUtils.waitForCondition(
-          () => chips()[0].iconSrc === "page-icon:https://www.example.com/",
+        const [chip] = chips();
+        await chip.updateComplete;
+        await waitForChange(
+          chip.shadowRoot,
+          () => chip.iconSrc === "page-icon:https://www.example.com/",
           "A site visited only on www shows the www site's icon"
         );
         is(
@@ -304,33 +302,28 @@ describe("smartwindow-digest-form", () => {
       await openForm({ digest: await suggestedDigest() });
       const button = $(el, ".memory-tooltip-trigger");
       const tooltip = $(el, ".memory-tooltip");
-      await TestUtils.waitForCondition(
-        () => button.getBoundingClientRect().width,
-        "The memory-tooltip trigger has rendered"
-      );
+      await button.updateComplete;
+      await waitForRenderedWidth(button);
 
+      const opened = waitForPopoverState(tooltip, "open");
       EventUtils.synthesizeMouseAtCenter(button, {}, win);
-      await TestUtils.waitForCondition(
-        () => tooltip.matches(":popover-open"),
-        "The trigger opens the memory-tooltip"
-      );
+      await opened;
+      ok(tooltip.matches(":popover-open"), "The trigger opens the tooltip");
       is(
         button.ariaExpanded,
         "true",
         "The trigger reports the memory-tooltip as open"
       );
 
+      const closed = waitForPopoverState(tooltip, "closed");
       EventUtils.synthesizeKey("KEY_Escape", {}, win);
-      await TestUtils.waitForCondition(
-        () => !tooltip.matches(":popover-open"),
-        "Escape closes the memory-tooltip"
-      );
+      await closed;
+      ok(!tooltip.matches(":popover-open"), "Escape closes the tooltip");
 
+      const reopened = waitForPopoverState(tooltip, "open");
       EventUtils.synthesizeMouseAtCenter(button, {}, win);
-      await TestUtils.waitForCondition(
-        () => tooltip.matches(":popover-open"),
-        "The memory-tooltip opens again"
-      );
+      await reopened;
+      ok(tooltip.matches(":popover-open"), "The tooltip opens again");
       // Fluent fills in the link's text, and so its width, after the tooltip
       // renders.
       const paragraph = tooltip.querySelector("[data-l10n-id]");
@@ -536,10 +529,10 @@ describe("smartwindow-digest-form", () => {
       const [toast] = toasts();
       is(toast?.type, "success", "A success toast is shown");
       is(toast.digest.id, suggested.id, "The toast is for the new digest");
-      await TestUtils.waitForCondition(
-        () => toast.matches(":popover-open"),
-        "The toast opens"
-      );
+      if (!toast.matches(":popover-open")) {
+        await waitForPopoverState(toast, "open");
+      }
+      ok(toast.matches(":popover-open"), "The toast opens");
     });
 
     it("starts the new digest's highlight after creating it", async () => {

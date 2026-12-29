@@ -3,12 +3,6 @@
 
 "use strict";
 
-// AI chat content loads Fluent strings asynchronously, which may not complete
-// before the test finishes. This is expected and doesn't affect test behavior.
-PromiseTestUtils.allowMatchingRejectionsGlobally(
-  /Missing message.*smartwindow-messages-document-title/
-);
-
 /**
  * Switches the window mode between classic and smart by clicking an
  * option in the window switcher panel
@@ -29,51 +23,30 @@ async function switchWindowFromPanel(win, aiWindow) {
   // which it tears down once hidden
   const panel = view.closest("panel");
 
+  const hidden = BrowserTestUtils.waitForEvent(panel, "popuphidden");
   view
     .querySelector(
       aiWindow ? "#ai-window-switch-ai" : "#ai-window-switch-classic"
     )
     .click();
 
-  await TestUtils.waitForCondition(
-    () => AIWindowTestUtils.isAIWindow(win) === aiWindow,
+  await hidden;
+
+  Assert.equal(
+    AIWindowTestUtils.isAIWindow(win),
+    aiWindow,
     `Window should be in ${aiWindow ? "Smart" : "Classic"} Window mode`
   );
-  await TestUtils.waitForCondition(
-    () => panel.state === "closed",
-    "Panel should close after switching"
-  );
+  Assert.equal(panel.state, "closed", "Panel should close after switching");
 }
 
 describe("When the window switcher button exists", () => {
-  let win;
-
-  beforeEach(async () => {
-    await SpecialPowers.pushPrefEnv({
-      set: [
-        ["browser.smartwindow.enabled", true],
-        ["sidebar.verticalTabs", false],
-        ["browser.ai.control.smartWindow", "default"],
-        ["browser.ai.control.default", "available"],
-      ],
-      clear: [["browser.startup.homepage"]],
-    });
-  });
-
-  useSkipSignIn();
-
-  afterEach(async () => {
-    if (win) {
-      await BrowserTestUtils.closeWindow(win);
-    }
-    await SpecialPowers.popPrefEnv();
-    win = null;
-  });
+  useWindowSwitcherTest();
 
   describe("and is switching modes", () => {
     it("is visible only when Smart Window is enabled", async () => {
       Services.prefs.setBoolPref("browser.smartwindow.enabled", false);
-      win = await BrowserTestUtils.openNewBrowserWindow();
+      const win = closeAfterTest(await BrowserTestUtils.openNewBrowserWindow());
       const button = win.document.getElementById("ai-window-toggle");
 
       Assert.ok(
@@ -96,7 +69,7 @@ describe("When the window switcher button exists", () => {
     });
 
     it("switches a window from classic to smart mode", async () => {
-      win = await BrowserTestUtils.openNewBrowserWindow();
+      const win = closeAfterTest(await BrowserTestUtils.openNewBrowserWindow());
 
       await switchWindowFromPanel(win, true);
 
@@ -111,7 +84,7 @@ describe("When the window switcher button exists", () => {
     });
 
     it("switches a window from smart to classic mode", async () => {
-      win = await openAIWindow();
+      const win = closeAfterTest(await openAIWindow());
 
       await switchWindowFromPanel(win, false);
 
@@ -125,7 +98,7 @@ describe("When the window switcher button exists", () => {
     });
 
     it("switches to classic mode on account logout", async () => {
-      win = await openAIWindow();
+      const win = closeAfterTest(await openAIWindow());
 
       AIWindow._onAccountLogout();
 
@@ -140,10 +113,9 @@ describe("When the window switcher button exists", () => {
         "browser.startup.homepage",
         "https://example.com|www.example.com|https://example.org"
       );
-      win = await openAIWindow();
-
-      // Toggle to classic first so we can load custom homepage URLs
-      AIWindow.toggleAIWindow(win, false);
+      const win = closeAfterTest(
+        await BrowserTestUtils.openNewBrowserWindow({ aiWindow: false })
+      );
 
       const tab1 = await BrowserTestUtils.openNewForegroundTab(
         win.gBrowser,
@@ -156,20 +128,32 @@ describe("When the window switcher button exists", () => {
 
       // Toggle to AI Window - custom homepage tabs should be reconciled.
       // The schemeless "www.example.com" entry is gracefully skipped.
+      const firstLoaded = BrowserTestUtils.browserLoaded(tab1.linkedBrowser, {
+        wantLoad: AIWINDOW_URL,
+      });
+      const secondLoaded = BrowserTestUtils.browserLoaded(tab2.linkedBrowser, {
+        wantLoad: AIWINDOW_URL,
+      });
       AIWindow.toggleAIWindow(win, true);
+      await Promise.all([firstLoaded, secondLoaded]);
+      await Promise.all(
+        [tab1, tab2].map(tab => tab.linkedBrowser.contentDocument.l10n.ready)
+      );
 
-      await TestUtils.waitForCondition(
-        () => tab1.linkedBrowser.currentURI.spec === AIWINDOW_URL,
+      Assert.equal(
+        tab1.linkedBrowser.currentURI.spec,
+        AIWINDOW_URL,
         "Tab with first custom homepage url should be reconciled to Smart Window url"
       );
-      await TestUtils.waitForCondition(
-        () => tab2.linkedBrowser.currentURI.spec === AIWINDOW_URL,
+      Assert.equal(
+        tab2.linkedBrowser.currentURI.spec,
+        AIWINDOW_URL,
         "Tab with second custom homepage url should be reconciled to Smart Window url"
       );
     });
 
     it("hides the sidebar when switching to classic mode", async () => {
-      win = await openAIWindow();
+      const win = closeAfterTest(await openAIWindow());
 
       await BrowserTestUtils.loadURIString({
         browser: win.gBrowser.selectedBrowser,
@@ -190,110 +174,6 @@ describe("When the window switcher button exists", () => {
       Assert.ok(
         !AIWindowUI.isSidebarOpen(win),
         "Sidebar should be closed after switching to classic mode"
-      );
-    });
-  });
-
-  describe("and changes its toolbar placement", () => {
-    it("moves to nav-bar with vertical tabs and back to TabsToolbar without", async () => {
-      win = await openAIWindow();
-      const button = win.document.getElementById("ai-window-toggle");
-      const tabsToolbar = win.document.getElementById("TabsToolbar");
-      const navBar = win.document.getElementById("nav-bar");
-
-      Assert.equal(
-        button.closest("#TabsToolbar"),
-        tabsToolbar,
-        "Window switcher should initially be in TabsToolbar for horizontal tabs"
-      );
-
-      Services.prefs.setBoolPref("sidebar.verticalTabs", true);
-
-      await waitForChange(
-        navBar,
-        () => button.closest("#nav-bar") === navBar,
-        "Wait for the switcher to move to the nav-bar"
-      );
-
-      Assert.equal(
-        button.closest("#nav-bar"),
-        navBar,
-        "Window switcher should be in nav-bar after enabling vertical tabs"
-      );
-
-      Services.prefs.setBoolPref("sidebar.verticalTabs", false);
-
-      await waitForChange(
-        tabsToolbar,
-        () => button.closest("#TabsToolbar") === tabsToolbar,
-        "Wait for the switcher to move back to the TabsToolbar"
-      );
-
-      Assert.equal(
-        button.closest("#TabsToolbar"),
-        tabsToolbar,
-        "Window switcher should be back in TabsToolbar after going back to horizontal tabs"
-      );
-    });
-  });
-
-  describe("and is affected by AI controls", () => {
-    it("is removed when Smart Window is blocked", async () => {
-      win = await openAIWindow();
-      const button = win.document.getElementById("ai-window-toggle");
-
-      Assert.ok(
-        button && !button.hidden,
-        "Switcher button should exist and be visible when Smart Window is not blocked"
-      );
-
-      Services.prefs.setStringPref("browser.ai.control.smartWindow", "blocked");
-
-      await waitForChange(
-        win.document.documentElement,
-        () => !win.document.getElementById("ai-window-toggle"),
-        "Switcher button should not exist when Smart Window AI control is blocked"
-      );
-    });
-
-    it("is removed when the global AI default is blocked", async () => {
-      win = await openAIWindow();
-      const button = win.document.getElementById("ai-window-toggle");
-
-      Assert.ok(
-        button && !button.hidden,
-        "Switcher button should exist and be visible"
-      );
-
-      Services.prefs.setStringPref("browser.ai.control.default", "blocked");
-
-      await waitForChange(
-        win.document.documentElement,
-        () => !win.document.getElementById("ai-window-toggle"),
-        "Switcher button should not exist when global AI control is blocked"
-      );
-    });
-
-    it("is restored after unblocking the global AI default", async () => {
-      Services.prefs.setStringPref("browser.ai.control.default", "blocked");
-      win = await BrowserTestUtils.openNewBrowserWindow();
-
-      await waitForChange(
-        win.document.documentElement,
-        () => !win.document.getElementById("ai-window-toggle"),
-        "Switcher button should not exist while global AI control is blocked"
-      );
-
-      Services.prefs.setStringPref("browser.ai.control.default", "available");
-
-      await waitForChange(
-        win.document.documentElement,
-        () => win.document.getElementById("ai-window-toggle"),
-        "Switcher button should be recreated after unblocking the global AI control"
-      );
-      Assert.ok(
-        win.CustomizableUI.getPlacementOfWidget("ai-window-toggle"),
-        "Switcher button should be placed back in a toolbar area after unblocking the global AI control"
       );
     });
   });

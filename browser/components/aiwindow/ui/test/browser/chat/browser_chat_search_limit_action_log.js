@@ -51,6 +51,8 @@ describe("action log when the search limit is reached", () => {
 
   it("logs only the searches that ran, not the refused one", async () => {
     const browser = win.gBrowser.selectedBrowser;
+    await AIWindowUI.waitForAiWindowReady(browser);
+    const rendered = promiseAssistantMessageRendered(browser);
 
     await typeInSmartbar(browser, "What is new in Firefox?");
     await submitSmartbar(browser);
@@ -64,7 +66,8 @@ describe("action log when the search limit is reached", () => {
       toolParams: { query: "firefox news again" },
     });
     await engineManager.respondTo({ purpose: "chat", response: REPLY });
-    const actionLogs = await getActionLogs(browser, REPLY);
+    await rendered;
+    const actionLogs = await getActionLogs(browser);
 
     Assert.equal(
       searchManager.mock.callCount,
@@ -85,53 +88,36 @@ describe("action log when the search limit is reached", () => {
 });
 
 /**
- * Waits for the reply and returns the step count and step Fluent IDs of each
- * action log.
+ * Reads the step count and step Fluent IDs of each action log.
  *
  * @param {MozBrowser} browser
- * @param {string} reply - Text of the assistant reply
  * @returns {Promise<Array<{labelCount: number, stepIds: string[]}>>}
  */
-async function getActionLogs(browser, reply) {
-  return SpecialPowers.spawn(
-    await getAichatBrowser(browser),
-    [reply],
-    async expectedReply => {
-      const shadowRoot = await ContentTaskUtils.waitForCondition(
-        () => content.document.querySelector("ai-chat-content")?.shadowRoot,
-        "The chat content is defined"
+async function getActionLogs(browser) {
+  return SpecialPowers.spawn(await getAichatBrowser(browser), [], async () => {
+    const { shadowRoot } = content.document.querySelector("ai-chat-content");
+    const result = [];
+    for (const log of shadowRoot.querySelectorAll("ai-action-result")) {
+      await ContentTaskUtils.waitForMutationCondition(
+        log,
+        { attributes: true, attributeFilter: ["shimmering"] },
+        () => !log.hasAttribute("shimmering")
       );
-      await ContentTaskUtils.waitForCondition(
-        () =>
-          Array.from(shadowRoot.querySelectorAll("ai-chat-message")).some(
-            el => el.wrappedJSObject.message === expectedReply
-          ),
-        "The reply is rendered"
+      log.shadowRoot.querySelector(".action-result-header").click();
+      await ContentTaskUtils.waitForMutationCondition(
+        log.shadowRoot,
+        { childList: true, subtree: true },
+        () => log.shadowRoot.querySelector(".action-result-expanded")
       );
-      const logs = Array.from(shadowRoot.querySelectorAll("ai-action-result"));
-      await ContentTaskUtils.waitForCondition(
-        () => logs.every(log => !log.hasAttribute("shimmering")),
-        "The action logs are complete"
-      );
-
-      const result = [];
-      for (const log of logs) {
-        log.shadowRoot.querySelector(".action-result-header").click();
-        await ContentTaskUtils.waitForCondition(() =>
-          log.shadowRoot?.querySelector(".action-result-expanded")
-        );
-        const label = log.shadowRoot.querySelector(".action-result-label");
-        result.push({
-          labelCount: JSON.parse(label.getAttribute("data-l10n-args")).count,
-          stepIds: Array.from(
-            log.shadowRoot.querySelectorAll(
-              ".action-result-expanded-row-label"
-            ),
-            el => el.getAttribute("data-l10n-id")
-          ),
-        });
-      }
-      return result;
+      const label = log.shadowRoot.querySelector(".action-result-label");
+      result.push({
+        labelCount: JSON.parse(label.getAttribute("data-l10n-args")).count,
+        stepIds: Array.from(
+          log.shadowRoot.querySelectorAll(".action-result-expanded-row-label"),
+          el => el.getAttribute("data-l10n-id")
+        ),
+      });
     }
-  );
+    return result;
+  });
 }

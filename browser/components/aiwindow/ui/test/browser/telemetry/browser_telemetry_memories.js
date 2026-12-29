@@ -28,13 +28,13 @@ describe("Applied memories telemetry", () => {
       const messageId = openChat(aiWindow, appliedMemoriesOpts([VEGAN, CAT]));
       const before = removedPanelEvents().length;
 
-      aiWindow.handleFooterAction({
+      await aiWindow.handleFooterAction({
         action: "remove-applied-memory",
         messageId,
         memory: VEGAN,
       });
 
-      const events = await waitForRemovedPanelEvents(before);
+      const events = removedPanelEvents().slice(before);
       Assert.equal(events.length, 1, "One memory removed panel event recorded");
       Assert.equal(
         events[0].extra.memories,
@@ -54,13 +54,13 @@ describe("Applied memories telemetry", () => {
       const messageId = openChat(aiWindow, appliedMemoriesOpts([VEGAN]));
       const before = removedPanelEvents().length;
 
-      aiWindow.handleFooterAction({
+      await aiWindow.handleFooterAction({
         action: "remove-applied-memory",
         messageId,
         memory: VEGAN,
       });
 
-      const events = await waitForRemovedPanelEvents(before);
+      const events = removedPanelEvents().slice(before);
       Assert.equal(events.length, 1, "One memory removed panel event recorded");
       Assert.equal(
         events[0].extra.in_use,
@@ -70,16 +70,82 @@ describe("Applied memories telemetry", () => {
     });
   });
 
-  it("records a memory_applied event when memories are applied", async () => {
-    const { aiWindow, chatId } = await openTelemetryPage(win);
+  describe("when a reply uses a memory", () => {
+    const mock = useMockEngine();
+    usePrefs([["browser.smartwindow.memories.hasSeenMemories", true]]);
 
-    aiWindow.onMemoriesApplied();
+    it("records the memory only when the reply renders", async () => {
+      const { aiWindow, browser, chatId } = await openTelemetryPage(win);
+      await getAichatBrowser(browser);
+      const { id } = await MemoryStore.addMemory(
+        makeMemory(memoryIdSuffix(), "User has a cat")
+      );
+      onTestFinished(() => MemoryStore.hardDeleteMemory(id, "other"));
+      const applied = () => chatEvents(Glean.smartWindow.memoryApplied, chatId);
+      const rendered = BrowserTestUtils.waitForEvent(
+        aiWindow,
+        AIWINDOW_EVENT.ASSISTANT_MESSAGE_RENDERED,
+        true,
+        ({ detail }) => {
+          if (detail.conversationId !== chatId) {
+            return false;
+          }
+          Assert.equal(
+            applied().length,
+            0,
+            "No event before the render acknowledgment"
+          );
+          return true;
+        }
+      );
+      const finished = promiseChatTurnFinished(aiWindow);
 
-    const events = await waitForChatEvents(
-      Glean.smartWindow.memoryApplied,
-      chatId
-    );
-    Assert.equal(events.length, 1, "One memory applied event recorded");
+      await typeInSmartbar(browser, "What pet do I have?");
+      await submitSmartbar(browser);
+      await mock.engine.respondTo({
+        purpose: "chat",
+        response: ["A cat.", `§existing_memory: ${id}§`],
+      });
+      await Promise.all([rendered, finished]);
+
+      Assert.equal(applied().length, 1, "One memory applied event recorded");
+      Assert.equal(
+        applied()[0].extra.message_seq,
+        "2",
+        "It identifies the reply"
+      );
+    });
+
+    it("does not record a memory again when restoring a reply", async () => {
+      const { aiWindow, browser } = await openTelemetryPage(win);
+      await getAichatBrowser(browser);
+      const conversation = new ChatConversation({});
+      conversation.addUserMessage("What pet do I have?");
+      conversation.addAssistantMessage(
+        "text",
+        "A cat.",
+        appliedMemoriesOpts([makeMemory("cat", "User has a cat")])
+      );
+      const tab = win.gBrowser.selectedTab;
+      const restored = BrowserTestUtils.waitForEvent(
+        win,
+        AIWINDOW_EVENT.CONVERSATION_RESTORED,
+        false,
+        ({ detail }) =>
+          detail.mode === "fullpage" &&
+          detail.tab === tab &&
+          detail.conversationId === conversation.id
+      );
+
+      aiWindow.openConversation(conversation);
+      await restored;
+
+      Assert.equal(
+        chatEvents(Glean.smartWindow.memoryApplied, conversation.id).length,
+        0,
+        "Restored memories do not count as newly applied"
+      );
+    });
   });
 
   it("records a memory_applied_click event when the panel opens", async () => {
@@ -91,7 +157,7 @@ describe("Applied memories telemetry", () => {
       open: true,
     });
 
-    const events = await waitForChatEvents(
+    const events = chatEvents(
       Glean.smartWindow.memoryAppliedClick,
       aiWindow.conversationId.toString()
     );
@@ -107,7 +173,7 @@ describe("Applied memories telemetry", () => {
       messageId: null,
     });
 
-    const events = await waitForChatEvents(
+    const events = chatEvents(
       Glean.smartWindow.retryNoMemories,
       aiWindow.conversationId.toString()
     );
@@ -155,15 +221,4 @@ function openChat(aiWindow, assistantOpts) {
  */
 function removedPanelEvents() {
   return Glean.smartWindow.memoryRemovedPanel.testGetValue() ?? [];
-}
-
-/**
- * @param {number} before - The event count before the test's action.
- * @returns {Promise<object[]>} The events recorded since.
- */
-function waitForRemovedPanelEvents(before) {
-  return TestUtils.waitForCondition(() => {
-    const events = removedPanelEvents().slice(before);
-    return events.length && events;
-  }, "memory removed panel telemetry should be recorded");
 }

@@ -136,16 +136,13 @@ describe("Smart Form Fill autocomplete reclassification", () => {
     await openAutocomplete(win, "#email", engine);
     await closeAutocomplete(browser);
 
-    const { item, handledSchemas } = await openAutocomplete(
-      win,
-      "#reference",
-      engine,
-      { expectedSchemas: [] }
-    );
+    const { item } = await openAutocomplete(win, "#reference", engine, {
+      expectedSchemas: [],
+    });
 
     Assert.ok(item, "The field should offer Smart Form Fill");
     Assert.equal(
-      handledSchemas.size,
+      engine.engines.get(SMART_FORM_FILL_MODEL_PURPOSE).runRequests.size,
       0,
       "Focusing the field should not ask the model again"
     );

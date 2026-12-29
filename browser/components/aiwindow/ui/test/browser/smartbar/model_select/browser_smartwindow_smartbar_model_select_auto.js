@@ -58,12 +58,7 @@ describe("Auto in the Smartbar model select", () => {
 
     it("offers Auto once the pref turns on", async () => {
       Services.prefs.setBoolPref(AUTO_MODEL_PREF, true);
-      await TestUtils.waitForCondition(
-        () =>
-          AUTO_MODEL_CHOICE_ID in
-          browser.contentDocument.querySelector("ai-window").availableModels,
-        "Wait for Auto to be offered"
-      );
+      await waitForAutoModelAvailability(browser, true);
 
       const { items } = await getModelSelectContents(browser);
       Assert.deepEqual(
@@ -174,17 +169,19 @@ describe("Auto in the Smartbar model select", () => {
         await typeInSmartbar(browser, "First message");
         await submitSmartbar(browser);
         await mock.engine.respondTo({ purpose: "chat", response: "Hi." });
-        await TestUtils.waitForCondition(
-          () => Glean.smartWindow.modelResponse.testGetValue()?.length,
-          "Wait for the first turn to complete"
-        );
+        await waitForSmartbarIdle(browser);
         loadSystemPrompt.resetHistory();
 
-        await switchSmartbarModel(browser, "4");
-        await TestUtils.waitForCondition(
-          () => loadSystemPrompt.called,
-          "Wait for the system prompt to reload"
+        const chromeWindow = browser.documentGlobal;
+        const tab = chromeWindow.gBrowser.getTabForBrowser(browser);
+        const modelChanged = BrowserTestUtils.waitForEvent(
+          chromeWindow,
+          AIWINDOW_EVENT.MODEL_CHANGED,
+          false,
+          ({ detail }) => detail.tab === tab && detail.modelChoiceId === "4"
         );
+        await switchSmartbarModel(browser, "4");
+        await modelChanged;
 
         Assert.deepEqual(
           loadSystemPrompt.lastCall.args[0],
@@ -300,15 +297,7 @@ describe("Auto in the sidebar model select", () => {
     await BrowserTestUtils.switchTab(testWin.gBrowser, tabA);
     await waitForSelectedModel(browserSidebar, defaultModel);
     Services.prefs.setBoolPref(AUTO_MODEL_PREF, false);
-    await TestUtils.waitForCondition(
-      () =>
-        !(
-          AUTO_MODEL_CHOICE_ID in
-          browserSidebar.contentDocument.querySelector("ai-window")
-            .availableModels
-        ),
-      "Wait for Auto to leave the available models"
-    );
+    await waitForAutoModelAvailability(browserSidebar, false);
 
     await BrowserTestUtils.switchTab(testWin.gBrowser, tabB);
     await waitForSelectedModel(browserSidebar, defaultModel);
@@ -358,38 +347,56 @@ async function openModelChoiceTab({
  * @param {MozBrowser} browser - The browser element
  */
 async function getModelSelectContents(browser) {
-  return SpecialPowers.spawn(browser, [], async () => {
-    const aiWindowElement = content.document.querySelector("ai-window");
-    const modelSelect = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement.smartbar?.querySelector("input-model-select"),
-      "Wait for the model select"
-    );
-    await ContentTaskUtils.waitForCondition(
-      () => modelSelect.shadowRoot?.querySelector("button.model-item"),
-      "Wait for the model items"
-    );
-    const button = modelSelect.shadowRoot.querySelector("moz-button");
-    const items = [
-      ...modelSelect.shadowRoot.querySelectorAll("button.model-item"),
-    ].map(item => ({
-      icon: item
-        .querySelector(".model-item-icon")
-        .getAttribute("src")
-        .match(/model-choice-(.+)\.svg/)[1],
-      labelL10nId: item
-        .querySelector(".model-item-label")
-        .getAttribute("data-l10n-id"),
-      detailsL10nId: item
-        .querySelector(".model-item-details")
-        .getAttribute("data-l10n-id"),
-      badges: [...item.querySelectorAll("moz-badge")].map(badge =>
-        badge.getAttribute("data-l10n-id")
-      ),
-    }));
-    return {
-      buttonL10nId: button.getAttribute("data-l10n-id"),
-      buttonLabel: button.getAttribute("label"),
-      items,
-    };
-  });
+  const modelSelect = await getRenderedModelSelect(browser);
+  const button = modelSelect.shadowRoot.querySelector("moz-button");
+  const items = [
+    ...modelSelect.shadowRoot.querySelectorAll("button.model-item"),
+  ].map(item => ({
+    icon: item
+      .querySelector(".model-item-icon")
+      .getAttribute("src")
+      .match(/model-choice-(.+)\.svg/)[1],
+    labelL10nId: item
+      .querySelector(".model-item-label")
+      .getAttribute("data-l10n-id"),
+    detailsL10nId: item
+      .querySelector(".model-item-details")
+      .getAttribute("data-l10n-id"),
+    badges: [...item.querySelectorAll("moz-badge")].map(badge =>
+      badge.getAttribute("data-l10n-id")
+    ),
+  }));
+  return {
+    buttonL10nId: button.getAttribute("data-l10n-id"),
+    buttonLabel: button.getAttribute("label"),
+    items,
+  };
+}
+
+/**
+ * @param {MozBrowser} browser - The browser hosting the model picker.
+ * @returns {Promise<Element>} The rendered model picker.
+ */
+async function getRenderedModelSelect(browser) {
+  const { smartbar } = await AIWindowUI.waitForAiWindowReady(browser);
+  const modelSelect = smartbar.querySelector("input-model-select");
+  await modelSelect.updateComplete;
+  return modelSelect;
+}
+
+/**
+ * @param {MozBrowser} browser - The browser hosting the model picker.
+ * @param {boolean} offered - Whether Auto should be offered in the picker.
+ */
+async function waitForAutoModelAvailability(browser, offered) {
+  const modelSelect = await getRenderedModelSelect(browser);
+  const { shadowRoot } = modelSelect;
+  await waitForChange(
+    shadowRoot,
+    () =>
+      !!shadowRoot.querySelector(
+        'button.model-item img[src$="model-choice-auto.svg"]'
+      ) === offered,
+    "The model picker updates availability of Auto"
+  );
 }

@@ -85,29 +85,20 @@ describe("Smartbar focus", () => {
         "Sanity check: keyboard focus shows the ring"
       );
 
-      const outlineOnButton = await SpecialPowers.spawn(
-        browser,
-        [],
-        async () => {
-          const aiWindowElement = content.document.querySelector("ai-window");
-          const smartbar = aiWindowElement.smartbar;
-          EventUtils.synthesizeKey("KEY_Tab", {}, content);
-          await ContentTaskUtils.waitForCondition(
-            () =>
-              aiWindowElement.shadowRoot.activeElement ==
-              smartbar.querySelector("context-icon-button"),
-            "Wait for focus to move to the button"
-          );
-          const style = content.getComputedStyle(
-            smartbar.querySelector(".urlbar-background")
-          );
-          return {
-            style: style.outlineStyle,
-            width: style.outlineWidth,
-            color: style.outlineColor,
-          };
-        }
+      const { smartbar } = await AIWindowUI.waitForAiWindowReady(browser);
+      const button = smartbar.querySelector("context-icon-button");
+      const focused = BrowserTestUtils.waitForEvent(button, "focusin");
+      const win = browser.contentWindow;
+      EventUtils.synthesizeKey("KEY_Tab", {}, win);
+      await focused;
+      const style = win.getComputedStyle(
+        smartbar.querySelector(".urlbar-background")
       );
+      const outlineOnButton = {
+        style: style.outlineStyle,
+        width: style.outlineWidth,
+        color: style.outlineColor,
+      };
 
       Assert.ok(
         !isVisibleOutline(outlineOnButton),
@@ -368,10 +359,7 @@ describe("Smartbar focus", () => {
       const result = await SpecialPowers.spawn(browser, [], async () => {
         const smartbar = content.document.querySelector("ai-window").smartbar;
         smartbar.inputField.blur();
-        await ContentTaskUtils.waitForCondition(
-          () => !smartbar.focused,
-          "Smartbar should not be focused"
-        );
+        Assert.ok(!smartbar.focused, "Smartbar should not be focused");
         const buttonContainer = smartbar.querySelector(
           ".smartbar-button-container"
         );
@@ -437,17 +425,10 @@ describe("Smartbar focus", () => {
         win.BrowserCommands.openTab();
 
         const tab = tabs.track(await opened);
-        const smartbarFocused = await SpecialPowers.spawn(
-          tab.linkedBrowser,
-          [],
-          async () => {
-            const smartbar = await ContentTaskUtils.waitForCondition(
-              () => content.document.querySelector("ai-window")?.smartbar,
-              "Wait for Smartbar to be rendered"
-            );
-            return smartbar.focused;
-          }
+        const { smartbar } = await AIWindowUI.waitForAiWindowReady(
+          tab.linkedBrowser
         );
+        const smartbarFocused = smartbar.focused;
         Assert.ok(
           !smartbarFocused,
           "Smartbar should not take focus on a new tab"
@@ -465,25 +446,18 @@ describe("Smartbar focus", () => {
  * @returns {Promise<object>} Computed outline properties of the bar.
  */
 async function getAutoFocusOutline(pageBrowser) {
-  return SpecialPowers.spawn(pageBrowser, [], async () => {
-    const aiWindowElement = content.document.querySelector("ai-window");
-    const smartbar = await ContentTaskUtils.waitForCondition(
-      () => aiWindowElement.smartbar,
-      "Wait for Smartbar to be rendered"
-    );
-    await ContentTaskUtils.waitForCondition(
-      () => smartbar.focused,
-      "Wait for initial auto-focus"
-    );
-    const style = content.getComputedStyle(
-      smartbar.querySelector(".urlbar-background")
-    );
-    return {
-      style: style.outlineStyle,
-      width: style.outlineWidth,
-      color: style.outlineColor,
-    };
-  });
+  const { smartbar } = await AIWindowUI.waitForAiWindowReady(pageBrowser);
+  if (!smartbar.focused) {
+    await BrowserTestUtils.waitForEvent(smartbar.inputField, "focusin");
+  }
+  const style = pageBrowser.contentWindow.getComputedStyle(
+    smartbar.querySelector(".urlbar-background")
+  );
+  return {
+    style: style.outlineStyle,
+    width: style.outlineWidth,
+    color: style.outlineColor,
+  };
 }
 
 /**
@@ -512,10 +486,7 @@ async function clickAndTypeInSmartbar(pageBrowser, { suppressQueries }) {
     smartbar.suppressStartQuery({ permanent: true });
   }
   smartbar.inputField.blur();
-  await TestUtils.waitForCondition(
-    () => !smartbar.focused,
-    "Wait for Smartbar to lose focus"
-  );
+  Assert.ok(!smartbar.focused, "Smartbar should lose focus");
 
   EventUtils.synthesizeMouseAtCenter(smartbar.inputField, {}, win);
   const rightAfterClick = outlineOf();

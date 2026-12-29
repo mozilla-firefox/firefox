@@ -26,22 +26,22 @@ describe("closing the tab a sidebar chat was sent from", () => {
   it("aborts the sidebar generation", async () => {
     await typeInSmartbar(sidebarBrowser, "from sidebar");
     await submitSmartbar(sidebarBrowser);
-    await TestUtils.waitForCondition(
-      () => Chat.fetchWithHistory.called,
-      "Wait for the sidebar chat turn"
-    );
-    const { signal } = Chat.fetchWithHistory.firstCall.args[0];
+    await page.engine.captureRequest({ purpose: "chat" });
+    const conversation = getChatConversation(sidebarBrowser);
+    const turn = Chat.fetchWithHistory
+      .getCalls()
+      .find(call => call.args[0].conversation === conversation);
+    const { signal } = turn.args[0];
     Assert.ok(
       !signal.aborted,
       "Signal should not be aborted while the tab is alive"
     );
 
+    const aborted = BrowserTestUtils.waitForEvent(signal, "abort");
     await BrowserTestUtils.removeTab(tab, { skipSessionStore: true });
 
-    await TestUtils.waitForCondition(
-      () => signal.aborted,
-      "Signal should be aborted after the captured tab is closed"
-    );
+    await aborted;
+    Assert.ok(signal.aborted, "Closing the captured tab aborts the signal");
     Assert.ok(
       !page.win.closed,
       "Window should remain open; abort came from the single tab close"

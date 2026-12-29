@@ -26,10 +26,7 @@ describe("Sidebar for a tab with a conversation", () => {
 
     // Wait for the full page ai-window to connect so the tab's mode is
     // restored to "fullpage" before we navigate away again.
-    await TestUtils.waitForCondition(
-      () => browser.contentDocument?.querySelector("ai-window:defined"),
-      "Fullpage ai-window should be ready"
-    );
+    await AIWindowUI.waitForAiWindowReady(browser);
     await promiseNavigateAndLoad(browser, "https://example.org/");
 
     Assert.ok(

@@ -256,8 +256,15 @@ describe("Monitor panel", () => {
         ["watching", "paused"],
         "Rows wear the same status pill the task cards do"
       );
-      await TestUtils.waitForCondition(() =>
-        chips.every(chip => chip.shadowRoot?.querySelector("span")?.textContent)
+      await Promise.all(
+        chips.map(async chip => {
+          await chip.updateComplete;
+          await waitForChange(
+            chip.shadowRoot,
+            () => chip.shadowRoot.querySelector("span")?.textContent,
+            "The status pill is localized"
+          );
+        })
       );
       Assert.deepEqual(
         chips.map(chip => chip.shadowRoot.querySelector("span").textContent),

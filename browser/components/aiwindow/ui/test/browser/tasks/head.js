@@ -81,13 +81,14 @@ async function openMonitorPanel(win, monitorCount) {
   EventUtils.synthesizeMouseAtCenter(getMonitorButton(win), {}, win);
   const panel = (await shown).target;
   const contents = panel.querySelector("agent-monitor-panel");
+  await contents.updateComplete;
   if (monitorCount !== undefined) {
-    await TestUtils.waitForCondition(
+    await waitForChange(
+      contents.shadowRoot,
       () => contents.monitors.length === monitorCount,
-      `Waiting for the panel to list ${monitorCount} monitors`
+      `The panel lists ${monitorCount} monitors`
     );
   }
-  await contents.updateComplete;
   return { panel, contents };
 }
 
@@ -169,12 +170,13 @@ async function runWatchCommand(chat, condition) {
   await submitSmartbar(sidebarBrowser);
   await SpecialPowers.spawn(aichatBrowser, [], async () => {
     const chatContent = content.document.querySelector("ai-chat-content");
-    await ContentTaskUtils.waitForCondition(
+    await ContentTaskUtils.waitForMutationCondition(
+      chatContent.shadowRoot,
+      { childList: true, attributes: true, subtree: true },
       () =>
-        chatContent.shadowRoot?.querySelector(
+        chatContent.shadowRoot.querySelector(
           'agent-monitor-item[mode="create"]'
-        ),
-      "Waiting for the watch task card"
+        )
     );
   });
 }
@@ -225,6 +227,34 @@ async function createFromCard(chat, schedule = null) {
 }
 
 /**
+ * Waits for this chat to publish a matching message.
+ *
+ * @param {object} chat - Result of useWatchableChat.
+ * @param {Function} matches - Tests the conversation message.
+ * @returns {Promise<object>}
+ */
+async function waitForWatchChatMessage(chat, matches) {
+  const { conversation } = AIWindowUI.findAiWindow(chat.sidebarBrowser);
+  const current = conversation.messages.find(matches);
+  if (current) {
+    return current;
+  }
+  const updated = Promise.withResolvers();
+  const event = "chat-conversation:message-update";
+  const onMessage = (_event, message) => {
+    if (matches(message)) {
+      updated.resolve(message);
+    }
+  };
+  conversation.on(event, onMessage);
+  try {
+    return await updated.promise;
+  } finally {
+    conversation.off(event, onMessage);
+  }
+}
+
+/**
  * Reads the task confirmation that replaced the setup message in chat.
  *
  * @param {object} chat - Result of useWatchableChat
@@ -232,30 +262,36 @@ async function createFromCard(chat, schedule = null) {
  *   saved Fluent id and args, and the text the chat shows
  */
 async function readConfirmation(chat) {
-  const message = await TestUtils.waitForCondition(
-    () =>
-      chat.sidebarBrowser.contentDocument
-        .querySelector("ai-window")
-        ?.conversation?.messages.find(m =>
-          m.content?.l10nId?.startsWith("smartwindow-tasks-chat-watching")
-        ),
-    "Waiting for the task confirmation"
+  const message = await waitForWatchChatMessage(chat, m =>
+    m.content?.l10nId?.startsWith("smartwindow-tasks-chat-watching")
   );
   const { l10nId, l10nArgs } = message.content;
   const text = await SpecialPowers.spawn(
     chat.aichatBrowser,
-    [l10nId],
-    async id => {
+    [message.id, l10nId],
+    async (messageId, id) => {
       const chatContent = content.document.querySelector("ai-chat-content");
-      let shown = "";
-      await ContentTaskUtils.waitForCondition(() => {
-        const el = Array.from(
-          chatContent.shadowRoot?.querySelectorAll("ai-chat-message") ?? []
-        ).find(m => m.wrappedJSObject.messageL10n?.id === id);
-        shown = el?.wrappedJSObject.localizedText ?? "";
-        return shown;
-      }, "Waiting for the confirmation to render");
-      return shown;
+      const selector = `ai-chat-message[data-message-id="${content.CSS.escape(messageId)}"]`;
+      const findMessage = () => chatContent.shadowRoot.querySelector(selector);
+      await ContentTaskUtils.waitForMutationCondition(
+        chatContent.shadowRoot,
+        { childList: true, attributes: true, subtree: true },
+        findMessage
+      );
+      const element = findMessage();
+      const rendered = element.wrappedJSObject;
+      await rendered.updateComplete;
+      await ContentTaskUtils.waitForMutationCondition(
+        element.shadowRoot,
+        {
+          childList: true,
+          characterData: true,
+          attributes: true,
+          subtree: true,
+        },
+        () => rendered.messageL10n?.id === id && rendered.localizedText
+      );
+      return rendered.localizedText;
     }
   );
   return { l10nId, l10nArgs: { ...l10nArgs }, text };

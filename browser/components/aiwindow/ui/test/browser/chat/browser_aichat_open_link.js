@@ -168,10 +168,12 @@ describe("aichat open link", () => {
       );
       const initialTabCount = gBrowser.tabs.length;
 
+      const selected = BrowserTestUtils.waitForEvent(existingTab, "TabSelect");
       await clickRenderedLink(chatTab.linkedBrowser, TEST_URL);
-
-      await TestUtils.waitForCondition(
-        () => gBrowser.selectedTab === existingTab,
+      await selected;
+      Assert.equal(
+        gBrowser.selectedTab,
+        existingTab,
         "Browser should switch to the existing tab with the matching URL"
       );
 
@@ -313,6 +315,7 @@ describe("aichat open link", () => {
       const prefsTab = await tabs.open("about:preferences");
       gBrowser.selectedTab = chatTab;
       const initialTabCount = gBrowser.tabs.length;
+      const selected = BrowserTestUtils.waitForEvent(prefsTab, "TabSelect");
 
       await SpecialPowers.spawn(chatTab.linkedBrowser, [], async () => {
         content.document.dispatchEvent(
@@ -323,8 +326,10 @@ describe("aichat open link", () => {
         );
       });
 
-      await TestUtils.waitForCondition(
-        () => gBrowser.selectedTab === prefsTab,
+      await selected;
+      Assert.equal(
+        gBrowser.selectedTab,
+        prefsTab,
         "Should switch to existing preferences tab"
       );
       Assert.equal(
@@ -506,6 +511,7 @@ describe("aichat open link", () => {
       existingTab = await tabs.open(TEST_URL);
       gBrowser.selectedTab = chatTab;
       const initialTabCount = gBrowser.tabs.length;
+      const selected = BrowserTestUtils.waitForEvent(existingTab, "TabSelect");
 
       await SpecialPowers.spawn(
         chatTab.linkedBrowser,
@@ -520,8 +526,10 @@ describe("aichat open link", () => {
         }
       );
 
-      await TestUtils.waitForCondition(
-        () => gBrowser.selectedTab === existingTab,
+      await selected;
+      Assert.equal(
+        gBrowser.selectedTab,
+        existingTab,
         "Should switch to the existing tab with the matching URL"
       );
       Assert.equal(

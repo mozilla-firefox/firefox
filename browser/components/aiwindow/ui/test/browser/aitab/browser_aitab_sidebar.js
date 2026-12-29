@@ -106,31 +106,24 @@ async function openEmptySmartPage(
 }
 
 async function getSidebarSnapshot(context) {
-  return SpecialPowers.spawn(
-    context.sidebarBrowser,
-    [MESSAGE_SELECTOR],
-    async selector => {
-      const aiWindow = Cu.waiveXrays(
-        content.document.querySelector("ai-window")
-      );
-      await aiWindow.updateComplete;
-
-      const message = aiWindow.shadowRoot.querySelector(selector);
-      return {
-        messageShown: !!message,
-        icon: message?.querySelector("img").getAttribute("src"),
-        l10nId: message?.querySelector("p").getAttribute("data-l10n-id"),
-        generating: aiWindow.isGenerating,
-        startersShown: aiWindow.showStarters,
-      };
-    }
-  );
+  const aiWindow = AIWindowUI.findAiWindow(context.sidebarBrowser);
+  await aiWindow.updateComplete;
+  const message = aiWindow.shadowRoot.querySelector(MESSAGE_SELECTOR);
+  return {
+    messageShown: !!message,
+    icon: message?.querySelector("img").getAttribute("src"),
+    l10nId: message?.querySelector("p").getAttribute("data-l10n-id"),
+    generating: aiWindow.isGenerating,
+    startersShown: aiWindow.showStarters,
+  };
 }
 
 async function waitForMessage(context, shown) {
-  await TestUtils.waitForCondition(
-    async () => (await getSidebarSnapshot(context)).messageShown === shown,
-    `The Smartpage message should be ${shown ? "shown" : "hidden"}`
+  const aiWindow = AIWindowUI.findAiWindow(context.sidebarBrowser);
+  await waitForChange(
+    aiWindow.shadowRoot,
+    () => !!aiWindow.shadowRoot.querySelector(MESSAGE_SELECTOR) === shown,
+    `The Smart Page message is ${shown ? "shown" : "hidden"}`
   );
 }
 
@@ -148,23 +141,20 @@ async function finishResponse(context) {
     purpose: "title-generation",
     response: "Updated Smart Page",
   });
-  await TestUtils.waitForCondition(
-    async () => !(await getSidebarSnapshot(context)).generating,
-    "The response finishes"
-  );
+  await waitForSmartbarIdle(context.sidebarBrowser);
 }
 
 async function waitForChatMessages(context) {
   const chatBrowser = await getAichatBrowser(context.sidebarBrowser);
-  await SpecialPowers.spawn(chatBrowser, [], () =>
-    ContentTaskUtils.waitForCondition(
+  await SpecialPowers.spawn(chatBrowser, [], async () => {
+    const chatContent = content.document.querySelector("ai-chat-content");
+    await ContentTaskUtils.waitForMutationCondition(
+      chatContent.shadowRoot,
+      { childList: true, subtree: true },
       () =>
-        content.document
-          .querySelector("ai-chat-content")
-          ?.shadowRoot?.querySelectorAll("ai-chat-message").length === 2,
-      "The sidebar displays both chat messages"
-    )
-  );
+        chatContent.shadowRoot.querySelectorAll("ai-chat-message").length === 2
+    );
+  });
 }
 
 async function reopenChatTab(context) {
@@ -172,11 +162,10 @@ async function reopenChatTab(context) {
   const tab = win.gBrowser.selectedTab;
   const conversationId = await getConversationId(context.sidebarBrowser);
 
-  await TestUtils.waitForCondition(async () => {
-    const conversation =
-      await AIWindow.chatStore.findConversationById(conversationId);
-    return conversation?.messageCount === 2;
-  }, "The submitted conversation is persisted");
+  await waitForSavedChat(
+    conversationId,
+    conversation => conversation.messageCount === 2
+  );
 
   await openEmptySmartPage(context);
   await TabStateFlusher.flush(tab.linkedBrowser);
@@ -255,9 +244,19 @@ describe("AI Tab sidebar message", () => {
   it("shows the message again after starting a new chat", async () => {
     await submitPrompt(context);
     await finishResponse(context);
+    const settled = promiseSidebarStarters(
+      context.win,
+      ({ pageUrl, outcome }) => pageUrl === PAGE_URL && outcome === "published"
+    );
 
     await startNewChat(context);
+    const { starters } = await settled;
 
+    Assert.deepEqual(
+      starters,
+      [],
+      "A Smart Page publishes an empty starter set"
+    );
     Assert.ok(
       (await getSidebarSnapshot(context)).messageShown,
       "The new empty chat displays the message"

@@ -124,34 +124,50 @@ function useSharedAITabWindow(options) {
   return useSharedAIWindow(options);
 }
 
+async function waitForAITabHeading(tab, title) {
+  await SpecialPowers.spawn(tab.linkedBrowser, [title], async expectedTitle => {
+    await content.customElements.whenDefined("aitab-page");
+    const page = content.document.querySelector("aitab-page");
+    await page.wrappedJSObject.updateComplete;
+    const findHeader = () => page.shadowRoot.querySelector("aitab-header");
+    await ContentTaskUtils.waitForMutationCondition(
+      page.shadowRoot,
+      { childList: true, subtree: true },
+      findHeader
+    );
+    const header = findHeader();
+    await header.wrappedJSObject.updateComplete;
+    await ContentTaskUtils.waitForMutationCondition(
+      header.shadowRoot,
+      { childList: true, characterData: true, subtree: true },
+      () => header.shadowRoot.querySelector("h1")?.textContent === expectedTitle
+    );
+  });
+}
+
 async function waitForAITabReadyCard(browser, title) {
   const chatBrowser = await getAichatBrowser(browser);
-  // A debug build can take over 5 seconds to generate the page.
-  return SpecialPowers.spawn(chatBrowser, [title], expectedTitle =>
-    ContentTaskUtils.waitForCondition(
-      async () => {
-        const chatContent = content.document.querySelector("ai-chat-content");
-        const card = Array.from(
-          chatContent?.shadowRoot?.querySelectorAll("aitab-tool-ui") ?? []
-        ).at(-1);
-        if (!card) {
-          return null;
-        }
-
-        await card.wrappedJSObject.updateComplete;
-        if (
-          card.wrappedJSObject.state !== "choose" ||
-          card.wrappedJSObject.title !== expectedTitle
-        ) {
-          return null;
-        }
-        return card.wrappedJSObject.viewerURL;
-      },
-      `The generated page card shows "${expectedTitle}"`,
-      100,
-      300
-    )
-  );
+  return SpecialPowers.spawn(chatBrowser, [title], async expectedTitle => {
+    const chatContent = content.document.querySelector("ai-chat-content");
+    const findCard = () =>
+      [...chatContent.shadowRoot.querySelectorAll("aitab-tool-ui")].at(-1);
+    const matches = () => {
+      const card = findCard()?.wrappedJSObject;
+      return card?.state === "choose" && card.title === expectedTitle;
+    };
+    if (!matches()) {
+      await ContentTaskUtils.waitForEvent(
+        chatContent,
+        "aitab-tool-ui:state-changed",
+        false,
+        matches,
+        true
+      );
+    }
+    const card = findCard().wrappedJSObject;
+    await card.updateComplete;
+    return card.viewerURL;
+  });
 }
 
 async function selectAITabTestTab(tab) {
@@ -177,6 +193,24 @@ function getAITabNotification(tab, value) {
 }
 
 /**
+ * Waits for this tab's Smart Page infobar.
+ *
+ * @param {MozTabbrowserTab} tab
+ * @param {string} value - The infobar's value.
+ * @returns {Promise<Element>}
+ */
+function waitForAITabNotification(tab, value) {
+  const box = tab.documentGlobal.gBrowser.getNotificationBox(tab.linkedBrowser);
+  return BrowserTestUtils.waitForMutationCondition(
+    box.stack,
+    { childList: true, subtree: true, attributes: true },
+    () => box.getNotificationWithValue(value),
+    // Creating a page can wait 10 seconds for a thumbnail.
+    { msg: `The tab shows the ${value} infobar`, timeout: 30000 }
+  );
+}
+
+/**
  * Activates a Create Smart Page trigger and resolves once the selected tab
  * shows the creating infobar.
  *
@@ -188,10 +222,7 @@ async function activateAndWaitForAITabCreation(win, activate) {
   const tab = win.gBrowser.selectedTab;
   const tabCount = win.gBrowser.tabs.length;
   await activate();
-  await TestUtils.waitForCondition(
-    () => getAITabNotification(tab, "aitab-creating"),
-    "Wait for the selected tab to show the creating infobar"
-  );
+  await waitForAITabNotification(tab, "aitab-creating");
   Assert.equal(win.gBrowser.tabs.length, tabCount, "No tab opens");
   Assert.equal(win.gBrowser.selectedTab, tab, "The tab stays selected");
   Assert.ok(
@@ -218,13 +249,7 @@ async function assertAITabCreatedFrom(tab, urls, engine) {
       purpose: "aitab",
       response: JSON.stringify(makeAITabSurface(title)),
     });
-    // A debug build can take over 5 seconds to generate the page.
-    const ready = await TestUtils.waitForCondition(
-      () => getAITabNotification(tab, "aitab-ready"),
-      "Wait for the tab to show the ready infobar",
-      100,
-      300
-    );
+    const ready = await waitForAITabNotification(tab, "aitab-ready");
     Assert.ok(
       !getAITabNotification(tab, "aitab-creating"),
       "The creating infobar is gone"
@@ -348,4 +373,34 @@ async function deletePageThroughActor(browser, data) {
   const deleting = actor.receiveMessage({ name: "AITab:DeletePage", data });
   await answerDeleteDialog(browser, { confirm: true });
   return deleting;
+}
+
+/**
+ * Observes the existing view message processing in the parent actor.
+ *
+ * @returns {Function} Waits for the view to be recorded for a browser.
+ */
+function observeAITabView() {
+  const { AITabParent } = ChromeUtils.importESModule(
+    "moz-src:///browser/components/aiwindow/ui/actors/AITabParent.sys.mjs"
+  );
+  const views = new Map();
+  const viewFor = id => {
+    if (!views.has(id)) {
+      views.set(id, Promise.withResolvers());
+    }
+    return views.get(id);
+  };
+  const receiveMessage = AITabParent.prototype.receiveMessage;
+  const spy = sinon
+    .stub(AITabParent.prototype, "receiveMessage")
+    .callsFake(function (message) {
+      const result = receiveMessage.call(this, message);
+      if (message.name === "AITab:RecordView") {
+        viewFor(this.browsingContext.id).resolve(result);
+      }
+      return result;
+    });
+  onTestFinished(() => spy.restore());
+  return browser => viewFor(browser.browsingContext.id).promise;
 }

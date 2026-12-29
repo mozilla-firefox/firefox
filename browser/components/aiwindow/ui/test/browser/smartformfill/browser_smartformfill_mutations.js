@@ -16,6 +16,7 @@ describe("Smart Form Fill mutations", () => {
     browser = testContext.win.gBrowser.selectedBrowser;
 
     await promiseNavigateAndLoad(browser, MUTATION_TEST_URL);
+    await waitForSidebarReady(testContext.win);
 
     const initialFormData = await waitForFocusedForm(
       browser,
@@ -100,6 +101,76 @@ describe("Smart Form Fill mutations", () => {
     );
   });
 
+  it("answers for the focused field while the page keeps changing its fields", async () => {
+    await SpecialPowers.spawn(browser, [], async () => {
+      const { document } = content;
+      document.querySelector("#email").focus();
+      const form = document.querySelector("#profile-form");
+      await new Promise(resolve => {
+        let changes = 0;
+        content.changingFields = content.setInterval(() => {
+          form.querySelector("#changing")?.remove();
+          const input = document.createElement("input");
+          input.id = "changing";
+          form.append(input);
+          if (++changes === 3) {
+            resolve();
+          }
+        }, 100);
+      });
+    });
+    onTestFinished(() =>
+      SpecialPowers.spawn(browser, [], () => {
+        content.clearInterval(content.changingFields);
+      })
+    );
+
+    const formData = await getSmartFormFillActor(browser).sendQuery(
+      "SmartFormFill:GetFocusedForm"
+    );
+
+    Assert.equal(
+      formData.id,
+      initialFormId,
+      "The focused form is found although the page never settles"
+    );
+  });
+
+  it("answers for the field focused when asked", async () => {
+    await focusFieldAndQueueUpdate(browser);
+    const answer = getSmartFormFillActor(browser).sendQuery(
+      "SmartFormFill:GetFocusedForm"
+    );
+    await SpecialPowers.spawn(browser, [], () => {
+      content.document.querySelector("#first-name").focus();
+    });
+
+    Assert.equal(
+      (await answer).focusedFieldId,
+      initialFields.get("email").id,
+      "Moving the focus while it waits doesn't change the field"
+    );
+  });
+
+  it("answers for the field that replaces the focused one", async () => {
+    await focusFieldAndQueueUpdate(browser);
+    const answer = getSmartFormFillActor(browser).sendQuery(
+      "SmartFormFill:GetFocusedForm"
+    );
+    await SpecialPowers.spawn(browser, [], () => {
+      const email = content.document.querySelector("#email");
+      const replacement = email.cloneNode();
+      email.replaceWith(replacement);
+      replacement.focus();
+    });
+
+    Assert.equal(
+      (await answer)?.id,
+      initialFormId,
+      "The form is still found through its new field"
+    );
+  });
+
   it("forgets a field moved into an iframe", async () => {
     await SpecialPowers.spawn(browser, [], async () => {
       const document = content.document;
@@ -146,24 +217,19 @@ describe("Smart Form Fill mutations", () => {
 
   it("removes an empty form before registering new fields", async () => {
     const actor = getSmartFormFillActor(browser);
-    const receiveMessageSpy = sinon.spy(actor, "receiveMessage");
-    onTestFinished(() => receiveMessageSpy.restore());
+    const removed = waitForFormFillMessage(
+      actor,
+      "SmartFormFill:FormUpdate",
+      data =>
+        Array.isArray(data) &&
+        data.every(formData => formData.id !== initialFormId)
+    );
 
     await SpecialPowers.spawn(browser, [], () => {
       content.document.querySelector("#profile-form").replaceChildren();
     });
 
-    await TestUtils.waitForCondition(
-      () =>
-        receiveMessageSpy.getCalls().some(({ args: [{ data, name }] }) => {
-          return (
-            name === "SmartFormFill:FormUpdate" &&
-            Array.isArray(data) &&
-            data.every(formData => formData.id !== initialFormId)
-          );
-        }),
-      "Smart Form Fill should report that the emptied form was removed"
-    );
+    await removed;
 
     await SpecialPowers.spawn(browser, [], () => {
       const form = content.document.querySelector("#profile-form");
@@ -488,3 +554,18 @@ describe("Smart Form Fill mutations", () => {
     );
   });
 });
+
+/**
+ * Focuses the email field and adds another one, which queues a form update.
+ *
+ * @param {MozBrowser} browser - Browser showing the test form.
+ */
+async function focusFieldAndQueueUpdate(browser) {
+  await SpecialPowers.spawn(browser, [], () => {
+    const { document } = content;
+    document.querySelector("#email").focus();
+    document
+      .querySelector("#profile-form")
+      .append(document.createElement("input"));
+  });
+}

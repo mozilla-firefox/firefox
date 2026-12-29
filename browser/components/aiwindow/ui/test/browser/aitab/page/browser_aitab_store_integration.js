@@ -37,11 +37,12 @@ describe("about:smartpage store integration", () => {
       const element = content.document.querySelector("aitab-page");
       const page = element.wrappedJSObject;
 
-      await ContentTaskUtils.waitForCondition(
-        () => page.status != "loading",
-        "The page finishes its store lookup"
-      );
       await page.updateComplete;
+      await ContentTaskUtils.waitForMutationCondition(
+        element.shadowRoot,
+        { childList: true },
+        () => element.shadowRoot.querySelector(".aitab-sheet, aitab-error")
+      );
 
       Assert.equal(
         page.status,
@@ -195,11 +196,12 @@ describe("about:smartpage store integration", () => {
           const element = content.document.querySelector("aitab-page");
           const pageComponent = element.wrappedJSObject;
 
-          await ContentTaskUtils.waitForCondition(
-            () => pageComponent.status != "loading",
-            "The page finishes its store lookup"
-          );
           await pageComponent.updateComplete;
+          await ContentTaskUtils.waitForMutationCondition(
+            element.shadowRoot,
+            { childList: true },
+            () => element.shadowRoot.querySelector(".aitab-sheet, aitab-error")
+          );
 
           Assert.equal(
             pageComponent.status,
@@ -278,10 +280,16 @@ describe("about:smartpage store integration", () => {
  * @param {ChromeWindow} win - Window to focus.
  */
 async function focusWindow(win) {
+  const activated =
+    Services.focus.activeWindow === win
+      ? Promise.resolve()
+      : BrowserTestUtils.waitForEvent(win, "activate");
   await SimpleTest.promiseFocus(win);
-  await TestUtils.waitForCondition(
-    () => Services.focus.activeWindow === win,
-    "The requested window becomes active"
+  await activated;
+  Assert.equal(
+    Services.focus.activeWindow,
+    win,
+    "The requested window is active"
   );
 }
 
@@ -314,11 +322,12 @@ function readPageActions(browser) {
   return SpecialPowers.spawn(browser, [], async () => {
     await content.customElements.whenDefined("aitab-page");
     const page = content.document.querySelector("aitab-page");
-    await ContentTaskUtils.waitForCondition(
-      () => page.wrappedJSObject.status == "ready",
-      "The stored page renders"
+    await page.wrappedJSObject.updateComplete;
+    await ContentTaskUtils.waitForMutationCondition(
+      page.shadowRoot,
+      { childList: true },
+      () => page.shadowRoot.querySelector(".aitab-sheet")
     );
-    await page.updateComplete;
 
     const header = page.shadowRoot.querySelector("aitab-header");
     await header.updateComplete;

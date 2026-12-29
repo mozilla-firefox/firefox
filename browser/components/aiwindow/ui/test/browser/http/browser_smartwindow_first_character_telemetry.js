@@ -28,32 +28,34 @@ describe("SmartWindowFirstCharacterTelemetry", () => {
           index === 1 ? visibleText.promise : undefined,
       },
       async ({ browser }) => {
+        const aiWindow = await AIWindowUI.waitForAiWindowReady(browser);
+        await getAichatBrowser(browser);
+        const { conversation } = aiWindow;
+        const followUpReceived = Promise.withResolvers();
+        const onMessage = (_event, message) => {
+          if (message.tokens?.followup?.includes("next question")) {
+            followUpReceived.resolve();
+          }
+        };
+        conversation.on("chat-conversation:message-update", onMessage);
         try {
           await typeInSmartbar(browser, "testing first character telemetry");
-          await submitSmartbar(browser);
+          const finished = promiseChatTurnFinished(aiWindow);
+          const rendered = promiseAssistantMessageRendered(browser);
 
-          const aiWindow = browser.contentDocument.querySelector("ai-window");
-          await TestUtils.waitForCondition(
-            () =>
-              aiWindow.conversation.messages.some(message =>
-                message.tokens?.followup?.includes("next question")
-              ),
-            "The non-text token is processed before visible text is released"
-          );
+          await submitSmartbar(browser);
+          await followUpReceived.promise;
           Assert.equal(
             Glean.smartWindow.timeToFirstCharacter.testGetValue(),
             undefined,
             "Non-text tokens do not record a first rendered character"
           );
           visibleText.resolve();
-
-          await TestUtils.waitForCondition(
-            () => Glean.smartWindow.modelResponse.testGetValue()?.length === 1,
-            "Wait for the model response"
-          );
-          await TestUtils.waitForCondition(
-            () => Glean.smartWindow.timeToFirstCharacter.testGetValue()?.length,
-            "Wait for the first rendered character"
+          await Promise.all([finished, rendered]);
+          Assert.equal(
+            Glean.smartWindow.modelResponse.testGetValue()?.length,
+            1,
+            "The finished reply reports one model response"
           );
 
           const request = Glean.smartWindow.modelRequest.testGetValue()[0];
@@ -82,6 +84,7 @@ describe("SmartWindowFirstCharacterTelemetry", () => {
             "Only one first-character event is recorded for the response"
           );
         } finally {
+          conversation.off("chat-conversation:message-update", onMessage);
           visibleText.resolve();
         }
       }
