@@ -24,7 +24,7 @@ build/strict_deps_failures.gni, a file our chromium build config does not carry.
 
 diff --git a/abseil-cpp/.gn b/abseil-cpp/.gn
 new file mode 100644
-index 00000000000..bd6c38b3762
+index 000000000000..bd6c38b37625
 --- /dev/null
 +++ b/abseil-cpp/.gn
 @@ -0,0 +1,10 @@
@@ -39,7 +39,7 @@ index 00000000000..bd6c38b3762
 +}
 +
 diff --git a/abseil-cpp/BUILD.gn b/abseil-cpp/BUILD.gn
-index 3761b75f66a..de7b95f3f92 100644
+index 70407d893036..34e0cdf1e6d9 100644
 --- a/abseil-cpp/BUILD.gn
 +++ b/abseil-cpp/BUILD.gn
 @@ -6,10 +6,10 @@
@@ -58,7 +58,7 @@ index 3761b75f66a..de7b95f3f92 100644
  import("//third_party/abseil-cpp/absl.gni")
  
 diff --git a/abseil-cpp/absl.gni b/abseil-cpp/absl.gni
-index 5ec01f6d23c..7a684ca2e4a 100644
+index 5ec01f6d23c5..7a684ca2e4a2 100644
 --- a/abseil-cpp/absl.gni
 +++ b/abseil-cpp/absl.gni
 @@ -21,37 +21,54 @@ import("//build_overrides/build.gni")
