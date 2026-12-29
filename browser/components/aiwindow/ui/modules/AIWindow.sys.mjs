@@ -665,10 +665,11 @@ export const AIWindow = {
    *   cannot read them.
    * @param {"tab_list"|"tab_group"|"toolbar"} source - Where the page was
    *   requested from, for telemetry.
-   * @param {string} [focus] - What the page focuses on, like "Plan a weekend
-   *   in Lisbon".
+   * @param {{ focus?: string, title?: string }} [options] - What the page
+   *   focuses on, like "Plan a weekend in Lisbon", and what to call it while it
+   *   is created, which isn't shown yet.
    */
-  async createAITab(win, urls, source, focus) {
+  async createAITab(win, urls, source, { focus } = {}) {
     const pageUrls = lazy.AITab.selectContextUrls(urls);
     if (!pageUrls.length) {
       return;

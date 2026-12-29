@@ -95,6 +95,7 @@ export const GENERATION_RUN_ERROR_TYPE = Object.freeze({
   TRANSIENT: "transient",
   SERVER_REJECTED: "server_rejected",
   FIREFOX_INTERNAL: "firefox_internal",
+  PROMPT_UNAVAILABLE: "prompt_unavailable",
 });
 export const GENERATION_RUN_MERGE_STATUS = Object.freeze({
   NOT_REACHED: "not_reached",

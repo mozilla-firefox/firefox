@@ -106,6 +106,57 @@ describe("Smart actions toolbar compare", () => {
       );
     });
 
+    it("lets go of the button before the model names the group", async () => {
+      const named = Promise.withResolvers();
+      onTestFinished(() => named.resolve(""));
+      labelForGroup.returns(named.promise);
+      await loadInTab(page.tab, kindUrl("recipe"));
+      await waitForLocalActions(page.win, ["smart-actions-smart-page-recipe"]);
+      const stew = await page.openTab(kindUrl("recipe-without-anchors"));
+      await waitForLocalActions(page.win, ["smart-actions-group-recipes"]);
+
+      await actionButton(
+        page.win,
+        "smart-actions-group-recipes"
+      ).smartAction.run();
+
+      const { group } = stew;
+      onTestFinished(() => group.isConnected && group.ungroupTabs());
+      Assert.equal(group.label, "", "The model hasn't answered yet");
+      named.resolve("Dinner ideas");
+      await TestUtils.waitForCondition(
+        () => group.label == "Dinner ideas",
+        "Waiting for the model's name"
+      );
+    });
+
+    it("groups movies only by what they share", async () => {
+      await loadInTab(page.tab, kindUrl("movie-drama"));
+      await waitForSuggestButton(page.win);
+      const comedy = await page.openTab(kindUrl("movie-comedy"));
+      await waitForLocalActions(page.win, [
+        ["smart-actions-compare-with", { name: "Quiet Harbor" }],
+        ["smart-actions-group-named", { name: "Ada Example" }],
+      ]);
+
+      const { smartAction } = actionButton(
+        page.win,
+        "smart-actions-group-named"
+      );
+
+      await loadInTab(comedy, kindUrl("movie-other"));
+
+      await waitForLocalActions(page.win, [
+        ["smart-actions-compare-with", { name: "Quiet Harbor" }],
+      ]);
+      Assert.ok(
+        !hasLocalAction(page.win, "smart-actions-group-named"),
+        "Nothing names a group of them"
+      );
+      await smartAction.run();
+      Assert.ok(!comedy.group, "Nor does a click from just before");
+    });
+
     it("names a group of one line's products for the line", async () => {
       await loadInTab(page.tab, kindUrl("bike-road"));
       await waitForLocalActions(page.win, ["smart-actions-watch-product"]);
@@ -179,6 +230,14 @@ describe("Smart actions toolbar compare", () => {
       createAITab.firstCall.args[1].toSorted(),
       [kindUrl("recipe"), kindUrl("recipe-without-anchors")].toSorted(),
       "Compares both recipes"
+    );
+    const [button] = await page.win.document.l10n.formatMessages([
+      { args: { count: 2 }, id: "smart-actions-compare" },
+    ]);
+    Assert.deepEqual(
+      createAITab.firstCall.args[3],
+      { title: button.attributes.find(({ name }) => name == "label").value },
+      "Names the page by the button's label"
     );
   });
 

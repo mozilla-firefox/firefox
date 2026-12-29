@@ -3,6 +3,10 @@
 
 "use strict";
 
+const { SmartActionsToolbar } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsToolbar.sys.mjs"
+);
+
 describe("Suggestions toolbar and the sidebar", () => {
   const page = useFeaturesWindow();
   const sandbox = useSandbox();
@@ -109,6 +113,44 @@ describe("Suggestions toolbar and the sidebar", () => {
         suggestionLabels(page.win),
         ["cheaper grinders", "Compare prices", "Find reviews"],
         "The bar shows the first ones again"
+      );
+    });
+
+    it("gives the chats back when a chat starts before the sidebar's starters load", async () => {
+      const { respond } = await askForSuggestions(page);
+      respond(ANSWER);
+      await waitForToolbar(
+        page.win,
+        () => suggestionLabels(page.win).includes("Compare prices"),
+        "Waiting for the bar's chats"
+      );
+      const loading = Promise.withResolvers();
+      onTestFinished(() => loading.resolve([]));
+      sandbox
+        .stub(SmartActionsToolbar, "startersForSidebar")
+        .returns(loading.promise);
+      await openSidebar(page.win);
+      await waitForToolbar(
+        page.win,
+        () => !suggestionLabels(page.win).includes("Compare prices"),
+        "Waiting for the bar to leave its chats to the sidebar"
+      );
+
+      const sidebar = page.win.document.getElementById(AIWindowUI.BROWSER_ID);
+      await typeInSmartbar(sidebar, "Hello");
+      await submitSmartbar(sidebar);
+      const chat = await page.engine.captureRequest({ purpose: "chat" });
+      chat.respond("Hi.");
+
+      await waitForToolbar(
+        page.win,
+        () => suggestionLabels(page.win).includes("Compare prices"),
+        "Waiting for the chats in the bar again"
+      );
+      Assert.deepEqual(
+        suggestionLabels(page.win),
+        ["cheaper grinders", "Compare prices", "Find reviews"],
+        "The bar shows them, since the sidebar never did"
       );
     });
 
@@ -357,6 +399,31 @@ describe("Suggestions toolbar and the sidebar", () => {
         starters.some(({ text }) => text == "Compare prices"),
         "The sidebar shows the suggestion asked for after the pause"
       );
+    });
+
+    it("keeps the suggestions when jumping within the page", async () => {
+      const aiWindow = await openSidebar(page.win);
+      const { respond } = await page.engine.captureRequest({
+        purpose: "chat",
+      });
+      respond(chatActions("Compare prices"));
+      await waitForSettledStarters(aiWindow, ["Compare prices"]);
+      const load = sandbox.spy(aiWindow, "loadStarterPrompts");
+      const getStarters = sandbox.spy(
+        SmartActionsToolbar,
+        "startersForSidebar"
+      );
+
+      await SpecialPowers.spawn(page.tab.linkedBrowser, [], () => {
+        content.location.hash = "section";
+      });
+      await TestUtils.waitForCondition(
+        () => load.called,
+        "Waiting for the sidebar to follow the page"
+      );
+      await load.lastCall.returnValue;
+
+      Assert.ok(getStarters.notCalled, "It doesn't load them again");
     });
 
     it("shows the bar's suggestions in the sidebar", async () => {
@@ -667,22 +734,6 @@ function startersEngines(page) {
 }
 
 /**
- * Opens the sidebar, and closes it once the test ends.
- *
- * @param {ChromeWindow} win
- * @returns {Promise<Element>} The sidebar's ai-window.
- */
-async function openSidebar(win) {
-  await AIWindowUI.openSidebar(win);
-  onTestFinished(() => AIWindowUI.closeSidebar(win));
-  const aiWindow = await AIWindowUI.waitForAiWindow(
-    win.document.getElementById(AIWindowUI.BROWSER_ID)
-  );
-  await waitForSidebarOpen(win);
-  return aiWindow;
-}
-
-/**
  * @param {Element} aiWindow
  * @param {string[]} [texts] - The expected starter labels in order.
  * @returns {Promise<object[]>} The sidebar's starters, once settled.
@@ -701,17 +752,4 @@ function waitForSettledStarters(aiWindow, texts) {
       ? `Waiting for sidebar starters ${texts.join(", ")}`
       : "The sidebar's starters settle"
   );
-}
-
-/**
- * @param {Element} aiWindow
- * @param {string} label
- * @returns {Element} The sidebar starter with the label.
- */
-function sidebarPrompt(aiWindow, label) {
-  return [
-    ...aiWindow.shadowRoot
-      .querySelector("smartwindow-prompts")
-      .shadowRoot.querySelectorAll(".sw-prompt-button"),
-  ].find(button => button.ariaLabel == label);
 }

@@ -88,8 +88,15 @@ describe("Smart actions toolbar suggested features", () => {
 
     Assert.deepEqual(
       showCreateForm.firstCall?.args,
-      [page.win, { condition: "A new chapter is posted" }],
-      "Fills in the condition the model wrote"
+      [
+        page.win,
+        {
+          condition: "A new chapter is posted",
+          name: "Watch for new chapters",
+          source: "suggestions_bar",
+        },
+      ],
+      "Fills in the condition and name the model wrote"
     );
   });
 
@@ -109,8 +116,13 @@ describe("Smart actions toolbar suggested features", () => {
     );
     Assert.deepEqual(
       createAITab.firstCall.args,
-      [page.win, [url], "toolbar", "Make a packing list"],
-      "Makes a Smart Page from this page, focused on the label"
+      [
+        page.win,
+        [url],
+        "toolbar",
+        { focus: "Make a packing list", title: "Make a packing list" },
+      ],
+      "Makes a Smart Page from this page, focused on and named by the label"
     );
   });
 

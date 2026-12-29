@@ -748,10 +748,10 @@ export const AIWindowUI = {
   /**
    * @param {Window} win
    * @returns {boolean} Whether the open sidebar shows its conversation
-   *   starters, which it doesn't once its chat has started.
+   *   starters or is loading them, which it doesn't once its chat has started.
    */
   sidebarShowsStarters(win) {
-    return !!this._getSidebarAiWindow(win)?.showStarters;
+    return !!this._getSidebarAiWindow(win)?.hasStarters;
   },
 
   /**
@@ -816,6 +816,8 @@ export const AIWindowUI = {
    * @param {object} message - Options for the ai-window submitChatMessage.
    * @param {object} [options]
    * @param {boolean} [options.continueChat] - Whether to reuse the sidebar's chat.
+   * @returns {Promise<{chatId: ?string, repeated: boolean}>} The id of the
+   *   chat, and whether it already had the question, so it was revealed.
    */
   async submitToSidebarChat(win, message, { continueChat = true } = {}) {
     if (!continueChat || !this.isSidebarOpen(win)) {
@@ -825,13 +827,14 @@ export const AIWindowUI = {
       await this.openSidebar(win, conversation);
     }
     const aiWindow = this._getSidebarAiWindow(win);
-    if (
-      aiWindow &&
-      (!continueChat ||
-        !aiWindow.revealUserMessage(message.text, message.contextPageUrl))
-    ) {
+    const repeated =
+      !!aiWindow &&
+      continueChat &&
+      aiWindow.revealUserMessage(message.text, message.contextPageUrl);
+    if (aiWindow && !repeated) {
       aiWindow.submitChatMessage(message);
     }
+    return { chatId: aiWindow?.conversationId ?? null, repeated };
   },
 
   /**

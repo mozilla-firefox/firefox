@@ -1104,6 +1104,12 @@ add_task(async function test_setGenerationRunError() {
     [new Error("NetworkError when attempting to fetch resource."), "transient"],
     [httpError(400), "server_rejected"],
     [new Error("400 status code"), "server_rejected"],
+    [
+      Object.assign(new Error("No prompt"), {
+        clientReason: "remoteSettingsUnavailable",
+      }),
+      "prompt_unavailable",
+    ],
     [new TypeError("Simulated bug"), "firefox_internal"],
   ];
   for (const [error, expectedType] of cases) {

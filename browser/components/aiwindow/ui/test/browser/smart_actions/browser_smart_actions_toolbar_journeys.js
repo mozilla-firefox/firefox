@@ -16,6 +16,10 @@ const { SmartActionsToolbar } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsToolbar.sys.mjs"
 );
 
+const { SmartActionsPageParent } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/actors/SmartActionsPageParent.sys.mjs"
+);
+
 describe("Suggestions toolbar journeys", () => {
   const page = useToolbarWindow();
   usePrefs([
@@ -27,6 +31,8 @@ describe("Suggestions toolbar journeys", () => {
   let memoryId = null;
 
   beforeEach(async () => {
+    // The test server doesn't have the journey's pages.
+    sandbox.stub(SmartActionsPageParent.prototype, "status").resolves(200);
     // The mock engine stubs getToken too.
     AuthProvider.getToken.restore();
     stubs = await stubResumeActivityGeneration(sandbox, {

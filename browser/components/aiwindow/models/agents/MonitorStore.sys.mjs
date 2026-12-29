@@ -148,6 +148,7 @@ function initialSnapshotRecord(snapshot, recoverInvalid = false) {
         "initial snapshot timestamp"
       ),
       pageContent: snapshot.pageContent,
+      ...(snapshot.hasProductData && { hasProductData: true }),
     };
   } catch (error) {
     if (!recoverInvalid) {

@@ -40,6 +40,8 @@ const VIEW_TITLE_L10N_IDS = {
 /**
  * @typedef {object} CreateFormOptions
  * @property {string} [condition] - What the form suggests watching for.
+ * @property {string} [name] - What the form suggests calling the task.
+ * @property {string} [source] - Where the form was opened from, for telemetry.
  */
 
 /**
@@ -357,8 +359,20 @@ export const MonitorPanel = {
 
   // Switching to the create view while the list is already showing animates
   // the form sliding in.
-  _openCreateView(panel, win, { condition } = {}) {
-    panel._contents.agent = { url: this._watchableUrl(win), condition };
+  _openCreateView(
+    panel,
+    win,
+    { condition, name, source = "toolbar_panel" } = {}
+  ) {
+    // A draft fills in the form again, so it keeps where it was started.
+    if (!panel._contents.draft) {
+      panel._createSource = source;
+    }
+    panel._contents.agent = {
+      condition,
+      monitorName: name,
+      url: this._watchableUrl(win),
+    };
     this._setView(panel, "create");
   },
 
@@ -432,11 +446,11 @@ export const MonitorPanel = {
     let id;
     try {
       id = await lazy.MonitorAgent.createMonitor({
-        prompt: condition,
-        watchUrls,
         pageTitle: monitorName,
+        prompt: condition,
         schedule: this._toAgentSchedule(schedule),
-        source: "toolbar_panel",
+        source: panel._createSource,
+        watchUrls,
       });
     } catch (error) {
       console.error("Failed to create monitor:", error);

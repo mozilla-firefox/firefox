@@ -4,11 +4,12 @@
 
 const {
   DEFAULT_ENGINE_ID,
+  errorPlace,
   MODEL_FEATURES,
   openAIEngine,
+  PURPOSES,
   renderPrompt,
   SERVICE_TYPES,
-  PURPOSES,
 } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs"
 );
@@ -399,6 +400,35 @@ add_task(function test_is429Error() {
     false,
     "401 auth errors must NOT match"
   );
+});
+
+add_task(function test_errorPlace() {
+  const error = new Error("boom");
+  const file = "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs";
+  Assert.deepEqual(
+    errorPlace(Object.assign(error, { fileName: file, lineNumber: 12 })),
+    { filename: file, lineno: 12 },
+    "One of Firefox's files is kept with its line"
+  );
+  const exception = new DOMException("gone", "AbortError");
+  Assert.deepEqual(
+    errorPlace({ filename: file, lineNumber: 3 }),
+    { filename: file, lineno: 3 },
+    "A platform exception spells the file differently"
+  );
+  Assert.equal(typeof exception.filename, "string", "As DOMException does");
+  for (const fileName of [
+    "file:///home/user/a.js",
+    "https://example.com/a.js",
+  ]) {
+    Assert.deepEqual(
+      errorPlace(Object.assign(new Error("boom"), { fileName })),
+      {},
+      `${fileName} isn't Firefox's`
+    );
+  }
+  Assert.deepEqual(errorPlace("text"), {}, "Anything can be thrown");
+  Assert.deepEqual(errorPlace(null), {}, "Even nothing");
 });
 
 add_task(function test_isRetryableError() {

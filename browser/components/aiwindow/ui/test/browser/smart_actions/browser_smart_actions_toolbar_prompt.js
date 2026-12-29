@@ -105,7 +105,9 @@ describe("Smart actions toolbar prompt", () => {
 
   it("runs chat and search with exactly their label", async () => {
     const performSearch = sandbox.stub(AIWindow, "performSearch").resolves();
-    const submit = sandbox.stub(AIWindowUI, "submitToSidebarChat").resolves();
+    const submit = sandbox
+      .stub(AIWindowUI, "submitToSidebarChat")
+      .resolves({ chatId: "id", repeated: false });
     const { respond } = await capturePrompt(page, "Find actions for {url}");
     respond(
       actionsJSON([
@@ -235,7 +237,9 @@ describe("Smart actions toolbar prompt", () => {
   });
 
   it("keeps a middle click from starting a chat", async () => {
-    const submit = sandbox.stub(AIWindowUI, "submitToSidebarChat").resolves();
+    const submit = sandbox
+      .stub(AIWindowUI, "submitToSidebarChat")
+      .resolves({ chatId: "id", repeated: false });
     const { respond } = await capturePrompt(page, "Find actions for {url}");
     const label = "How can I thicken this chili?";
     respond(actionsJSON([["chat", label]]));
@@ -293,8 +297,8 @@ describe("Smart actions toolbar prompt", () => {
     );
     Assert.equal(
       content,
-      "Sections:\n#serving",
-      "The prompt lists the links the page has to its own sections"
+      "Sections:\n#serving\n#%C3%A9",
+      "The prompt lists the links the page has to sections that are on it"
     );
     respond(
       actionsJSON([
@@ -461,7 +465,11 @@ describe("Smart actions toolbar prompt", () => {
       page,
       "{#can_jump}Jump to {page_anchors}{/can_jump}"
     );
-    Assert.equal(content, "Jump to #serving", "Offers the section link");
+    Assert.equal(
+      content,
+      "Jump to #serving\n#%C3%A9",
+      "Offers the section links"
+    );
   });
 
   it("doesn't offer jumps without a link or text to jump to", async () => {

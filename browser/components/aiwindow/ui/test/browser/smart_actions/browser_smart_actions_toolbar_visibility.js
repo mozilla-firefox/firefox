@@ -214,19 +214,6 @@ async function openToolbarMenu(win, target) {
 }
 
 /**
- * @param {ChromeWindow} win
- * @param {Element} options - The bar's options button.
- * @returns {Promise<XULPopupElement>} Its menu, once open.
- */
-async function openOptions(win, options) {
-  const menu = win.document.getElementById("smart-actions-toolbar-menu");
-  const shown = BrowserTestUtils.waitForPopupEvent(menu, "shown");
-  EventUtils.synthesizeMouseAtCenter(options, {}, win);
-  await shown;
-  return menu;
-}
-
-/**
  * @param {XULPopupElement} menu - The bar's options or toolbar context menu.
  * @param {"always" | "never"} choice
  */

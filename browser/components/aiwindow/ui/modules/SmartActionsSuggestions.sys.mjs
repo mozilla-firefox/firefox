@@ -7,10 +7,14 @@
  */
 
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
+import {
+  formatPrice,
+  PAGE_KINDS,
+} from "moz-src:///browser/components/aiwindow/ui/modules/PageFacts.sys.mjs";
 import { readStructuredMetadata } from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsPageInfo.sys.mjs";
 
 /**
- * @import { PageInfo } from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsPageInfo.sys.mjs"
+ * @import { PageInfo } from "moz-src:///browser/components/aiwindow/ui/modules/PageFacts.sys.mjs"
  * @import { StructuredMetadata } from "moz-src:///toolkit/components/pageextractor/PageExtractor.d.ts"
  */
 
@@ -32,13 +36,15 @@ import { readStructuredMetadata } from "moz-src:///browser/components/aiwindow/u
  * @property {boolean} loading - Whether it's still waiting to be sent or for
  *   the answer.
  * @property {?string} [model] - The model asked.
+ * @property {?string} [pageKind] - The page's kind when asked, if known.
  * @property {SentPrompt} [sent] - What the model was sent, page content
  *   included.
- * @property {?("rate_limited"|"sensitive")} [skipped] - Why the model wasn't
- *   asked.
+ * @property {?("error_page"|"rate_limited"|"sensitive")} [skipped] - Why the
+ *   model wasn't asked.
  * @property {Suggestion[]} [suggestions] - The answer.
  * @property {string[]} [types] - The action types the model could suggest
  *   when asked.
+ * @property {number} [windowId] - The document it's about.
  */
 
 /**
@@ -62,8 +68,6 @@ const lazy = XPCOMUtils.declareLazy({
   isGenerationRateLimited:
     "moz-src:///browser/components/aiwindow/models/ConversationSuggestions.sys.mjs",
   JsonSchema: "resource://gre/modules/JsonSchema.sys.mjs",
-  KINDS:
-    "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsKinds.sys.mjs",
   makeJSONSchemaBlob:
     "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs",
   MODEL_FEATURES: "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs",
@@ -249,7 +253,14 @@ const PROMPT_VALUES = {
         anchors.add(url.hash);
       }
     }
-    return [...anchors].slice(0, limit).join("\n");
+    if (!anchors.size) {
+      return "";
+    }
+    // Fails when the page was left, so the rest isn't read from the next one.
+    const found = await tab.linkedBrowser.browsingContext.currentWindowGlobal
+      .getActor("SmartActionsPage")
+      .keepFound([...anchors]);
+    return found.slice(0, limit).join("\n");
   },
   page_metadata: async (tab, limit, _readPage, read, info) => {
     const metadata = read ?? (await readStructuredMetadata(tab.linkedBrowser));
@@ -260,7 +271,7 @@ const PROMPT_VALUES = {
     let length = 0;
     for (const entry of metadataLines(
       metadata,
-      lazy.KINDS[info?.kind]?.types
+      PAGE_KINDS[info?.kind]?.types
     ).map(escapeClosingTags)) {
       // Whole entries only, so the model never gets half of one.
       if (length + entry.length <= (limit ?? Infinity)) {
@@ -275,6 +286,10 @@ const PROMPT_VALUES = {
     info?.kind
       ? Object.entries(info)
           .filter(([key, value]) => key != "steps" && value != null)
+          .map(([key, value]) => [
+            key,
+            key == "price" ? formatPrice(value) : value,
+          ])
           .map(
             ([key, value]) =>
               `${key}: ${typeof value == "string" && key != "kind" ? lazy.sanitizeUntrustedContent(value) : value}`
@@ -306,20 +321,34 @@ const PROMPT_VALUES = {
 /**
  * @param {MozBrowser} browser
  * @param {boolean} automatic - Whether it would ask without a click.
- * @returns {?("rate_limited"|"sensitive")} Why the model can't be asked about
- *   the browser's page: MLPA asked to wait, or it would ask on its own and the
- *   title or URL looks sensitive, as history does for memories.
+ * @returns {Promise<?("error_page"|"rate_limited"|"sensitive")>} Why the model
+ *   can't be asked about the browser's page: MLPA asked to wait, or it would ask
+ *   on its own and the title or URL looks sensitive, as history does for
+ *   memories, or it's an error page, like a site's check for bots.
  */
-export function skipReason(browser, automatic) {
+export async function skipReason(browser, automatic) {
   if (lazy.isGenerationRateLimited()) {
     return "rate_limited";
   }
   if (!automatic) {
     return null;
   }
-  return isSensitive(browser.contentTitle, browser.currentURI.spec)
-    ? "sensitive"
-    : null;
+  if (isSensitive(browser.contentTitle, browser.currentURI.spec)) {
+    return "sensitive";
+  }
+  try {
+    const { currentWindowGlobal } = browser.browsingContext;
+    // Firefox's own, shown at the address that failed to load.
+    if (currentWindowGlobal.documentURI.schemeIs("about")) {
+      return "error_page";
+    }
+    const status = await currentWindowGlobal
+      .getActor("SmartActionsPage")
+      .status();
+    return status >= 400 ? "error_page" : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -415,6 +444,7 @@ export async function generateFromPrompt(
     values[`can_${type}`] = true;
   }
   signal.throwIfAborted();
+  const message = lazy.renderPrompt(template, values);
   // TODO: Bug 2092649 - proper prompt feature instead of pref and chat model
   const conversation = await lazy.buildConversation(lazy.MODEL_FEATURES.CHAT, {
     maxRetries: 0,
@@ -422,7 +452,6 @@ export async function generateFromPrompt(
   request.model = conversation.engine.model;
   conversation.securityProperties.setPrivateData();
   conversation.securityProperties.setUntrustedInput();
-  const message = lazy.renderPrompt(template, values);
   conversation.addUserMessage(message);
   const inferenceParams = {
     response_format: lazy.makeJSONSchemaBlob("SmartActions", {
@@ -447,32 +476,30 @@ export async function generateFromPrompt(
     template,
     values,
   };
+  const token = await lazy.AuthProvider.getToken();
   const result = await conversation
-    .run({
-      inferenceParams,
-      signal,
-      token: await lazy.AuthProvider.getToken(),
-    })
+    .run({ inferenceParams, signal, token })
     .catch(error => {
       lazy.waitAfterRateLimit(error, conversation.engine);
       throw error;
     });
   request.answer = result?.finalOutput ?? null;
   const actions = lazy.parseAndExtractJSON(result, {})?.actions;
-  return Array.isArray(actions)
-    ? actions
-        .filter(
-          action =>
-            lazy.suggestionValidator.validate(action).valid &&
-            allowed.includes(action.type) &&
-            action.label.trim()
-        )
-        .map(action => ({
-          ...action,
-          // By character, so it can't end in half an emoji.
-          label: [...action.label].slice(0, lazy.maxLabelLength).join(""),
-        }))
-    : [];
+  if (!Array.isArray(actions)) {
+    return [];
+  }
+  return actions
+    .filter(
+      action =>
+        lazy.suggestionValidator.validate(action).valid &&
+        allowed.includes(action.type) &&
+        action.label.trim()
+    )
+    .map(action => ({
+      ...action,
+      // By character, so it can't end in half an emoji.
+      label: [...action.label].slice(0, lazy.maxLabelLength).join(""),
+    }));
 }
 
 /**

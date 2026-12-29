@@ -51,6 +51,8 @@
       /* As far from the icon as a bookmark item's label. */
       /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
       gap: 4px;
+      /* In the space around the button, off its icon and label. */
+      outline-offset: 0;
     }
 
     &::part(moz-button-label) {

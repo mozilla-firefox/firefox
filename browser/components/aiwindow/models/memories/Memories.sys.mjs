@@ -94,18 +94,29 @@ export function setGenerationRunError(stats, stage, error) {
   }
   stats.outcome = GENERATION_RUN_OUTCOME.ERROR;
   stats.error_stage = stage;
-  if (openAIEngine.is429Error(error)) {
-    stats.error_type = GENERATION_RUN_ERROR_TYPE.RATE_LIMITED;
-  } else if (openAIEngine.isRetryableError(error)) {
-    stats.error_type = GENERATION_RUN_ERROR_TYPE.TRANSIENT;
-  } else if (
-    typeof error?.status === "number" ||
-    /\d{3} status code/.test(error?.message ?? "")
-  ) {
-    stats.error_type = GENERATION_RUN_ERROR_TYPE.SERVER_REJECTED;
-  } else {
-    stats.error_type = GENERATION_RUN_ERROR_TYPE.FIREFOX_INTERNAL;
+  stats.error_type = generationErrorType(error);
+}
+
+/**
+ * @param {Error} error
+ * @returns {string} One of GENERATION_RUN_ERROR_TYPE
+ */
+export function generationErrorType(error) {
+  // PromptLoader's reason, for a prompt or model config that Remote Settings
+  // doesn't have.
+  if (error?.clientReason) {
+    return GENERATION_RUN_ERROR_TYPE.PROMPT_UNAVAILABLE;
   }
+  if (openAIEngine.is429Error(error)) {
+    return GENERATION_RUN_ERROR_TYPE.RATE_LIMITED;
+  }
+  if (openAIEngine.isRetryableError(error)) {
+    return GENERATION_RUN_ERROR_TYPE.TRANSIENT;
+  }
+  return typeof error?.status === "number" ||
+    /\d{3} status code/.test(error?.message ?? "")
+    ? GENERATION_RUN_ERROR_TYPE.SERVER_REJECTED
+    : GENERATION_RUN_ERROR_TYPE.FIREFOX_INTERNAL;
 }
 
 /**

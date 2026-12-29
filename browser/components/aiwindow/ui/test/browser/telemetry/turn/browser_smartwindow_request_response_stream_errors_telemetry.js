@@ -74,6 +74,46 @@ describe("SmartWindowRequestResponseTelemetry", () => {
       0,
       "model_response: http_status is 0"
     );
+    Assert.ok(
+      !("error_code" in events[0].extra),
+      "model_response: the service gave no code"
+    );
+  });
+
+  async function recordServiceError(errorMessage) {
+    // What the engine throws for a stream that failed, which isn't an Error.
+    const lastChunk = { metadata: { errorMessage, text: "" }, ok: false };
+    sb.stub(openAIEngine, "build").resolves(
+      makeFakeEngine({
+        // eslint-disable-next-line require-yield
+        async *runWithGenerator() {
+          throw lastChunk;
+        },
+      })
+    );
+    sb.stub(AuthProvider, "getToken").resolves("mock-fxa-token");
+    win = await openAIWindow();
+    const browser = win.gBrowser.selectedBrowser;
+
+    await typeInSmartbar(browser, "trigger an unknown error");
+    await submitSmartbar(browser);
+    await TestUtils.waitForCondition(
+      () => Glean.smartWindow.modelResponse.testGetValue()?.length,
+      "Wait for model_response event with an unknown error"
+    );
+    return Glean.smartWindow.modelResponse.testGetValue()[0].extra;
+  }
+
+  it("records the service's code for an error without a name here", async () => {
+    const extra = await recordServiceError(987654);
+    Assert.equal(extra.error, "genericError", "It has no name");
+    Assert.equal(extra.error_code, "987654", "The code can be looked up");
+  });
+
+  it("leaves out the service's text for an error without a code", async () => {
+    const extra = await recordServiceError("Text from the service");
+    Assert.equal(extra.error, "genericError", "It has no name");
+    Assert.ok(!("error_code" in extra), "Only a number is recorded");
   });
 
   it("records offline when streaming fails while the browser is offline", async () => {

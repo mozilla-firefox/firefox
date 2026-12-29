@@ -853,3 +853,16 @@ export function makeJSONSchemaBlob(name, schema, strict = false) {
     },
   };
 }
+
+/**
+ * @param {unknown} error
+ * @returns {{filename?: string, lineno?: number}} Where in Firefox an error came
+ *   from, for telemetry. Files of any other kind are left out, since they could
+ *   name a user's folder.
+ */
+export function errorPlace(error) {
+  const filename = error?.fileName ?? error?.filename;
+  return /^(?:chrome|moz-src|resource):/.test(filename)
+    ? { filename, lineno: error.lineNumber }
+    : {};
+}

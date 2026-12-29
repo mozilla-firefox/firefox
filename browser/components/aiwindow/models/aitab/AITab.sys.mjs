@@ -49,6 +49,7 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/models/PromptLoader.sys.mjs",
   buildEngineForFeature:
     "moz-src:///browser/components/aiwindow/models/PromptLoader.sys.mjs",
+  errorPlace: "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs",
   getLocalIsoTime:
     "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs",
   isAllowedURLProtocol:
@@ -167,7 +168,9 @@ export const AITAB_PERSIST_ACTIONS = Object.freeze({
  * `stored` is the row the page was saved as, present only when generateAITab
  * was given a `slugSuggestion` and so saved the page itself.
  *
- * @typedef {{metadata: AITabMetadata, surface: A2UISurface, deniedUrls: string[], stored?: AITabRow} | {error: string, code: string}} AITabResult
+ * A failure's `cause` is what was thrown, if anything was.
+ *
+ * @typedef {{metadata: AITabMetadata, surface: A2UISurface, deniedUrls: string[], stored?: AITabRow} | {cause?: unknown, code: string, error: string}} AITabResult
  */
 
 /**
@@ -425,19 +428,21 @@ export class AITab {
     const result = await AITab.#generate(options, conversation);
 
     const completeExtra = {
-      is_success: !result.error,
-      components_used: result.surface
-        ? AITabSurface.componentsUsed(result.surface)
-        : "[]",
       components_converted: JSON.stringify(
         result.surface ? new lazy.A2UI(result.surface).conversions() : []
       ),
-      num_chars_read: stats.charsRead,
+      components_used: result.surface
+        ? AITabSurface.componentsUsed(result.surface)
+        : "[]",
+      how_initiated: howInitiated,
+      is_success: !result.error,
       num_chars_out: stats.charsOut,
+      num_chars_read: stats.charsRead,
       seconds_elapsed: Math.round((ChromeUtils.now() - startTime) / 1000),
     };
     if (result.error) {
       completeExtra.error = result.code;
+      Object.assign(completeExtra, lazy.errorPlace(result.cause));
     }
     if (stats.retryReason) {
       completeExtra.retry_reason = stats.retryReason;
@@ -1213,8 +1218,9 @@ export class AITab {
       }
       lazy.console.error("structured generation failed", error);
       return {
-        error: `page generation failed: ${error?.message ?? error}`,
+        cause: error,
         code: "generation_failed",
+        error: `page generation failed: ${error?.message ?? error}`,
       };
     }
   }

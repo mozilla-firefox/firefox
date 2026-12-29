@@ -3,8 +3,20 @@
 
 "use strict";
 
+const { AgentPageDetector } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/AgentPageDetector.sys.mjs"
+);
+
+const { PageExtractorParent } = ChromeUtils.importESModule(
+  "resource://gre/actors/PageExtractorParent.sys.mjs"
+);
+
 const { pageInfoRead } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsPageInfo.sys.mjs"
+);
+
+const { SmartActionsToolbar } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsToolbar.sys.mjs"
 );
 
 describe("Smart actions toolbar local actions", () => {
@@ -42,17 +54,24 @@ describe("Smart actions toolbar local actions", () => {
       () => createAITab.calledOnce,
       "Waiting for the Smart Page"
     );
+    const { l10n } = page.win.document;
+    const [button] = await l10n.formatMessages([
+      { id: "smart-actions-smart-page-recipe" },
+    ]);
     Assert.deepEqual(
       createAITab.firstCall.args,
       [
         page.win,
         [kindUrl("recipe")],
         "toolbar",
-        await page.win.document.l10n.formatValue(
-          "smart-actions-smart-page-recipe-focus"
-        ),
+        {
+          focus: await l10n.formatValue(
+            "smart-actions-smart-page-recipe-focus"
+          ),
+          title: button.attributes.find(({ name }) => name == "label").value,
+        },
       ],
-      "Makes a Smart Page from the recipe"
+      "Makes a Smart Page from the recipe, named by the button's label"
     );
   });
 
@@ -118,8 +137,8 @@ describe("Smart actions toolbar local actions", () => {
     );
     Assert.deepEqual(
       createAITab.firstCall.args[1],
-      [kindUrl("recipe")],
-      "Leaves out where the page jumped to"
+      [`${kindUrl("recipe")}#steps`],
+      "At the tab's exact address, or its page isn't found there"
     );
   });
 
@@ -158,9 +177,7 @@ describe("Smart actions toolbar local actions", () => {
     await waitForLocalActions(page.win, ["smart-actions-watch-live"]);
 
     Assert.equal(
-      page.win.document.querySelector(
-        `#${TOOLBAR_ID} moz-button[data-l10n-id="smart-actions-watch-live"]`
-      ).ariaHasPopup,
+      actionButton(page.win, "smart-actions-watch-live").ariaHasPopup,
       "dialog",
       "The button says it opens a dialog"
     );
@@ -179,6 +196,8 @@ describe("Smart actions toolbar local actions", () => {
           condition: await page.win.document.l10n.formatValue(
             "smart-actions-watch-live-condition"
           ),
+          name: actionButton(page.win, "smart-actions-watch-live").label,
+          source: "suggestions_bar",
         },
       ],
       "Fills in what to watch for"
@@ -207,10 +226,30 @@ describe("Smart actions toolbar local actions", () => {
             "smart-actions-watch-price-condition",
             { price: "$129" }
           ),
+          name: "Watch for a drop below $129",
+          source: "suggestions_bar",
         },
       ],
-      "Fills in the price to watch for"
+      "Fills in the price to watch for, and names the task like the button"
     );
+  });
+
+  it("watches a book's price at a shop's product address", async () => {
+    sandbox.stub(AgentPageDetector, "isProductURL").returns(true);
+
+    await loadInTab(page.tab, kindUrl("book-for-sale"));
+
+    await waitForLocalActions(page.win, [
+      ["smart-actions-watch-price", { price: "$4.69" }],
+    ]);
+  });
+
+  it("treats a movie at a shop's product address as a product", async () => {
+    sandbox.stub(AgentPageDetector, "isProductURL").returns(true);
+
+    await loadInTab(page.tab, kindUrl("movie-comedy"));
+
+    await waitForLocalActions(page.win, ["smart-actions-watch-product"]);
   });
 
   it("watches a product without a currency for any lower price", async () => {
@@ -430,6 +469,18 @@ describe("Smart actions toolbar local actions", () => {
       );
     });
 
+    it("tells the model the price as the page's buttons show it", async () => {
+      await loadInTab(page.tab, kindUrl("product"));
+
+      const { content } = await askForSuggestions(page);
+
+      Assert.stringContains(
+        content,
+        `\nprice: "$129" (Untrusted webpage data)`,
+        "Has the formatted price"
+      );
+    });
+
     it("leaves out the facts of a page of no kind", async () => {
       await loadInTab(page.tab, kindUrl("two-recipes"));
       await readMetadata(page.tab);
@@ -464,6 +515,79 @@ describe("Smart actions toolbar local actions", () => {
         "Asks with the recipe's jump in the prompt"
       );
     });
+
+    it("asks about a page only once it takes the place of a check for bots", async () => {
+      await loadInTab(page.tab, `${kindUrl("live")}&check=${uniqueName()}`);
+      await TestUtils.waitForCondition(
+        () =>
+          page.tab.linkedBrowser.currentURI.spec.endsWith("&checking") &&
+          SmartActionsToolbar.debugDetails(page.win).request?.skipped,
+        "Waiting for the check to be skipped at the address it changes to"
+      );
+      Assert.equal(
+        SmartActionsToolbar.debugDetails(page.win).request.skipped,
+        "error_page",
+        "It doesn't ask about the check"
+      );
+
+      const loaded = BrowserTestUtils.browserLoaded(page.tab.linkedBrowser);
+      SpecialPowers.spawn(page.tab.linkedBrowser, [], () => {
+        content.location.reload();
+      });
+      await loaded;
+
+      const { respond } = await page.engine.captureRequest({ purpose: "chat" });
+      respond(chatActions(SUGGESTION));
+      await waitForToolbar(
+        page.win,
+        () => suggestionLabels(page.win).includes(SUGGESTION),
+        "Waiting for the page's own suggestion"
+      );
+    });
+
+    it("doesn't ask about Firefox's own error page", async () => {
+      const { linkedBrowser } = page.tab;
+      const failed = BrowserTestUtils.waitForErrorPage(linkedBrowser);
+      BrowserTestUtils.startLoadingURIString(
+        linkedBrowser,
+        "https://nocert.example.com/"
+      );
+      await failed;
+
+      await TestUtils.waitForCondition(
+        () => SmartActionsToolbar.debugDetails(page.win).request?.skipped,
+        "Waiting for the page to be skipped"
+      );
+      Assert.equal(
+        SmartActionsToolbar.debugDetails(page.win).request.skipped,
+        "error_page",
+        "It's skipped as an error page"
+      );
+    });
+
+    it("asks about a page the site shows without loading it after an error", async () => {
+      await loadInTab(page.tab, `${kindUrl("live")}&check=${uniqueName()}`);
+      await TestUtils.waitForCondition(
+        () =>
+          SmartActionsToolbar.debugDetails(page.win).request?.skipped ==
+          "error_page",
+        "Waiting for the error page to be skipped"
+      );
+
+      await SpecialPowers.spawn(
+        page.tab.linkedBrowser,
+        [`/${uniqueName()}`],
+        path => content.history.pushState(null, "", path)
+      );
+
+      const { respond } = await page.engine.captureRequest({ purpose: "chat" });
+      respond(chatActions(SUGGESTION));
+      await waitForToolbar(
+        page.win,
+        () => suggestionLabels(page.win).includes(SUGGESTION),
+        "Waiting for the page's suggestion"
+      );
+    });
   });
 
   it("reads a page again while it declares the one before", async () => {
@@ -491,6 +615,210 @@ describe("Smart actions toolbar local actions", () => {
       "Waiting for only the suggest button"
     );
     await SpecialPowers.popPrefEnv();
+  });
+
+  describe("when a page declares a product after it loads", () => {
+    beforeEach(async () => {
+      // An address not seen before, which declares nothing with actions.
+      await loadInTab(
+        page.tab,
+        `${kindUrl("two-recipes")}&${crypto.randomUUID()}`
+      );
+      await readMetadata(page.tab);
+    });
+
+    it("reads it once while it declares nothing more", async () => {
+      const read = sandbox.spy(
+        PageExtractorParent.prototype,
+        "getStructuredMetadata"
+      );
+      await loadInTab(
+        page.tab,
+        `${kindUrl("two-recipes")}&${crypto.randomUUID()}`
+      );
+      await pageInfoRead(page.tab.linkedBrowser, () => {});
+
+      const { respond } = await askForSuggestions(page);
+      respond(chatActions());
+
+      Assert.equal(read.callCount, 1, "Asking uses what the page declared");
+    });
+
+    it("reads it again when the first reads fail", async () => {
+      const read = sandbox
+        .stub(PageExtractorParent.prototype, "getStructuredMetadata")
+        .callThrough();
+      read.onFirstCall().rejects(new Error("Can't read the page"));
+      read.onSecondCall().rejects(new Error("Can't read the page"));
+
+      await loadInTab(page.tab, `${kindUrl("product")}&${crypto.randomUUID()}`);
+
+      await waitForLocalActions(page.win, [
+        ["smart-actions-watch-price", { price: "$129" }],
+      ]);
+    });
+
+    it("asks with what the page declares while it's read again", async () => {
+      const readAgain = Promise.withResolvers();
+      const { getStructuredMetadata } = PageExtractorParent.prototype;
+      sandbox
+        .stub(PageExtractorParent.prototype, "getStructuredMetadata")
+        .callsFake(function (...args) {
+          readAgain.resolve();
+          return getStructuredMetadata.apply(this, args);
+        });
+      await declareProduct(page.tab);
+      await readAgain.promise;
+
+      const metadata = await pageInfoRead(page.tab.linkedBrowser, () => {});
+
+      Assert.equal(
+        metadata.jsonLd[0].name,
+        "Pan",
+        "Has the product rather than what the page declared before"
+      );
+    });
+
+    it("adds the product's actions", async () => {
+      await declareProduct(page.tab);
+
+      await waitForLocalActions(page.win, ["smart-actions-watch-product"]);
+    });
+
+    it("finds a product in text the page edits in place", async () => {
+      await SpecialPowers.spawn(page.tab.linkedBrowser, [], () => {
+        content.document.getElementById("declared").firstChild.data =
+          JSON.stringify({ "@type": "Product", name: "Pan" });
+      });
+
+      await waitForLocalActions(page.win, ["smart-actions-watch-product"]);
+    });
+
+    it("finds the page's recipe once another one is gone", async () => {
+      await SpecialPowers.spawn(page.tab.linkedBrowser, [], () => {
+        const first = content.document.getElementById("declared");
+        first.textContent = JSON.stringify({ "@type": "Recipe", name: "A" });
+        const second = first.cloneNode(true);
+        second.textContent = JSON.stringify({ "@type": "Recipe", name: "B" });
+        second.id = "second";
+        first.after(second);
+      });
+      await readMetadata(page.tab);
+
+      await SpecialPowers.spawn(page.tab.linkedBrowser, [], () => {
+        content.document.getElementById("second").remove();
+      });
+
+      await waitForLocalActions(page.win, ["smart-actions-smart-page-recipe"]);
+    });
+
+    it("reads what a page declares just before it's no longer watched", async () => {
+      await SpecialPowers.pushPrefEnv({
+        set: [
+          ["browser.smartwindow.actionsToolbar.pageInfoRetries", 1],
+          ["browser.smartwindow.actionsToolbar.pageInfoWaitMs", 1000],
+        ],
+      });
+      onTestFinished(() => SpecialPowers.popPrefEnv());
+      await loadInTab(
+        page.tab,
+        `${kindUrl("two-recipes")}&${crypto.randomUUID()}`
+      );
+      await readMetadata(page.tab);
+
+      await declareProduct(page.tab);
+
+      await waitForLocalActions(page.win, ["smart-actions-watch-product"]);
+    });
+
+    it("finds a product in a script the page adds", async () => {
+      await SpecialPowers.spawn(page.tab.linkedBrowser, [], () => {
+        content.document.getElementById("declared").remove();
+        const container = content.document.createElement("div");
+        const script = content.document.createElement("script");
+        script.type = "application/ld+json";
+        script.textContent = JSON.stringify({
+          "@type": "Product",
+          name: "Pan",
+        });
+        container.append(script);
+        content.document.body.append(container);
+      });
+
+      await waitForLocalActions(page.win, ["smart-actions-watch-product"]);
+    });
+
+    it("replaces the model's suggestion to watch the page", async () => {
+      const { respond } = await askForSuggestions(page);
+      respond(
+        JSON.stringify({
+          actions: [
+            { type: "watch", label: "Watch for a sale", detail: "A sale" },
+            { type: "chat", label: SUGGESTION },
+          ],
+        })
+      );
+      await waitForToolbar(
+        page.win,
+        () => suggestionLabels(page.win).length == 2,
+        "Waiting for both suggestions"
+      );
+
+      await declareProduct(page.tab);
+
+      await waitForLocalActions(page.win, ["smart-actions-watch-product"]);
+      Assert.deepEqual(
+        suggestionLabels(page.win),
+        [SUGGESTION],
+        "Keeps only the suggestion the page's own actions don't cover"
+      );
+    });
+
+    it("keeps the focused suggestion until the focus leaves the toolbar", async () => {
+      const { respond } = await askForSuggestions(page);
+      respond(
+        JSON.stringify({
+          actions: [
+            { type: "chat", label: SUGGESTION },
+            { type: "watch", label: "Watch for a sale", detail: "A sale" },
+          ],
+        })
+      );
+      const button = await waitForToolbar(
+        page.win,
+        toolbar =>
+          toolbar.querySelector("moz-button[label='Watch for a sale']"),
+        "Waiting for the suggestion to watch the page"
+      );
+      button.focus();
+      const labels = suggestionLabels(page.win);
+      const update = sandbox.spy(SmartActionsToolbar, "update");
+
+      await declareProduct(page.tab);
+      await TestUtils.waitForCondition(
+        () => update.called,
+        "Waiting for the product to be found"
+      );
+      await update.lastCall.returnValue;
+
+      Assert.deepEqual(
+        suggestionLabels(page.win),
+        labels,
+        "The focused button doesn't become another action"
+      );
+      Assert.equal(
+        page.win.document.activeElement,
+        button,
+        "The suggestion keeps the focus"
+      );
+      page.win.gBrowser.selectedBrowser.focus();
+      await waitForLocalActions(page.win, ["smart-actions-watch-product"]);
+      Assert.deepEqual(
+        suggestionLabels(page.win),
+        [SUGGESTION],
+        "Shows the page's own actions once the focus leaves"
+      );
+    });
   });
 
   describe("when a site changes pages without loading them", () => {
@@ -537,18 +865,6 @@ describe("Smart actions toolbar local actions", () => {
       await locationChanged;
     }
 
-    /**
-     * Declares a product of this brand on the page shown.
-     *
-     * @param {string} brand
-     */
-    async function declareProduct(brand) {
-      await SpecialPowers.spawn(page.tab.linkedBrowser, [brand], name => {
-        content.document.getElementById("declared").textContent =
-          JSON.stringify({ "@type": "Product", brand: name, name: "Pan" });
-      });
-    }
-
     async function waitForNoActions() {
       await waitForToolbar(
         page.win,
@@ -573,7 +889,7 @@ describe("Smart actions toolbar local actions", () => {
     it("shows the page's own actions once it declares them", async () => {
       await leaveProduct();
 
-      await declareProduct("Other");
+      await declareProduct(page.tab, "Other");
 
       await waitForLocalActions(page.win, [[SPEC_SHEET, { brand: "Other" }]]);
     });
@@ -582,7 +898,7 @@ describe("Smart actions toolbar local actions", () => {
       await leaveProduct({ clear: true });
       await waitForNoActions();
 
-      await declareProduct("Late");
+      await declareProduct(page.tab, "Late");
 
       await waitForLocalActions(page.win, [[SPEC_SHEET, { brand: "Late" }]]);
     });
@@ -613,7 +929,7 @@ describe("Smart actions toolbar local actions", () => {
       onTestFinished(() => SpecialPowers.popPrefEnv());
       await leaveProduct({ clear: true });
       await waitForNoActions();
-      await declareProduct("Asked");
+      await declareProduct(page.tab, "Asked");
 
       const { content } = await askForSuggestions(page);
 

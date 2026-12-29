@@ -46,7 +46,9 @@ prefs = ["network.ai-scheme.enabled=true"]
 
 ["test_MonitorUIUtils.js"]
 
-["test_SmartActionsPageInfo.js"]
+["test_PageFacts.js"]
+
+["test_ProductData.js"]
 
 ["test_SmartWindowAvailability.js"]
 

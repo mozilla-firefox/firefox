@@ -88,6 +88,7 @@ const CREATE_SOURCES = new Set([
   "in_line_chat",
   "toolbar_panel",
   "about_page",
+  "suggestions_bar",
   "test",
 ]);
 
@@ -532,7 +533,7 @@ export const MonitorAgent = {
    * @param {string[]} options.watchUrls - Array of URLs to watch
    * @param {string} [options.pageTitle=""] - Optional title for the monitor
    * @param {object} options.schedule - Schedule configuration (type, hours, etc.)
-   * @param {string} [options.source="unknown"] - Surface the monitor is created from, for telemetry: "in_line_chat", "toolbar_panel", "about_page" or "test"
+   * @param {string} [options.source="unknown"] - Surface the monitor is created from, for telemetry: "in_line_chat", "toolbar_panel", "about_page", "suggestions_bar" or "test"
    * @param {string} [options.chatId] - Telemetry context the front end passes for chat-originated creations: the chat's id
    * @param {number} [options.messageSeq] - Telemetry context the front end passes for chat-originated creations: the message number within that chat
    * @returns {Promise<string>} The ID of the created monitor

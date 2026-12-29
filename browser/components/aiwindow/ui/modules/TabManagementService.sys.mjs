@@ -279,8 +279,10 @@ export class TabManagementService {
    *     tab: Tab,
    *     reason: string
    *   }>,
-   *   error?: string
-   * }>} Creation summary with group details, success status, and any failed tabs
+   *   error?: string,
+   *   cause?: unknown
+   * }>} Creation summary with group details, success status, any failed tabs,
+   *   and what was thrown if anything was
    */
   async createTabGroup({
     tabs,
@@ -368,10 +370,11 @@ export class TabManagementService {
     } catch (error) {
       lazy.console.error("Failed to create tab group:", error);
       return {
-        success: false,
-        group: null,
-        failedTabs,
+        cause: error,
         error: error.message,
+        failedTabs,
+        group: null,
+        success: false,
       };
     }
   }

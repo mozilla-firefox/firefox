@@ -9,6 +9,7 @@
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 import {
   ACTION_TYPES,
+  actionLabel,
   suggestionTypes,
 } from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsCatalog.sys.mjs";
 import {
@@ -166,6 +167,12 @@ class ToolbarWindow {
    * @type {?string}
    */
   page = null;
+  /**
+   * The page whose actions the bar last drew.
+   *
+   * @type {?string}
+   */
+  drawnPage = null;
 
   /**
    * @param {ChromeWindow} win
@@ -367,7 +374,7 @@ function redrawWindow(browser) {
   const win = browser.documentGlobal;
   // Only a window following navigation shows the page's actions.
   if (windowStates.get(win)?.listening) {
-    SmartActionsToolbar.update(win);
+    SmartActionsToolbar.update(win, { keepFocused: true });
   }
 }
 
@@ -415,6 +422,9 @@ function canShow(win) {
  * @returns {?Promise<unknown>} The action's result, if started.
  */
 function runAction(browser, action, event) {
+  if (action.busy) {
+    return null;
+  }
   const key = action.l10nId ?? action.label;
   if (!runningActions.has(browser)) {
     runningActions.set(browser, new Set());
@@ -424,7 +434,13 @@ function runAction(browser, action, event) {
     return null;
   }
   running.add(key);
-  return (async () => action.run(event))().finally(() => running.delete(key));
+  const run = (async () => action.run(event))().finally(() =>
+    running.delete(key)
+  );
+  run.catch(error =>
+    lazy.console.error("Failed to run a smart action:", error)
+  );
+  return run;
 }
 
 /**
@@ -484,21 +500,6 @@ function contextKey(browser) {
 }
 
 /**
- * @param {Document} doc
- * @param {ToolbarAction} action
- * @returns {Promise<string>} The button's label, even when the bar is hidden.
- */
-async function actionLabel(doc, action) {
-  if (action.label != null) {
-    return action.label;
-  }
-  const [message] = await doc.l10n.formatMessages([
-    { args: action.l10nArgs, id: action.l10nId },
-  ]);
-  return message.attributes.find(attribute => attribute.name == "label").value;
-}
-
-/**
  * @param {MozTabbrowserTab} tab - The tab whose page to ask about.
  * @param {AbortSignal} signal
  * @param {SuggestionRequest} request - Records what was sent and answered.
@@ -512,6 +513,10 @@ async function requestSuggestions(tab, signal, request) {
     : null;
   signal.throwIfAborted();
   const local = shownLocalActions(tab.linkedBrowser);
+  const info = lazy.showLocalActions
+    ? pageInfo(tab.linkedBrowser, redrawWindow)
+    : null;
+  request.pageKind = info?.kind;
   return lazy.generateFromPrompt(tab, {
     // Enough to refill the bar when an open sidebar takes its chats.
     count:
@@ -520,9 +525,7 @@ async function requestSuggestions(tab, signal, request) {
     getLocalLabels: () =>
       Promise.all(local.map(action => actionLabel(tab.ownerDocument, action))),
     metadata,
-    pageInfo: lazy.showLocalActions
-      ? pageInfo(tab.linkedBrowser, redrawWindow)
-      : null,
+    pageInfo: info,
     prompt: SmartActionsToolbar.prompt,
     request,
     signal,
@@ -546,15 +549,20 @@ function askableTypes(win) {
 }
 
 /**
- * @param {ChromeWindow} win
- * @param {?SuggestionRequest} request
- * @returns {boolean} Whether the request's answer lacks a type the model can
- *   suggest now, as after one is turned on, so the page asks again.
+ * @param {MozBrowser} browser
+ * @param {?SuggestionRequest} request - The request for its page.
+ * @returns {boolean} Whether the page asks again, since the answer lacks a type
+ *   the model can suggest now, as after one is turned on, or the page took the
+ *   place of an error page, as once it passes a check for bots.
  */
-function lacksTypes(win, request) {
+function isOutdated(browser, request) {
   return (
     !!request?.types &&
-    askableTypes(win).some(type => !request.types.includes(type))
+    (askableTypes(browser.documentGlobal).some(
+      type => !request.types.includes(type)
+    ) ||
+      (request.skipped == "error_page" &&
+        request.windowId != browser.innerWindowID))
   );
 }
 
@@ -591,8 +599,12 @@ function allocateSuggestions(browser, request) {
   const win = browser.documentGlobal;
   const local = shownLocalActions(browser);
   const types = suggestionTypes(win, turnedOffTypes());
+  // The model didn't know of these when the page declared its kind late.
+  const lateTypes = request?.pageKind ? [] : local.map(({ type }) => type);
   const suggestions =
-    request?.suggestions?.filter(({ type }) => types.includes(type)) ?? [];
+    request?.suggestions?.filter(
+      ({ type }) => types.includes(type) && !lateTypes.includes(type)
+    ) ?? [];
   if (!lazy.visible) {
     return { bar: [], local, sidebar: suggestions };
   }
@@ -653,8 +665,10 @@ function suggest(
     contextKey(tab.linkedBrowser),
     tab,
     async (signal, request) => {
+      const browser = tab.linkedBrowser;
       request.types = askableTypes(win);
-      request.skipped = lazy.skipReason(tab.linkedBrowser, automatic);
+      request.windowId = browser.innerWindowID;
+      request.skipped = await lazy.skipReason(browser, automatic);
       if (request.skipped) {
         lazy.console.debug("Not asking the model:", request.skipped);
         return [];
@@ -739,9 +753,7 @@ function requestAction(state, request) {
       : "chrome://browser/skin/smart-window-simplified.svg",
     l10nId,
     run: () => {
-      if (!loading) {
-        suggest(state, win.gBrowser.selectedTab);
-      }
+      suggest(state, win.gBrowser.selectedTab);
     },
   };
 }
@@ -848,14 +860,32 @@ async function actionTexts(doc, actions) {
 const draws = new WeakMap();
 
 /**
+ * @param {FocusEvent} event - The focus leaving a button of a toolbar that
+ *   waits to redraw.
+ */
+function redrawOnceLeft({ currentTarget: toolbar, relatedTarget }) {
+  // The button is still the active element while another window has the focus.
+  if (
+    !toolbar.contains(relatedTarget) &&
+    !toolbar.contains(toolbar.ownerDocument.activeElement)
+  ) {
+    toolbar.removeEventListener("focusout", redrawOnceLeft);
+    SmartActionsToolbar.update(toolbar.documentGlobal);
+  }
+}
+
+/**
  * Updates the buttons in place, so a focused button keeps the focus through a
  * redraw, as when the first suggestion replaces the button asking for them.
  *
  * @param {ChromeWindow} win
  * @param {ToolbarAction[]} [actions] - Omitted to hide.
+ * @param {object} [options]
+ * @param {boolean} [options.keepFocused] - Whether to wait for the focus to
+ *   leave the toolbar when the suggestion that has it would go.
  * @returns {Promise<boolean>} Whether this draw was applied.
  */
-async function render(win, actions) {
+async function render(win, actions, { keepFocused = false } = {}) {
   const doc = win.document;
   const toolbar = doc.getElementById(TOOLBAR_ID);
   const draw = (draws.get(toolbar) ?? 0) + 1;
@@ -874,6 +904,16 @@ async function render(win, actions) {
   }
   const buttons = [...toolbar.querySelectorAll(":scope > moz-button")];
   const keyOf = action => action.l10nId ?? action.label;
+  const kept =
+    keepFocused &&
+    buttons.find(button => button.contains(doc.activeElement))?.smartAction;
+  if (
+    kept?.suggestion &&
+    !actions.some(action => keyOf(action) == keyOf(kept))
+  ) {
+    toolbar.addEventListener("focusout", redrawOnceLeft);
+    return false;
+  }
   const previous = win.gReduceMotion
     ? null
     : new Set(buttons.map(button => keyOf(button.smartAction)));
@@ -1043,8 +1083,10 @@ export const SmartActionsToolbar = {
    * for the page, or hides the toolbar when it has none.
    *
    * @param {ChromeWindow} win
+   * @param {object} [options]
+   * @param {boolean} [options.keepFocused] - As for render.
    */
-  async update(win) {
+  async update(win, { keepFocused = false } = {}) {
     const state = windowStates.get(win);
     if (!state) {
       return;
@@ -1072,11 +1114,12 @@ export const SmartActionsToolbar = {
       );
     }
     const page = listen ? contextKey(browser) : null;
-    const lacking = listen && lacksTypes(win, state.requests.get(page));
-    if (lacking) {
+    const outdated = listen && isOutdated(browser, state.requests.get(page));
+    if (outdated) {
       state.requests.forget(page);
     }
-    const dropped = listen && (state.requests.dropStale().has(page) || lacking);
+    const dropped =
+      listen && (state.requests.dropStale().has(page) || outdated);
     const enteredPage = page !== state.page || dropped;
     if (enteredPage) {
       state.page = page;
@@ -1084,10 +1127,13 @@ export const SmartActionsToolbar = {
         state.requests.dropWaiting(page);
       }
     }
-    const request = page ? state.requests.get(page) : null;
+    if (!page) {
+      render(win);
+      return;
+    }
+    const request = state.requests.get(page);
     // A page left waiting by a pause asks once the pause ends.
     if (
-      page &&
       lazy.autoSuggest &&
       (enteredPage
         ? (!request?.suggestions || request.skipped) && !request?.loading
@@ -1096,10 +1142,6 @@ export const SmartActionsToolbar = {
       askableTypes(win).length
     ) {
       suggest(state, tab, true);
-      return;
-    }
-    if (!page) {
-      render(win);
       return;
     }
     const { local, bar, sidebar } = allocateSuggestions(browser, request);
@@ -1118,9 +1160,12 @@ export const SmartActionsToolbar = {
     if (!bar.length && !sidebar.length && askableTypes(win).length) {
       actions.push(requestAction(state, request));
     }
-    if (!(await render(win, actions))) {
+    // Only the page's own, not those of one just left.
+    keepFocused &&= state.drawnPage === page;
+    if (!(await render(win, actions, { keepFocused }))) {
       return;
     }
+    state.drawnPage = page;
     if (request?.suggestions && !request.skipped && !request.error) {
       state.publishSidebarAllocation(page, sidebar);
     }
@@ -1183,7 +1228,7 @@ export const SmartActionsToolbar = {
     }
     const windowId = browser.innerWindowID;
     state.requests.dropStale();
-    if (lacksTypes(win, state.requests.get(page))) {
+    if (isOutdated(browser, state.requests.get(page))) {
       state.requests.forget(page);
     }
     const request = state.requests.get(page);
@@ -1242,7 +1287,7 @@ export const SmartActionsToolbar = {
    * @returns {object} What the toolbar shows for the page and why, to share
    *   when trying out suggestions, without the page text the prompt read.
    *   Changing the prompt or what it leaves out drops the requests, so the
-   *   request's settings and the prompt are the ones it used.
+   *   prompt and skipped placeholders are the ones the request used.
    */
   debugDetails(win) {
     const state = windowStates.get(win);
@@ -1268,12 +1313,12 @@ export const SmartActionsToolbar = {
           lazy.prompt && Services.prefs.prefHasUserValue(PROMPT_PREF)
             ? lazy.prompt
             : "default",
+        skipPlaceholders: lazy.skipPlaceholders,
       },
       // A prompt's answer has the suggestions.
       request: request && {
         ...request,
         sent: undefined,
-        settings: { skipPlaceholders: lazy.skipPlaceholders },
         suggestions: "answer" in request ? undefined : request.suggestions,
       },
     };

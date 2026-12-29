@@ -315,6 +315,11 @@ add_task(async function test_generateAITab_telemetry_success() {
     );
 
     const [complete] = Glean.smartWindow.aitabCreateComplete.testGetValue();
+    Assert.equal(
+      complete.extra.how_initiated,
+      "tab_group",
+      "aitab_create_complete says how it was requested too"
+    );
     Assert.equal(complete.extra.is_success, "true", "is_success is true");
     Assert.ok(!("error" in complete.extra), "no error on success");
     Assert.deepEqual(
@@ -1018,6 +1023,33 @@ add_task(async function test_generateAITab_does_not_retry_cut_off_reply() {
       cutOff.length,
       "only one reply was received"
     );
+  } finally {
+    await mockEngine.cleanupMocks();
+    await stopServing();
+    await lazy.AITabStore.destroyDatabase();
+  }
+});
+
+add_task(async function test_generateAITab_telemetry_thrown_error() {
+  const mockEngine = new lazy.MockEngineManager();
+  const { cleanup: stopServing, url: GEN_URL } = servePage();
+  Services.fog.testResetFOG();
+  const error = new TypeError("boom");
+  try {
+    const conversation = await lazy.newChatConversation();
+    const call = generatePage(mockEngine, conversation, {
+      url_list: [GEN_URL],
+    });
+    const { reject } = await mockEngine.captureRequest({
+      purpose: lazy.MODEL_FEATURES.AITAB,
+    });
+    reject(error);
+    await call;
+
+    const [{ extra }] = Glean.smartWindow.aitabCreateComplete.testGetValue();
+    Assert.equal(extra.error, "generation_failed", "the error code");
+    Assert.equal(extra.filename, error.fileName, "the file it came from");
+    Assert.equal(extra.lineno, String(error.lineNumber), "the line in it");
   } finally {
     await mockEngine.cleanupMocks();
     await stopServing();

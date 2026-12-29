@@ -103,10 +103,7 @@ function waitForSuggestButton(win, l10nId = "smart-actions-suggest") {
   return waitForToolbar(
     win,
     () => {
-      const button = win.document.querySelector(
-        `#${TOOLBAR_ID} moz-button[data-l10n-id="${l10nId}"]`
-      );
-      return isToolbarShown(win) && button;
+      return isToolbarShown(win) && actionButton(win, l10nId);
     },
     `Waiting for the ${l10nId} button`
   );
@@ -304,10 +301,135 @@ async function readMetadata(tab) {
 
 /**
  * @param {ChromeWindow} win
+ * @param {string} l10nId
+ * @returns {?MozButton} The toolbar's button for the action.
+ */
+function actionButton(win, l10nId) {
+  return win.document.querySelector(
+    `#${TOOLBAR_ID} moz-button[data-l10n-id="${l10nId}"]`
+  );
+}
+
+/**
+ * @param {ChromeWindow} win
  * @param {string} l10nId - Which action's button to click.
  */
 function clickAction(win, l10nId) {
-  win.document
-    .querySelector(`#${TOOLBAR_ID} moz-button[data-l10n-id="${l10nId}"]`)
-    .click();
+  actionButton(win, l10nId).click();
+}
+
+/**
+ * @returns {string} A part for an address no earlier test used. It has no
+ *   digits, since some look like a phone number, and pages with a sensitive
+ *   address aren't asked about on their own.
+ */
+function uniqueName() {
+  return crypto.randomUUID().replace(/\d/g, "x");
+}
+
+/**
+ * Declares a product on the page a tab shows, after it loaded.
+ *
+ * @param {MozTabbrowserTab} tab
+ * @param {string} [brand]
+ */
+async function declareProduct(tab, brand) {
+  await SpecialPowers.spawn(tab.linkedBrowser, [brand], name => {
+    content.document.getElementById("declared").textContent = JSON.stringify({
+      "@type": "Product",
+      brand: name,
+      name: "Pan",
+    });
+  });
+}
+
+/**
+ * Opens the sidebar, and closes it once the test ends.
+ *
+ * @param {ChromeWindow} win
+ * @returns {Promise<Element>} The sidebar's ai-window.
+ */
+async function openSidebar(win) {
+  await AIWindowUI.openSidebar(win);
+  onTestFinished(() => AIWindowUI.closeSidebar(win));
+  const aiWindow = await AIWindowUI.waitForAiWindow(
+    win.document.getElementById(AIWindowUI.BROWSER_ID)
+  );
+  await waitForSidebarOpen(win);
+  return aiWindow;
+}
+
+/**
+ * @param {Element} aiWindow
+ * @param {string} label
+ * @returns {?Element} The sidebar starter with the label, once shown.
+ */
+function sidebarPrompt(aiWindow, label) {
+  return [
+    ...(aiWindow.shadowRoot
+      .querySelector("smartwindow-prompts")
+      ?.shadowRoot.querySelectorAll(".sw-prompt-button") ?? []),
+  ].find(button => button.ariaLabel == label);
+}
+
+/**
+ * @param {ChromeWindow} win
+ * @param {Element} target - Where to open the menu.
+ * @returns {Promise<XULPopupElement>} The menu a right-click on the toolbar
+ *   opens, once open.
+ */
+async function openMenu(win, target) {
+  const menu = win.document.getElementById(
+    win.document.getElementById(TOOLBAR_ID).getAttribute("context")
+  );
+  const shown = BrowserTestUtils.waitForPopupEvent(menu, "shown");
+  EventUtils.synthesizeMouseAtCenter(target, { type: "contextmenu" }, win);
+  await shown;
+  return menu;
+}
+
+/**
+ * @param {XULPopupElement} menu - The bar's open menu.
+ * @returns {Promise<XULPopupElement>} The open Customize Suggestions submenu.
+ */
+async function openCustomizeMenu(menu) {
+  const item = menu.querySelector('[data-l10n-id="smart-actions-customize"]');
+  const shown = BrowserTestUtils.waitForPopupEvent(item.menupopup, "shown");
+  item.openMenu(true);
+  await shown;
+  return item.menupopup;
+}
+
+/**
+ * @param {XULPopupElement} menu
+ * @param {XULPopupElement} submenu - One of its submenus, open.
+ * @param {string} selector - The submenu item to choose.
+ */
+async function chooseSubmenuItem(menu, submenu, selector) {
+  const hidden = BrowserTestUtils.waitForPopupEvent(menu, "hidden");
+  submenu.activateItem(submenu.querySelector(selector));
+  await hidden;
+}
+
+/**
+ * @param {XULPopupElement} menu
+ * @param {string} l10nId - The item to choose.
+ */
+async function chooseItem(menu, l10nId) {
+  const hidden = BrowserTestUtils.waitForPopupEvent(menu, "hidden");
+  menu.activateItem(menu.querySelector(`[data-l10n-id="${l10nId}"]`));
+  await hidden;
+}
+
+/**
+ * @param {ChromeWindow} win
+ * @param {Element} options - The bar's options button.
+ * @returns {Promise<XULPopupElement>} Its menu, once open.
+ */
+async function openOptions(win, options) {
+  const menu = win.document.getElementById("smart-actions-toolbar-menu");
+  const shown = BrowserTestUtils.waitForPopupEvent(menu, "shown");
+  EventUtils.synthesizeMouseAtCenter(options, {}, win);
+  await shown;
+  return menu;
 }

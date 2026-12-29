@@ -22,8 +22,9 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
  * @property {string} [popup] - What kind of popup the button opens.
  * @property {Array<{iconSrc: string}>} [previewIcons] - Favicons to show with
  *   a journey headline.
- * @property {(event?: MouseEvent) => ?Promise<void>} run - Runs the action and
- *   defers another activation until a returned promise settles.
+ * @property {(event?: MouseEvent) => ?Promise<?object|void>} run - Runs the
+ *   action and defers another activation until a returned promise settles. It
+ *   can resolve to what the action did, like {chat_id} for the chat it started.
  * @property {"local" | "model"} [source] - Whether the browser found it on
  *   the device, from what it knows about the page, or the model suggested
  *   it. The button asking for suggestions has none.
@@ -114,8 +115,8 @@ function chatAction(win, label) {
   return {
     iconSrc: "chrome://browser/content/aiwindow/assets/ask-icon.svg",
     label,
-    run: () =>
-      lazy.AIWindowUI.submitToSidebarChat(
+    run: async () => {
+      const { chatId, repeated } = await lazy.AIWindowUI.submitToSidebarChat(
         win,
         {
           contextMentions: [
@@ -129,7 +130,9 @@ function chatAction(win, label) {
           untrustedInput: true,
         },
         { continueChat: lazy.continueChat }
-      ),
+      );
+      return { chat_id: chatId, repeated };
+    },
   };
 }
 
@@ -181,7 +184,7 @@ function searchAction(win, label) {
         inBackground,
         sapSource: "smartwindow_actions",
         where,
-      });
+      }).then(() => ({ where }));
     },
     supportsMiddleClick: true,
   };
@@ -200,6 +203,21 @@ export function suggestionTypes(win, disabled) {
       !disabled.has(type) &&
       (ACTION_TYPES[type].available?.(win) ?? true)
   );
+}
+
+/**
+ * @param {Document} doc
+ * @param {Pick<ToolbarAction, "l10nArgs" | "l10nId" | "label">} action
+ * @returns {Promise<string>} The button's label, even when the bar is hidden.
+ */
+export async function actionLabel(doc, action) {
+  if (action.label != null) {
+    return action.label;
+  }
+  const [message] = await doc.l10n.formatMessages([
+    { args: action.l10nArgs, id: action.l10nId },
+  ]);
+  return message.attributes.find(attribute => attribute.name == "label").value;
 }
 
 /**
@@ -227,6 +245,8 @@ export function watchSuggestion(
         condition:
           condition ??
           (await win.document.l10n.formatValue(conditionId, l10nArgs)),
+        name: label ?? (await actionLabel(win.document, { l10nArgs, l10nId })),
+        source: "suggestions_bar",
       }),
     type: "watch",
   };
@@ -247,20 +267,20 @@ export const SMART_PAGE_ACTION = {
  * @returns {ToolbarAction} Makes a Smart Page from this page.
  */
 export function smartPageSuggestion(win, { focusId, l10nArgs, l10nId, label }) {
-  const url = win.gBrowser.currentURI.specIgnoringRef;
+  const browser = win.gBrowser.selectedBrowser;
   return {
     ...SMART_PAGE_ACTION,
     label,
     l10nId,
     l10nArgs,
     // Keep the promise pending until creation finishes or stops so another
-    // click can't start a second Smart Page.
+    // click can't start a second Smart Page. It reads the tab only at its exact
+    // address, which a jump changes.
     run: async () =>
-      lazy.AIWindow.createAITab(
-        win,
-        [url],
-        "toolbar",
-        label ?? (await win.document.l10n.formatValue(focusId, l10nArgs))
-      ),
+      lazy.AIWindow.createAITab(win, [browser.currentURI.spec], "toolbar", {
+        focus:
+          label ?? (await win.document.l10n.formatValue(focusId, l10nArgs)),
+        title: label ?? (await actionLabel(win.document, { l10nArgs, l10nId })),
+      }),
   };
 }

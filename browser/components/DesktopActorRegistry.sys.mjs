@@ -955,6 +955,21 @@ let JSWINDOWACTORS = {
     remoteTypes: ["privilegedabout"],
   },
 
+  // Watches the pages the suggestions toolbar finds actions for.
+  SmartActionsPage: {
+    parent: {
+      esModuleURI:
+        "moz-src:///browser/components/aiwindow/ui/actors/SmartActionsPageParent.sys.mjs",
+    },
+    child: {
+      esModuleURI:
+        "moz-src:///browser/components/aiwindow/ui/actors/SmartActionsPageChild.sys.mjs",
+    },
+    safeForUntrustedWebProcess: true,
+    matches: ["http://*/*", "https://*/*"],
+    messageManagerGroups: ["browsers"],
+  },
+
   SmartFormFill: {
     parent: {
       esModuleURI:

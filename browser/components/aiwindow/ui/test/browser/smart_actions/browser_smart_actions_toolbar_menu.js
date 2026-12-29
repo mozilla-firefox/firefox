@@ -170,9 +170,9 @@ describe("Smart actions toolbar menu", () => {
       "Suggest for {url}",
       "Has the prompt, since it isn't the default"
     );
-    Assert.deepEqual(
-      details.request.settings,
-      { skipPlaceholders: "page_text,page_anchors" },
+    Assert.equal(
+      details.prefs.skipPlaceholders,
+      "page_text,page_anchors",
       "Says what the prompt left out when it was asked"
     );
     Assert.ok(
@@ -705,7 +705,7 @@ describe("Smart actions toolbar menu", () => {
       ]);
       const { menu, prompts } = await openPromptMenu(page.win, button);
 
-      await choosePromptItem(menu, prompts, "[data-placeholder=time]");
+      await chooseSubmenuItem(menu, prompts, "[data-placeholder=time]");
 
       await waitForSuggestButton(page.win);
       Assert.ok(
@@ -717,7 +717,7 @@ describe("Smart actions toolbar menu", () => {
     it("leaves out a part of the prompt", async () => {
       const { menu, prompts } = await openPromptMenu(page.win);
 
-      await choosePromptItem(menu, prompts, "[data-placeholder=time]");
+      await chooseSubmenuItem(menu, prompts, "[data-placeholder=time]");
       const { content } = await askForSuggestions(page);
 
       Assert.ok(!content.includes("It's now"), "Leaves out the time");
@@ -728,44 +728,6 @@ describe("Smart actions toolbar menu", () => {
     });
   });
 });
-
-/**
- * @param {ChromeWindow} win
- * @param {Element} target - Where to open the menu.
- * @returns {Promise<XULPopupElement>} The menu a right-click on the toolbar
- *   opens, once open.
- */
-async function openMenu(win, target) {
-  const menu = win.document.getElementById(
-    win.document.getElementById(TOOLBAR_ID).getAttribute("context")
-  );
-  const shown = BrowserTestUtils.waitForPopupEvent(menu, "shown");
-  EventUtils.synthesizeMouseAtCenter(target, { type: "contextmenu" }, win);
-  await shown;
-  return menu;
-}
-
-/**
- * @param {XULPopupElement} menu
- * @param {string} l10nId - The item to choose.
- */
-async function chooseItem(menu, l10nId) {
-  const hidden = BrowserTestUtils.waitForPopupEvent(menu, "hidden");
-  menu.activateItem(menu.querySelector(`[data-l10n-id="${l10nId}"]`));
-  await hidden;
-}
-
-/**
- * @param {XULPopupElement} menu - The bar's open menu.
- * @returns {Promise<XULPopupElement>} The open Customize Suggestions submenu.
- */
-async function openCustomizeMenu(menu) {
-  const item = menu.querySelector('[data-l10n-id="smart-actions-customize"]');
-  const shown = BrowserTestUtils.waitForPopupEvent(item.menupopup, "shown");
-  item.openMenu(true);
-  await shown;
-  return item.menupopup;
-}
 
 /**
  * Opens the menu's prompt submenu.
@@ -789,17 +751,6 @@ async function openPromptMenu(win, target) {
   promptMenu.openMenu(true);
   await shown;
   return { menu, prompts };
-}
-
-/**
- * @param {XULPopupElement} menu
- * @param {XULPopupElement} prompts - Its open prompt submenu.
- * @param {string} selector - The submenu item to choose.
- */
-async function choosePromptItem(menu, prompts, selector) {
-  const hidden = BrowserTestUtils.waitForPopupEvent(menu, "hidden");
-  prompts.activateItem(prompts.querySelector(selector));
-  await hidden;
 }
 
 /**
