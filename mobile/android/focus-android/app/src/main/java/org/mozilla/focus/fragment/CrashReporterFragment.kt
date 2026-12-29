@@ -5,32 +5,33 @@
 package org.mozilla.focus.fragment
 
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
-import androidx.appcompat.content.res.AppCompatResources
+import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import androidx.fragment.compose.content
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.focus.GleanMetrics.CrashReporter
-import org.mozilla.focus.R
-import org.mozilla.focus.databinding.FragmentCrashReporterBinding
+import org.mozilla.focus.ui.theme.FocusTheme
 
 /** Fragment displayed when a crash occurs, allowing the user to report it. */
-class CrashReporterFragment : Fragment(R.layout.fragment_crash_reporter) {
+class CrashReporterFragment : Fragment() {
     var onCloseTabPressed: ((sendCrashReport: Boolean) -> Unit)? = null
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
+    ): View = content { FocusTheme { CrashReporterContent(onCloseTabClick = ::onCloseTabClicked) } }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        val binding = FragmentCrashReporterBinding.bind(view)
-        binding.background.background =
-            AppCompatResources.getDrawable(requireContext(), R.drawable.ic_error_session_crashed)
-
         CrashReporter.displayed.record(NoExtras())
+    }
 
-        binding.closeTabButton.setOnClickListener {
-            val wantsSubmitCrashReport = binding.sendCrashCheckbox.isChecked
-            CrashReporter.closeReport.record(CrashReporter.CloseReportExtra(wantsSubmitCrashReport))
-
-            onCloseTabPressed?.invoke(wantsSubmitCrashReport)
-        }
+    private fun onCloseTabClicked(sendCrashReport: Boolean) {
+        CrashReporter.closeReport.record(CrashReporter.CloseReportExtra(sendCrashReport))
+        onCloseTabPressed?.invoke(sendCrashReport)
     }
 
     companion object {
