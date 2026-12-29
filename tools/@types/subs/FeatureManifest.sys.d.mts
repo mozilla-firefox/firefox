@@ -6621,6 +6621,14 @@ export const FeatureManifest: {
                 };
                 description: string;
             };
+            promo: {
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+                description: string;
+            };
         };
     };
     webApps: {
