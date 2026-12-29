@@ -2391,6 +2391,7 @@ pref("sidebar.revamp", true);
 pref("sidebar.animation.enabled", true);
 pref("sidebar.animation.expand-on-hover.duration-ms", 200);
 pref("sidebar.animation.expand-on-hover.delay-duration-ms", 200);
+pref("sidebar.animation.expand-on-hover.collapse.delay-duration-ms", 0);
 
 // This pref is used to store user customized tools in the sidebar launcher and shouldn't be changed.
 // See https://source.firefox.dev/docs/browser/components/sidebar/docs/index.html for ways
