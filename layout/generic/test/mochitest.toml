@@ -266,7 +266,6 @@ skip-if = [
 support-files = ["!/gfx/layers/apz/test/mochitest/apz_test_native_event_utils.js"]
 skip-if = [
   "os == 'android'",
-  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1857078
 ]
 
 ["test_scroll_position_iframe.html"]
@@ -274,9 +273,6 @@ support-files = ["file_scroll_position_iframe.html"]
 
 ["test_scroll_position_restore.html"]
 support-files = ["file_scroll_position_restore.html"]
-skip-if = [
-  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1857246
-]
 
 ["test_scroll_position_restore_after_stop.html"]
 skip-if = [

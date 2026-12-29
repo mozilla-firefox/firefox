@@ -24,15 +24,9 @@ skip-if = [
 ["browser_test_animations_without_apz_sampler.js"]
 
 ["browser_test_autoscrolling_in_extension_popup_window.js"]
-skip-if = [
-  "os == 'linux' && display == 'wayland'", # Bug 1857059
-]
 
 ["browser_test_autoscrolling_in_oop_frame.js"]
 support-files = ["helper_test_autoscrolling_in_oop_frame.html"]
-skip-if = [
-  "os == 'linux' && display == 'wayland'", # Bug 1857059
-]
 
 ["browser_test_background_tab_load_scroll.js"]
 support-files = ["helper_background_tab_load_scroll.html"]
@@ -66,9 +60,6 @@ support-files = [
 ]
 
 ["browser_test_mousemove_optimization.js"]
-skip-if = [
-  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1857059
-]
 
 ["browser_test_paint_skip_in_popup.js"]
 support-files = ["helper_paint_skip_in_popup.html"]

@@ -6929,9 +6929,35 @@ nsresult nsWindow::SynthesizeNativeMouseEvent(
       // gdk_display_warp_pointer().
       // XXX How to activate native modifier for the other events?
 #ifdef MOZ_WAYLAND
-      // Impossible to warp the pointer on Wayland.
+      // Pointer warping isn't honored by Wayland compositors, so queue a
+      // synthesized motion event for the window instead.
       // For pointer lock, pointer-constraints and relative-pointer are used.
       if (GdkIsWaylandDisplay()) {
+        GdkEvent event;
+        memset(&event, 0, sizeof(GdkEvent));
+        event.type = GDK_MOTION_NOTIFY;
+        event.motion.window = mGdkWindow;
+        event.motion.time = GDK_CURRENT_TIME;
+        event.motion.device = GdkGetPointer();
+        event.motion.state =
+            KeymapWrapper::ConvertWidgetModifierToGdkState(aModifierFlags);
+        event.motion.x_root = DevicePixelsToGdkCoordRoundDown(aPoint.x);
+        event.motion.y_root = DevicePixelsToGdkCoordRoundDown(aPoint.y);
+        LayoutDeviceIntPoint pointInWindow = aPoint - WidgetToScreenOffset();
+        event.motion.x = DevicePixelsToGdkCoordRoundDown(pointInWindow.x);
+        event.motion.y = DevicePixelsToGdkCoordRoundDown(pointInWindow.y);
+        // This only queues an event; it doesn't move the real pointer, so
+        // anything that queries the pointer position directly (e.g. autoscroll)
+        // won't see the synthesized location. This is probably only of concern
+        // when writing tests that need to know the pointer location.
+        gdk_event_put(&event);
+        // GDK holds back a trailing motion event until the frame clock's
+        // FLUSH_EVENTS phase. Events from the compositor request it, but
+        // gdk_event_put() doesn't, so request it here.
+        if (GdkFrameClock* clock = gdk_window_get_frame_clock(mGdkWindow)) {
+          gdk_frame_clock_request_phase(clock,
+                                        GDK_FRAME_CLOCK_PHASE_FLUSH_EVENTS);
+        }
         return NS_OK;
       }
 #endif
