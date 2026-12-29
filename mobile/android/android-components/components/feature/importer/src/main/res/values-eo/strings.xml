@@ -9,6 +9,8 @@
 <resources>
   <!-- Title for the bookmarks import loading dialog. -->
   <string name="mozac_feature_importer_dialog_title">Importo de legosignoj</string>
+  <!-- Title for the passwords import loading dialog. -->
+  <string name="mozac_feature_passwords_importer_dialog_title">Pasvortoj importataj</string>
   <!-- Description for the bookmarks and passwords import loading dialog. -->
   <string name="mozac_feature_importer_dialog_description">Ne fermu tiun ĉi ekranon. Tio nur bezonas kelkajn sekundojn pli.</string>
   <!-- Label for the cancel action on the bookmarks and passwords import loading dialog. -->

@@ -3385,7 +3385,7 @@
   <!-- Preference for saving and filling addresses -->
   <string name="preferences_addresses_save_and_autofill_addresses_2">Saglabāt un automātiski aizpildīt adreses</string>
   <!-- Preference summary for saving and filling address data -->
-  <string name="preferences_addresses_save_and_autofill_addresses_summary_2">Iekļauj tālruņu numurus un epasta adreses</string>
+  <string name="preferences_addresses_save_and_autofill_addresses_summary_2">Iekļauj tālruņu numurus un e-pasta adreses</string>
   <!-- Preference option for syncing addresses across devices. This is displayed when the user is not signed into sync -->
   <string name="preferences_addresses_sync_addresses_across_devices">Vienādot adreses visās ierīcēs</string>
   <!-- Preference option for syncing addresses across devices. This is displayed when the user is signed into sync -->
@@ -3762,7 +3762,7 @@
   -->
   <string name="default_browser_experiment_card_title">Nomainīt noklusējuma pārlūku</string>
   <!-- Default browser card text -->
-  <string name="default_browser_experiment_card_text" tools:ignore="BrandUsage">Iestatiet saites no tīmekļa vietnēm, epastiem un ziņojumiem, lai tās automātiski atvērtos pārlūkprogrammā Firefox.</string>
+  <string name="default_browser_experiment_card_text" tools:ignore="BrandUsage">Iestatit tīmekļvietnēs, e-pastā un ziņojumos esošu saišu automātisku atvēršanu ar Firfefox!</string>
   <!-- Content description radio buttons with a link to more information -->
   <string name="radio_preference_info_content_description">Noklikšķiniet, lai skatītu sīkāku informāciju</string>
   <!-- Content description for the action bar "up" button -->

@@ -475,7 +475,7 @@
   -->
   <string name="search_engine_selector_content_description">%s: wybór wyszukiwarki</string>
   <!-- Text for the snackbar shown to confirm the deletion of a single browsing history item. %1$s is the shortened URL of the deleted history entry or the the actual deleted search term. Only one such item is deleted at a time. -->
-  <string name="search_suggestions_delete_history_item_snackbar">Usunięto witrynę %1$s z\u00a0historii</string>
+  <string name="search_suggestions_delete_history_item_snackbar">Usunięto „%1$s” z\u00a0historii</string>
   <!-- Content description (not visible, for screen readers etc.): Button shown near a history search result allowing to delete it from browsing history. -->
   <string name="mozac_browser_awesomebar_remove_suggestion" tools:ignore="UnusedResources">Usuń ten element z\u00a0historii</string>
   <!-- Button in the app links prompt that keeps the user in the browser instead of opening the external app. %1$s is the name of the app (for example "Firefox"). -->
@@ -562,7 +562,7 @@
   <!-- Sync onboarding redesign title. 'Firefox' is intentionally hardcoded. -->
   <string name="onboarding_redesign_sync_title" tools:ignore="BrandUsage,UnusedResources">Synchronizuj wszędzie tam, gdzie używasz Firefoksa</string>
   <!-- Sync onboarding redesign body. -->
-  <string name="onboarding_redesign_sync_body" tools:ignore="UnusedResources">Korzystaj z\u00a0zakładek, historii i\u00a0haseł na każdym urządzeniu. Wszystko chronione szyfrowaniem.</string>
+  <string name="onboarding_redesign_sync_body" tools:ignore="UnusedResources">Korzystaj z\u00a0zakładek, kart i\u00a0haseł na każdym urządzeniu. Wszystko chronione szyfrowaniem.</string>
   <!-- Sync onboarding redesign positive button text. -->
   <string name="onboarding_redesign_sync_positive_button" tools:ignore="UnusedResources">Zacznij synchronizować</string>
   <!-- Sync onboarding redesign negative button text. -->
@@ -1263,7 +1263,7 @@
     open on this device from another device that's signed in to the same Mozilla account.
     %1$s is a placeholder for the app name; %2$d is the number of tabs closed.
   -->
-  <string name="fxa_tabs_closed_notification_title">Zamknięto karty przeglądarki %1$s: %2$d</string>
+  <string name="fxa_tabs_closed_notification_title">Zamknięto karty przeglądarki %1$s (%2$d)</string>
   <!-- The body for a "closed synced tabs" notification. -->
   <string name="fxa_tabs_closed_text">Wyświetl ostatnio zamknięte karty</string>
   <!--
