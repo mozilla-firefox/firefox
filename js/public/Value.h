@@ -120,11 +120,9 @@ class JS_PUBLIC_API Value;
 //    checks. (See ValueUpperInclNumberTag and ValueUpperExclShiftedNumberTag)
 // 3. Non-GC tags are ordered before GC-tags, to simplify isGCThing checks. (See
 //    ValueLowerInclGCThingTag)
-// 4. The tags for Object and Null differ by a single flipped bit, to simplify
-//    toObjectOrNull. (See ValueObjectOrNullBit)
-// 5. The tags for Null and Undefined are the only tags between 4 and 8, to
+// 4. The tags for Null and Undefined are the only tags between 4 and 8, to
 //    simplify isNullOrUndefined. (See ValueNullOrUndefinedBits)
-// 6. In PUNBOX64, the most significant bit of every non-Double tag is always
+// 5. In PUNBOX64, the most significant bit of every non-Double tag is always
 //    set. This is to simplify isDouble checks. Note that the highest bitstring
 //    that corresponds to a non-NaN double is -Infinity:
 //      0xfff0_0000_0000_0000
@@ -141,10 +139,10 @@ class JS_PUBLIC_API Value;
 //    left to allocate new tags.)
 //
 //    * But see JS_NONCANONICAL_HARDWARE_NAN below.
-// 7. The low two bits of the String, Object and BigInt tags are their
+// 6. The low two bits of the String, Object and BigInt tags are their
 //    JS::TraceKind, and those of the PrivateGCThing and Symbol tags are both
 //    0b11, so Value::traceKind needs a single branch. (See Value::traceKind)
-// 8. Every non-GC, non-Double type has an even type code, so on PUNBOX64 its
+// 7. Every non-GC, non-Double type has an even type code, so on PUNBOX64 its
 //    shifted tag occupies only the top 16 bits: AArch64 materializes the tag,
 //    or a Value with a small payload, without a movk for bits 32-47. The odd
 //    type codes below the GC things are unused so that these can be even.
@@ -315,13 +313,6 @@ constexpr uint64_t ValueUpperExclShiftedNumberTag =
     uint64_t(JSVAL_TAG_INT32 + 1) << JSVAL_TAG_SHIFT;
 constexpr uint64_t ValueLowerInclShiftedGCThingTag =
     JSVAL_SHIFTED_TAG_PRIVATE_GCTHING;
-
-// JSVAL_TYPE_OBJECT and JSVAL_TYPE_NULL differ by one bit. We can use this to
-// implement toObjectOrNull more efficiently.
-constexpr uint64_t ValueObjectOrNullBit = 0x8ULL << JSVAL_TAG_SHIFT;
-static_assert(
-    (JSVAL_SHIFTED_TAG_NULL ^ JSVAL_SHIFTED_TAG_OBJECT) == ValueObjectOrNullBit,
-    "ValueObjectOrNullBit must be consistent with object and null tags");
 
 constexpr uint64_t IsValidUserModePointer(uint64_t bits) {
   // All 64-bit platforms that we support actually have a 48-bit address space
@@ -998,9 +989,11 @@ class Value {
     return reinterpret_cast<JSObject*>(uintptr_t(asBits_));
 #elif defined(JS_PUNBOX64)
     // Note: the 'Spectre mitigations' comment at the top of this class
-    // explains why we use XOR here and in other to* methods.
-    uint64_t ptrBits =
-        (asBits_ ^ JSVAL_SHIFTED_TAG_OBJECT) & ~detail::ValueObjectOrNullBit;
+    // explains why we use XOR here and in other to* methods. We use a
+    // branchless mask to zero the result for Null, leaving high bits
+    // set for any other type.
+    uint64_t notNull = -uint64_t(asBits_ != JSVAL_SHIFTED_TAG_NULL);
+    uint64_t ptrBits = (asBits_ ^ JSVAL_SHIFTED_TAG_OBJECT) & notNull;
     MOZ_ASSERT((ptrBits & 0x7) == 0);
     return reinterpret_cast<JSObject*>(ptrBits);
 #endif
