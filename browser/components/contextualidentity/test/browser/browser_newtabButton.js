@@ -306,8 +306,15 @@ add_task(async function test_vertical_tabs_right_click_other_new_tab_button() {
   info("Windows and tabs opened, waiting for readyWindowsPromise");
   await NonPrivateTabs.readyWindowsPromise;
   info("readyWindowsPromise resolved");
+  await BrowserTestUtils.waitForMutationCondition(
+    gBrowser.tabContainer,
+    { attributes: true, attributeFilter: ["overflow"] },
+    () => gBrowser.tabContainer.overflowing,
+    { msg: "The tab strip overflows, which shows its new tab button" }
+  );
   await SidebarController.waitUntilStable();
   const newTabButton = sidebar.querySelector("#vertical-tabs-newtab-button");
+  ok(BrowserTestUtils.isVisible(newTabButton), "New tab button is visible");
 
   let popup = findPopup();
   ok(popup, "new tab should have a popup");
