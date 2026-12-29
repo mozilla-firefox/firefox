@@ -283,11 +283,15 @@ smart_window:
   get_page_content:
     type: event
     description: |
-      Browser reads the contents of a tab to include in chat result
+      Browser reads the contents of a page to include in chat result.
+      Recorded once per requested page, read or not, so one tool call can
+      record several events.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2022629
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2105479
     data_reviews:
       - https://phabricator.services.mozilla.com/D287197
+      - https://phabricator.services.mozilla.com/D355989
     data_sensitivity:
       - interaction
     notification_emails: *emails
@@ -300,12 +304,26 @@ smart_window:
         type: quantity
         unit: count
         description: >
-          Number of characters read from the page
+          Number of characters read from the page, or 0 when it was not read
       time:
         type: quantity
         unit: ms
         description: >
-          Time to process the request
+          Time to read this page. Pages in one tool call are read in parallel
+      outcome:
+        type: string
+        description: >
+          How the read ended. One of: success, error, or aborted (it failed
+          after the user stopped the response).
+      error_type:
+        type: string
+        description: >
+          The kind of failure when outcome is error. One of: timeout (the page
+          did not load or could not be extracted in time), blocked (the site
+          sent the read elsewhere, as bot detection does), not_allowed (Firefox
+          refused to read the URL), invalid_url (the model asked for something
+          that is not a URL, such as an unknown URL token), no_content (the page
+          was read but has no text), or other. Absent otherwise.
 
   link_click:
     type: event
@@ -623,11 +641,14 @@ smart_window:
           as one response allows. "invalid_arguments" means the arguments could not
           be parsed or prepared. "skipped" means the call was not executed
           because another tool was selected to finish the turn. "aborted"
-          means the call was not started because the response was stopped.
+          means the response was stopped before the call was started, or
+          before get_page_content could read any page.
           "execution_failed" covers thrown errors and tools that report a
-          failure by returning an error-bearing result, as search_the_web does.
+          failure by returning an error-bearing result, as search_the_web does,
+          and get_page_content when it could not read any page.
           For the reason a search failed, see the error extra on
-          smart_window.search_the_web
+          smart_window.search_the_web. For the reason a page could not be read,
+          see the error_type extra on smart_window.get_page_content
 
   model_request:
     type: event
