@@ -113,8 +113,8 @@ NOINLINE bool IsKnownDlls(HANDLE handle) {
 // access to the KnownDlls list, but allows read access to the actual DLLs then
 // they can continue to be loaded.
 // This is called too early to use AddressSanitizer.
-ABSL_ATTRIBUTE_NO_SANITIZE_ADDRESS
-SANDBOX_INTERCEPT NTSTATUS __stdcall TargetNtOpenSection(
+SANDBOX_INTERCEPT NTSTATUS __stdcall
+TargetNtOpenSection ABSL_ATTRIBUTE_NO_SANITIZE_ADDRESS(
     NtOpenSectionFunction orig_NtOpenSection, PHANDLE section_handle,
     ACCESS_MASK desired_access, POBJECT_ATTRIBUTES object_attributes) {
 
