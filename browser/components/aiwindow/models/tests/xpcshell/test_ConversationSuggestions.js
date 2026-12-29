@@ -6,9 +6,11 @@ do_get_profile();
 
 const {
   NewTabStarterGenerator,
+  trimConversation,
   addMemoriesToPrompt,
   cleanInferenceOutput,
   generateConversationStartersSidebar,
+  generateFollowupPrompts,
   MemoriesGetterForSuggestionPrompts,
 } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/ConversationSuggestions.sys.mjs"
@@ -35,6 +37,9 @@ const {
 registerCleanupFunction(() => _clearRemoteClientForTesting());
 const { MemoriesManager } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/memories/MemoriesManager.sys.mjs"
+);
+const { MESSAGE_ROLE } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/AIWindowConstants.sys.mjs"
 );
 const { sinon } = ChromeUtils.importESModule(
   "resource://testing-common/Sinon.sys.mjs"
@@ -72,6 +77,17 @@ const FAKE_RECORDS = [
     service_type: "convo-starters",
     purpose: "convo-starters-sidebar",
     prompts: "limitations",
+  },
+  {
+    feature: MODEL_FEATURES.CONVERSATION_SUGGESTIONS_FOLLOWUP,
+    version: "1.0",
+    model: "test-model",
+    is_default: true,
+    parameters: {},
+    service_type: "ai",
+    purpose: "convo-starters-sidebar",
+    prompts:
+      "Suggest {n} followups.\nCurrent tab:\n{current_tab}\nConversation: {conversation}\nDate: {date}\n{assistant_limitations}",
   },
   {
     feature: MODEL_FEATURES.CONVERSATION_SUGGESTIONS_MEMORIES,
@@ -133,6 +149,112 @@ registerCleanupFunction(() => {
     if (Services.prefs.prefHasUserValue(pref)) {
       Services.prefs.clearUserPref(pref);
     }
+  }
+});
+
+/**
+ * Tests for trimConversation function
+ */
+add_task(async function test_trimConversation() {
+  const cases = [
+    {
+      input: [
+        // empty case
+      ],
+      expected: [],
+    },
+    {
+      input: [
+        // more than 15 messages
+        ...Array.from({ length: 20 }, (_, i) => ({
+          role: i % 2 === 0 ? MESSAGE_ROLE.USER : MESSAGE_ROLE.ASSISTANT,
+          content: `Message ${i + 1}`,
+        })),
+      ],
+      expected: [
+        ...Array.from({ length: 15 }, (_, i) => ({
+          role: (i + 5) % 2 === 0 ? "user" : "assistant",
+          content: `Message ${i + 6}`,
+        })),
+      ],
+    },
+    {
+      input: [
+        // should remove tool call/responses
+        { role: MESSAGE_ROLE.USER, content: "What's the weather like?" },
+        {
+          role: MESSAGE_ROLE.ASSISTANT,
+          content: "",
+          tool_call: { name: "get_weather", arguments: "{}" },
+        },
+        {
+          role: MESSAGE_ROLE.TOOL,
+          content: "Here are the latest news articles.",
+        },
+      ],
+      expected: [{ role: "user", content: "What's the weather like?" }],
+    },
+    {
+      input: [
+        // should remove system message
+        { role: MESSAGE_ROLE.SYSTEM, content: "System message" },
+        { role: MESSAGE_ROLE.USER, content: "Hello" },
+        { role: MESSAGE_ROLE.ASSISTANT, content: "Hi there!" },
+      ],
+      expected: [
+        { role: "user", content: "Hello" },
+        { role: "assistant", content: "Hi there!" },
+      ],
+    },
+    {
+      input: [
+        // should remove messages with empty content
+        { role: MESSAGE_ROLE.USER, content: "\n" },
+        { role: MESSAGE_ROLE.ASSISTANT, content: "   " },
+      ],
+      expected: [],
+    },
+    {
+      input: [
+        // no valid messages
+        { role: MESSAGE_ROLE.SYSTEM, content: "System message" },
+        {
+          role: MESSAGE_ROLE.ASSISTANT,
+          content: "",
+          tool_call: { name: "get_info", arguments: "{}" },
+        },
+      ],
+      expected: [],
+    },
+    {
+      input: [
+        // should slice after filtering invalid messages
+        ...Array(10)
+          .fill(0)
+          .flatMap((_, i) => [
+            {
+              role: MESSAGE_ROLE.USER,
+              content: `User message ${i + 1}`,
+            },
+            { role: MESSAGE_ROLE.SYSTEM, content: "System message" },
+          ]),
+      ],
+      expected: [
+        ...Array.from({ length: 10 }, (_, i) => ({
+          role: "user",
+          content: `User message ${i + 1}`,
+        })),
+      ],
+    },
+  ];
+
+  for (const { input, expected } of cases) {
+    const result = trimConversation(input);
+    Assert.deepEqual(
+      result,
+      expected,
+      "trimConversation should return only user/assistant messages with content"
+    );
   }
 });
 
@@ -933,6 +1055,417 @@ add_task(
         callArgs.args[1].content.includes(Services.locale.appLocale) &&
           !callArgs.args[1].content.includes("{locale}"),
         "Browser locale should be injected into the prompt and no {locale} placeholder should remain"
+      );
+    } finally {
+      sb.restore();
+    }
+  }
+);
+
+/**
+ * Tests for generateFollowupPrompts successfully generating suggestions
+ */
+add_task(async function test_generateFollowupPrompts_happy_path() {
+  Services.prefs.setStringPref(PREF_API_KEY, API_KEY);
+  Services.prefs.setStringPref(PREF_ENDPOINT, ENDPOINT);
+  Services.prefs.setStringPref(PREF_MODEL, MODEL);
+
+  const sb = sinon.createSandbox();
+  try {
+    const { fakeEngineInstance: fakeEngine } = setupStubs(
+      {
+        finalOutput: `1. Suggestion 1\n\n- Suggestion 2.\nSuggestion 3.\nSuggestion 4\nSuggestion 5\nSuggestion 6`,
+      },
+      sb
+    );
+
+    const fakeMemories = ["Memory summary 1", "Memory summary 2"];
+    const memoriesStub = sb
+      .stub(MemoriesGetterForSuggestionPrompts, "getMemorySummariesForPrompt")
+      .resolves(fakeMemories);
+
+    const n = 2;
+    const conversationHistory = [
+      { role: MESSAGE_ROLE.USER, content: "Hello" },
+      { role: MESSAGE_ROLE.ASSISTANT, content: "Hi there!" },
+    ];
+    const currentTab = {
+      title: "Current Tab",
+      url: "https://current.example.com",
+    };
+
+    // Using memories
+    const result = await generateFollowupPrompts(
+      conversationHistory,
+      currentTab,
+      n,
+      true
+    );
+    Assert.ok(fakeEngine.run.calledOnce, "Engine run should be called once");
+    Assert.ok(
+      memoriesStub.calledOnce,
+      "getMemorySummariesForPrompt should be called once"
+    );
+
+    const callArgs = fakeEngine.run.firstCall.args[0];
+    Assert.equal(
+      callArgs.args.length,
+      2,
+      "run should be called with 2 messages"
+    );
+    Assert.ok(
+      callArgs.args[1].content.includes(
+        JSON.stringify({
+          title: sanitizeUntrustedContent("Current Tab"),
+          url: "https://current.example.com",
+        })
+      ),
+      "Prompt should include current tab info"
+    );
+    Assert.ok(
+      callArgs.args[1].content.includes(
+        '[{"role":"user","content":"Hello"},{"role":"assistant","content":"Hi there!"}]'
+      ),
+      "Prompt should include conversation history"
+    );
+    Assert.ok(
+      callArgs.args[1].content.includes(
+        "\n- Memory summary 1\n- Memory summary 2"
+      ),
+      "Prompt should include memory summaries"
+    );
+
+    Assert.deepEqual(
+      result,
+      [
+        { text: "Suggestion 1", type: "chat" },
+        { text: "Suggestion 2", type: "chat" },
+      ],
+      "Suggestions should match"
+    );
+  } finally {
+    sb.restore();
+  }
+});
+
+/**
+ * Tests for generateFollowupPrompts without including memories
+ */
+add_task(async function test_generateFollowupPrompts_no_memories() {
+  Services.prefs.setStringPref(PREF_API_KEY, API_KEY);
+  Services.prefs.setStringPref(PREF_ENDPOINT, ENDPOINT);
+  Services.prefs.setStringPref(PREF_MODEL, MODEL);
+
+  const sb = sinon.createSandbox();
+  try {
+    const { fakeEngineInstance: fakeEngine } = setupStubs(
+      {
+        finalOutput: `1. Suggestion 1\n\n- Suggestion 2.\nSuggestion 3.\nSuggestion 4\nSuggestion 5\nSuggestion 6`,
+      },
+      sb
+    );
+
+    const fakeMemories = ["Memory summary 1", "Memory summary 2"];
+    const memoriesStub = sb
+      .stub(MemoriesGetterForSuggestionPrompts, "getMemorySummariesForPrompt")
+      .resolves(fakeMemories);
+
+    const n = 2;
+    const conversationHistory = [
+      { role: MESSAGE_ROLE.USER, content: "Hello" },
+      { role: MESSAGE_ROLE.ASSISTANT, content: "Hi there!" },
+    ];
+    const currentTab = {
+      title: "Current Tab",
+      url: "https://current.example.com",
+    };
+
+    const result = await generateFollowupPrompts(
+      conversationHistory,
+      currentTab,
+      n,
+      false
+    );
+    Assert.ok(fakeEngine.run.calledOnce, "Engine run should be called once");
+    Assert.ok(
+      !memoriesStub.calledOnce,
+      "getMemorySummariesForPrompt shouldn't be called"
+    );
+
+    const callArgs = fakeEngine.run.firstCall.args[0];
+    Assert.equal(
+      callArgs.args.length,
+      2,
+      "run should be called with 2 messages"
+    );
+    Assert.ok(
+      callArgs.args[1].content.includes(
+        JSON.stringify({
+          title: sanitizeUntrustedContent("Current Tab"),
+          url: "https://current.example.com",
+        })
+      ),
+      "Prompt should include current tab info"
+    );
+    Assert.ok(
+      callArgs.args[1].content.includes(
+        '[{"role":"user","content":"Hello"},{"role":"assistant","content":"Hi there!"}]'
+      ),
+      "Prompt should include conversation history"
+    );
+    Assert.ok(
+      !callArgs.args[1].content.includes(
+        "\n- Memory summary 1\n- Memory summary 2"
+      ),
+      "Prompt shouldn't include memory summaries"
+    );
+
+    Assert.deepEqual(
+      result,
+      [
+        { text: "Suggestion 1", type: "chat" },
+        { text: "Suggestion 2", type: "chat" },
+      ],
+      "Suggestions should match"
+    );
+  } finally {
+    sb.restore();
+  }
+});
+
+/**
+ * Tests for generateFollowupPrompts when no memories are returned
+ */
+add_task(async function test_generateFollowupPrompts_no_memories_returned() {
+  Services.prefs.setStringPref(PREF_API_KEY, API_KEY);
+  Services.prefs.setStringPref(PREF_ENDPOINT, ENDPOINT);
+  Services.prefs.setStringPref(PREF_MODEL, MODEL);
+
+  const sb = sinon.createSandbox();
+  try {
+    const { fakeEngineInstance: fakeEngine } = setupStubs(
+      {
+        finalOutput: `1. Suggestion 1\n\n- Suggestion 2.\nSuggestion 3.\nSuggestion 4\nSuggestion 5\nSuggestion 6`,
+      },
+      sb
+    );
+
+    const fakeMemories = [];
+    const memoriesStub = sb
+      .stub(MemoriesGetterForSuggestionPrompts, "getMemorySummariesForPrompt")
+      .resolves(fakeMemories);
+
+    const n = 2;
+    const conversationHistory = [
+      { role: MESSAGE_ROLE.USER, content: "Hello" },
+      { role: MESSAGE_ROLE.ASSISTANT, content: "Hi there!" },
+    ];
+    const currentTab = {
+      title: "Current Tab",
+      url: "https://current.example.com",
+    };
+
+    // Using memories
+    const result = await generateFollowupPrompts(
+      conversationHistory,
+      currentTab,
+      n,
+      true
+    );
+    Assert.ok(fakeEngine.run.calledOnce, "Engine run should be called once");
+    Assert.ok(
+      memoriesStub.calledOnce,
+      "getMemorySummariesForPrompt should be called once"
+    );
+
+    const callArgs = fakeEngine.run.firstCall.args[0];
+    Assert.equal(
+      callArgs.args.length,
+      2,
+      "run should be called with 2 messages"
+    );
+    Assert.ok(
+      callArgs.args[1].content.includes(
+        JSON.stringify({
+          title: sanitizeUntrustedContent("Current Tab"),
+          url: "https://current.example.com",
+        })
+      ),
+      "Prompt should include current tab info"
+    );
+    Assert.ok(
+      callArgs.args[1].content.includes(
+        '[{"role":"user","content":"Hello"},{"role":"assistant","content":"Hi there!"}]'
+      ),
+      "Prompt should include conversation history"
+    );
+    Assert.ok(
+      !callArgs.args[1].content.includes("\nUser Memories:\n"),
+      "Prompt shouldn't include user memories block"
+    );
+
+    Assert.deepEqual(
+      result,
+      [
+        { text: "Suggestion 1", type: "chat" },
+        { text: "Suggestion 2", type: "chat" },
+      ],
+      "Suggestions should match"
+    );
+  } finally {
+    sb.restore();
+  }
+});
+
+/**
+ * Tests for generateFollowupPrompts without a current tab
+ */
+add_task(async function test_generateFollowupPrompts_no_current_tab() {
+  Services.prefs.setStringPref(PREF_API_KEY, API_KEY);
+  Services.prefs.setStringPref(PREF_ENDPOINT, ENDPOINT);
+  Services.prefs.setStringPref(PREF_MODEL, MODEL);
+
+  const sb = sinon.createSandbox();
+  try {
+    const { fakeEngineInstance: fakeEngine } = setupStubs(
+      {
+        finalOutput: `1. Suggestion 1\n\n- Suggestion 2.\nSuggestion 3.\nSuggestion 4\nSuggestion 5\nSuggestion 6`,
+      },
+      sb
+    );
+
+    const fakeMemories = [];
+    const memoriesStub = sb
+      .stub(MemoriesGetterForSuggestionPrompts, "getMemorySummariesForPrompt")
+      .resolves(fakeMemories);
+
+    const n = 2;
+    const conversationHistory = [
+      { role: MESSAGE_ROLE.USER, content: "Hello" },
+      { role: MESSAGE_ROLE.ASSISTANT, content: "Hi there!" },
+    ];
+    const currentTab = {};
+
+    const result = await generateFollowupPrompts(
+      conversationHistory,
+      currentTab,
+      n,
+      false
+    );
+    Assert.ok(fakeEngine.run.calledOnce, "Engine run should be called once");
+    Assert.ok(
+      !memoriesStub.calledOnce,
+      "getMemorySummariesForPrompt shouldn't be called"
+    );
+
+    const callArgs = fakeEngine.run.firstCall.args[0];
+    Assert.equal(
+      callArgs.args.length,
+      2,
+      "run should be called with 2 messages"
+    );
+    Assert.ok(
+      callArgs.args[1].content.includes("\nNo tab\n"),
+      "Prompt shouldn't include any tab info"
+    );
+    Assert.ok(
+      callArgs.args[1].content.includes(
+        '[{"role":"user","content":"Hello"},{"role":"assistant","content":"Hi there!"}]'
+      ),
+      "Prompt should include conversation history"
+    );
+    Assert.ok(
+      !callArgs.args[1].content.includes("\nUser Memories:\n"),
+      "Prompt shouldn't include user memories block"
+    );
+
+    Assert.deepEqual(
+      result,
+      [
+        { text: "Suggestion 1", type: "chat" },
+        { text: "Suggestion 2", type: "chat" },
+      ],
+      "Suggestions should match"
+    );
+  } finally {
+    sb.restore();
+  }
+});
+
+/**
+ * Tests that generateFollowupPrompts handles engine errors gracefully
+ */
+add_task(async function test_generateFollowupPrompts_engine_error() {
+  Services.prefs.setStringPref(PREF_API_KEY, API_KEY);
+  Services.prefs.setStringPref(PREF_ENDPOINT, ENDPOINT);
+  Services.prefs.setStringPref(PREF_MODEL, MODEL);
+
+  const sb = sinon.createSandbox();
+  try {
+    const { fakeEngineInstance: fakeEngine } = setupStubs(null, sb);
+    fakeEngine.run.rejects(new Error("Engine failure"));
+
+    const fakeMemories = [];
+    sb.stub(
+      MemoriesGetterForSuggestionPrompts,
+      "getMemorySummariesForPrompt"
+    ).resolves(fakeMemories);
+
+    const n = 2;
+    const conversationHistory = [
+      { role: MESSAGE_ROLE.USER, content: "Hello" },
+      { role: MESSAGE_ROLE.ASSISTANT, content: "Hi there!" },
+    ];
+    const currentTab = {};
+
+    const result = await generateFollowupPrompts(
+      conversationHistory,
+      currentTab,
+      n,
+      false
+    );
+    Assert.deepEqual(result, [], "Should return empty array on engine error");
+  } finally {
+    sb.restore();
+  }
+});
+
+/**
+ * Tests that assistant limitations are included in followup prompts
+ */
+add_task(
+  async function test_generateFollowupPrompts_includes_assistant_limitations() {
+    Services.prefs.setStringPref(PREF_API_KEY, API_KEY);
+    Services.prefs.setStringPref(PREF_ENDPOINT, ENDPOINT);
+    Services.prefs.setStringPref(PREF_MODEL, MODEL);
+
+    const sb = sinon.createSandbox();
+    try {
+      const { fakeEngineInstance: fakeEngine } = setupStubs(
+        { finalOutput: `Suggestion 1\nSuggestion 2` },
+        sb
+      );
+
+      sb.stub(
+        MemoriesGetterForSuggestionPrompts,
+        "getMemorySummariesForPrompt"
+      ).resolves([]);
+
+      const n = 2;
+      const conversationHistory = [
+        { role: MESSAGE_ROLE.USER, content: "Hello" },
+        { role: MESSAGE_ROLE.ASSISTANT, content: "Hi there!" },
+      ];
+      const currentTab = { title: "Test", url: "https://test.example.com" };
+
+      await generateFollowupPrompts(conversationHistory, currentTab, n, false);
+
+      Assert.ok(fakeEngine.run.calledOnce, "Engine run should be called once");
+
+      const callArgs = fakeEngine.run.firstCall.args[0];
+      Assert.ok(
+        callArgs.args[1].content.includes("limitations"),
+        "Prompt should include assistant limitations from remote settings"
       );
     } finally {
       sb.restore();

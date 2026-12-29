@@ -140,6 +140,7 @@ const MOCK_RS_RECORDS = [
   "title-generation",
   "conversation-starters-sidebar-system",
   "conversation-suggestions-sidebar-starter",
+  "conversation-suggestions-followup",
   "conversation-suggestions-assistant-limitations",
   "conversation-suggestions-memories",
   "memories-message-classification-system",
@@ -807,29 +808,9 @@ function useSharedAIWindow({ engine, blankTab = false } = {}) {
 
   afterEach(async () => {
     await closeOpenPopups(context.win);
-    context.win.gNotificationBox.removeAllNotifications(true);
   });
 
   return context;
-}
-
-/**
- * Clicks an infobar's button once the infobar accepts clicks.
- *
- * @param {Element} notification
- * @param {string} l10nId - The button's Fluent ID.
- */
-async function clickNotificationButton(notification, l10nId) {
-  const button = notification.buttonContainer.querySelector(
-    `moz-button[data-l10n-id="${l10nId}"]`
-  );
-  await waitForAttribute(
-    button,
-    "disabled",
-    () => !button.disabled,
-    "The infobar button accepts clicks"
-  );
-  button.click();
 }
 
 /**

@@ -15,9 +15,6 @@ PromiseTestUtils.allowMatchingRejectionsGlobally(
 PromiseTestUtils.allowMatchingRejectionsGlobally(
   /setHTML failed for telemetry test/
 );
-PromiseTestUtils.allowMatchingRejectionsGlobally(
-  /render failed for telemetry test/
-);
 
 useFilePrefs([
   // Errors that earlier files and test-verify reruns recorded count toward
@@ -118,47 +115,6 @@ describe("Smart Window client_error telemetry", () => {
         event.extra.message,
         "lit_render_failed",
         "message is sanitized to the lit render key"
-      );
-    });
-
-    it("records a failed update once when a later one works", async () => {
-      const view = browser.contentWindow;
-      const error = new view.Error("render failed for telemetry test");
-      // Lit rejects with the error again when the element next updates.
-      let rejections = 0;
-      const isRejection = event => event.reason == error;
-      const rejected = BrowserTestUtils.waitForEvent(
-        view,
-        "unhandledrejection",
-        false,
-        isRejection
-      );
-      const rejectedAgain = BrowserTestUtils.waitForEvent(
-        view,
-        "unhandledrejection",
-        false,
-        event => isRejection(event) && ++rejections == 2
-      );
-      aiWindow.render = () => {
-        delete aiWindow.render;
-        throw error;
-      };
-      onTestFinished(() => {
-        delete aiWindow.render;
-      });
-
-      aiWindow.requestUpdate();
-      await rejected;
-      aiWindow.requestUpdate();
-      await rejectedAgain;
-
-      const components = chatEvents(Glean.smartWindow.clientError, chatId).map(
-        event => event.extra.component
-      );
-      Assert.deepEqual(
-        components,
-        ["ai-window"],
-        "Only the update that failed is recorded"
       );
     });
   });

@@ -7,6 +7,7 @@
 
 #include <errno.h>
 
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -136,6 +137,12 @@ class DataChannelConnection : public net::NeckoTargetHolder {
   virtual ~DataChannelConnection();
 
  public:
+  enum class PendingType {
+    None,  // No outgoing messages are pending.
+    Dcep,  // Outgoing DCEP messages are pending.
+    Data,  // Outgoing data channel messages are pending.
+  };
+
   class DataConnectionListener : public SupportsWeakPtr {
    public:
     virtual ~DataConnectionListener() = default;
@@ -326,6 +333,7 @@ class DataChannelConnection : public net::NeckoTargetHolder {
   /*********************** STS only **************************/
   std::set<RefPtr<DataChannel>> mPending;
   uint16_t mNegotiatedIdLimit = 0;
+  PendingType mPendingType = PendingType::None;
   std::string mTransportId;
   bool mConnectedToTransportHandler = false;
   RefPtr<MediaTransportHandler> mTransportHandler;
@@ -475,6 +483,7 @@ class DataChannel {
   bool mRecvStreamNeedsReset = false;
   bool mEndOfStreamCalled = false;
   nsTArray<OutgoingMsg> mBufferedData;
+  std::map<uint16_t, IncomingMsg> mRecvBuffers;
 
   // At first, this is not hooked to any real event target, and just buffers
   // events. Later on, when we know what event target we should use, we hook it
@@ -498,6 +507,18 @@ static constexpr const char* ToString(DataChannelConnectionState state) {
       return "OPEN";
     case DataChannelConnectionState::Closed:
       return "CLOSED";
+  }
+  return "";
+};
+
+static constexpr const char* ToString(DataChannelConnection::PendingType type) {
+  switch (type) {
+    case DataChannelConnection::PendingType::None:
+      return "NONE";
+    case DataChannelConnection::PendingType::Dcep:
+      return "DCEP";
+    case DataChannelConnection::PendingType::Data:
+      return "DATA";
   }
   return "";
 };

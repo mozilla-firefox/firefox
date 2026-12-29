@@ -31,11 +31,6 @@ know what you are doing.
 
 : Feature flag enabling the site inclusions capability.
 
-`browser.ipProtection.features.promo` (boolean, default: `false`)
-
-: Feature flag enabling the IP Protection promo. Controlled by the `promo`
-  variable of the `ipProtection` Nimbus feature.
-
 `browser.ipProtection.optedOut` (boolean, default: `false`)
 
 : Set when the user has opted out of the service.

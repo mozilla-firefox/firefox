@@ -197,11 +197,6 @@ const COMMON_PREFERENCES = new Map([
   // Do not redirect user when a milstone upgrade of Firefox is detected
   ["browser.startup.homepage_override.mstone", "ignore"],
 
-  // Do not register the browser to launch on login. "alreadyApplied" is used
-  // instead of "defaultEnabled", because Nimbus can change the default value
-  // of the latter.
-  ["browser.startup.windowsLaunchOnLogin.alreadyApplied", true],
-
   // Unload the previously selected tab immediately
   ["browser.tabs.remote.unloadDelayMs", 0],
 

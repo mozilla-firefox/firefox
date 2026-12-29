@@ -4046,8 +4046,6 @@ pref("browser.ipProtection.openedPanelSince160", false);
 pref("browser.ipProtection.features.siteExceptions", true);
 // Pref to enable support for site inclusions
 pref("browser.ipProtection.features.siteInclusions", true);
-// Pref to enable the IP protection promo
-pref("browser.ipProtection.features.promo", false);
 // Pref to track if the site inclusion prompt has been shown in the VPN panel
 pref("browser.ipProtection.siteInclusionPromptShown", false);
 pref("browser.ipProtection.log", false);

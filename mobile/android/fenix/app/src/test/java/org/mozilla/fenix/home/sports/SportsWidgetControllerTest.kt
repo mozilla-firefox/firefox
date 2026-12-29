@@ -83,7 +83,7 @@ class SportsWidgetControllerTest {
     fun `GIVEN the system share sheet is used WHEN handleSportsWidgetShareClicked is called THEN share the matches page with the label and thumbnail`() {
         every { settings.nativeShareSheetEnabled } returns true
 
-        controller.handleSportsWidgetShareClicked(label = LABEL, view = SportsWidgetView.MATCHES)
+        controller.handleSportsWidgetShareClicked(LABEL)
         testDispatcher.scheduler.advanceUntilIdle()
 
         verify {
@@ -104,7 +104,7 @@ class SportsWidgetControllerTest {
     fun `GIVEN the native share sheet is disabled WHEN handleSportsWidgetShareClicked is called THEN share without creating a thumbnail`() {
         every { settings.nativeShareSheetEnabled } returns false
 
-        controller.handleSportsWidgetShareClicked(label = LABEL, view = SportsWidgetView.MATCHES)
+        controller.handleSportsWidgetShareClicked(LABEL)
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(0, thumbnailCreations)
@@ -125,7 +125,7 @@ class SportsWidgetControllerTest {
     fun `GIVEN the system share sheet is not supported WHEN handleSportsWidgetShareClicked is called THEN share without creating a thumbnail`() {
         every { settings.nativeShareSheetEnabled } returns true
 
-        controller.handleSportsWidgetShareClicked(label = LABEL, view = SportsWidgetView.MATCHES)
+        controller.handleSportsWidgetShareClicked(LABEL)
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(0, thumbnailCreations)
@@ -157,7 +157,7 @@ class SportsWidgetControllerTest {
         } answers { navigateToShareFragment.captured() }
         val directions = slot<NavDirections>()
 
-        controller.handleSportsWidgetShareClicked(label = LABEL, view = SportsWidgetView.MATCHES)
+        controller.handleSportsWidgetShareClicked(LABEL)
         testDispatcher.scheduler.advanceUntilIdle()
 
         verify { navController.navigate(capture(directions), null) }
@@ -169,7 +169,7 @@ class SportsWidgetControllerTest {
     fun `GIVEN homepage as a new tab is disabled WHEN handleSportsWidgetMatchesAndResultsClicked is called THEN open the matches page in a new tab`() {
         every { settings.enableHomepageAsNewTab } returns false
 
-        controller.handleSportsWidgetMatchesAndResultsClicked(view = SportsWidgetView.MATCHES)
+        controller.handleSportsWidgetMatchesAndResultsClicked()
 
         verify {
             navController.navigate(R.id.browserFragment)
@@ -185,7 +185,7 @@ class SportsWidgetControllerTest {
     fun `GIVEN homepage as a new tab is enabled WHEN handleSportsWidgetMatchesAndResultsClicked is called THEN open the matches page in the homepage tab`() {
         every { settings.enableHomepageAsNewTab } returns true
 
-        controller.handleSportsWidgetMatchesAndResultsClicked(view = SportsWidgetView.MATCHES)
+        controller.handleSportsWidgetMatchesAndResultsClicked()
 
         verify {
             navController.navigate(R.id.browserFragment)
@@ -231,7 +231,7 @@ class SportsWidgetControllerTest {
 
     @Test
     fun `WHEN handleSportsWidgetWallpapersClicked is called THEN navigate to the wallpaper settings`() {
-        controller.handleSportsWidgetWallpapersClicked(view = SportsWidgetView.MATCHES)
+        controller.handleSportsWidgetWallpapersClicked()
 
         verify {
             navController.navigate(
@@ -243,7 +243,7 @@ class SportsWidgetControllerTest {
 
     @Test
     fun `WHEN handleSportsWidgetRemoved is called THEN navigate to home settings`() {
-        controller.handleSportsWidgetRemoved(view = SportsWidgetView.MATCHES)
+        controller.handleSportsWidgetRemoved()
 
         verify {
             navController.navigate(
@@ -331,97 +331,39 @@ class SportsWidgetControllerTest {
     }
 
     @Test
-    fun `WHEN handleSportsWidgetMatchesAndResultsClicked is called from the matches view THEN record a corresponding menu item clicked event`() {
+    fun `WHEN handleSportsWidgetMatchesAndResultsClicked is called THEN record a menu item clicked event`() {
         assertNull(FootballWidget.menuItemClicked.testGetValue())
 
-        controller.handleSportsWidgetMatchesAndResultsClicked(view = SportsWidgetView.MATCHES)
+        controller.handleSportsWidgetMatchesAndResultsClicked()
 
-        assertMenuItemClickedRecorded(item = SportsWidgetMenuItem.RESULTS, view = SportsWidgetView.MATCHES)
+        assertMenuItemClickedRecorded(SportsWidgetMenuItem.RESULTS)
     }
 
     @Test
-    fun `WHEN handleSportsWidgetMatchesAndResultsClicked is called from the offboarding view THEN record a corresponding menu item clicked event`() {
+    fun `WHEN handleSportsWidgetWallpapersClicked is called THEN record a menu item clicked event`() {
         assertNull(FootballWidget.menuItemClicked.testGetValue())
 
-        controller.handleSportsWidgetMatchesAndResultsClicked(view = SportsWidgetView.OFFBOARDING)
+        controller.handleSportsWidgetWallpapersClicked()
 
-        assertMenuItemClickedRecorded(item = SportsWidgetMenuItem.RESULTS, view = SportsWidgetView.OFFBOARDING)
+        assertMenuItemClickedRecorded(SportsWidgetMenuItem.WALLPAPERS)
     }
 
     @Test
-    fun `WHEN handleSportsWidgetWallpapersClicked is called from the matches view THEN record a corresponding menu item clicked event`() {
+    fun `WHEN handleSportsWidgetShareClicked is called THEN record a menu item clicked event`() {
         assertNull(FootballWidget.menuItemClicked.testGetValue())
 
-        controller.handleSportsWidgetWallpapersClicked(view = SportsWidgetView.MATCHES)
+        controller.handleSportsWidgetShareClicked(LABEL)
 
-        assertMenuItemClickedRecorded(item = SportsWidgetMenuItem.WALLPAPERS, view = SportsWidgetView.MATCHES)
+        assertMenuItemClickedRecorded(SportsWidgetMenuItem.SHARE)
     }
 
     @Test
-    fun `WHEN handleSportsWidgetWallpapersClicked is called from the offboarding view THEN record a corresponding menu item clicked event`() {
+    fun `WHEN handleSportsWidgetRemoved is called THEN record a menu item clicked event`() {
         assertNull(FootballWidget.menuItemClicked.testGetValue())
 
-        controller.handleSportsWidgetWallpapersClicked(view = SportsWidgetView.OFFBOARDING)
+        controller.handleSportsWidgetRemoved()
 
-        assertMenuItemClickedRecorded(item = SportsWidgetMenuItem.WALLPAPERS, view = SportsWidgetView.OFFBOARDING)
-    }
-
-    @Test
-    fun `WHEN handleSportsWidgetShareClicked is called from the matches view THEN record a corresponding menu item clicked event`() {
-        assertNull(FootballWidget.menuItemClicked.testGetValue())
-
-        controller.handleSportsWidgetShareClicked(label = LABEL, view = SportsWidgetView.MATCHES)
-
-        assertMenuItemClickedRecorded(item = SportsWidgetMenuItem.SHARE, view = SportsWidgetView.MATCHES)
-    }
-
-    @Test
-    fun `WHEN handleSportsWidgetShareClicked is called from the offboarding view THEN record a corresponding menu item clicked event`() {
-        assertNull(FootballWidget.menuItemClicked.testGetValue())
-
-        controller.handleSportsWidgetShareClicked(label = LABEL, view = SportsWidgetView.OFFBOARDING)
-
-        assertMenuItemClickedRecorded(item = SportsWidgetMenuItem.SHARE, view = SportsWidgetView.OFFBOARDING)
-    }
-
-    @Test
-    fun `WHEN handleSportsWidgetRemoved is called from the matches view THEN record a corresponding menu item clicked event`() {
-        assertNull(FootballWidget.menuItemClicked.testGetValue())
-
-        controller.handleSportsWidgetRemoved(view = SportsWidgetView.MATCHES)
-
-        assertMenuItemClickedRecorded(item = SportsWidgetMenuItem.REMOVE, view = SportsWidgetView.MATCHES)
-    }
-
-    @Test
-    fun `WHEN handleSportsWidgetRemoved is called from the offboarding view THEN record a corresponding menu item clicked event`() {
-        assertNull(FootballWidget.menuItemClicked.testGetValue())
-
-        controller.handleSportsWidgetRemoved(view = SportsWidgetView.OFFBOARDING)
-
-        assertMenuItemClickedRecorded(item = SportsWidgetMenuItem.REMOVE, view = SportsWidgetView.OFFBOARDING)
-    }
-
-    @Test
-    fun `WHEN handleSportsWidgetOnboardingShown is called THEN record an onboarding shown event`() {
-        assertNull(FootballWidget.onboardingShown.testGetValue())
-
-        controller.handleSportsWidgetOnboardingShown()
-
-        val events = FootballWidget.onboardingShown.testGetValue()!!
-        assertEquals(1, events.size)
-        assertEquals(FootballClub.WREXHAM.value, events.single().extra?.get("club"))
-    }
-
-    @Test
-    fun `WHEN handleSportsWidgetGetStartedClicked is called THEN record an onboarding get started event`() {
-        assertNull(FootballWidget.onboardingGetStartedClicked.testGetValue())
-
-        controller.handleSportsWidgetGetStartedClicked()
-
-        val events = FootballWidget.onboardingGetStartedClicked.testGetValue()!!
-        assertEquals(1, events.size)
-        assertEquals(FootballClub.WREXHAM.value, events.single().extra?.get("club"))
+        assertMenuItemClickedRecorded(SportsWidgetMenuItem.REMOVE)
     }
 
     @Test
@@ -458,15 +400,12 @@ class SportsWidgetControllerTest {
         assertEquals(FootballClub.WREXHAM.value, events.single().extra?.get("club"))
     }
 
-    private fun assertMenuItemClickedRecorded(
-        item: SportsWidgetMenuItem,
-        view: SportsWidgetView,
-    ) {
+    private fun assertMenuItemClickedRecorded(item: SportsWidgetMenuItem) {
         val events = FootballWidget.menuItemClicked.testGetValue()!!
         assertEquals(1, events.size)
         val extra = events.single().extra
         assertEquals(FootballClub.WREXHAM.value, extra?.get("club"))
-        assertEquals(view.value, extra?.get("view"))
+        assertEquals(SportsWidgetView.MATCHES.value, extra?.get("view"))
         assertEquals(item.value, extra?.get("item"))
     }
 

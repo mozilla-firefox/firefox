@@ -767,10 +767,6 @@ class DesktopInstance(GeckoInstance):
         "browser.startup.homepage_override.mstone": "ignore",
         # Start with a blank page by default
         "browser.startup.page": 0,
-        # Do not register the browser to launch on login. "alreadyApplied" is used
-        # instead of "defaultEnabled", because Nimbus can change the default value
-        # of the latter.
-        "browser.startup.windowsLaunchOnLogin.alreadyApplied": True,
         # Unload the previously selected tab immediately
         "browser.tabs.remote.unloadDelayMs": 0,
         # Don't unload tabs when available memory is running low

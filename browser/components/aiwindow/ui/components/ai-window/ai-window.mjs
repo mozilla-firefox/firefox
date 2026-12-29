@@ -2216,7 +2216,7 @@ export class AIWindow extends MozLitElement {
       smartbar.id = "ai-window-smartbar";
       smartbar.setAttribute("sap-name", "smartbar");
       smartbar.setAttribute("pageproxystate", "invalid");
-      smartbar.setAttribute("role", "group");
+      smartbar.setAttribute("popover", "manual");
       smartbar.classList.add("smartbar", "urlbar");
 
       // Listen before appending to DOM since the event fires synchronously

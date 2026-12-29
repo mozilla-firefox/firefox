@@ -6206,21 +6206,6 @@ void nsCSSFrameConstructor::ContentInserted(nsIContent* aChild,
   ContentRangeInserted(aChild, aChild->GetNextSibling(), aInsertionKind);
 }
 
-// If aFrame is a letter frame, returns the parent of its in-flow position.
-static nsContainerFrame* SkipLetterFrame(nsContainerFrame* aFrame) {
-  if (!aFrame->IsLetterFrame()) {
-    return aFrame;
-  }
-  // If aFrame is out of flow, then we actually want the parent of the
-  // placeholder frame.
-  if (aFrame->HasAnyStateBits(NS_FRAME_OUT_OF_FLOW)) {
-    nsPlaceholderFrame* placeholderFrame = aFrame->GetPlaceholderFrame();
-    NS_ASSERTION(placeholderFrame, "No placeholder for out-of-flow?");
-    return placeholderFrame->GetParent();
-  }
-  return aFrame->GetParent();
-}
-
 // It's very likely that we don't have any existing captions (because we only
 // render one of them, see bug 144517). We also don't fragment table captions.
 // So, prefer just walking the existing captions and searching it, rather than
@@ -6392,8 +6377,7 @@ void nsCSSFrameConstructor::ContentRangeInserted(
   }
 
   LAYOUT_PHASE_TEMP_EXIT();
-  if (MaybeRecreateForInsertionParent(
-          SkipLetterFrame(insertion.mParentFrame))) {
+  if (MaybeRecreateForInsertionParent(insertion.mParentFrame)) {
     LAYOUT_PHASE_TEMP_REENTER();
     return;
   }
@@ -6434,7 +6418,18 @@ void nsCSSFrameConstructor::ContentRangeInserted(
     if (haveFirstLetterStyle) {
       // If our current insertion.mParentFrame is a Letter frame, use its parent
       // as our new parent hint
-      insertion.mParentFrame = SkipLetterFrame(insertion.mParentFrame);
+      if (insertion.mParentFrame->IsLetterFrame()) {
+        // If insertion.mParentFrame is out of flow, then we actually want the
+        // parent of the placeholder frame.
+        if (insertion.mParentFrame->HasAnyStateBits(NS_FRAME_OUT_OF_FLOW)) {
+          nsPlaceholderFrame* placeholderFrame =
+              insertion.mParentFrame->GetPlaceholderFrame();
+          NS_ASSERTION(placeholderFrame, "No placeholder for out-of-flow?");
+          insertion.mParentFrame = placeholderFrame->GetParent();
+        } else {
+          insertion.mParentFrame = insertion.mParentFrame->GetParent();
+        }
+      }
 
       // Remove the old letter frames before doing the insertion
       RemoveLetterFrames(mPresShell, state.mFloatedList.mContainingBlock);

@@ -50,7 +50,6 @@ import org.mozilla.fenix.home.recentvisits.interactor.RecentVisitsInteractor
 import org.mozilla.fenix.home.search.HomeSearchInteractor
 import org.mozilla.fenix.home.sessioncontrol.CollectionInteractor
 import org.mozilla.fenix.home.sports.LiveMatchRefreshSource
-import org.mozilla.fenix.home.sports.SportsWidgetView
 import org.mozilla.fenix.home.store.NimbusMessageState
 import org.mozilla.fenix.home.termsofuse.PrivacyNoticeBannerInteractor
 import org.mozilla.fenix.home.termsofuse.PrivacyNoticeBannerInteractorNoOp
@@ -123,7 +122,7 @@ internal object FakeHomepagePreview {
                     /* no op */
                 }
 
-                override fun onSportsWidgetMatchesAndResultsClicked(view: SportsWidgetView) {
+                override fun onSportsWidgetMatchesAndResultsClicked() {
                     /* no op */
                 }
 
@@ -131,7 +130,7 @@ internal object FakeHomepagePreview {
                     /* no op */
                 }
 
-                override fun onSportsWidgetWallpapersClicked(view: SportsWidgetView) {
+                override fun onSportsWidgetWallpapersClicked() {
                     /* no op */
                 }
 
@@ -139,11 +138,11 @@ internal object FakeHomepagePreview {
                     /* no op */
                 }
 
-                override fun onSportsWidgetShareClicked(label: String?, view: SportsWidgetView) {
+                override fun onSportsWidgetShareClicked(label: String?) {
                     /* no op */
                 }
 
-                override fun onSportsWidgetRemoveClicked(view: SportsWidgetView) {
+                override fun onSportsWidgetRemoveClicked() {
                     /* no op */
                 }
 
@@ -152,10 +151,6 @@ internal object FakeHomepagePreview {
                 }
 
                 override fun onSportsWidgetShown() {
-                    /* no op */
-                }
-
-                override fun onSportsWidgetOnboardingShown() {
                     /* no op */
                 }
 

@@ -27,7 +27,6 @@ import org.mozilla.fenix.home.sports.MatchCard as MatchCardState
 import org.mozilla.fenix.home.sports.MatchStatus
 import org.mozilla.fenix.home.sports.SportCardErrorState
 import org.mozilla.fenix.home.sports.SportsCardType
-import org.mozilla.fenix.home.sports.SportsWidgetView
 import org.mozilla.fenix.home.sports.WREXHAM_HOME_WALLPAPER_NAME
 import org.mozilla.fenix.home.sports.fake.FakeMatchCardScenario
 import org.mozilla.fenix.home.sports.isLive
@@ -41,7 +40,7 @@ private const val FULL_WIDTH_FRACTION = 1f
 
 /**
  * Sports widget for the homepage. Displays a [SportsCardPager] of match cards or a single error card when match data
- * cannot be displayed. It also displays onboarding and offboarding states.
+ * cannot be displayed.
  *
  * @param state The [SportsWidgetState] to display.
  * @param modifier [Modifier] to be applied to the widget.
@@ -49,11 +48,10 @@ private const val FULL_WIDTH_FRACTION = 1f
  * @param onMatchClicked Invoked when the match is clicked.
  * @param onMatchesAndResults Invoked when "Matches and Results" menu item is selected.
  * @param onWallpapers Invoked when "Wallpapers" menu item is selected.
- * @param onShare Invoked with the label of the visible match card, if it exists, when "Share" menu item is selected.
+ * @param onShare Invoked with the label of the visible match card when "Share" menu item is selected.
  * @param onRemove Invoked when "Remove widget" menu item is selected.
  * @param onFullCalendarClicked Invoked when "Full calendar" is clicked.
  * @param onShown Invoked once when the widget is shown on the homepage.
- * @param onOnboardingShown Invoked once when the widget onboarding is shown on the homepage.
  * @param onOnboardingCloseClicked Invoked when onboarding is closed.
  * @param onGetStartedClicked Invoked when "Get started" is clicked.
  */
@@ -64,13 +62,12 @@ fun SportsWidget(
     modifier: Modifier = Modifier,
     onRefresh: (LiveMatchRefreshSource) -> Unit = {},
     onMatchClicked: () -> Unit = {},
-    onMatchesAndResults: (view: SportsWidgetView) -> Unit = {},
-    onWallpapers: (view: SportsWidgetView) -> Unit = {},
-    onShare: (label: String?, view: SportsWidgetView) -> Unit = { _, _ -> },
-    onRemove: (view: SportsWidgetView) -> Unit = {},
+    onMatchesAndResults: () -> Unit = {},
+    onWallpapers: () -> Unit = {},
+    onShare: (label: String?) -> Unit = {},
+    onRemove: () -> Unit = {},
     onFullCalendarClicked: () -> Unit = {},
     onShown: () -> Unit = {},
-    onOnboardingShown: () -> Unit = {},
     onOnboardingCloseClicked: () -> Unit = {},
     onGetStartedClicked: () -> Unit = {},
 ) {
@@ -81,7 +78,7 @@ fun SportsWidget(
     val pages =
         remember(state.matchCards, state.errorState, onRefresh, onMatchClicked, onFullCalendarClicked) {
             sportsWidgetPages(
-                matchCards = state.matchCards.orEmpty(),
+                matchCards = state.matchCards,
                 errorState = state.errorState,
                 onRefresh = onRefresh,
                 onMatchClicked = onMatchClicked,
@@ -92,8 +89,6 @@ fun SportsWidget(
     SideEffect(Unit) { onShown() }
 
     if (state.shouldShowOnboarding) {
-        SideEffect(Unit) { onOnboardingShown() }
-
         val isWrexhamWallpaperSet = LocalWallpaperState.current.currentWallpaper.name == WREXHAM_HOME_WALLPAPER_NAME
         if (isWrexhamWallpaperSet) {
             SportsOnboardingCard(
@@ -108,14 +103,6 @@ fun SportsWidget(
                 modifier = modifier.fillMaxWidth(fraction = widthFraction).padding(horizontal = horizontalMargin),
             )
         }
-    } else if (pages.pages.isEmpty()) {
-        SportsOffboardingCard(
-            onMatchesAndResults = { onMatchesAndResults(SportsWidgetView.OFFBOARDING) },
-            onWallpapers = { onWallpapers(SportsWidgetView.OFFBOARDING) },
-            onShare = { onShare(null, SportsWidgetView.OFFBOARDING) },
-            onRemove = { onRemove(SportsWidgetView.OFFBOARDING) },
-            modifier = modifier.fillMaxWidth(fraction = widthFraction).padding(horizontal = horizontalMargin),
-        )
     } else {
         SportsCardPager(
             pages = pages.pages,
@@ -123,10 +110,10 @@ fun SportsWidget(
                 SportsWidgetHeader(
                     teamName = stringResource(R.string.wrexham_afc_team_name),
                     drawableResId = R.drawable.team_badge_wrexham,
-                    onMatchesAndResults = { onMatchesAndResults(SportsWidgetView.MATCHES) },
-                    onWallpapers = { onWallpapers(SportsWidgetView.MATCHES) },
-                    onShare = { onShare(currentPage?.label, SportsWidgetView.MATCHES) },
-                    onRemove = { onRemove(SportsWidgetView.MATCHES) },
+                    onMatchesAndResults = onMatchesAndResults,
+                    onWallpapers = onWallpapers,
+                    onShare = { onShare(currentPage?.label) },
+                    onRemove = onRemove,
                 )
             },
             modifier = modifier.fillMaxWidth(fraction = widthFraction).padding(horizontal = horizontalMargin),

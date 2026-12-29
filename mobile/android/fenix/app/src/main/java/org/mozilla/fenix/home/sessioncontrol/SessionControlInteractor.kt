@@ -31,7 +31,6 @@ import org.mozilla.fenix.home.recentvisits.controller.RecentVisitsController
 import org.mozilla.fenix.home.search.HomeSearchController
 import org.mozilla.fenix.home.sports.LiveMatchRefreshSource
 import org.mozilla.fenix.home.sports.SportsWidgetController
-import org.mozilla.fenix.home.sports.SportsWidgetView
 import org.mozilla.fenix.home.termsofuse.PrivacyNoticeBannerController
 import org.mozilla.fenix.home.toolbar.ToolbarController
 import org.mozilla.fenix.home.topsites.AddShortcutEntryPoint
@@ -389,28 +388,28 @@ class SessionControlInteractor(
         trackingProtectionController.handleProtectionStatusPillRemoved()
     }
 
-    override fun onSportsWidgetMatchesAndResultsClicked(view: SportsWidgetView) {
-        sportsWidgetController.handleSportsWidgetMatchesAndResultsClicked(view = view)
+    override fun onSportsWidgetMatchesAndResultsClicked() {
+        sportsWidgetController.handleSportsWidgetMatchesAndResultsClicked()
     }
 
     override fun onSportsWidgetMatchClicked() {
         sportsWidgetController.handleSportsWidgetMatchClicked()
     }
 
-    override fun onSportsWidgetWallpapersClicked(view: SportsWidgetView) {
-        sportsWidgetController.handleSportsWidgetWallpapersClicked(view = view)
+    override fun onSportsWidgetWallpapersClicked() {
+        sportsWidgetController.handleSportsWidgetWallpapersClicked()
     }
 
     override fun onSportsWidgetRefreshClicked(source: LiveMatchRefreshSource) {
         sportsWidgetController.handleSportsWidgetRefreshClicked(source)
     }
 
-    override fun onSportsWidgetShareClicked(label: String?, view: SportsWidgetView) {
-        sportsWidgetController.handleSportsWidgetShareClicked(label = label, view = view)
+    override fun onSportsWidgetShareClicked(label: String?) {
+        sportsWidgetController.handleSportsWidgetShareClicked(label)
     }
 
-    override fun onSportsWidgetRemoveClicked(view: SportsWidgetView) {
-        sportsWidgetController.handleSportsWidgetRemoved(view = view)
+    override fun onSportsWidgetRemoveClicked() {
+        sportsWidgetController.handleSportsWidgetRemoved()
     }
 
     override fun onSportsWidgetFullCalendarClicked() {
@@ -419,10 +418,6 @@ class SessionControlInteractor(
 
     override fun onSportsWidgetShown() {
         sportsWidgetController.handleSportsWidgetShown()
-    }
-
-    override fun onSportsWidgetOnboardingShown() {
-        sportsWidgetController.handleSportsWidgetOnboardingShown()
     }
 
     override fun onSportsWidgetGetStartedClicked() {
