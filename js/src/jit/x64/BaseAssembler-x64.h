@@ -941,6 +941,15 @@ class BaseAssemblerX64 : public BaseAssembler {
     return label;
   }
 
+  [[nodiscard]] JmpSrc addq_ripr(RegisterID dst) {
+    auto offset = currentOffset();
+    m_formatter.oneByteRipOp64(OP_ADD_GvEv, 0, dst);
+    JmpSrc label(m_formatter.size());
+    spew(offset, "addq       " MEM_o32r ", %s", ADDR_o32r(label.offset()),
+         GPRegName(dst));
+    return label;
+  }
+
   [[nodiscard]] JmpSrc orq_ripr(RegisterID dst) {
     auto offset = currentOffset();
     m_formatter.oneByteRipOp64(OP_OR_GvEv, 0, dst);

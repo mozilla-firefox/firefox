@@ -588,6 +588,44 @@ void MacroAssemblerX64::movShiftedTag(JSValueType type, Register dest) {
   propagateOOM(tag->uses.append(j));
 }
 
+static_assert(JSVAL_SHIFTED_TAG_OBJECT == JS::detail::ValueTagMask,
+              "Adding the negated tag must carry for objects only");
+static constexpr uint64_t NegatedObjectTag =
+    uint64_t(0) - uint64_t(JSVAL_SHIFTED_TAG_OBJECT);
+
+MacroAssemblerX64::Double* MacroAssemblerX64::getNegatedObjectTag() {
+  return getDouble(mozilla::BitwiseCast<double>(NegatedObjectTag));
+}
+
+void MacroAssemblerX64::movNegatedObjectTag(Register dest) {
+  if (!tagPoolAllowed_) {
+    mov(ImmWord(NegatedObjectTag), dest);
+    return;
+  }
+  Double* tag = getNegatedObjectTag();
+  if (!tag) {
+    return;
+  }
+  JmpSrc j = masm.movq_ripr(dest.encoding());
+  propagateOOM(tag->uses.append(j));
+}
+
+void MacroAssemblerX64::addNegatedObjectTag(Register dest) {
+  if (!tagPoolAllowed_) {
+    ScratchRegisterScope scratch(asMasm());
+    MOZ_ASSERT(dest != scratch);
+    mov(ImmWord(NegatedObjectTag), scratch);
+    addq(scratch, dest);
+    return;
+  }
+  Double* tag = getNegatedObjectTag();
+  if (!tag) {
+    return;
+  }
+  JmpSrc j = masm.addq_ripr(dest.encoding());
+  propagateOOM(tag->uses.append(j));
+}
+
 void MacroAssemblerX64::xorShiftedTag(JSValueType type, Register dest) {
   if (!tagPoolAllowed_) {
     ScratchRegisterScope scratch(asMasm());

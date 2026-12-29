@@ -1364,6 +1364,25 @@ void MacroAssemblerX64::fallibleUnboxPtrImpl(const Operand& src, Register dest,
                                              JSValueType type, Label* fail) {
   MOZ_ASSERT(type == JSVAL_TYPE_OBJECT || type == JSVAL_TYPE_STRING ||
              type == JSVAL_TYPE_SYMBOL || type == JSVAL_TYPE_BIGINT);
+  if (type == JSVAL_TYPE_OBJECT) {
+    // Object is the highest tag, so adding the negated shifted tag carries
+    // exactly when src is an object, and the sum is then the payload. As with
+    // XOR, a Value of another type leaves high bits set.
+    //
+    // Note: src can be dest, or address through it.
+    if (src.containsReg(dest)) {
+      if (src.kind() != Operand::REG) {
+        movq(src, dest);
+      }
+      addNegatedObjectTag(dest);
+    } else {
+      movNegatedObjectTag(dest);
+      addq(src, dest);
+    }
+    j(Assembler::CarryClear, fail);
+    return;
+  }
+
   // dest := src XOR mask
   // scratch := dest >> JSVAL_TAG_SHIFT
   // fail if scratch != 0

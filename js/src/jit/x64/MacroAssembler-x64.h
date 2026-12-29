@@ -75,6 +75,7 @@ class MacroAssemblerX64 : public MacroAssemblerX86Shared {
 
   // The constant pool entry holding the shifted tag for |type|.
   Double* getShiftedTag(JSValueType type);
+  Double* getNegatedObjectTag();
 
   // Whether tags may be loaded from the constant pool. Ion code and Ion IC
   // stubs opt in with allowTagPool(). Other code, such as Baseline code and
@@ -266,6 +267,8 @@ class MacroAssemblerX64 : public MacroAssemblerX86Shared {
   void movShiftedTag(JSValueType type, Register dest);
   void xorShiftedTag(JSValueType type, Register dest);
   void orShiftedTag(JSValueType type, Register dest);
+  void movNegatedObjectTag(Register dest);
+  void addNegatedObjectTag(Register dest);
 
   Condition testUndefined(Condition cond, Register tag) {
     MOZ_ASSERT(cond == Equal || cond == NotEqual);
