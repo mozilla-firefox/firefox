@@ -687,6 +687,8 @@ browser.backup:
             - "encryption" if the password was added, changed, or removed;
             - "location" if the location changed;
             - "first" if scheduled backups were just enabled;
+            - "sma" if scheduled backups were enabled by a special message
+              action;
             - or "unknown" if the reason wasn't specified.
 
   backup_throttled:
