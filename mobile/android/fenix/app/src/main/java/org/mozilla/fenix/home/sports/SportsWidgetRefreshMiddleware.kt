@@ -170,7 +170,8 @@ class SportsWidgetRefreshMiddleware(
 
         while (true) {
             val gapMs = maxOf(livePollIntervalSeconds().coerceAtLeast(1), fetchMinIntervalSeconds()) * MILLIS_PER_SECOND
-            val untilPollingNeededMs = untilPollingNeededMs(store.state.sportsWidgetState.matchCards) ?: return
+            val untilPollingNeededMs =
+                untilPollingNeededMs(store.state.sportsWidgetState.matchCards.orEmpty()) ?: return
             if (untilPollingNeededMs > 0) {
                 delay(minOf(untilPollingNeededMs, gapMs).milliseconds)
                 continue
@@ -207,7 +208,6 @@ class SportsWidgetRefreshMiddleware(
 
     private fun MatchStatus.isOngoing() = isLive() || this == MatchStatus.Suspended || this == MatchStatus.Delayed
 
-    @Suppress("TooGenericExceptionCaught")
     private fun fetchMatches(store: Store<AppState, AppAction>) {
         val now = monotonicNowMs()
 
@@ -225,21 +225,28 @@ class SportsWidgetRefreshMiddleware(
                 lastFetchAttemptMs = now
                 fetchMatchesJob =
                     coroutineScope.launch(fetchDispatcher) {
-                        try {
-                            if (merinoSportsUseCases.value.refreshMatches()) {
-                                store.dispatch(SportsWidgetAction.ErrorStateChanged(null))
-                            } else {
-                                store.dispatch(SportsWidgetAction.ErrorStateChanged(SportCardErrorState.LoadFailed))
-                            }
-                        } catch (e: CancellationException) {
-                            store.dispatch(SportsWidgetAction.ErrorStateChanged(SportCardErrorState.LoadFailed))
-                            throw e
-                        } catch (e: Exception) {
-                            store.dispatch(SportsWidgetAction.ErrorStateChanged(SportCardErrorState.LoadFailed))
-                            logger.error("Failed to fetch the matches", e)
-                        }
+                        refreshMatches(store)
                     }
             }
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun refreshMatches(store: Store<AppState, AppAction>) {
+        try {
+            if (merinoSportsUseCases.value.refreshMatches()) {
+                if (store.state.sportsWidgetState.matchCards != null) {
+                    store.dispatch(SportsWidgetAction.ErrorStateChanged(null))
+                }
+            } else {
+                store.dispatch(SportsWidgetAction.ErrorStateChanged(SportCardErrorState.LoadFailed))
+            }
+        } catch (e: CancellationException) {
+            store.dispatch(SportsWidgetAction.ErrorStateChanged(SportCardErrorState.LoadFailed))
+            throw e
+        } catch (e: Exception) {
+            store.dispatch(SportsWidgetAction.ErrorStateChanged(SportCardErrorState.LoadFailed))
+            logger.error("Failed to fetch the matches", e)
         }
     }
 
@@ -264,7 +271,10 @@ class SportsWidgetRefreshMiddleware(
                     matches.toMatchCards(zoneId = zoneId(), locale = locale(), is24HourFormat = is24HourFormat())
                 }
                 .distinctUntilChanged()
-                .catch { e -> logger.error("Failed to read the stored matches", e) }
+                .catch { e ->
+                    store.dispatch(SportsWidgetAction.ErrorStateChanged(SportCardErrorState.LoadFailed))
+                    logger.error("Failed to read the stored matches", e)
+                }
                 .collect { matchCards -> store.dispatch(SportsWidgetAction.MatchCardsUpdated(matchCards)) }
         }
     }

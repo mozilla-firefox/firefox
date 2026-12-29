@@ -64,14 +64,40 @@ class SportsWidgetRefreshMiddlewareTest {
     }
 
     @Test
-    fun `GIVEN errorState is set WHEN FetchMatches succeeds THEN errorState is cleared`() = runTest {
+    fun `GIVEN match cards and errorState are set WHEN FetchMatches succeeds THEN errorState is cleared`() = runTest {
         coEvery { refreshMatchesUseCase() } returns true
-        val store = createStore(isVisible = true, initialErrorState = SportCardErrorState.LoadFailed)
+        val store =
+            createStore(
+                isVisible = true,
+                initialMatchCards = MATCH_CARDS,
+                initialErrorState = SportCardErrorState.LoadFailed,
+            )
 
         store.dispatch(SportsWidgetAction.FetchMatches)
         testScheduler.runCurrent()
 
         assertNull(store.state.sportsWidgetState.errorState)
+    }
+
+    @Test
+    fun `GIVEN no match cards and errorState is set WHEN FetchMatches succeeds THEN widget is still shown`() = runTest {
+        coEvery { refreshMatchesUseCase() } coAnswers
+            {
+                storage.setMatches(MERINO_MATCHES)
+                true
+            }
+        val store = createStore(isVisible = true, initialErrorState = SportCardErrorState.LoadFailed)
+
+        store.dispatch(AppAction.AppLifecycleAction.StartAction)
+
+        store.dispatch(SportsWidgetAction.FetchMatches)
+        assertEquals(SportCardErrorState.LoadFailed, store.state.sportsWidgetState.errorState)
+        assertTrue(store.state.sportsWidgetState.isShown)
+
+        testScheduler.runCurrent()
+        assertEquals(MATCH_CARDS, store.state.sportsWidgetState.matchCards)
+        assertNull(store.state.sportsWidgetState.errorState)
+        assertTrue(store.state.sportsWidgetState.isShown)
     }
 
     @Test
@@ -127,6 +153,7 @@ class SportsWidgetRefreshMiddlewareTest {
                     isVisible = true,
                     isOnline = { isOnline },
                     fetchMinIntervalSeconds = { 60 },
+                    initialMatchCards = MATCH_CARDS,
                 )
 
             store.dispatch(SportsWidgetAction.FetchMatches)
@@ -241,15 +268,21 @@ class SportsWidgetRefreshMiddlewareTest {
     }
 
     @Test
-    fun `GIVEN errorState is LoadFailed WHEN RefreshRequested succeeds THEN errorState is cleared`() = runTest {
-        coEvery { refreshMatchesUseCase() } returns true
-        val store = createStore(isVisible = true, initialErrorState = SportCardErrorState.LoadFailed)
+    fun `GIVEN match cards and errorState is LoadFailed WHEN RefreshRequested succeeds THEN errorState is cleared`() =
+        runTest {
+            coEvery { refreshMatchesUseCase() } returns true
+            val store =
+                createStore(
+                    isVisible = true,
+                    initialMatchCards = MATCH_CARDS,
+                    initialErrorState = SportCardErrorState.LoadFailed,
+                )
 
-        store.dispatch(SportsWidgetAction.RefreshRequested(LiveMatchRefreshSource.LIVE_MATCH_CARD_ERROR_BUTTON))
-        testScheduler.runCurrent()
+            store.dispatch(SportsWidgetAction.RefreshRequested(LiveMatchRefreshSource.LIVE_MATCH_CARD_ERROR_BUTTON))
+            testScheduler.runCurrent()
 
-        assertNull(store.state.sportsWidgetState.errorState)
-    }
+            assertNull(store.state.sportsWidgetState.errorState)
+        }
 
     @Test
     fun `GIVEN the widget is hidden WHEN RefreshRequested is dispatched THEN the matches are not refreshed`() =
@@ -292,7 +325,7 @@ class SportsWidgetRefreshMiddlewareTest {
         store.dispatch(AppAction.AppLifecycleAction.StartAction)
         testScheduler.runCurrent()
 
-        assertTrue(store.state.sportsWidgetState.matchCards.isEmpty())
+        assertNull(store.state.sportsWidgetState.matchCards)
 
         storage.setMatches(MERINO_MATCHES)
         testScheduler.runCurrent()
@@ -324,7 +357,7 @@ class SportsWidgetRefreshMiddlewareTest {
             store.dispatch(AppAction.AppLifecycleAction.StartAction)
             testScheduler.runCurrent()
 
-            assertTrue(store.state.sportsWidgetState.matchCards.isEmpty())
+            assertNull(store.state.sportsWidgetState.matchCards)
         }
 
     @Test
@@ -402,7 +435,7 @@ class SportsWidgetRefreshMiddlewareTest {
             store.dispatch(AppAction.AppLifecycleAction.StartAction)
             testScheduler.runCurrent()
 
-            assertTrue(store.state.sportsWidgetState.matchCards.isEmpty())
+            assertNull(store.state.sportsWidgetState.matchCards)
             verify { updater.startPeriodicWork() }
         }
 
@@ -529,14 +562,14 @@ class SportsWidgetRefreshMiddlewareTest {
             store.dispatch(AppAction.AppLifecycleAction.StartAction)
             testScheduler.runCurrent()
 
-            assertEquals("Oct 17", store.state.sportsWidgetState.matchCards.single().matches.single().date)
+            assertEquals("Oct 17", store.state.sportsWidgetState.matchCards!!.single().matches.single().date)
 
             locale = Locale.FRANCE
             is24HourFormat = true
             store.dispatch(AppAction.AppLifecycleAction.StartAction)
             testScheduler.runCurrent()
 
-            val match = store.state.sportsWidgetState.matchCards.single().matches.single()
+            val match = store.state.sportsWidgetState.matchCards!!.single().matches.single()
             assertEquals("17 oct.", match.date)
             assertEquals("16:00", match.time)
         }
@@ -859,6 +892,7 @@ class SportsWidgetRefreshMiddlewareTest {
         livePollIntervalSeconds: () -> Int = { 60 },
         now: () -> Long = { NOW },
         wallClockNow: () -> Instant = { BEFORE_KICKOFF },
+        initialMatchCards: List<MatchCard>? = null,
         initialErrorState: SportCardErrorState? = null,
         fetchDispatcher: CoroutineDispatcher = StandardTestDispatcher(testScheduler),
         initialMode: BrowsingMode = BrowsingMode.Normal,
@@ -870,6 +904,7 @@ class SportsWidgetRefreshMiddlewareTest {
                     sportsWidgetState =
                         SportsWidgetState(
                             isVisible = isVisible,
+                            matchCards = initialMatchCards,
                             errorState = initialErrorState,
                         ),
                 ),

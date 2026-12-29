@@ -136,4 +136,26 @@ class SportsWidgetReducerTest {
 
         assertFalse(state.isShown)
     }
+
+    @Test
+    fun `GIVEN isVisible is true and matchCards is null WHEN isShown is checked THEN isShown is false`() {
+        val state =
+            SportsWidgetState(
+                isVisible = true,
+                matchCards = null,
+            )
+
+        assertFalse(state.isShown)
+    }
+
+    @Test
+    fun `GIVEN isVisible is true and matchCards is empty WHEN isShown is checked THEN isShown is true`() {
+        val state =
+            SportsWidgetState(
+                isVisible = true,
+                matchCards = emptyList(),
+            )
+
+        assertTrue(state.isShown)
+    }
 }

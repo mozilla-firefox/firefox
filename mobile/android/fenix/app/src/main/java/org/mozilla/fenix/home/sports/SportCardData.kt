@@ -175,6 +175,6 @@ enum class SportsWidgetMenuItem(val value: String) {
 
 /** The sports widget view a menu item was triggered from. Used as the `view` Glean extra. */
 enum class SportsWidgetView(val value: String) {
-    ONBOARDING("onboarding"),
+    OFFBOARDING("offboarding"),
     MATCHES("matches"),
 }
