@@ -231,7 +231,6 @@ class GeckoInstance:
         workspace=None,
         verbose=0,
         headless=False,
-        env=None,
     ):
         self.runner_class = Runner
         self.app_args = app_args or []
@@ -252,9 +251,6 @@ class GeckoInstance:
         self._gecko_log = None
         self.verbose = verbose
         self.headless = headless
-
-        # Additional environment variables for the application
-        self.env = env
 
         # keep track of errors to decide whether instance is unresponsive
         self.unresponsive_count = 0
@@ -467,8 +463,6 @@ class GeckoInstance:
             process_args["logfile"] = self.gecko_log
 
         env = os.environ.copy()
-        if self.env:
-            env.update(self.env)
 
         # Store all required preferences for tests which need to create clean profiles.
         required_prefs_keys = list(self.required_prefs.keys())
@@ -606,6 +600,7 @@ class FennecInstance(GeckoInstance):
         serial=None,
         connect_to_running_emulator=False,
         package_name=None,
+        env=None,
         *args,
         **kwargs,
     ):
@@ -628,6 +623,7 @@ class FennecInstance(GeckoInstance):
         self.avd_home = avd_home
         self.adb_path = adb_path
         self.avd = avd
+        self.env = env
         self.serial = serial
         self.connect_to_running_emulator = connect_to_running_emulator
 
