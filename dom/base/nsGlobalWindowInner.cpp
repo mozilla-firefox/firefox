@@ -1230,7 +1230,7 @@ void nsGlobalWindowInner::FreeInnerObjects() {
   if (RefPtr<DocGroup> docGroup = GetDocGroup()) {
     nsTArray<nsCString> mediaSourceURLs = std::move(mMediaSourceURLs);
     for (auto& url : mediaSourceURLs) {
-      docGroup->UnregisterMediaSourceURL(url, /* aNotifyWindow */ false);
+      docGroup->RemoveMediaSourceURL(url);
     }
   }
 

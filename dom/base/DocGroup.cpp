@@ -283,16 +283,31 @@ bool DocGroup::CanAccessMediaSourceURL(Document* aForDocument,
   return false;
 }
 
-bool DocGroup::UnregisterMediaSourceURL(const nsACString& aURL,
-                                        bool aNotifyWindow) {
-  auto removed = mMediaSourceURLs.Extract(aURL);
-  if (aNotifyWindow && removed && removed->mOwner) {
-    // Remove this MediaSource from the Window which created the URL, removing
-    // it from the memory report and ensuring UnregisterMediaSourceURL won't be
-    // called when the window is destroyed.
-    removed->mOwner->UnnoteMediaSourceURL(aURL);
+bool DocGroup::UnregisterMediaSourceURL(nsPIDOMWindowInner* aForWindow,
+                                        const nsACString& aURL) {
+  auto lookup = mMediaSourceURLs.Lookup(aURL);
+  if (!lookup) {
+    return false;
   }
-  return removed.isSome();
+  Document* forDocument = aForWindow->GetExtantDoc();
+  if (!forDocument) {
+    return false;
+  }
+  if (!CanAccessMediaSourceURL(forDocument, lookup.Data(), aURL)) {
+    return false;
+  }
+  // Remove this MediaSource from the Window which created the URL, removing
+  // it from the memory report and ensuring RemoveMediaSourceURL() won't be
+  // called when the window is destroyed.
+  lookup->mOwner->UnnoteMediaSourceURL(aURL);
+
+  lookup.Remove();
+  return true;
+}
+
+void DocGroup::RemoveMediaSourceURL(const nsACString& aURL) {
+  // If this has been unlinked, then the entry has already been removed.
+  (void)mMediaSourceURLs.Remove(aURL);
 }
 
 already_AddRefed<MediaSource> DocGroup::LookupMediaSourceURL(

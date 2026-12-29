@@ -85,7 +85,7 @@ void URLMainThread::RevokeObjectURL(const GlobalObject& aGlobal,
   if (nsPIDOMWindowInner* owner = global->GetAsInnerWindow()) {
     // If this is a Media Source URL, we can skip checking the global store.
     RefPtr<DocGroup> docGroup = owner->GetDocGroup();
-    if (docGroup && docGroup->UnregisterMediaSourceURL(aURL)) {
+    if (docGroup && docGroup->UnregisterMediaSourceURL(owner, aURL)) {
       return;
     }
 

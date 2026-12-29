@@ -132,12 +132,15 @@ class DocGroup final {
   // Methods for interacting with MediaSource URLs.
   nsresult RegisterMediaSourceURL(nsGlobalWindowInner* aWindow,
                                   MediaSource* aMediaSource, nsACString& aURL);
-  bool UnregisterMediaSourceURL(const nsACString& aURL,
-                                bool aNotifyWindow = true);
+  // Revoke the URL if existing and accessible, returning true if so.
+  bool UnregisterMediaSourceURL(nsPIDOMWindowInner* aForWindow,
+                                const nsACString& aURL);
   // For attachment to media element.
   // Does not attempt to support a media document.
   already_AddRefed<MediaSource> LookupMediaSourceURL(Document* aForDocument,
                                                      nsIURI* aURI);
+  // Called when the owner Window is torn down.
+  void RemoveMediaSourceURL(const nsACString& aURL);
 
   // List of DocGroups that has non-empty signal slot list.
   static AutoTArray<RefPtr<DocGroup>, 2>* sPendingDocGroups;
