@@ -3043,6 +3043,8 @@ void PresShell::SlotAssignmentWillChange(Element& aElement,
     return;
   }
 
+  mPresContext->RestyleManager()->FlatTreeWillChange();
+
   // If the old slot is about to become empty and show fallback, let layout know
   // that it needs to do work.
   if (aOldSlot && aOldSlot->AssignedNodes().Length() == 1 &&
@@ -3097,8 +3099,11 @@ void PresShell::DestroyFramesForAndRestyle(Element* aElement) {
 
   MOZ_ASSERT(aElement);
   if (!aElement->HasServoData()) {
-    // Nothing to do here, the element already is out of the flat tree or is not
-    // styled.
+    // There's no style data to clear or restyle to post, but descendants'
+    // cached computed styles may depend on their old flat-tree parent.
+    if (mDidInitialize) {
+      mPresContext->RestyleManager()->FlatTreeWillChange();
+    }
     return;
   }
 
@@ -3125,14 +3130,12 @@ void PresShell::ShadowRootWillBeAttached(Element& aElement) {
       [&]() { AssertNoFramesOrStyleDataInDescendants(aElement); });
 #endif
 
-  if (!aElement.HasServoData()) {
-    // Nothing to do here, the element already is out of the flat tree or is not
-    // styled.
+  if (!mDidInitialize || !aElement.HasChildren()) {
     return;
   }
 
-  if (!aElement.HasChildren()) {
-    // The element has no children, just avoid the work.
+  mPresContext->RestyleManager()->FlatTreeWillChange();
+  if (!aElement.HasServoData()) {
     return;
   }
 

@@ -287,6 +287,10 @@ class RestyleManager {
   // Restyling for a content removal that is about to happen.
   void ContentWillBeRemoved(nsIContent* aOldChild, const ContentRemoveInfo&);
 
+  // Call before a node's flat-tree parent or membership changes to invalidate
+  // cached getComputedStyle() results, even in subtrees without Servo data.
+  void FlatTreeWillChange() { IncrementUndisplayedRestyleGeneration(); }
+
   // Restyling for a ContentInserted (notification after insertion) or
   // for some CharacterDataChanged.
   void RestyleForInsertOrChange(nsIContent* aChild);
