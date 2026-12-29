@@ -257,6 +257,15 @@ add_task(function test_WebDriverError() {
   ok(err instanceof error.WebDriverError);
 });
 
+add_task(function test_WebDriverError_symbol() {
+  let err = new error.WebDriverError(Symbol("foo"));
+  equal("Symbol(foo)", err.message);
+
+  let wrapped = error.wrap(Symbol("bar"));
+  ok(wrapped instanceof error.UnknownError);
+  equal("Symbol(bar)", wrapped.message);
+});
+
 add_task(function test_DetachedShadowRootError() {
   let err = new error.DetachedShadowRootError("foo");
   equal("DetachedShadowRootError", err.name);

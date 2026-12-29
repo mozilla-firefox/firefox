@@ -166,7 +166,8 @@ class WebDriverError extends RemoteError {
    *     Additional error data helpful in diagnosing the error.
    */
   constructor(obj, data = {}) {
-    super(obj);
+    // Symbols cannot be implicitly converted to a string by Error.
+    super(typeof obj === "symbol" ? obj.toString() : obj);
 
     this.name = this.constructor.name;
     this.status = "webdriver error";
