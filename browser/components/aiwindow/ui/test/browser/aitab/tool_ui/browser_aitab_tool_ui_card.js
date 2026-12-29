@@ -126,6 +126,17 @@ describe("AITab ToolUI card", () => {
     Assert.equal(final.messageId, initial.messageId, "The same card changed");
     const card = await readAITabCard(chatTab.linkedBrowser);
     Assert.equal(card.state, STATE_COMPLETE);
+    Assert.deepEqual(
+      Glean.smartWindow.aitabCardStateChanged
+        .testGetValue()
+        ?.map(e => e.extra)
+        .filter(extra => extra.chat_id === conversationId),
+      [
+        { chat_id: conversationId, card_state: STATE_CHOOSE },
+        { chat_id: conversationId, card_state: STATE_COMPLETE },
+      ],
+      "The card records its initial and completed states once each"
+    );
     const opened = Glean.smartWindow.aitabOpen.testGetValue();
     Assert.equal(
       opened?.length,

@@ -9,6 +9,7 @@ const { ToolUI } = ChromeUtils.importESModule(
 
 describe("AITab ToolUI when reopening a chat", () => {
   const context = useAITabToolUIWindow();
+  useTelemetry();
   let saved;
   let slug;
 
@@ -48,12 +49,23 @@ describe("AITab ToolUI when reopening a chat", () => {
     return tab;
   }
 
+  function cardStatesRecorded() {
+    return (Glean.smartWindow.aitabCardStateChanged.testGetValue() ?? [])
+      .filter(event => event.extra.chat_id === saved.id)
+      .map(event => event.extra.card_state);
+  }
+
   it("stops offering to open a page deleted since the chat was closed", async () => {
     await AITabStore.deleteBySlug(slug);
 
     const tab = await reopenSavedConversation(STATE_DELETED);
     const card = await readAITabCard(tab.linkedBrowser);
 
+    Assert.equal(
+      cardStatesRecorded().at(-1),
+      STATE_DELETED,
+      "Reopening the chat records the deleted card"
+    );
     Assert.equal(
       card.heading,
       "smartwindow-aitab-response-card-title-deleted",
@@ -102,6 +114,11 @@ describe("AITab ToolUI when reopening a chat", () => {
       states,
       [STATE_DELETED],
       "Only the real deletion passes the parent's check"
+    );
+    Assert.deepEqual(
+      cardStatesRecorded(),
+      [STATE_CHOOSE, STATE_CHOOSE, STATE_DELETED],
+      "Only the first render in each tab and the real deletion are recorded"
     );
   });
 

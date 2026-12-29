@@ -659,6 +659,9 @@ export class AIWindow extends MozLitElement {
       lazy.AIWINDOW_EVENT.ASSISTANT_MESSAGE_RENDERED,
       event => lazy.SmartWindowTelemetry.onAssistantMessageRendered(event)
     );
+    this.addEventListener(lazy.AIWINDOW_EVENT.AITAB_CARD_STATE_CHANGED, event =>
+      lazy.ToolUITelemetry.onAITabCardStateChanged(event)
+    );
     this.#setModelChoice(lazy.getCurrentModelChoiceId());
 
     // Apply chat-active immediately if restoring a conversation
