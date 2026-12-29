@@ -140,7 +140,6 @@ const MOCK_RS_RECORDS = [
   "title-generation",
   "conversation-starters-sidebar-system",
   "conversation-suggestions-sidebar-starter",
-  "conversation-suggestions-followup",
   "conversation-suggestions-assistant-limitations",
   "conversation-suggestions-memories",
   "memories-message-classification-system",
