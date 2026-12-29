@@ -139,9 +139,8 @@ class JS_PUBLIC_API Value;
 //    left to allocate new tags.)
 //
 //    * But see JS_NONCANONICAL_HARDWARE_NAN below.
-// 6. The low two bits of the String, Object and BigInt tags are their
-//    JS::TraceKind, and those of the PrivateGCThing and Symbol tags are both
-//    0b11, so Value::traceKind needs a single branch. (See Value::traceKind)
+// 6. The low three bits of the GC thing tags are distinct, so they can index a
+//    table of JS::TraceKinds. (See Value::traceKind)
 // 7. Every non-GC, non-Double type has an even type code, so on PUNBOX64 its
 //    shifted tag occupies only the top 16 bits: AArch64 materializes the tag,
 //    or a Value with a small payload, without a movk for bits 32-47. The odd
@@ -910,21 +909,36 @@ class Value {
 
   JS::TraceKind traceKind() const {
     MOZ_ASSERT(isGCThing());
-    static_assert((JSVAL_TAG_STRING & 0x03) == size_t(JS::TraceKind::String),
-                  "Value type tags must correspond with JS::TraceKinds.");
-    static_assert((JSVAL_TAG_OBJECT & 0x03) == size_t(JS::TraceKind::Object),
-                  "Value type tags must correspond with JS::TraceKinds.");
-    static_assert((JSVAL_TAG_BIGINT & 0x03) == size_t(JS::TraceKind::BigInt),
-                  "Value type tags must correspond with JS::TraceKinds.");
-    static_assert((JSVAL_TAG_SYMBOL & 0x03) == 0x03 &&
-                      (JSVAL_TAG_PRIVATE_GCTHING & 0x03) == 0x03,
-                  "Symbol and PrivateGCThing tags should share their low bits "
-                  "to allow checking for them with a single branch");
-    JSValueTag tag = toTag();
-    if (MOZ_UNLIKELY((tag & 0x03) == 0x03)) {
+    // A table mapping tags to trace kinds, with one nibble per entry.
+    // All of their trace kinds are below OutOfLineTraceKindMask; using that as
+    // the mask (and sentinel for PrivateGCThing) lets the compiler optimize
+    // out a branch in GCCellPtr::checkedCast.
+    constexpr uint32_t Mask = uint32_t(JS::OutOfLineTraceKindMask);
+    constexpr uint32_t PrivateSentinel = Mask;
+    constexpr auto entry = [](JSValueTag tag, uint32_t kind) {
+      return kind << ((tag & 0x7) * 4);
+    };
+    constexpr uint32_t Table =
+        entry(JSVAL_TAG_OBJECT, uint32_t(JS::TraceKind::Object)) |
+        entry(JSVAL_TAG_STRING, uint32_t(JS::TraceKind::String)) |
+        entry(JSVAL_TAG_SYMBOL, uint32_t(JS::TraceKind::Symbol)) |
+        entry(JSVAL_TAG_BIGINT, uint32_t(JS::TraceKind::BigInt)) |
+        entry(JSVAL_TAG_PRIVATE_GCTHING, PrivateSentinel);
+    constexpr auto lookup = [](JSValueTag tag) {
+      return (Table >> ((tag & 0x7) * 4)) & Mask;
+    };
+    static_assert(
+        lookup(JSVAL_TAG_OBJECT) == uint32_t(JS::TraceKind::Object) &&
+            lookup(JSVAL_TAG_STRING) == uint32_t(JS::TraceKind::String) &&
+            lookup(JSVAL_TAG_SYMBOL) == uint32_t(JS::TraceKind::Symbol) &&
+            lookup(JSVAL_TAG_BIGINT) == uint32_t(JS::TraceKind::BigInt) &&
+            lookup(JSVAL_TAG_PRIVATE_GCTHING) == PrivateSentinel,
+        "GC thing tags must have distinct low three bits");
+    uint32_t kind = lookup(toTag());
+    if (MOZ_UNLIKELY(kind == PrivateSentinel)) {
       return JS::GCThingTraceKind(toGCThing());
     }
-    return JS::TraceKind(tag & 0x03);
+    return JS::TraceKind(kind);
   }
 
   JSWhyMagic whyMagic() const {
