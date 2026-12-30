@@ -6595,9 +6595,12 @@ smartWindow:
       enum:
         - fetch
         - tab
+        - modal
       description: >-
         How Smart Window obtains a guest token: "fetch" requests it in the
-        background, "tab" opens the guest verification page in a tab.
+        background, "tab" opens the guest verification page in a tab, "modal"
+        requests it in the background and shows the verification page in a
+        modal if Fastly asks for a challenge.
     smartbarIntent:
       type: string
       fallbackPref: browser.smartwindow.smartbar.intent

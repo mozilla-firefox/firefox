@@ -2523,6 +2523,13 @@ pref("browser.smartwindow.auth.impl", "fxa");
 pref("browser.smartwindow.auth.guest.mode", "fetch");
 pref("browser.smartwindow.auth.guest.token", "");
 pref("browser.smartwindow.auth.guest.refusal", "");
+// For testing: one of "dynamic", "interactive" or "non-interactive" makes
+// Fastly force that challenge type on the guest verify request. Only works
+// on the dev endpoint.
+pref("browser.smartwindow.auth.guest.forceChallenge", "");
+// How many verify requests per sign-in get the header. 0 or less forces
+// every request, so the challenge never lets the user through.
+pref("browser.smartwindow.auth.guest.forceChallengeCount", 1);
 pref("browser.smartwindow.tos.consentTime", 0);
 pref("browser.smartwindow.tos.consentSource", "");
 pref("browser.smartwindow.apiKey", "");

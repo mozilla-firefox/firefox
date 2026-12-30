@@ -13,6 +13,7 @@ const lazy = XPCOMUtils.declareLazy({
 });
 
 const ACCEPTED_TOPIC = "smartwindow-tou-accepted";
+const SPOTLIGHT_URL = "chrome://browser/content/spotlight.html";
 
 const SIGN_IN_ACTION = {
   type: "MULTI_ACTION",
@@ -329,6 +330,65 @@ const GUEST_CAP_MESSAGE = signInMessage(
   "smartwindow-guest-cap-body"
 );
 
+/**
+ * @param {string} url The guest verification page to load
+ * @returns {object} The Spotlight message with the page in an embedded browser
+ */
+function guestVerifyMessage(url) {
+  return {
+    id: "AI_WINDOW_GUEST_VERIFY_MODAL",
+    template: "spotlight",
+    content: {
+      template: "multistage",
+      id: "AI_WINDOW_GUEST_VERIFY_MODAL",
+      modal: "window",
+      screens: [
+        {
+          id: "AI_WINDOW_GUEST_VERIFY_MODAL",
+          content: {
+            // Sized for Fastly's interactive challenge: a 455px card plus
+            // padding, about 640px tall with its error box shown. Fastly's
+            // page doesn't scroll, so the modal scrolls in short windows.
+            screen_style: {
+              width: "600px",
+              overflow: "auto",
+            },
+            // Fastly's page already has about 27px of space around its card.
+            split_content_padding_block: "0 8px",
+            title: {
+              fontSize: "20px",
+              marginBlock: "24px 0",
+              string_id: "smartwindow-guest-verify-title",
+            },
+            tiles_container: {
+              style: {
+                marginBlock: "0",
+              },
+            },
+            tiles: [
+              {
+                type: "embedded_browser",
+                data: {
+                  url,
+                  style: {
+                    width: "100%",
+                    height: "640px",
+                  },
+                },
+              },
+            ],
+            dismiss_button: {
+              action: {
+                dismiss: true,
+              },
+            },
+          },
+        },
+      ],
+    },
+  };
+}
+
 export const AccessSpotlight = {
   /**
    * Shows the Terms of Use Spotlight modal: the Smart Window one, or the
@@ -378,5 +438,57 @@ export const AccessSpotlight = {
         ? GUEST_CAP_MESSAGE
         : GUEST_UNAVAILABLE_MESSAGE
     );
+  },
+
+  /**
+   * Shows a Spotlight modal that loads the guest verification page in an
+   * embedded browser.
+   *
+   * @param {Browser} browser
+   * @param {string} url The verification page to load
+   * @param {Function} onBrowserReady Called with (embeddedBrowser, dialog)
+   *   once the embedded browser exists
+   * @returns {Promise<boolean>} Resolves to true once the modal has closed, or
+   *   to false if it could not be shown.
+   */
+  async showGuestVerification(browser, url, onBrowserReady) {
+    const win = browser.documentGlobal;
+    let observer = null;
+
+    const onDialogOpen = event => {
+      const { dialog } = event.detail;
+      const doc = dialog.frameContentWindow?.document;
+      if (doc?.documentURI !== SPOTLIGHT_URL) {
+        return;
+      }
+      win.removeEventListener("dialogopen", onDialogOpen);
+
+      const tryAttach = () => {
+        const embedded = doc.querySelector(
+          ".embedded-browser-container browser"
+        );
+        if (!embedded?.browsingContext) {
+          return false;
+        }
+        observer?.disconnect();
+        onBrowserReady(embedded, dialog);
+        return true;
+      };
+      if (!tryAttach()) {
+        observer = new doc.defaultView.MutationObserver(tryAttach);
+        observer.observe(doc, { childList: true, subtree: true });
+      }
+    };
+
+    win.addEventListener("dialogopen", onDialogOpen);
+    try {
+      return await lazy.Spotlight.showSpotlightDialog(
+        browser,
+        guestVerifyMessage(url)
+      );
+    } finally {
+      win.removeEventListener("dialogopen", onDialogOpen);
+      observer?.disconnect();
+    }
   },
 };

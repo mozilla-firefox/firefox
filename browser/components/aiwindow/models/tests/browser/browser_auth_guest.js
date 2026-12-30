@@ -33,6 +33,9 @@ const PREF_TOU_CONSENT_TIME = "browser.smartwindow.tos.consentTime";
 const PREF_REFUSAL = "browser.smartwindow.auth.guest.refusal";
 const SUCCESS_PATH = "/verify/v1/guest/success";
 const REFRESH_PATH = "/verify/v1/guest/refresh";
+const PREF_FORCE_CHALLENGE = "browser.smartwindow.auth.guest.forceChallenge";
+const PREF_FORCE_CHALLENGE_COUNT =
+  "browser.smartwindow.auth.guest.forceChallengeCount";
 
 /**
  * Runs a task against a mock MLPA server set as the Smart Window endpoint.
@@ -40,9 +43,10 @@ const REFRESH_PATH = "/verify/v1/guest/refresh";
  * @param {string} mode Value of the guest sign-in mode pref.
  * @param {Function|object} handlers Either the verify handler, or an object
  *   with verify and refresh handlers. The verify handler is called with the
- *   state and origin of each /verify/v1/guest request and returns the URL to
+ *   state, origin and request of each /verify/v1/guest request and returns the URL to
  *   redirect to, an object to serve as JSON, an HTTP error status, an
- *   { httpStatus, body } error with a JSON body, or null to serve a plain
+ *   { httpStatus, body } error with a JSON body, an { httpStatus, html }
+ *   error with an HTML body, or null to serve a plain
  *   page. The refresh handler is called with the Authorization
  *   header of each /verify/v1/guest/refresh request and returns the same kinds
  *   of results, except for URLs and null. It defaults to a 401.
@@ -55,6 +59,12 @@ async function withMockMLPA(mode, handlers, task) {
   const writeResult = (request, response, result) => {
     if (typeof result === "number") {
       response.setStatusLine(request.httpVersion, result, "Error");
+      return true;
+    }
+    if (result?.httpStatus && result.html) {
+      response.setStatusLine(request.httpVersion, result.httpStatus, "Error");
+      response.setHeader("Content-Type", "text/html", false);
+      response.write(result.html);
       return true;
     }
     if (result?.httpStatus) {
@@ -72,7 +82,7 @@ async function withMockMLPA(mode, handlers, task) {
   };
   server.registerPathHandler("/verify/v1/guest", (request, response) => {
     const state = new URLSearchParams(request.queryString).get("state");
-    const location = onVerify(state, origin);
+    const location = onVerify(state, origin, request);
     if (writeResult(request, response, location)) {
       return;
     }
@@ -145,6 +155,31 @@ function waitForSuccessTab(origin) {
     url => url.startsWith(`${origin}${SUCCESS_PATH}`),
     true
   );
+}
+
+function isPageLoad(request) {
+  return !request.getHeader("Accept").startsWith("application/json");
+}
+
+/**
+ * Waits for the guest verification modal to open.
+ *
+ * @param {string} origin The mock server origin.
+ * @returns {Promise<object>} The modal document and its embedded browser,
+ *   once the browser has loaded a page from origin.
+ */
+async function waitForVerifyModal(origin) {
+  const { detail } = await BrowserTestUtils.waitForEvent(window, "dialogopen");
+  const doc = detail.dialog.frameContentWindow.document;
+  const embedded = await TestUtils.waitForCondition(
+    () => doc.querySelector(".embedded-browser-container browser"),
+    "The modal shows an embedded browser"
+  );
+  await TestUtils.waitForCondition(
+    () => embedded.currentURI?.prePath === origin,
+    "The modal loads the verify page"
+  );
+  return { doc, embedded };
 }
 
 add_setup(async function () {
@@ -521,6 +556,184 @@ add_task(async function test_signIn_tab_closed() {
       Assert.ok(!(await impl.isSignedIn()), "Not signed in");
     }
   );
+});
+
+add_task(async function test_signIn_modal_direct_token() {
+  const sb = sinon.createSandbox();
+  const showGuestVerification = sb.spy(
+    AccessSpotlight,
+    "showGuestVerification"
+  );
+  try {
+    await withMockMLPA(
+      "modal",
+      () => ({ access_token: "guest-token", token_type: "Bearer" }),
+      async () => {
+        const impl = new GuestAuthProviderImpl();
+
+        Assert.ok(await impl.signIn(gBrowser.selectedBrowser), "signIn");
+        Assert.equal(await impl.getToken(), "guest-token", "getToken");
+        Assert.ok(
+          showGuestVerification.notCalled,
+          "No modal is shown without a challenge"
+        );
+      }
+    );
+  } finally {
+    sb.restore();
+  }
+});
+
+add_task(async function test_signIn_modal_challenge_passed() {
+  await withMockMLPA(
+    "modal",
+    (state, origin, request) =>
+      isPageLoad(request)
+        ? successURL(origin, { state, access_token: "guest-token" })
+        : null,
+    async origin => {
+      const impl = new GuestAuthProviderImpl();
+      const modalPromise = waitForVerifyModal(origin);
+
+      const didSignIn = await impl.signIn(gBrowser.selectedBrowser);
+      await modalPromise;
+
+      Assert.ok(didSignIn, "signIn resolves to true");
+      Assert.equal(await impl.getToken(), "guest-token", "getToken");
+    }
+  );
+});
+
+add_task(async function test_signIn_modal_closed() {
+  await withMockMLPA(
+    "modal",
+    () => null,
+    async origin => {
+      const impl = new GuestAuthProviderImpl();
+      Services.prefs.setStringPref(PREF_TOKEN, "old-token");
+
+      const signInPromise = impl.signIn(gBrowser.selectedBrowser);
+      const { doc } = await waitForVerifyModal(origin);
+      doc.querySelector(".dismiss-button").click();
+
+      Assert.ok(!(await signInPromise), "signIn resolves to false");
+      Assert.ok(
+        !Services.prefs.prefHasUserValue(PREF_TOKEN),
+        "Closing the modal clears the token"
+      );
+    }
+  );
+});
+
+add_task(async function test_signIn_modal_ignores_mismatched_state() {
+  await withMockMLPA(
+    "modal",
+    (_state, origin, request) =>
+      isPageLoad(request)
+        ? successURL(origin, { state: "not-our-state", access_token: "evil" })
+        : null,
+    async origin => {
+      const impl = new GuestAuthProviderImpl();
+
+      const signInPromise = impl.signIn(gBrowser.selectedBrowser);
+      const { doc, embedded } = await waitForVerifyModal(origin);
+      await TestUtils.waitForCondition(
+        () => embedded.currentURI.filePath === SUCCESS_PATH,
+        "The modal reaches the success page"
+      );
+      doc.querySelector(".dismiss-button").click();
+
+      Assert.ok(!(await signInPromise), "signIn resolves to false");
+      Assert.equal(await impl.getToken(), null, "No token is cached");
+    }
+  );
+});
+
+add_task(async function test_signIn_modal_html_error() {
+  const sb = sinon.createSandbox();
+  const showGuestVerification = sb.spy(
+    AccessSpotlight,
+    "showGuestVerification"
+  );
+  const showAccessError = sb
+    .stub(AccessSpotlight, "showAccessError")
+    .resolves(true);
+  try {
+    await withMockMLPA(
+      "modal",
+      () => ({ httpStatus: 503, html: "<!doctype html><title>Error</title>" }),
+      async () => {
+        const impl = new GuestAuthProviderImpl();
+
+        await Assert.rejects(
+          impl.signIn(gBrowser.selectedBrowser),
+          /Guest token request failed: 503/,
+          "signIn rejects on an HTML error page"
+        );
+        Assert.ok(
+          showGuestVerification.notCalled,
+          "An HTML error page is not treated as a challenge"
+        );
+        Assert.ok(
+          showAccessError.calledOnceWith(gBrowser.selectedBrowser, null),
+          "The Spotlight for a failure that is not a limit is shown"
+        );
+      }
+    );
+  } finally {
+    sb.restore();
+  }
+});
+
+add_task(async function test_signIn_modal_force_challenge() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [PREF_FORCE_CHALLENGE, "interactive"],
+      [PREF_FORCE_CHALLENGE_COUNT, 1],
+    ],
+  });
+  const requests = [];
+
+  await withMockMLPA(
+    "modal",
+    (state, origin, request) => {
+      const pageLoad = isPageLoad(request);
+      const forced = request.hasHeader("x-force-challenge-interactive");
+      requests.push({ pageLoad, forced });
+      return pageLoad && !forced
+        ? successURL(origin, { state, access_token: "guest-token" })
+        : null;
+    },
+    async origin => {
+      const impl = new GuestAuthProviderImpl();
+
+      const signInPromise = impl.signIn(gBrowser.selectedBrowser);
+      const { embedded } = await waitForVerifyModal(origin);
+      // Loads the verify page again, like passing a challenge does.
+      BrowserTestUtils.startLoadingURIString(
+        embedded,
+        embedded.currentURI.spec
+      );
+
+      Assert.ok(await signInPromise, "signIn resolves to true");
+      await fetch(`${origin}/verify/v1/guest`, {
+        headers: { Accept: "application/json" },
+      });
+      Assert.deepEqual(
+        requests,
+        [
+          { pageLoad: false, forced: true },
+          { pageLoad: true, forced: true },
+          { pageLoad: true, forced: false },
+          { pageLoad: false, forced: false },
+        ],
+        "Only the direct request and the first page load are forced, and " +
+          "nothing is after signIn"
+      );
+    }
+  );
+
+  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_handleTokenRejection() {
