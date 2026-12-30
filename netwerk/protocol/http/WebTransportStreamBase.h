@@ -119,6 +119,9 @@ class WebTransportStreamBase : public nsIInputStreamCallback,
   std::function<void(Result<RefPtr<WebTransportStreamBase>, nsresult>&&)>
       mStreamReadyCallback;
 
+  // mMutex guards the pipe ends handed out by GetWriterAndReader.  The other
+  // two ends are only used on the thread that drives the stream (the socket
+  // thread, except in gtests).
   Mutex mMutex{"WebTransportStreamBase::mMutex"};
   nsCOMPtr<nsIAsyncInputStream> mSendStreamPipeIn;
   nsCOMPtr<nsIAsyncOutputStream> mSendStreamPipeOut MOZ_GUARDED_BY(mMutex);

@@ -3420,14 +3420,12 @@ HttpChannelChild::RetargetDeliveryTo(nsISerialEventTarget* aNewTarget) {
     return NS_ERROR_FAILURE;
   }
 
-  RetargetDeliveryToImpl(aNewTarget, lock);
+  RetargetDeliveryToImpl(aNewTarget);
   return NS_OK;
 }
 
-void HttpChannelChild::RetargetDeliveryToImpl(nsISerialEventTarget* aNewTarget,
-                                              MutexAutoLock& aLockRef) {
-  aLockRef.AssertOwns(mEventTargetMutex);
-
+void HttpChannelChild::RetargetDeliveryToImpl(
+    nsISerialEventTarget* aNewTarget) {
   mODATarget = aNewTarget;
 }
 

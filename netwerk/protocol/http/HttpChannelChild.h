@@ -287,8 +287,8 @@ class HttpChannelChild final : public PHttpChannelChild,
 
   nsresult MaybeLogCOEPError(nsresult aStatus);
 
-  void RetargetDeliveryToImpl(nsISerialEventTarget* aNewTarget,
-                              MutexAutoLock& aLockRef);
+  void RetargetDeliveryToImpl(nsISerialEventTarget* aNewTarget)
+      MOZ_REQUIRES(mEventTargetMutex);
 
  private:
   // this section is for main-thread-only object
@@ -323,7 +323,8 @@ class HttpChannelChild final : public PHttpChannelChild,
   // Target thread for delivering ODA.
   nsCOMPtr<nsISerialEventTarget> mODATarget MOZ_GUARDED_BY(mEventTargetMutex);
   Atomic<bool, mozilla::Relaxed> mGotDataAvailable{false};
-  // Used to ensure atomicity of mNeckoTarget / mODATarget;
+  // Used to ensure atomicity of mNeckoTarget / mODATarget.  mNeckoTarget is
+  // declared in NeckoTargetHolder, so it cannot carry MOZ_GUARDED_BY.
   Mutex mEventTargetMutex{"HttpChannelChild::EventTargetMutex"};
 
   TimeStamp mLastStatusReported;

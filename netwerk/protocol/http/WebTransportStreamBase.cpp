@@ -25,9 +25,9 @@ nsresult WebTransportStreamBase::InitOutputPipe() {
               nsIOService::gDefaultSegmentSize,
               nsIOService::gDefaultSegmentCount);
 
+  mSendStreamPipeIn = std::move(in);
   {
     MutexAutoLock lock(mMutex);
-    mSendStreamPipeIn = std::move(in);
     mSendStreamPipeOut = std::move(out);
   }
 
@@ -48,10 +48,10 @@ nsresult WebTransportStreamBase::InitInputPipe() {
               nsIOService::gDefaultSegmentSize,
               nsIOService::gDefaultSegmentCount);
 
+  mReceiveStreamPipeOut = std::move(out);
   {
     MutexAutoLock lock(mMutex);
     mReceiveStreamPipeIn = std::move(in);
-    mReceiveStreamPipeOut = std::move(out);
   }
 
   mRecvState = READING;

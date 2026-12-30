@@ -286,7 +286,7 @@ class nsHttpTransaction final : public nsAHttpTransaction,
               RestartRefusesStartedStreamingRequestBody);
   // For an accepted 0-RTT request, report connectEnd and requestStart at the
   // early-data send point. Caller must hold mLock.
-  void Apply0RTTTimingOverride();
+  void Apply0RTTTimingOverride() MOZ_REQUIRES(mLock);
   char* LocateHttpStart(char* buf, uint32_t len, bool aAllowPartialMatch);
   [[nodiscard]] nsresult ParseLine(nsACString& line);
   [[nodiscard]] nsresult ParseLineSegment(char* seg, uint32_t len);
@@ -433,9 +433,10 @@ class nsHttpTransaction final : public nsAHttpTransaction,
 
   // Fields annotated MOZ_GUARDED_BY(mLock) are accessed from multiple threads.
   // Fields without annotation are either socket-thread-only, or have complex
-  // mixed-access patterns (e.g. mConnection is checked without the lock on the
-  // socket thread but modified with it; mChunkedDecoder is accessed without the
-  // lock except during trailer extraction).
+  // mixed-access patterns (e.g. mConnection and mConnInfo are only written on
+  // the socket thread, with the lock held, but are read without it there;
+  // mChunkedDecoder is accessed without the lock except during trailer
+  // extraction).
   mutable Mutex mLock{"transaction lock"};
 
   nsCOMPtr<nsIInterfaceRequestor> mCallbacks MOZ_GUARDED_BY(mLock);
@@ -654,15 +655,15 @@ class nsHttpTransaction final : public nsAHttpTransaction,
   void MaybeStartHttp3BackupTimer();
 
  private:
-  NetAddr mSelfAddr;
-  NetAddr mPeerAddr;
-  nsILoadInfo::IPAddressSpace mTargetIpAddressSpace{
+  NetAddr mSelfAddr MOZ_GUARDED_BY(mLock);
+  NetAddr mPeerAddr MOZ_GUARDED_BY(mLock);
+  nsILoadInfo::IPAddressSpace mTargetIpAddressSpace MOZ_GUARDED_BY(mLock){
       nsILoadInfo::IPAddressSpace::Unknown};
-  bool mResolvedByTRR{false};
+  bool mResolvedByTRR MOZ_GUARDED_BY(mLock){false};
   Atomic<nsIRequest::TRRMode, Relaxed> mEffectiveTRRMode{
       nsIRequest::TRR_DEFAULT_MODE};
   Atomic<TRRSkippedReason, Relaxed> mTRRSkipReason{nsITRRSkipReason::TRR_UNSET};
-  bool mEchConfigUsed = false;
+  bool mEchConfigUsed MOZ_GUARDED_BY(mLock) = false;
 
   bool m0RTTInProgress{false};
   bool mDoNotTryEarlyData{false};
