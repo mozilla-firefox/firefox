@@ -5762,6 +5762,12 @@ nsIFrame* nsCSSFrameConstructor::AdjustSiblingFrame(
     return nullptr;
   }
 
+  if (nsIFrame* parent = aSibling->GetParent(); parent->IsLetterFrame()) {
+    // First-letter frames wrap a text-node, wrapping letter frame is the real
+    // sibling.
+    aSibling = parent;
+  }
+
   if (aSibling->HasAnyStateBits(NS_FRAME_OUT_OF_FLOW)) {
     aSibling = aSibling->GetPlaceholderFrame();
     MOZ_ASSERT(aSibling);
@@ -6397,23 +6403,8 @@ void nsCSSFrameConstructor::ContentRangeInserted(
       containingBlock && HasFirstLetterStyle(containingBlock);
 
   if (haveFirstLetterStyle) {
-    // If our current insertion.mParentFrame is a Letter frame, use its parent
-    // as our new parent hint
-    if (insertion.mParentFrame->IsLetterFrame()) {
-      // If insertion.mParentFrame is out of flow, then we actually want the
-      // parent of the placeholder frame.
-      if (insertion.mParentFrame->HasAnyStateBits(NS_FRAME_OUT_OF_FLOW)) {
-        nsPlaceholderFrame* placeholderFrame =
-            insertion.mParentFrame->GetPlaceholderFrame();
-        NS_ASSERTION(placeholderFrame, "No placeholder for out-of-flow?");
-        insertion.mParentFrame = placeholderFrame->GetParent();
-      } else {
-        insertion.mParentFrame = insertion.mParentFrame->GetParent();
-      }
-    }
-
     // Remove the old letter frames before doing the insertion
-    RemoveLetterFrames(mPresShell, state.mFloatedList.mContainingBlock);
+    RemoveLetterFrames(mPresShell, containingBlock);
 
     // Removing the letterframes messes around with the frame tree, removing
     // and creating frames.  We need to reget our prevsibling, parent frame,
