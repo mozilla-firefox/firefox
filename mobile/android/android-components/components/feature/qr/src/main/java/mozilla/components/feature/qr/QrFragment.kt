@@ -269,6 +269,10 @@ class QrFragment : Fragment() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        if (!isResumed || context?.isPermissionGranted(permission.CAMERA) != true) {
+            return
+        }
+        closeCamera()
         startScanning()
     }
 

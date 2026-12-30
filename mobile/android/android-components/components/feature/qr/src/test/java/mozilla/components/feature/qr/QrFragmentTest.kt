@@ -8,6 +8,7 @@ import android.Manifest.permission
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Insets
 import android.graphics.Point
 import android.graphics.Rect
@@ -68,6 +69,7 @@ import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mockito.doNothing
 import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.doThrow
+import org.mockito.Mockito.inOrder
 import org.mockito.Mockito.never
 import org.mockito.Mockito.spy
 import org.mockito.Mockito.times
@@ -106,6 +108,48 @@ class QrFragmentTest {
         qrFragment.onResume()
 
         verify(qrFragment).startScanning()
+    }
+
+    private fun qrFragmentForConfigurationChange(resumed: Boolean, permissionResult: Int): QrFragment {
+        val qrFragment = spy(QrFragment.newInstance(mock<QrFragment.OnScanCompleteListener>()))
+        val context: Context = mock()
+        doReturn(permissionResult).`when`(context).checkPermission(eq(permission.CAMERA), anyInt(), anyInt())
+        doReturn(context).`when`(qrFragment).context
+        doReturn(resumed).`when`(qrFragment).isResumed
+        doNothing().`when`(qrFragment).closeCamera()
+        doNothing().`when`(qrFragment).startScanning()
+        return qrFragment
+    }
+
+    @Test
+    fun `onConfigurationChanged closes the camera before starting scanning`() {
+        val qrFragment = qrFragmentForConfigurationChange(true, PackageManager.PERMISSION_GRANTED)
+
+        qrFragment.onConfigurationChanged(Configuration())
+
+        val inOrder = inOrder(qrFragment)
+        inOrder.verify(qrFragment).closeCamera()
+        inOrder.verify(qrFragment).startScanning()
+    }
+
+    @Test
+    fun `onConfigurationChanged does nothing if the fragment is not resumed`() {
+        val qrFragment = qrFragmentForConfigurationChange(false, PackageManager.PERMISSION_GRANTED)
+
+        qrFragment.onConfigurationChanged(Configuration())
+
+        verify(qrFragment, never()).closeCamera()
+        verify(qrFragment, never()).startScanning()
+    }
+
+    @Test
+    fun `onConfigurationChanged does nothing if the camera permission is missing`() {
+        val qrFragment = qrFragmentForConfigurationChange(true, PackageManager.PERMISSION_DENIED)
+
+        qrFragment.onConfigurationChanged(Configuration())
+
+        verify(qrFragment, never()).closeCamera()
+        verify(qrFragment, never()).startScanning()
     }
 
     @Test
