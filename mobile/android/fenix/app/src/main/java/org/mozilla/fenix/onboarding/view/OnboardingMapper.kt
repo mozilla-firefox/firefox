@@ -136,24 +136,24 @@ internal fun mapToOnboardingPageState(
         OnboardingPageUiData.Type.DEFAULT_BROWSER ->
             createOnboardingPageState(
                 onboardingPageUiData = onboardingPageUiData,
-                onPositiveButtonClick = { onAction(OnboardingAction.DefaultBrowser.SetAsDefaultClicked) },
-                onNegativeButtonClick = { onAction(OnboardingAction.DefaultBrowser.SkipClicked) },
+                onPrimaryButtonClick = { onAction(OnboardingAction.DefaultBrowser.SetAsDefaultClicked) },
+                onSecondaryButtonClick = { onAction(OnboardingAction.DefaultBrowser.SkipClicked) },
                 isSmallDevice = isSmallDevice,
             )
 
         OnboardingPageUiData.Type.SYNC_SIGN_IN ->
             createOnboardingPageState(
                 onboardingPageUiData = onboardingPageUiData,
-                onPositiveButtonClick = { onAction(OnboardingAction.SyncSignIn.SignInClicked) },
-                onNegativeButtonClick = { onAction(OnboardingAction.SyncSignIn.SkipClicked) },
+                onPrimaryButtonClick = { onAction(OnboardingAction.SyncSignIn.SignInClicked) },
+                onSecondaryButtonClick = { onAction(OnboardingAction.SyncSignIn.SkipClicked) },
                 isSmallDevice = isSmallDevice,
             )
 
         OnboardingPageUiData.Type.SYNC_PAIRING ->
             createOnboardingPageState(
                 onboardingPageUiData = onboardingPageUiData,
-                onPositiveButtonClick = { onAction(OnboardingAction.SyncPairing.ScanClicked) },
-                onNegativeButtonClick = { onAction(OnboardingAction.SyncPairing.EmailClicked) },
+                onPrimaryButtonClick = { onAction(OnboardingAction.SyncPairing.ScanClicked) },
+                onSecondaryButtonClick = { onAction(OnboardingAction.SyncPairing.EmailClicked) },
                 onSkipClick = { onAction(OnboardingAction.SyncPairing.SkipClicked) },
                 isSmallDevice = isSmallDevice,
                 primaryButtonLeadingIconRes = iconsR.drawable.mozac_ic_qr_code_24,
@@ -162,8 +162,8 @@ internal fun mapToOnboardingPageState(
         OnboardingPageUiData.Type.TERMS_OF_SERVICE ->
             createOnboardingPageState(
                 onboardingPageUiData = onboardingPageUiData,
-                onPositiveButtonClick = { onAction(OnboardingAction.TermsOfService.AcceptClicked) },
-                onNegativeButtonClick = {}, // No negative button option for terms of service.
+                onPrimaryButtonClick = { onAction(OnboardingAction.TermsOfService.AcceptClicked) },
+                onSecondaryButtonClick = {}, // No secondary button option for terms of service.
                 isSmallDevice = isSmallDevice,
             )
 
@@ -171,8 +171,8 @@ internal fun mapToOnboardingPageState(
         OnboardingPageUiData.Type.MARKETING_DATA ->
             createOnboardingPageState(
                 onboardingPageUiData = onboardingPageUiData,
-                onPositiveButtonClick = {},
-                onNegativeButtonClick = {}, // No negative button option for marketing data.
+                onPrimaryButtonClick = {},
+                onSecondaryButtonClick = {}, // No secondary button option for marketing data.
                 isSmallDevice = isSmallDevice,
             )
     }
@@ -180,8 +180,8 @@ internal fun mapToOnboardingPageState(
 private fun createOnboardingPageState(
     onboardingPageUiData: OnboardingPageUiData,
     isSmallDevice: Boolean,
-    onPositiveButtonClick: () -> Unit,
-    onNegativeButtonClick: () -> Unit,
+    onPrimaryButtonClick: () -> Unit,
+    onSecondaryButtonClick: () -> Unit,
     onSkipClick: (() -> Unit)? = null,
     @DrawableRes primaryButtonLeadingIconRes: Int? = null,
 ): OnboardingPageState =
@@ -192,12 +192,12 @@ private fun createOnboardingPageState(
         primaryButton =
             Action(
                 text = onboardingPageUiData.primaryButtonLabel,
-                onClick = onPositiveButtonClick,
+                onClick = onPrimaryButtonClick,
                 leadingIconRes = primaryButtonLeadingIconRes,
             ),
         secondaryButton =
             onboardingPageUiData.secondaryButtonLabel?.let {
-                Action(it, onNegativeButtonClick)
+                Action(it, onSecondaryButtonClick)
             },
         onSkipClick = onSkipClick,
         termsOfService = onboardingPageUiData.termsOfService,
