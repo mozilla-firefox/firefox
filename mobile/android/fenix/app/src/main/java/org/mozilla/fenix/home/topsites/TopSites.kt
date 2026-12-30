@@ -186,7 +186,6 @@ fun TopSites(
                 topSites = if (isExpanded) topSites else topSites.take(collapsedCount),
                 topSiteColors = topSiteColors,
                 showAddShortcut = isExpanded || topSites.size < collapsedCount,
-                scrollable = false,
                 menuItems = { topSite ->
                     getMenuItems(
                         topSite = topSite,

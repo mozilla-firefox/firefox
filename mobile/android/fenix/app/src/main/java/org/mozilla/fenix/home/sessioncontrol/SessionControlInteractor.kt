@@ -219,10 +219,6 @@ class SessionControlInteractor(
         topSiteController.handleExpandToggleClicked(isExpanded)
     }
 
-    override fun onShortcutsLibraryViewed() {
-        topSiteController.handleShortcutsLibraryViewed()
-    }
-
     override fun onSaveShortcut(
         title: String,
         url: String,

@@ -42,7 +42,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mozilla.fenix.GleanMetrics.Events
 import org.mozilla.fenix.GleanMetrics.Pings
-import org.mozilla.fenix.GleanMetrics.ShortcutsLibrary
 import org.mozilla.fenix.GleanMetrics.TopSites
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.Analytics
@@ -54,7 +53,6 @@ import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.helpers.FenixGleanTestRule
 import org.mozilla.fenix.home.topsites.AddShortcutEntryPoint
 import org.mozilla.fenix.home.topsites.AddShortcutSource
-import org.mozilla.fenix.home.topsites.ShortcutsFragmentDirections
 import org.mozilla.fenix.settings.SupportUtils
 import org.mozilla.fenix.utils.Settings
 
@@ -216,66 +214,6 @@ class DefaultTopSiteControllerTest {
                     private = false,
                 )
             }
-        }
-
-    @Test
-    fun `GIVEN current destination is the shortcuts fragment WHEN a top site is selected THEN open top site in a new tab`() =
-        runTest {
-            every { navController.currentDestination } returns
-                mockk {
-                    every { id } returns R.id.shortcutsFragment
-                }
-
-            val topSite =
-                TopSite.Default(
-                    id = 1L,
-                    title = "Mozilla",
-                    url = "mozilla.org",
-                    createdAt = 0,
-                )
-            val controller = spyk(createController(this, source = TopSitesSource.SHORTCUTS_LIBRARY))
-
-            every { controller.getAvailableSearchEngines() } returns listOf(searchEngine)
-
-            controller.handleSelectTopSite(topSite, position = 0)
-
-            verify {
-                navController.navigate(ShortcutsFragmentDirections.actionShortcutsFragmentToBrowserFragment())
-                tabsUseCases.addTab.invoke(
-                    url = topSite.url,
-                    selectTab = true,
-                    startLoading = true,
-                )
-            }
-        }
-
-    @Test
-    fun `GIVEN the shortcuts library source WHEN a top site is selected THEN record telemetry with the shortcuts library source`() =
-        runTest {
-            val topSite =
-                TopSite.Default(
-                    id = 1L,
-                    title = "Mozilla",
-                    url = "mozilla.org",
-                    createdAt = 0,
-                )
-            val controller = spyk(createController(this, source = TopSitesSource.SHORTCUTS_LIBRARY))
-
-            every { controller.getAvailableSearchEngines() } returns listOf(searchEngine)
-
-            controller.handleSelectTopSite(topSite, position = 0)
-
-            assertNotNull(TopSites.openInNewTab.testGetValue())
-            assertEquals(
-                "shortcuts_library",
-                TopSites.openInNewTab.testGetValue()!!.single().extra!!["source"],
-            )
-
-            assertNotNull(TopSites.openDefault.testGetValue())
-            assertEquals(
-                "shortcuts_library",
-                TopSites.openDefault.testGetValue()!!.single().extra!!["source"],
-            )
         }
 
     @Test
@@ -1084,56 +1022,6 @@ class DefaultTopSiteControllerTest {
         }
 
     @Test
-    fun `GIVEN the shortcuts library source WHEN a provided top site is clicked THEN record contile_click with the shortcuts library source`() =
-        runTest {
-            val controller = spyk(createController(this, source = TopSitesSource.SHORTCUTS_LIBRARY))
-            val topSite =
-                TopSite.Provided(
-                    id = 3,
-                    title = "Mozilla",
-                    url = "https://mozilla.com",
-                    clickUrl = "https://mozilla.com/click",
-                    imageUrl = "https://test.com/image2.jpg",
-                    impressionUrl = "https://mozilla.com/impression",
-                    createdAt = 3,
-                )
-
-            every { controller.getAvailableSearchEngines() } returns listOf(searchEngine)
-
-            assertNull(TopSites.contileClick.testGetValue())
-
-            controller.handleSelectTopSite(topSite, position = 0)
-
-            val event = TopSites.contileClick.testGetValue()!!
-            assertEquals(1, event.size)
-            assertEquals("shortcuts_library", event[0].extra!!["source"])
-        }
-
-    @Test
-    fun `GIVEN the shortcuts library source WHEN a provided top site is seen THEN record contile_impression with the shortcuts library source`() =
-        runTest {
-            val controller = spyk(createController(this, source = TopSitesSource.SHORTCUTS_LIBRARY))
-            val topSite =
-                TopSite.Provided(
-                    id = 3,
-                    title = "Mozilla",
-                    url = "https://mozilla.com",
-                    clickUrl = "https://mozilla.com/click",
-                    imageUrl = "https://test.com/image2.jpg",
-                    impressionUrl = "https://mozilla.com/impression",
-                    createdAt = 3,
-                )
-
-            assertNull(TopSites.contileImpression.testGetValue())
-
-            controller.handleTopSiteImpression(topSite, position = 0)
-
-            val event = TopSites.contileImpression.testGetValue()!!
-            assertEquals(1, event.size)
-            assertEquals("shortcuts_library", event[0].extra!!["source"])
-        }
-
-    @Test
     fun `WHEN the default Google top site is removed THEN the correct metric is recorded`() = runTest {
         val controller = spyk(createController(this))
         val topSite =
@@ -1426,33 +1314,6 @@ class DefaultTopSiteControllerTest {
         }
 
     @Test
-    fun `GIVEN current destination is the shortcuts fragmentWHEN handleSponsorPrivacyClicked is called THEN navigate to the privacy webpage AND report the interaction`() =
-        runTest {
-            every { navController.currentDestination } returns
-                mockk {
-                    every { id } returns R.id.shortcutsFragment
-                }
-
-            createController(this, source = TopSitesSource.SHORTCUTS_LIBRARY).handleSponsorPrivacyClicked()
-
-            assertNotNull(TopSites.contileSponsorsAndPrivacy.testGetValue())
-            assertEquals(1, TopSites.contileSponsorsAndPrivacy.testGetValue()!!.size)
-            assertEquals(
-                "shortcuts_library",
-                TopSites.contileSponsorsAndPrivacy.testGetValue()!!.single().extra!!["source"],
-            )
-
-            verify {
-                navController.navigate(ShortcutsFragmentDirections.actionShortcutsFragmentToBrowserFragment())
-                fenixBrowserUseCases.loadUrlOrSearch(
-                    searchTermOrURL = SupportUtils.getGenericSumoURLForTopic(SupportUtils.SumoTopic.SPONSOR_PRIVACY),
-                    newTab = true,
-                    private = false,
-                )
-            }
-        }
-
-    @Test
     fun `WHEN top site long clicked is called THEN report the top site long click telemetry`() = runTest {
         assertNull(TopSites.longPress.testGetValue())
 
@@ -1497,43 +1358,6 @@ class DefaultTopSiteControllerTest {
 
             verify {
                 navController.navigate(R.id.browserFragment)
-                fenixBrowserUseCases.loadUrlOrSearch(
-                    searchTermOrURL = topSite.url,
-                    newTab = true,
-                    private = true,
-                )
-            }
-        }
-
-    @Test
-    fun `GIVEN current destination is the shortcuts fragment WHEN handleOpenInPrivateTabClicked is called with a TopSite#Provided site THEN navigate to the top site and record telemetry`() =
-        runTest {
-            every { navController.currentDestination } returns
-                mockk {
-                    every { id } returns R.id.shortcutsFragment
-                }
-
-            val topSite =
-                TopSite.Provided(
-                    id = 1L,
-                    title = "Mozilla",
-                    url = "mozilla.org",
-                    clickUrl = "",
-                    imageUrl = "",
-                    impressionUrl = "",
-                    createdAt = 0,
-                )
-            createController(this, source = TopSitesSource.SHORTCUTS_LIBRARY).handleOpenInPrivateTabClicked(topSite)
-
-            assertNotNull(TopSites.openContileInPrivateTab.testGetValue())
-            assertEquals(1, TopSites.openContileInPrivateTab.testGetValue()!!.size)
-            assertEquals(
-                "shortcuts_library",
-                TopSites.openContileInPrivateTab.testGetValue()!!.single().extra!!["source"],
-            )
-
-            verify {
-                navController.navigate(ShortcutsFragmentDirections.actionShortcutsFragmentToBrowserFragment())
                 fenixBrowserUseCases.loadUrlOrSearch(
                     searchTermOrURL = topSite.url,
                     newTab = true,
@@ -1613,13 +1437,6 @@ class DefaultTopSiteControllerTest {
                 assertEquals("homepage", event.extra!!["source"])
             }
         }
-
-    fun `WHEN screen is shown THEN impression is logged`() = runTest {
-        assertNull(ShortcutsLibrary.viewed.testGetValue())
-        val controller = createController(this)
-        controller.handleShortcutsLibraryViewed()
-        assertNotNull(ShortcutsLibrary.viewed.testGetValue())
-    }
 
     @Test
     fun `WHEN the shortcuts section is expanded THEN show_more is recorded and the state is saved`() = runTest {

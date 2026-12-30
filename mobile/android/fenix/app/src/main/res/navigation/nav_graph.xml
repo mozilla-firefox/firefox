@@ -290,9 +290,6 @@
             android:defaultValue="false"
             app:argType="boolean" />
         <action
-            android:id="@+id/action_homeFragment_to_shortcutsFragment"
-            app:destination="@id/shortcutsFragment" />
-        <action
             android:id="@+id/action_homeFragment_to_storiesFragment"
             app:destination="@id/storiesFragment" />
         <action
@@ -301,16 +298,6 @@
         <action
           android:id="@+id/action_homeFragment_to_menuFragment"
           app:destination="@id/menu_graph" />
-    </fragment>
-
-    <fragment
-        android:id="@+id/shortcutsFragment"
-        android:name="org.mozilla.fenix.home.topsites.ShortcutsFragment">
-        <action
-            android:id="@+id/action_shortcutsFragment_to_browserFragment"
-            app:destination="@id/browserFragment"
-            app:popUpTo="@id/shortcutsFragment"
-            app:popUpToInclusive="true" />
     </fragment>
 
     <fragment

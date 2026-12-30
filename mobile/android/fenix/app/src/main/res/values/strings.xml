@@ -3312,8 +3312,6 @@
     <string name="synced_tabs_collapse_group">Collapse group of synced tabs</string>
 
     <!-- Top Sites -->
-    <!-- Title text displayed for the shortcuts home screen section. -->
-    <string name="homepage_shortcuts_title">Shortcuts</string>
     <!-- Label for the button in the shortcuts home screen section that expands the section to show
         every shortcut. -->
     <string name="homepage_shortcuts_show_all">Show all</string>
