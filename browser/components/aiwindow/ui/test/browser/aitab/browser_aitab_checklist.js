@@ -140,6 +140,75 @@ describe("AITab checklists", () => {
     );
   });
 
+  it("restores clicked checkboxes after a reload", async () => {
+    await storeChecklistPage();
+    const tab = await openChecklistPage(context);
+
+    await clickCheckbox(tab, "Book flights");
+    await clickCheckbox(tab, "Renew passport");
+    await TestUtils.waitForCondition(async () => {
+      const { localState } = await AITabStore.getBySlug(PAGE_SLUG);
+      return (
+        localState?.checklistItems[FLIGHTS_ID]?.checked === false &&
+        localState.checklistItems[PASSPORT_ID]?.checked === true
+      );
+    }, "Both clicks are saved");
+
+    await BrowserTestUtils.reloadTab(tab);
+    await waitForChecklistPage(tab);
+
+    Assert.deepEqual(
+      await getCheckboxStates(tab),
+      { "Book flights": false, "Renew passport": true },
+      "The reloaded page shows the user's choices over the pre-checks"
+    );
+  });
+
+  it("unchecks the box again when the check cannot be saved", async () => {
+    await storeChecklistPage();
+    const tab = await openChecklistPage(context);
+    await AITabStore.deleteBySlug(PAGE_SLUG);
+
+    await SpecialPowers.spawn(
+      tab.linkedBrowser,
+      [SET_CHECKED_EVENT],
+      async eventType => {
+        const page = content.document.querySelector("aitab-page");
+        const checkbox = await ContentTaskUtils.waitForCondition(
+          () =>
+            page.shadowRoot
+              .querySelector("aitab-list")
+              ?.shadowRoot?.querySelector(
+                'moz-checkbox[label="Renew passport"]'
+              ),
+          "The checkbox renders"
+        );
+        await checkbox.wrappedJSObject.updateComplete;
+        const input = checkbox.shadowRoot.querySelector("input");
+        const response = ContentTaskUtils.waitForEvent(
+          page,
+          `${eventType}:Response`,
+          false,
+          null,
+          true
+        );
+
+        input.click();
+        Assert.ok(
+          input.checked,
+          "The box is checked while the save is pending"
+        );
+
+        const { detail } = await response;
+        Assert.equal(detail.success, false, "The save fails");
+        await ContentTaskUtils.waitForCondition(
+          () => !input.checked,
+          "The box returns to its last saved state"
+        );
+      }
+    );
+  });
+
   it("shows a check made in another tab when switching back", async () => {
     await storeChecklistPage();
     const firstTab = await openChecklistPage(context);
@@ -263,7 +332,15 @@ async function openChecklistPage(context) {
     context.win.gBrowser,
     PAGE_URL
   );
-  await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
+  await waitForChecklistPage(tab);
+  return tab;
+}
+
+/**
+ * @param {MozTabbrowserTab} tab
+ */
+function waitForChecklistPage(tab) {
+  return SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
     await content.customElements.whenDefined("aitab-page");
     const page = content.document.querySelector("aitab-page");
     await ContentTaskUtils.waitForCondition(
@@ -271,7 +348,59 @@ async function openChecklistPage(context) {
       "The page loads its data"
     );
   });
-  return tab;
+}
+
+/**
+ * Clicks a checklist item's checkbox as the user would.
+ *
+ * @param {MozTabbrowserTab} tab
+ * @param {string} label
+ */
+function clickCheckbox(tab, label) {
+  return SpecialPowers.spawn(tab.linkedBrowser, [label], async text => {
+    const page = content.document.querySelector("aitab-page");
+    const checkbox = await ContentTaskUtils.waitForCondition(
+      () =>
+        page.shadowRoot
+          .querySelector("aitab-list")
+          ?.shadowRoot?.querySelector(`moz-checkbox[label="${text}"]`),
+      `The "${text}" checkbox renders`
+    );
+    await checkbox.wrappedJSObject.updateComplete;
+    const input = checkbox.shadowRoot.querySelector("input");
+    input.scrollIntoView({ block: "center" });
+    ContentTaskUtils.getEventUtils(content).synthesizeMouseAtCenter(
+      input,
+      {},
+      content
+    );
+  });
+}
+
+/**
+ * @param {MozTabbrowserTab} tab
+ * @returns {Promise<Record<string, boolean>>} Whether each rendered checkbox
+ *   is checked, by label.
+ */
+function getCheckboxStates(tab) {
+  return SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
+    const page = content.document.querySelector("aitab-page");
+    const checkboxes = await ContentTaskUtils.waitForCondition(() => {
+      const found = page.shadowRoot
+        .querySelector("aitab-list")
+        ?.shadowRoot?.querySelectorAll("moz-checkbox");
+      return found?.length && [...found];
+    }, "The checkboxes render");
+    await Promise.all(
+      checkboxes.map(checkbox => checkbox.wrappedJSObject.updateComplete)
+    );
+    return Object.fromEntries(
+      checkboxes.map(checkbox => [
+        checkbox.getAttribute("label"),
+        checkbox.shadowRoot.querySelector("input").checked,
+      ])
+    );
+  });
 }
 
 /**

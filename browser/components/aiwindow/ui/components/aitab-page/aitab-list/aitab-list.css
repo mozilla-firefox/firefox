@@ -11,6 +11,7 @@
   --aitab-list-item-padding-block: 12px 14px;
   --aitab-list-heading-border-color: var(--border-color);
   --aitab-list-item-border-color: light-dark(var(--color-gray-20), var(--color-gray-50));
+  --aitab-list-checkbox-checked-color: var(--text-color-deemphasized);
 
   @media (width > 900px) {
     --aitab-list-row-gap: 48px;
@@ -100,4 +101,22 @@
   font-size: var(--aitab-body);
   /* With the padding and the separator, each row is 54px tall. */
   line-height: 27px;
+}
+
+.aitab-list-checkbox {
+  --input-space-offset: 0px;
+
+  &[checked]::part(label) {
+    color: var(--aitab-list-checkbox-checked-color);
+    text-decoration: line-through;
+  }
+
+  &::part(label) {
+    display: grid;
+    grid-template-columns: var(--input-width) minmax(0, 1fr);
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+    column-gap: 12px;
+    align-items: start;
+    cursor: pointer;
+  }
 }

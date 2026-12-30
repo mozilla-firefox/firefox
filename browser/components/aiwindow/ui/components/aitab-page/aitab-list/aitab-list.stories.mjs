@@ -15,6 +15,7 @@ export default {
     title: { control: { type: "text" } },
     description: { control: { type: "text" } },
     layout: { control: { type: "select" }, options: ["column", "row"] },
+    checklist: { control: { type: "boolean" } },
   },
 };
 
@@ -45,12 +46,21 @@ const KANAZAWA_GROUPS = [
   },
 ];
 
-const Template = ({ title, description, groups, layout }) => html`
+const Template = ({
+  title,
+  description,
+  groups,
+  layout,
+  checklist = false,
+  onChecklistChange,
+}) => html`
   <aitab-list
     .title=${title}
     description=${description}
     .groups=${groups}
     layout=${layout}
+    ?checklist=${checklist}
+    @aitab-list:change=${onChecklistChange}
   ></aitab-list>
 `;
 
@@ -136,4 +146,37 @@ NoTitleNoDesc.args = {
   description: "",
   groups: [KANAZAWA_GROUPS[0]],
   layout: "row",
+};
+
+export const Checklist = args =>
+  Template({
+    ...args,
+    onChecklistChange({ currentTarget: list, detail: { itemId, checked } }) {
+      list.groups = list.groups.map(group => ({
+        ...group,
+        items: group.items.map(item =>
+          item.id === itemId ? { ...item, checked } : item
+        ),
+      }));
+    },
+  });
+Checklist.args = {
+  title: "Trip checklist",
+  description: "Things to do before the trip to Kanazawa",
+  layout: "row",
+  checklist: true,
+  groups: [
+    {
+      heading: "Reservations",
+      items: [
+        { id: "book-ryokan", text: "Book the ryokan", checked: true },
+        { id: "reserve-train-seats", text: "Reserve seats on the train" },
+        {
+          id: "order-train-meals",
+          text: "Order meals on train from Kanazawa to Tokyo - 1 vegetarian, 1 regular, 2 kids meals",
+        },
+        { id: "book-airport-hotel", text: "Book airport hotel" },
+      ],
+    },
+  ],
 };

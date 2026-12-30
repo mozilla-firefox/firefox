@@ -2,10 +2,16 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { html, nothing } from "chrome://global/content/vendor/lit.all.mjs";
+import {
+  html,
+  live,
+  nothing,
+} from "chrome://global/content/vendor/lit.all.mjs";
 import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
+// eslint-disable-next-line import-x/no-unassigned-import
+import "chrome://global/content/elements/moz-checkbox.mjs";
 
-/** @typedef {{ text: string }} ListItem */
+/** @typedef {{ text: string, id?: string, checked?: boolean }} ListItem */
 /** @typedef {{ heading?: string, items: ListItem[] }} ListGroup */
 /**
  * @typedef { "column" | "row" } LayoutType "column" puts the title and
@@ -25,6 +31,7 @@ const DEFAULT_LAYOUT = "column";
  * @property {ListGroup[]} groups - Groups to render, in order. A group
  *   without a heading renders as bare items.
  * @property {LayoutType} layout - The layout to render in.
+ * @property {boolean} checklist - Whether to render items as checkboxes.
  */
 export class AITabList extends MozLitElement {
   static properties = {
@@ -32,6 +39,7 @@ export class AITabList extends MozLitElement {
     description: { type: String },
     groups: { type: Array },
     layout: { type: String, reflect: true },
+    checklist: { type: Boolean },
   };
 
   constructor() {
@@ -40,6 +48,7 @@ export class AITabList extends MozLitElement {
     this.description = "";
     this.groups = [];
     this.layout = DEFAULT_LAYOUT;
+    this.checklist = false;
   }
 
   #renderIntro() {
@@ -59,6 +68,33 @@ export class AITabList extends MozLitElement {
     </div>`;
   }
 
+  #renderItem(item) {
+    const text = item?.text ?? "";
+    const checked = item?.checked ?? false;
+    const content = this.checklist
+      ? html`<moz-checkbox
+          class="aitab-list-checkbox"
+          label=${text}
+          .checked=${item?.id ? live(checked) : checked}
+          @change=${event => {
+            if (item?.id) {
+              this.dispatchEvent(
+                new CustomEvent("aitab-list:change", {
+                  bubbles: true,
+                  composed: true,
+                  detail: {
+                    itemId: item.id,
+                    checked: event.currentTarget.checked,
+                  },
+                })
+              );
+            }
+          }}
+        ></moz-checkbox>`
+      : text;
+    return html`<li class="aitab-list-item">${content}</li>`;
+  }
+
   #renderGroup(group) {
     return html`<div class="aitab-list-group">
       ${group.heading
@@ -67,9 +103,7 @@ export class AITabList extends MozLitElement {
           </h3>`
         : nothing}
       <ul class="aitab-list-items">
-        ${group.items.map(
-          item => html`<li class="aitab-list-item">${item?.text ?? ""}</li>`
-        )}
+        ${group.items.map(item => this.#renderItem(item))}
       </ul>
     </div>`;
   }
