@@ -91,3 +91,6 @@ tags = "remote-settings"
 
 ["browser_trigger_nimbusUpdate.js"]
 tags = "remote-settings"
+
+["browser_trigger_pageKindRead.js"]
+support-files = ["page_kind.sjs"]

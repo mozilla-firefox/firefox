@@ -17,8 +17,12 @@ const lazy = XPCOMUtils.declareLazy({
     "resource:///modules/asrouter/FeatureCalloutBroker.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+  StructuredMetadataReader:
+    "moz-src:///toolkit/components/pageextractor/StructuredMetadataReader.sys.mjs",
   UrlbarShared: "chrome://browser/content/urlbar/UrlbarShared.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
+  schemaOrgName:
+    "moz-src:///toolkit/components/pageextractor/StructuredMetadataReader.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 
   log: () => {
@@ -816,6 +820,125 @@ export const ASRouterTriggerListeners = new Map([
                 isAddressBarUrlNavigation,
               },
             });
+          }
+        }
+      },
+    },
+  ],
+
+  /**
+   * Notifies the trigger handler once a page has loaded and declares that it's
+   * about one item of a schema.org type that a message has in its params, in
+   * any case since nothing else tells the message's author about a wrong one.
+   * Reading that takes a query to the page, so this only runs while a message
+   * uses it. Skips private windows.
+   */
+  [
+    "pageKindRead",
+    {
+      id: "pageKindRead",
+      _initialized: false,
+      // The last page read in each browser. A load that never shows a page, like
+      // a download, also stops with the page before still there.
+      _pages: new WeakMap(),
+      _triggerHandler: null,
+      _types: new Set(),
+
+      init(triggerHandler, types = []) {
+        if (!this._initialized) {
+          lazy.EveryWindow.registerCallback(
+            this.id,
+            win => {
+              if (!isPrivateWindow(win)) {
+                win.gBrowser.addTabsProgressListener(this);
+              }
+            },
+            win => {
+              if (!isPrivateWindow(win)) {
+                win.gBrowser.removeTabsProgressListener(this);
+              }
+            }
+          );
+          this._initialized = true;
+        }
+        this._triggerHandler = triggerHandler;
+        types.forEach(type => this._types.add(type));
+      },
+
+      uninit() {
+        if (this._initialized) {
+          lazy.EveryWindow.unregisterCallback(this.id);
+          this._initialized = false;
+          this._pages = new WeakMap();
+          this._triggerHandler = null;
+          this._types = new Set();
+        }
+      },
+
+      onStateChange(browser, webProgress, _request, flags) {
+        const { currentURI } = browser;
+        if (
+          webProgress.isTopLevel &&
+          flags & Ci.nsIWebProgressListener.STATE_STOP &&
+          flags & Ci.nsIWebProgressListener.STATE_IS_NETWORK &&
+          (currentURI.schemeIs("http") || currentURI.schemeIs("https"))
+        ) {
+          this._readKinds(browser).catch(console.error);
+        }
+      },
+
+      async _readKinds(browser) {
+        const page = browser.browsingContext?.currentWindowGlobal;
+        if (!page || this._pages.get(browser) === page) {
+          return;
+        }
+        this._pages.set(browser, page);
+        let reader;
+        try {
+          reader = new lazy.StructuredMetadataReader(
+            await page
+              .getActor("PageExtractor")
+              .getStructuredMetadata(undefined, { recordTelemetry: false })
+          );
+        } catch {
+          // The page went away, or is an error page or a PDF.
+          return;
+        }
+        for (const type of [...this._types]) {
+          const items = reader.items.filter(
+            item =>
+              reader.depthOf(item) === 0 &&
+              [item["@type"]]
+                .flat()
+                .some(
+                  name =>
+                    typeof name === "string" &&
+                    lazy.schemaOrgName(name).toLowerCase() ===
+                      type.toLowerCase()
+                )
+          );
+          // A page can declare the same item more than once.
+          if (new Set(items.map(item => item["@id"] ?? item)).size !== 1) {
+            continue;
+          }
+          const pageFacts = items.reduce((facts, item) => ({
+            ...item,
+            ...facts,
+          }));
+          // Either can change during the read or an earlier type's message.
+          if (
+            !this._triggerHandler ||
+            browser.browsingContext?.currentWindowGlobal !== page
+          ) {
+            return;
+          }
+          const result = await this._triggerHandler(browser, {
+            context: { pageFacts, pageKind: type },
+            id: this.id,
+            param: { type },
+          });
+          if (result?.message?.id) {
+            return;
           }
         }
       },

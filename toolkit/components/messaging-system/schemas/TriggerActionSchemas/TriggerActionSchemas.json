@@ -670,6 +670,40 @@
           "properties": {
             "id": {
               "type": "string",
+              "enum": ["pageKindRead"]
+            },
+            "params": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "description": "Schema.org types to match, such as Recipe. Subtypes aren't inferred, so list each one."
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "pageFacts": {
+                  "type": "object",
+                  "description": "The item as the page declares it, by schema.org property. Values can be text, numbers, lists or nested items."
+                },
+                "pageKind": {
+                  "type": "string",
+                  "description": "The schema.org type that the page declares, as written in params"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "required": ["id", "params"],
+          "description": "Happens once a page has loaded and declares that it's about one item of a type in params. Never in private windows."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
               "enum": ["nimbusUpdate"]
             }
           },
