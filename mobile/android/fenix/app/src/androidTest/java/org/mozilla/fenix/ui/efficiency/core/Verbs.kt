@@ -306,17 +306,23 @@ fun <T : VerbHost> T.driveUntil(
 
     fun observeAttempt(attempt: Int): Observation {
         val observation = observe(selector, false, "_attempt_$attempt", probe)
-        observation.problem(selector)?.let {
-            failLookup(
-                cmd,
-                verb,
-                selector,
-                goal,
-                dumpOnFailure,
-                it,
-                actionWaitFacts(attempt, startedAt, observation.summary()),
-            )
-        }
+        // A retryable problem (e.g. "No compose hierarchies found" while another activity covers the app) is not a
+        // hard failure here: it means the attempt is undecided, so the loop runs [step] again, which is how backing out
+        // of a dialog that hid the target eventually brings it back. Only non-retryable problems abort.
+        observation
+            .problem(selector)
+            ?.takeIf { !it.retryable }
+            ?.let {
+                failLookup(
+                    cmd,
+                    verb,
+                    selector,
+                    goal,
+                    dumpOnFailure,
+                    it,
+                    actionWaitFacts(attempt, startedAt, observation.summary()),
+                )
+            }
         return observation
     }
 
@@ -324,7 +330,10 @@ fun <T : VerbHost> T.driveUntil(
     for (attempt in 0..attempts) {
         val observation = observeAttempt(attempt + 1)
         lastObservation = observation
-        val matches = (observation.matched != null) == want
+        // A retryable problem leaves the attempt undecided: an empty compose hierarchy must not count as the target
+        // being gone for a want=false loop, so keep driving rather than reading absence off a transient miss.
+        val retryable = observation.problem(selector)?.retryable == true
+        val matches = !retryable && (observation.matched != null) == want
         if (matches) {
             cmd.ok(
                 "'${selector.description}' $goal after $attempt $verb(s)",
@@ -339,6 +348,24 @@ fun <T : VerbHost> T.driveUntil(
         if (attempt == attempts) break
         step()
         settle()
+    }
+
+    // The loop ran out. If the last look was undecided - a retryable lookup error, e.g. an empty compose hierarchy
+    // because another activity still covers the app - surface that error rather than the generic "still not $goal":
+    // the target was never actually observed, so blaming its presence or absence would point at the wrong thing.
+    // Non-retryable problems already aborted in observeAttempt, so any problem left here is the retryable one. Mirrors
+    // the exit path of groupPresent/groupAbsent.
+    val finalObservation = lastObservation
+    finalObservation?.problem(selector)?.let { problem ->
+        failLookup(
+            cmd,
+            verb,
+            selector,
+            goal,
+            dumpOnFailure,
+            problem,
+            actionWaitFacts(attempts + 1, startedAt, finalObservation.summary(), attempts),
+        )
     }
 
     val message = "'${selector.description}' still not $goal after $attempts $verb(s)"
