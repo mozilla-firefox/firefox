@@ -763,12 +763,13 @@ static int nr_ice_candidate_resolved_cb(void *cb_arg, nr_transport_addr *addr)
             cand->ctx->label,cand->label,addr->as_string);
     }
     else {
-      r_log(LOG_ICE,LOG_WARNING,"ICE(%s): failed to resolve candidate %s.",
-            cand->ctx->label,cand->label);
+      r_log(LOG_ICE,LOG_WARNING,"ICE(%s): failed to resolve candidate %s (fqdn=%s).",
+            cand->ctx->label,cand->label,cand->stun_server->addr.fqdn);
       ABORT(R_NOT_FOUND);
     }
 
     if (!nr_ice_candidate_check_stun_turn_address(cand, addr)) {
+      r_log(LOG_ICE,LOG_WARNING,"ICE(%s): DNS resolution for %s resulted in a bad address %s", cand->ctx->label,cand->stun_server->addr.fqdn,addr->as_string);
       ABORT(R_NOT_FOUND);
     }
 

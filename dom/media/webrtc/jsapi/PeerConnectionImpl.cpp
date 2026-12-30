@@ -3760,6 +3760,10 @@ void PeerConnectionImpl::OnCandidateError(
   STAMP_TIMECARD(mTimeCard, "Sending icecandidateerror event");
   uint16_t errorCode = aErrorInfo.mErrorCode ? aErrorInfo.mErrorCode : 701;
   JSErrorResult rv;
+  CSFLogInfo(LOGTAG,
+             "Passing local candidate error to content: %s:%d from %s %d %s",
+             aErrorInfo.mAddress.c_str(), aErrorInfo.mPort,
+             aErrorInfo.mUrl.c_str(), errorCode, aErrorInfo.mErrorText.c_str());
   mPCObserver->OnIceCandidateError(ObString(aErrorInfo.mAddress.c_str()),
                                    aErrorInfo.mPort,
                                    ObString(aErrorInfo.mUrl.c_str()), errorCode,

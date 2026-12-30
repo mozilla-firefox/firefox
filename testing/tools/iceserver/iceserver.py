@@ -526,7 +526,11 @@ class StunHandler(object):
 
             allocate_response.add_message_integrity(turn_user, turn_realm, turn_pass)
             allocations[self.get_allocation_tuple()] = allocation
-            print("Allocation created for {}".format(self.get_allocation_tuple()))
+            print(
+                "Allocation created for {}, allocation is {}".format(
+                    self.get_allocation_tuple(), self.get_relayed_address(allocation)
+                )
+            )
         return allocate_response
 
     def handle_refresh(self, request):
@@ -603,6 +607,11 @@ class StunHandler(object):
                     request, 400, "Missing XOR-PEER-ADDRESS on permission request"
                 )
 
+            print(
+                "Permission for {} to send to {} created".format(
+                    peer_address, self.get_relayed_address(allocation)
+                )
+            )
             permission_response.add_message_integrity(turn_user, turn_realm, turn_pass)
             allocation.permissions.add(peer_address.host)
 
