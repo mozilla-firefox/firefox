@@ -33,6 +33,8 @@ const lazy = XPCOMUtils.declareLazy({
   AITab: "moz-src:///browser/components/aiwindow/models/aitab/AITab.sys.mjs",
   AITabCreationNotification:
     "moz-src:///browser/components/aiwindow/ui/modules/AITabCreationNotification.sys.mjs",
+  GuestsDisabledNotification:
+    "moz-src:///browser/components/aiwindow/ui/modules/GuestsDisabledNotification.sys.mjs",
   getAllModelsData:
     "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs",
   getTabWithURL:
@@ -137,6 +139,7 @@ export const AIWindow = {
         new lazy.AIWindowTabStatesManager(win)
       );
       this._markActiveStart(win);
+      lazy.GuestsDisabledNotification.maybeShow(win);
 
       // Check scheduler startup for every AI window. Otherwise, if a non-AI
       // window initialized first (e.g. on startup), the first AI window
@@ -161,6 +164,7 @@ export const AIWindow = {
     );
     lazy.SmartWindowTelemetry.init();
     lazy.AccessService.init();
+    lazy.GuestsDisabledNotification.init();
     lazy.getAllModelsData(); // loads model data into cache for about:preferences
     lazy.NimbusFeatures.smartWindow.onUpdate(this.onNimbusUpdate);
     this._initialized = true;
@@ -210,6 +214,7 @@ export const AIWindow = {
     );
 
     lazy.NimbusFeatures.smartWindow.offUpdate(this.onNimbusUpdate);
+    lazy.GuestsDisabledNotification.uninit();
     lazy.AccessService.uninit();
 
     this._initialized = false;
@@ -829,6 +834,7 @@ export const AIWindow = {
         this._startSchedulers();
 
         this._markActiveStart(win);
+        lazy.GuestsDisabledNotification.maybeShow(win);
         this.recordOpenWindowTelemetry(trigger, win);
       } else {
         const duration_ms = this._consumeActiveDuration(win);
@@ -836,6 +842,7 @@ export const AIWindow = {
         // Uninit the manager first so #onSidebarToggle doesn't clear the
         // SessionStore entry before closeSidebar fires.
         this._uninitTabStateManager(win);
+        lazy.GuestsDisabledNotification.remove(win);
         lazy.AIWindowUI.closeSidebar(win);
         // Classic windows don't need the hidden sidebar document;
         // ensureBrowserIsAppended recreates it.

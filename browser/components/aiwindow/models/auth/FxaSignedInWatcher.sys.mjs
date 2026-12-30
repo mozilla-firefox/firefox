@@ -10,6 +10,8 @@ const lazy = XPCOMUtils.declareLazy({
   AccessService:
     "moz-src:///browser/components/aiwindow/models/AccessService.sys.mjs",
   getFxAccountsSingleton: "resource://gre/modules/FxAccounts.sys.mjs",
+  GuestAuthProviderImpl:
+    "moz-src:///browser/components/aiwindow/models/auth/GuestAuthProviderImpl.sys.mjs",
   UIState: "resource://services-sync/UIState.sys.mjs",
   log: () =>
     console.createInstance({
@@ -78,6 +80,10 @@ class FxaSignedInWatcherSingleton extends EventTarget {
       return;
     }
     this.#signedIn = signedIn;
+    if (signedIn) {
+      // A Mozilla account gets past a refusal of guest access.
+      lazy.GuestAuthProviderImpl.clearRefusal();
+    }
     // After the event, so AuthImplSelector has switched backends if needed.
     this.dispatchEvent(new Event("FxaSignedInWatcher:StateChanged"));
     lazy.AccessService.recomputeState();

@@ -95,6 +95,7 @@ MOZ_SRC_FILES += [
     "modules/ConversationStore.sys.mjs",
     "modules/DigestActivity.sys.mjs",
     "modules/FeedbackModal.sys.mjs",
+    "modules/GuestsDisabledNotification.sys.mjs",
     "modules/MonitorAttention.sys.mjs",
     "modules/MonitorPanel.sys.mjs",
     "modules/MonitorUIUtils.sys.mjs",

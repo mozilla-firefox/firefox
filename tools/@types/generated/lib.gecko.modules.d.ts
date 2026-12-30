@@ -378,6 +378,7 @@ export interface Modules {
   "moz-src:///browser/components/aiwindow/ui/modules/ConversationStore.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/ConversationStore.sys.mjs"),
   "moz-src:///browser/components/aiwindow/ui/modules/DigestActivity.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/DigestActivity.sys.mjs"),
   "moz-src:///browser/components/aiwindow/ui/modules/FeedbackModal.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/FeedbackModal.sys.mjs"),
+  "moz-src:///browser/components/aiwindow/ui/modules/GuestsDisabledNotification.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/GuestsDisabledNotification.sys.mjs"),
   "moz-src:///browser/components/aiwindow/ui/modules/MonitorAttention.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/MonitorAttention.sys.mjs"),
   "moz-src:///browser/components/aiwindow/ui/modules/MonitorPanel.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/MonitorPanel.sys.mjs"),
   "moz-src:///browser/components/aiwindow/ui/modules/MonitorUIUtils.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/ui/modules/MonitorUIUtils.sys.mjs"),

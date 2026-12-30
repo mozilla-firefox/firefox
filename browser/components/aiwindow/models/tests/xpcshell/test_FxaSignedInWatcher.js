@@ -16,6 +16,8 @@ const { sinon } = ChromeUtils.importESModule(
   "resource://testing-common/Sinon.sys.mjs"
 );
 
+const PREF_GUEST_REFUSAL = "browser.smartwindow.auth.guest.refusal";
+
 /**
  * Simulates a UIState update with the given status.
  *
@@ -51,8 +53,13 @@ add_task(async function test_watcher() {
     );
     Assert.equal(changes, 0, "No change from the initial state");
 
+    Services.prefs.setStringPref(PREF_GUEST_REFUSAL, "guests_disabled");
     updateUIState(uiState, UIState.STATUS_SIGNED_IN);
     Assert.ok(FxaSignedInWatcher.signedIn, "Signed in after verification");
+    Assert.ok(
+      !Services.prefs.prefHasUserValue(PREF_GUEST_REFUSAL),
+      "Signing in clears the refusal of guest access"
+    );
     Assert.ok(
       await FxaSignedInWatcher.isFxaSignedIn(),
       "isFxaSignedIn reports the verified account"
@@ -70,5 +77,6 @@ add_task(async function test_watcher() {
     Assert.equal(changes, 2, "An update without a change is not notified");
   } finally {
     sb.restore();
+    Services.prefs.clearUserPref(PREF_GUEST_REFUSAL);
   }
 });
