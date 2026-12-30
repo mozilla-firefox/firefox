@@ -20,8 +20,10 @@ cd remote/test/puppeteer
 rm -rf node_modules
 npm ci
 
-# Build the test code (required for tests)
+# Build the test code and the test runner (required for tests)
 cd test
+npm run build
+cd ../tools/mocha-runner
 npm run build
 
 # Package entire puppeteer directory with all built artifacts

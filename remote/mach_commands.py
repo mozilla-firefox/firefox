@@ -195,6 +195,7 @@ def git(*args, **kwargs):
 
 
 def run_npm(*args, **kwargs):
+    """Run npm with the given arguments, or node instead if `use_node` is set."""
     from mozprocess import run_and_wait
 
     def output_timeout_handler(proc):
@@ -205,7 +206,10 @@ def run_npm(*args, **kwargs):
         kill_proc(proc)
 
     env = os.environ.copy()
-    npm, _ = nodeutil.find_npm_executable()
+    if kwargs.get("use_node"):
+        executable, _ = nodeutil.find_node_executable()
+    else:
+        executable, _ = nodeutil.find_npm_executable()
 
     # The "audit" and "funding" checks still query npm, and are triggered via
     # "npm run test" (which itself calls "npx ./tools/mocha-runner").
@@ -220,7 +224,7 @@ def run_npm(*args, **kwargs):
         if kw in kwargs:
             proc_kwargs[kw] = kwargs[kw]
 
-    cmd = [npm]
+    cmd = [executable]
     cmd.extend(list(args))
 
     p = run_and_wait(
@@ -230,7 +234,7 @@ def run_npm(*args, **kwargs):
         text=True,
         **proc_kwargs,
     )
-    post_wait_proc(p, cmd=npm, exit_on_fail=kwargs.get("exit_on_fail", True))
+    post_wait_proc(p, cmd=executable, exit_on_fail=kwargs.get("exit_on_fail", True))
 
     return p.returncode
 
@@ -478,6 +482,10 @@ class PuppeteerRunner(MozbuildObject):
           before invoking npm.  Overrides default preferences.
         `enable_webrender`:
           Boolean to indicate whether to enable WebRender compositor in Gecko.
+        `prebuilt`:
+          Boolean to indicate whether to invoke the already built test runner
+          directly, as in CI with the prebuilt toolchain artifact, instead of
+          `npm run test`, which lets wireit rebuild changed packages and tests.
         """
         setup()
 
@@ -486,6 +494,7 @@ class PuppeteerRunner(MozbuildObject):
         product = params.get("product", "firefox")
         this_chunk = params.get("this_chunk", "1")
         total_chunks = params.get("total_chunks", "1")
+        prebuilt = params.get("prebuilt", False)
 
         extra_options = {}
         for k, v in params.get("extra_launcher_options", {}).items():
@@ -548,15 +557,17 @@ class PuppeteerRunner(MozbuildObject):
         else:
             test_command = product
 
-        command = [
-            "run",
-            "test",
-            "--",
+        runner_args = [
             "--shard",
             f"{this_chunk}-{total_chunks}",
             "--test-suite",
             test_command,
         ] + mocha_options
+
+        if prebuilt:
+            command = ["./tools/mocha-runner/bin/mocha-runner.js"] + runner_args
+        else:
+            command = ["run", "test", "--"] + runner_args
 
         prefs = {}
         for k, v in params.get("extra_prefs", {}).items():
@@ -606,6 +617,7 @@ class PuppeteerRunner(MozbuildObject):
             *command,
             cwd=self.puppeteer_dir,
             env=env,
+            use_node=prebuilt,
             output_line_handler=output_handler,
             # Puppeteer unit tests don't always clean-up child processes in case of
             # failure, so use an output_timeout as a fallback
@@ -808,6 +820,8 @@ def puppeteer_test(  # noqa: PLR0913
         "extra_launcher_options": options,
         "this_chunk": this_chunk,
         "total_chunks": total_chunks,
+        # In CI, Puppeteer comes fully built from a toolchain artifact.
+        "prebuilt": ci and not install,
     }
     puppeteer = command_context._spawn(PuppeteerRunner)
     try:
