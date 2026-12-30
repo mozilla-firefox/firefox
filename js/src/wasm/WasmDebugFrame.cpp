@@ -100,6 +100,10 @@ bool DebugFrame::getLocal(uint32_t localIndex, MutableHandleValue vp) {
 
   uint8_t* frame = static_cast<uint8_t*>((void*)this) + offsetOfFrame();
   void* dataPtr = frame - iter.frameOffset();
+  if (!locals[localIndex].isExposable()) {
+    vp.setMagic(JS_OPTIMIZED_OUT);
+    return true;
+  }
   switch (iter.mirType()) {
     case jit::MIRType::Int32:
       vp.setInt32(*static_cast<int32_t*>(dataPtr));
@@ -117,11 +121,6 @@ bool DebugFrame::getLocal(uint32_t localIndex, MutableHandleValue vp) {
     case jit::MIRType::WasmAnyRef:
       vp.set(((AnyRef*)dataPtr)->toJSValue());
       break;
-#ifdef ENABLE_JIT_SIMD
-    case jit::MIRType::Simd128:
-      vp.setInt32(0);
-      break;
-#endif
     default:
       MOZ_CRASH("local type");
   }
