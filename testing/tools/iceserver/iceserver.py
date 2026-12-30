@@ -393,7 +393,9 @@ class Allocation(protocol.DatagramProtocol):
         self.allocator_address = allocator_address
         self.username = username
         self.expiry = time.time()
-        self.port = reactor.listenUDP(0, self, interface=real_addr_v4)
+        self.port = reactor.listenUDP(
+            0, self, interface=other_transport_handler.transport.getHost().host
+        )
 
     def datagramReceived(self, data, address):
         host = address[0]
