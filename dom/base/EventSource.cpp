@@ -236,7 +236,6 @@ class EventSourceImpl final : public nsIChannelEventSink,
     PARSE_STATE_FIELD_NAME,
     PARSE_STATE_FIRST_CHAR_OF_FIELD_VALUE,
     PARSE_STATE_FIELD_VALUE,
-    PARSE_STATE_IGNORE_FIELD_VALUE,
     PARSE_STATE_BEGIN_OF_LINE
   };
 
@@ -1594,7 +1593,9 @@ nsresult EventSourceImpl::SetFieldAndClear() {
       break;
 
     case char16_t('i'):
-      if (mLastFieldName.EqualsLiteral("id")) {
+      // An id that contains a null character is ignored.
+      if (mLastFieldName.EqualsLiteral("id") &&
+          !mLastFieldValue.Contains(char16_t(0))) {
         mCurrentMessage->mLastEventID = Some(mLastFieldValue);
       }
       break;
@@ -1757,23 +1758,10 @@ nsresult EventSourceImpl::ParseCharacter(char16_t aChr) {
         NS_ENSURE_SUCCESS(rv, rv);
 
         mStatus = PARSE_STATE_BEGIN_OF_LINE;
-      } else if (aChr != 0) {
-        // Avoid appending the null char to the field value.
+      } else {
         mLastFieldValue += aChr;
-      } else if (mLastFieldName.EqualsLiteral("id")) {
-        // Ignore the whole id field if aChr is null
-        mStatus = PARSE_STATE_IGNORE_FIELD_VALUE;
-        mLastFieldValue.Truncate();
       }
 
-      break;
-
-    case PARSE_STATE_IGNORE_FIELD_VALUE:
-      if (aChr == CR_CHAR) {
-        mStatus = PARSE_STATE_CR_CHAR;
-      } else if (aChr == LF_CHAR) {
-        mStatus = PARSE_STATE_BEGIN_OF_LINE;
-      }
       break;
 
     case PARSE_STATE_BEGIN_OF_LINE:
@@ -1789,8 +1777,7 @@ nsresult EventSourceImpl::ParseCharacter(char16_t aChr) {
         mStatus = PARSE_STATE_BEGIN_OF_LINE;
       } else if (aChr == COLON_CHAR) {
         mStatus = PARSE_STATE_COMMENT;
-      } else if (aChr != 0) {
-        // Avoid appending the null char to the field name.
+      } else {
         mLastFieldName += aChr;
         mStatus = PARSE_STATE_FIELD_NAME;
       }
