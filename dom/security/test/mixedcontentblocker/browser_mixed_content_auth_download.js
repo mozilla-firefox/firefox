@@ -117,6 +117,20 @@ async function runTest(url, link, checkFunction, description) {
 }
 
 add_setup(async function () {
+  const downloadDir = await IOUtils.createUniqueDirectory(
+    PathUtils.tempDir,
+    "mixedcontentblocker-downloads"
+  );
+  registerCleanupFunction(() =>
+    IOUtils.remove(downloadDir, { recursive: true })
+  );
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.download.folderList", 2],
+      ["browser.download.dir", downloadDir],
+    ],
+  });
+
   let list = await Downloads.getList(Downloads.ALL);
   list.addView(downloadMonitoringView);
   registerCleanupFunction(() => list.removeView(downloadMonitoringView));
