@@ -19,7 +19,6 @@ frozenlist==1.8.0
 hyperlink==21.0.0
 idna==3.3
 incremental==17.5.0
-ipaddr==2.2.0
 jinxed==1.2.0; sys_platform == 'win32'
 jsonschema==2.5.1
 mock==1.0.1

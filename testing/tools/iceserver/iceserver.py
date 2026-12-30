@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-import ipaddr
+import ipaddress
 import socket
 import json
 import hmac
@@ -300,7 +300,7 @@ class StunMessage(object):
         return (self.cookie >> 16) ^ port
 
     def add_xor_address(self, addr_port, attr_type):
-        ip_address = ipaddr.IPAddress(addr_port.host)
+        ip_address = ipaddress.ip_address(addr_port.host)
         version = STUN_IPV6 if ip_address.version == 6 else STUN_IPV4
         xaddr = self.get_xaddr(int(ip_address), version)
         xport = self.get_xport(addr_port.port)
@@ -321,18 +321,20 @@ class StunMessage(object):
             return None
 
         padding, family, xport, xaddr = unpack(addr_attr.data, self.__v4addr_fmt)
-        addr_ctor = IPv4Address
+        port = self.get_xport(xport)
+
         if family == STUN_IPV6:
+            # Unpack again to get the full address
             padding, family, xport, xaddr = unpack(addr_attr.data, self.__v6addr_fmt)
-            addr_ctor = IPv6Address
         elif family != STUN_IPV4:
             raise ValueError("Invalid family: {}".format(family))
 
-        return addr_ctor(
-            "UDP",
-            str(ipaddr.IPAddress(self.get_xaddr(xaddr, family))),
-            self.get_xport(xport),
-        )
+        addr = self.get_xaddr(xaddr, family)
+
+        if family == STUN_IPV6:
+            return IPv6Address("UDP", str(ipaddress.IPv6Address(addr)), port)
+        else:
+            return IPv4Address("UDP", str(ipaddress.IPv4Address(addr)), port)
 
     def add_nonce(self, nonce):
         self.attributes.append(StunAttribute(NONCE, bytearray(nonce, "utf-8")))
@@ -373,7 +375,7 @@ class StunMessage(object):
         self.find(MESSAGE_INTEGRITY).data = digest
 
     def add_alternate_server(self, host, port):
-        address = ipaddr.IPAddress(host)
+        address = ipaddress.ip_address(host)
         version = STUN_IPV6 if address.version == 6 else STUN_IPV4
         self.add_address(int(address), version, port, ALTERNATE_SERVER)
 
