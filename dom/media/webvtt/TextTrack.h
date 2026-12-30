@@ -77,7 +77,6 @@ class TextTrack final : public DOMEventTargetHelper {
 
   void AddCue(TextTrackCue& aCue);
   void RemoveCue(TextTrackCue& aCue, ErrorResult& aRv);
-  void SetDirty() { mDirty = true; }
   void SetCuesDirty();
 
   TextTrackList* GetTextTrackList();
@@ -165,9 +164,7 @@ class TextTrack final : public DOMEventTargetHelper {
   RefPtr<TextTrackCueList> mActiveCueList;
   RefPtr<HTMLTrackElement> mTrackElement;
 
-  uint32_t mCuePos;
   TextTrackReadyState mReadyState;
-  bool mDirty;
 
   // An enum that represents where the track was sourced from.
   TextTrackSource mTextTrackSource;

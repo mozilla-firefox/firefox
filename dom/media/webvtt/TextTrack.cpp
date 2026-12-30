@@ -71,8 +71,6 @@ void TextTrack::SetDefaultSettings() {
   nsPIDOMWindowInner* ownerWindow = GetOwnerWindow();
   mCueList = new TextTrackCueList(ownerWindow);
   mActiveCueList = new TextTrackCueList(ownerWindow);
-  mCuePos = 0;
-  mDirty = false;
 }
 
 JSObject* TextTrack::WrapObject(JSContext* aCx,
