@@ -249,11 +249,11 @@ export class SmartwindowOnboarding extends MozLitElement {
             class="onboarding-title"
             id="setup-title"
             tabindex="-1"
-            data-l10n-id="smartwindow-onboarding-title"
+            data-l10n-id="smartwindow-firstrun-title"
           ></h1>
           <p
             class="setup-subtitle"
-            data-l10n-id="smartwindow-onboarding-subtitle"
+            data-l10n-id="smartwindow-firstrun-subtitle"
           ></p>
         </header>
         <div class="choices">

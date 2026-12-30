@@ -436,8 +436,8 @@ aiwindow-starter-scroll-end =
 smartwindow-onboarding-welcome-subtitle =
     It works alongside you to get stuff done.
     Plan, compare, explore, and more.
-smartwindow-onboarding-title = Let’s make it yours
-smartwindow-onboarding-subtitle = Set up { -smart-window-brand-name } the way you like. Make changes anytime in settings.
+smartwindow-firstrun-title = Let’s make it yours
+smartwindow-firstrun-subtitle = Set up { -smart-window-brand-name } the way you like. Make changes anytime in settings.
 smartwindow-onboarding-model-label = Pick your AI model
 smartwindow-onboarding-model-description = The model powers chats and actions in { -smart-window-brand-name }.
 smartwindow-onboarding-model-auto = Auto
