@@ -497,16 +497,15 @@ nsDocumentViewer::~nsDocumentViewer() {
  * been created for a particular data stream...  The content viewer
  * must cache this document for later use when Init(...) is called.
  *
- * This method is also called when an out of band document.write() happens.
- * In that case, the document passed in is the same as the previous document.
+ * This must only be called on a newly created viewer: a destroyed viewer must
+ * never adopt a document, since that document may be owned by another viewer.
  */
 /* virtual */
 void nsDocumentViewer::LoadStart(Document* aDocument) {
   MOZ_ASSERT(aDocument);
+  MOZ_ASSERT(!mDocument);
 
-  if (!mDocument) {
-    mDocument = aDocument;
-  }
+  mDocument = aDocument;
 }
 
 nsresult nsDocumentViewer::SyncParentSubDocMap() {

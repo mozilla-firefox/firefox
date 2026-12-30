@@ -11044,15 +11044,8 @@ Document* Document::Open(const Optional<nsAString>& /* unused */,
   mLayoutHistoryState = nullptr;
 
   if (shell) {
-    // Prepare the docshell and the document viewer for the impending
-    // out-of-band document.write()
+    // Prepare the docshell for the impending out-of-band document.write()
     shell->PrepareForNewContentModel();
-
-    nsCOMPtr<nsIDocumentViewer> viewer;
-    shell->GetDocViewer(getter_AddRefs(viewer));
-    if (viewer) {
-      viewer->LoadStart(this);
-    }
   }
 
   // Step 21.
