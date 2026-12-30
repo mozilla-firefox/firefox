@@ -67,10 +67,7 @@ add_task(async function setup() {
 add_task(async function test_startQuery_adds_results() {
   const provider = new UrlbarProviderSemanticHistorySearch();
 
-  const queryContext = {
-    searchString: "test page",
-    restrictInSearchMode: () => false,
-  };
+  const queryContext = createContext("test page", { isPrivate: false });
 
   // Trigger isActive() to initialize the semantic manager
   Assert.ok(await provider.isActive(queryContext), "Provider should be active");
@@ -469,8 +466,14 @@ add_task(async function test_startQuery_domain_scoped() {
 
   Assert.deepEqual(await startQuery("github.com firefox bugs"), [scopedUrl]);
   Assert.ok(
-    inferWithDomainStub.calledOnceWith("firefox bugs", "github.com"),
-    "inferWithDomain should be called with the search text and host"
+    inferWithDomainStub.calledOnceWith(
+      "firefox bugs",
+      "github.com",
+      UrlbarProviderSemanticHistorySearch.getDistanceThreshold(
+        "firefox bugs".length
+      )
+    ),
+    "inferWithDomain should be called with the search text, host and threshold"
   );
   Assert.ok(inferStub.notCalled, "infer should not be called");
 
@@ -480,6 +483,152 @@ add_task(async function test_startQuery_domain_scoped() {
   Assert.ok(inferStub.calledOnce, "infer should be called as a fallback");
 
   UrlbarPrefs.clear("suggest.semanticHistory.domainScopedSearch");
+  inferStub.restore();
+  inferWithDomainStub.restore();
+});
+
+function assertThreshold(actual, expected, message) {
+  // Float prefs have single precision.
+  Assert.less(Math.abs(actual - expected), 1e-6, `${message}: ${actual}`);
+}
+
+add_task(async function test_getDistanceThreshold() {
+  const BASE = "places.semanticHistory.distanceThreshold";
+  const MAX = "browser.urlbar.suggest.semanticHistory.distanceThresholdMax";
+  const PER_CHAR =
+    "browser.urlbar.suggest.semanticHistory.distanceThresholdPerChar";
+  const MIN_LENGTH = "browser.urlbar.suggest.semanticHistory.minLength";
+
+  // Each step applies on top of the previous ones, to check that every pref is
+  // read live.
+  const steps = [
+    { prefs: { [MIN_LENGTH]: 8 }, expected: { 0: 0.4, 8: 0.4, 100: 0.4 } },
+    { prefs: { [BASE]: "0.3" }, expected: { 8: 0.3, 100: 0.3 } },
+    // No max.
+    { prefs: { [PER_CHAR]: "0.05" }, expected: { 8: 0.3, 20: 0.3 } },
+    { prefs: { [MAX]: "" }, expected: { 8: 0.3, 20: 0.3 } },
+    // Max lower than the base.
+    { prefs: { [MAX]: "0.2" }, expected: { 8: 0.3, 20: 0.3 } },
+    {
+      prefs: { [MAX]: "0.5" },
+      expected: { 4: 0.3, 8: 0.3, 9: 0.35, 10: 0.4, 12: 0.5, 30: 0.5 },
+    },
+    { prefs: { [MIN_LENGTH]: 10 }, expected: { 10: 0.3, 11: 0.35 } },
+    {
+      prefs: { [BASE]: "0.2", [MAX]: "0.35", [PER_CHAR]: "0.02" },
+      expected: { 10: 0.2, 15: 0.3, 30: 0.35 },
+    },
+    { prefs: { [PER_CHAR]: "-1" }, expected: { 10: 0.2, 30: 0.2 } },
+  ];
+
+  for (let { prefs, expected } of steps) {
+    for (let [name, value] of Object.entries(prefs)) {
+      if (typeof value == "number") {
+        Services.prefs.setIntPref(name, value);
+      } else {
+        Services.prefs.setStringPref(name, value);
+      }
+    }
+    for (let [length, threshold] of Object.entries(expected)) {
+      assertThreshold(
+        UrlbarProviderSemanticHistorySearch.getDistanceThreshold(
+          Number(length)
+        ),
+        threshold,
+        `Threshold for length ${length} after setting ${JSON.stringify(prefs)}`
+      );
+    }
+  }
+
+  for (let name of [BASE, MAX, PER_CHAR, MIN_LENGTH]) {
+    Services.prefs.clearUserPref(name);
+  }
+});
+
+add_task(async function test_getMeaningfulLength() {
+  const tests = [
+    ["firefox bugs", "firefox bugs"],
+    ["  firefox   bugs      ", "firefox bugs"],
+    ["^ firefox bugs", "firefox bugs"],
+    ["https://", ""],
+    ["https://ex", "ex"],
+    ["github.com firefox bugs", "github.com firefox bugs"],
+    ["node.js tutorial", "node.js tutorial"],
+    ["Avengers: Endgame", "Avengers: Endgame"],
+    [
+      "https://www.github.com/mozilla/firefox",
+      "www.github.com/mozilla/firefox",
+    ],
+    [
+      "https://github.com/mozilla?id=8f3a9c2e71#top bugs",
+      "github.com/mozilla bugs",
+    ],
+    ["data:text/html,some text", ""],
+    ["file:///Users/test/page.html", ""],
+  ];
+  for (let [searchString, counted] of tests) {
+    Assert.equal(
+      UrlbarProviderSemanticHistorySearch.getMeaningfulLength(
+        createContext(searchString)
+      ),
+      counted.length,
+      `"${searchString}" should count as "${counted}"`
+    );
+  }
+});
+
+add_task(async function test_startQuery_distance_threshold() {
+  const provider = new UrlbarProviderSemanticHistorySearch();
+  let inferStub = sinon
+    .stub(semanticManager, "infer")
+    .resolves({ results: [] });
+  let inferWithDomainStub = sinon
+    .stub(semanticManager, "inferWithDomain")
+    .resolves(null);
+
+  UrlbarPrefs.set("suggest.semanticHistory.domainScopedSearch", true);
+  UrlbarPrefs.set("suggest.semanticHistory.minLength", 8);
+  UrlbarPrefs.set("places.semanticHistory.distanceThreshold", 0.2);
+  UrlbarPrefs.set("suggest.semanticHistory.distanceThresholdMax", 0.35);
+  UrlbarPrefs.set("suggest.semanticHistory.distanceThresholdPerChar", 0.02);
+
+  // The scoped text "firefox bugs" has 12 characters, the whole string has 20.
+  await provider.startQuery(createContext("main.py firefox bugs"), () => {});
+  assertThreshold(
+    inferWithDomainStub.lastCall.args[2],
+    0.28,
+    "The scoped search uses the length of the scoped text"
+  );
+  assertThreshold(
+    inferStub.lastCall.args[1],
+    0.35,
+    "The fallback uses the length of the whole search string"
+  );
+
+  await provider.startQuery(createContext("https://ex"), () => {});
+  assertThreshold(
+    inferStub.lastCall.args[1],
+    0.2,
+    "The scheme of a URL doesn't loosen the threshold"
+  );
+
+  UrlbarPrefs.set("places.semanticHistory.distanceThreshold", 0.3);
+  await provider.startQuery(createContext("12345678"), () => {});
+  assertThreshold(
+    inferStub.lastCall.args[1],
+    0.3,
+    "A changed base threshold applies to the next search"
+  );
+
+  for (let pref of [
+    "suggest.semanticHistory.domainScopedSearch",
+    "suggest.semanticHistory.minLength",
+    "places.semanticHistory.distanceThreshold",
+    "suggest.semanticHistory.distanceThresholdMax",
+    "suggest.semanticHistory.distanceThresholdPerChar",
+  ]) {
+    UrlbarPrefs.clear(pref);
+  }
   inferStub.restore();
   inferWithDomainStub.restore();
 });

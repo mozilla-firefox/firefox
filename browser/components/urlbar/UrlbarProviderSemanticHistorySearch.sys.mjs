@@ -25,6 +25,7 @@ const lazy = XPCOMUtils.declareLazy({
   UrlbarShared: "chrome://browser/content/urlbar/UrlbarShared.mjs",
   UrlbarTokenizer:
     "moz-src:///browser/components/urlbar/UrlbarTokenizer.sys.mjs",
+  UrlUtils: "resource://gre/modules/UrlUtils.sys.mjs",
   logger: () =>
     lazy.UrlbarShared.getLogger({ prefix: "SemanticHistorySearch" }),
   /**
@@ -35,15 +36,10 @@ const lazy = XPCOMUtils.declareLazy({
     let { getPlacesSemanticHistoryManager } = ChromeUtils.importESModule(
       "resource://gre/modules/PlacesSemanticHistoryManager.sys.mjs"
     );
-    const distanceThreshold = Services.prefs.getFloatPref(
-      "places.semanticHistory.distanceThreshold",
-      0.4
-    );
     return getPlacesSemanticHistoryManager({
       rowLimit: 10000,
       samplingAttrib: "frecency",
       changeThresholdCount: 3,
-      distanceThreshold,
     });
   },
 });
@@ -132,6 +128,61 @@ export class UrlbarProviderSemanticHistorySearch extends UrlbarProvider {
   }
 
   /**
+   * Returns the length of the search string that counts towards the distance
+   * threshold ramp. Extra whitespace, restriction tokens, and the scheme, query
+   * and fragment of URLs are not counted, nor are data: URLs and other non-http(s)
+   * URLs containing "://".
+   *
+   * @param {UrlbarQueryContext} queryContext
+   * @returns {number}
+   */
+  static getMeaningfulLength(queryContext) {
+    return queryContext.tokens
+      .filter(t => !lazy.UrlbarTokenizer.isRestrictionToken(t))
+      .map(t => {
+        if (lazy.UrlbarTokenizer.getOriginInfo(t)) {
+          return t.value
+            .replace(lazy.UrlUtils.REGEXP_PREFIX, "")
+            .replace(/[?#].*/, "");
+        }
+        return t.value.includes("://") || t.value.startsWith("data:")
+          ? ""
+          : t.value;
+      })
+      .filter(Boolean)
+      .join(" ").length;
+  }
+
+  /**
+   * Returns the cosine distance threshold for a search text of the given
+   * length. The threshold starts at `places.semanticHistory.distanceThreshold`
+   * for searches of `suggest.semanticHistory.minLength` characters, grows by
+   * `suggest.semanticHistory.distanceThresholdPerChar` for each additional
+   * character, and is capped at `suggest.semanticHistory.distanceThresholdMax`.
+   * A cap lower than the base threshold is ignored and no ramp is applied.
+   *
+   * @param {number} searchLength
+   * @returns {number}
+   */
+  static getDistanceThreshold(searchLength) {
+    let base = lazy.UrlbarPrefs.get("places.semanticHistory.distanceThreshold");
+    let max = lazy.UrlbarPrefs.get(
+      "suggest.semanticHistory.distanceThresholdMax"
+    );
+    let perChar = lazy.UrlbarPrefs.get(
+      "suggest.semanticHistory.distanceThresholdPerChar"
+    );
+    if (perChar <= 0 || max <= base) {
+      return base;
+    }
+    let extraChars = Math.max(
+      0,
+      searchLength - lazy.UrlbarPrefs.get("suggest.semanticHistory.minLength")
+    );
+    return Math.min(max, base + perChar * extraChars);
+  }
+
+  /**
    * @returns {Values<typeof lazy.UrlbarShared.PROVIDER_TYPE>}
    */
   get type() {
@@ -188,7 +239,10 @@ export class UrlbarProviderSemanticHistorySearch extends UrlbarProvider {
     if (domainScope) {
       resultObject = await lazy.semanticManager.inferWithDomain(
         domainScope.searchText,
-        domainScope.host
+        domainScope.host,
+        UrlbarProviderSemanticHistorySearch.getDistanceThreshold(
+          domainScope.searchText.length
+        )
       );
     }
     if (instance != this.queryInstance) {
@@ -196,7 +250,12 @@ export class UrlbarProviderSemanticHistorySearch extends UrlbarProvider {
     }
     // inferWithDomain returns null when no page in the domain is indexed.
     if (!resultObject) {
-      resultObject = await lazy.semanticManager.infer(queryContext);
+      resultObject = await lazy.semanticManager.infer(
+        queryContext,
+        UrlbarProviderSemanticHistorySearch.getDistanceThreshold(
+          UrlbarProviderSemanticHistorySearch.getMeaningfulLength(queryContext)
+        )
+      );
     }
     let results = resultObject.results;
     if (!results || instance != this.queryInstance) {

@@ -688,6 +688,31 @@ urlbar:
       description: >-
         semantic similarity distance threshold (0.0 - 1.0)
         defaulted at 0.4.
+    semanticHistoryDistanceThresholdMax:
+      type: string
+      setPref:
+        branch: user
+        pref: browser.urlbar.suggest.semanticHistory.distanceThresholdMax
+      description: >-
+        Upper bound (0.0 - 2.0) of the semantic distance threshold, which
+        ramps up with the query length. The threshold is
+        `semanticHistoryDistanceThreshold` for a query of
+        `suggestSemanticHistoryMinLength` characters and grows by
+        `semanticHistoryDistanceThresholdPerChar` for each additional
+        character in the query, up to this value. When unset or lower than
+        the base threshold, the base threshold is used for any query length.
+    semanticHistoryDistanceThresholdPerChar:
+      type: string
+      setPref:
+        branch: user
+        pref: browser.urlbar.suggest.semanticHistory.distanceThresholdPerChar
+      description: >-
+        Amount added to the semantic distance threshold for each character in
+        the query beyond `suggestSemanticHistoryMinLength`, capped by
+        `semanticHistoryDistanceThresholdMax`. The domain and path of URLs
+        count, but their scheme, query and fragment don't, nor does extra
+        whitespace. Domain scoped searches do include the words from the URL
+        query and fragment. Defaulted at 0 (no ramp).
     semanticHistorySmartwindowDistanceThreshold:
       type: string
       setPref:

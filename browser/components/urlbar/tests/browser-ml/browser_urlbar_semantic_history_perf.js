@@ -160,10 +160,6 @@ function createSemanticManager() {
       rowLimit: 10000,
       samplingAttrib: "frecency",
       changeThresholdCount: 0,
-      distanceThreshold: Services.prefs.getFloatPref(
-        "places.semanticHistory.distanceThreshold",
-        0.4
-      ),
       testFlag: true,
     },
     true

@@ -163,7 +163,6 @@ class PlacesSemanticHistoryManager {
   #rowLimit;
   #samplingAttrib;
   #changeThresholdCount;
-  #distanceThreshold;
   #finalized = false;
   #chunkSize = DEFAULT_CHUNK_SIZE;
   #updateTask = null;
@@ -199,7 +198,6 @@ class PlacesSemanticHistoryManager {
    * @param {number} [options.rowLimit=10000] - Maximum number of rows to process from the database.
    * @param {string} [options.samplingAttrib="frecency"] - Attribute used for sampling rows.
    * @param {number} [options.changeThresholdCount=3] - Threshold of changed rows to trigger updates.
-   * @param {number} [options.distanceThreshold=0.4] - Cosine distance threshold to determine similarity.
    * @param {boolean} [options.testFlag=false] - Flag for test behavior.
    * @param {number} [options.deferredTaskInterval=DEFERRED_TASK_INTERVAL_MS] - Interval for deferred task execution.
    */
@@ -207,7 +205,6 @@ class PlacesSemanticHistoryManager {
     rowLimit = 10000,
     samplingAttrib = "frecency",
     changeThresholdCount = 3,
-    distanceThreshold = 0.4,
     testFlag = false,
     deferredTaskInterval = DEFERRED_TASK_INTERVAL_MS,
   } = {}) {
@@ -252,7 +249,6 @@ class PlacesSemanticHistoryManager {
     this.#embeddingSize = this.embedder.embeddingSize;
     this.#samplingAttrib = samplingAttrib;
     this.#changeThresholdCount = changeThresholdCount;
-    this.#distanceThreshold = distanceThreshold;
     this.testFlag = testFlag;
     this.#deferredTaskInterval = deferredTaskInterval;
     this.#updateTaskLatency = [];
@@ -989,10 +985,12 @@ class PlacesSemanticHistoryManager {
    *   The request to run through the engine.
    * @param {string} queryContext.searchString
    *   The search string used for the request.
+   * @param {number} distanceThreshold
+   *   Maximum cosine distance of the returned pages from the search string.
    * @returns {Promise<object>}
    *   The result of the engine's inference pipeline.
    */
-  async infer(queryContext) {
+  async infer(queryContext, distanceThreshold) {
     return this.#inferWith(queryContext.searchString, async (conn, vector) => {
       await conn.execute(`INSERT INTO vec_history(vec_history) VALUES(:cmd)`, {
         cmd: `oversample=${DEFAULT_QUERY_OVERSAMPLE}`,
@@ -1026,7 +1024,7 @@ class PlacesSemanticHistoryManager {
           AND distance <= :distanceThreshold
           ORDER BY distance
           `,
-        { vector, distanceThreshold: this.#distanceThreshold }
+        { vector, distanceThreshold }
       );
     });
   }
@@ -1038,11 +1036,13 @@ class PlacesSemanticHistoryManager {
    *   The text to search for.
    * @param {string} host
    *   The domain to search in, like "example.com".
+   * @param {number} distanceThreshold
+   *   Maximum cosine distance of the returned pages from the search text.
    * @returns {Promise<?object>}
    *   The result of the engine's inference pipeline, or null if no page in the
    *   domain has been indexed, so the caller can fall back to `infer`.
    */
-  async inferWithDomain(searchText, host) {
+  async inferWithDomain(searchText, host, distanceThreshold) {
     // Find if domain is used at all. Selects every page whose host is the
     // domain itself or one of its subdomains.
     let reversedHost = host.split("").reverse().join("");
@@ -1085,7 +1085,7 @@ class PlacesSemanticHistoryManager {
         ORDER BY distance
         LIMIT ${MAX_QUERY_RESULTS}
         `,
-        { vector, reversedHost, distanceThreshold: this.#distanceThreshold }
+        { vector, reversedHost, distanceThreshold }
       )
     );
   }

@@ -668,6 +668,11 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   // semanticHistory search query minLength threshold to be enabled.
   ["suggest.semanticHistory.minLength", 8],
 
+  // Ramp of places.semanticHistory.distanceThreshold with the search string
+  // length. A max lower than that threshold disables the ramp.
+  ["suggest.semanticHistory.distanceThresholdMax", [0, "float"]],
+  ["suggest.semanticHistory.distanceThresholdPerChar", [0, "float"]],
+
   // When using switch to tabs, if set to true this will move the tab into the
   // active window.
   ["switchTabs.adoptIntoActiveWindow", false],
@@ -818,6 +823,8 @@ const PREF_OTHER_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   ["browser.settings-redesign.enabled", true],
   ["browser.smartwindow.smartbarMentions.logLevel", "Error"],
   ["keyword.enabled", true],
+  // Cosine distance threshold for semantic history results.
+  ["places.semanticHistory.distanceThreshold", [0.4, "float"]],
   ["privacy.query_stripping.strip_on_share.enabled", true],
   ["privacy.userContext.enabled", true],
   ["security.insecure_connection_text.enabled", true],

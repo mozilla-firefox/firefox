@@ -25,6 +25,21 @@ function approxEqual(a, b, tolerance = 1e-6) {
   return Math.abs(a - b) < tolerance;
 }
 
+/**
+ * Returns a vector of zeros, except for the given components.
+ *
+ * @param {number} size
+ * @param {{[index: number]: number}} components
+ * @returns {number[]}
+ */
+function makeVector(size, components) {
+  let v = Array(size).fill(0);
+  for (let [i, val] of Object.entries(components)) {
+    v[i] = val;
+  }
+  return v;
+}
+
 function createPlacesSemanticHistoryManager(options = {}) {
   return getPlacesSemanticHistoryManager(
     Object.assign(
@@ -711,14 +726,6 @@ add_task(async function test_infer_respects_distance_threshold() {
   // Build a query vector and two entries: one pointing in nearly the same
   // direction (cosine distance ~0) and one orthogonal to it (cosine distance
   // ~1).
-  const makeVector = (size, components) => {
-    let v = Array(size).fill(0);
-    for (let [i, val] of Object.entries(components)) {
-      v[i] = val;
-    }
-    return v;
-  };
-
   const searchString = "search query string";
   const embeddingSize =
     createPlacesSemanticHistoryManager().embedder.embeddingSize;
@@ -746,7 +753,6 @@ add_task(async function test_infer_respects_distance_threshold() {
     let manager = createPlacesSemanticHistoryManager({
       changeThresholdCount: 1,
       deferredTaskInterval: 100, // lower time to avoid timeouts.
-      distanceThreshold,
     });
     if (index) {
       await manager.semanticDB.removeDatabaseFiles();
@@ -763,7 +769,7 @@ add_task(async function test_infer_respects_distance_threshold() {
         "places-semantichistorymanager-update-complete"
       );
     }
-    let { results } = await manager.infer({ searchString });
+    let { results } = await manager.infer({ searchString }, distanceThreshold);
     await manager.shutdown();
     return results;
   }
@@ -798,14 +804,6 @@ add_task(async function test_infer_respects_distance_threshold() {
 add_task(async function test_infer_domain_scoped_search() {
   await PlacesUtils.history.clear();
   Services.prefs.setBoolPref("places.semanticHistory.featureGate", true);
-
-  const makeVector = (size, components) => {
-    let v = Array(size).fill(0);
-    for (let [i, val] of Object.entries(components)) {
-      v[i] = val;
-    }
-    return v;
-  };
 
   const searchString = "github.com/firefox-bugs";
   const embeddingSize =
@@ -854,21 +852,36 @@ add_task(async function test_infer_domain_scoped_search() {
     "places-semantichistorymanager-update-complete"
   );
 
-  let { results } = await manager.infer({ searchString });
+  let { results } = await manager.infer({ searchString }, 0.4);
   Assert.ok(
     results.some(r => r.url == "https://other.com/firefox"),
     "Unscoped search should return pages outside the domain"
   );
 
-  ({ results } = await manager.inferWithDomain("firefox bugs", "github.com"));
+  ({ results } = await manager.inferWithDomain(
+    "firefox bugs",
+    "github.com",
+    0.4
+  ));
   Assert.deepEqual(
     results.map(r => r.url),
     ["https://github.com/firefox", "https://gist.github.com/firefox"],
     "Scoped search should only return pages from the domain and subdomains"
   );
 
+  ({ results } = await manager.inferWithDomain(
+    "firefox bugs",
+    "github.com",
+    0.03
+  ));
+  Assert.deepEqual(
+    results.map(r => r.url),
+    ["https://github.com/firefox"],
+    "Scoped search should respect the distance threshold"
+  );
+
   Assert.equal(
-    await manager.inferWithDomain("firefox bugs", "unvisited.com"),
+    await manager.inferWithDomain("firefox bugs", "unvisited.com", 0.4),
     null,
     "Scoped search should return null for a domain without indexed pages"
   );

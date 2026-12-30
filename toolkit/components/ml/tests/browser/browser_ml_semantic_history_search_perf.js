@@ -265,7 +265,6 @@ async function prepareSemanticSearchTest({
       rowLimit,
       samplingAttrib: "frecency",
       changeThresholdCount: 0,
-      distanceThreshold: 1.0,
       testFlag,
     },
     true
@@ -338,7 +337,7 @@ async function runInferenceAndCollectMetrics({
       };
     }
     const startTime = performance.now();
-    const res = await semanticManager.infer(queryContext);
+    const res = await semanticManager.infer(queryContext, 1.0);
     const endTime = performance.now();
 
     const duration = endTime - startTime;

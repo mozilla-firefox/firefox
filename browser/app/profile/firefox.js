@@ -843,6 +843,15 @@ pref("browser.ml.embedGen.textEmbeddingFeatureModel", "");
 // Minimum length threshold for semantic history search
 pref("browser.urlbar.suggest.semanticHistory.minLength", 8);
 
+// Semantic history distance threshold ramp: the threshold grows by PerChar for
+// each character typed beyond minLength, up to Max. A Max lower than
+// places.semanticHistory.distanceThreshold disables the ramp. Both are floats
+// stored as strings, for example "0.5". Extra whitespace and the scheme, query
+// and fragment of URLs don't count, but domain scoped searches include the words
+// from the URL query and fragment.
+pref("browser.urlbar.suggest.semanticHistory.distanceThresholdMax", "0");
+pref("browser.urlbar.suggest.semanticHistory.distanceThresholdPerChar", "0");
+
 // If `browser.urlbar.addons.featureGate` is true, this controls whether
 // addons suggestions are turned on.
 pref("browser.urlbar.suggest.addons", true);
