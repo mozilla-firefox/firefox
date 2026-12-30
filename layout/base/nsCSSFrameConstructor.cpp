@@ -6393,11 +6393,38 @@ void nsCSSFrameConstructor::ContentRangeInserted(
   // is not the normal structure and requires custom updating
   // logic.
   nsContainerFrame* containingBlock = state.mFloatedList.mContainingBlock;
-  bool haveFirstLetterStyle = false;
+  const bool haveFirstLetterStyle =
+      containingBlock && HasFirstLetterStyle(containingBlock);
   bool haveFirstLineStyle = false;
 
+  if (haveFirstLetterStyle) {
+    // If our current insertion.mParentFrame is a Letter frame, use its parent
+    // as our new parent hint
+    if (insertion.mParentFrame->IsLetterFrame()) {
+      // If insertion.mParentFrame is out of flow, then we actually want the
+      // parent of the placeholder frame.
+      if (insertion.mParentFrame->HasAnyStateBits(NS_FRAME_OUT_OF_FLOW)) {
+        nsPlaceholderFrame* placeholderFrame =
+            insertion.mParentFrame->GetPlaceholderFrame();
+        NS_ASSERTION(placeholderFrame, "No placeholder for out-of-flow?");
+        insertion.mParentFrame = placeholderFrame->GetParent();
+      } else {
+        insertion.mParentFrame = insertion.mParentFrame->GetParent();
+      }
+    }
+
+    // Remove the old letter frames before doing the insertion
+    RemoveLetterFrames(mPresShell, state.mFloatedList.mContainingBlock);
+
+    // Removing the letterframes messes around with the frame tree, removing
+    // and creating frames.  We need to reget our prevsibling, parent frame,
+    // etc.
+    prevSibling = GetInsertionPrevSibling(&insertion, aStartChild, &isAppend);
+    frameType = insertion.mParentFrame->Type();
+  }
+
   // In order to shave off some cycles, we only dig up the
-  // containing block haveFirst* flags if the parent frame where
+  // containing block haveFirstLineStyle flag if the parent frame where
   // the insertion/append is occurring is an inline or block
   // container. For other types of containers this isn't relevant.
   StyleDisplayInside parentDisplayInside =
@@ -6409,35 +6436,8 @@ void nsCSSFrameConstructor::ContentRangeInserted(
   if (StyleDisplayInside::Flow == parentDisplayInside) {
     // Recover the special style flags for the containing block
     if (containingBlock) {
-      haveFirstLetterStyle = HasFirstLetterStyle(containingBlock);
       haveFirstLineStyle = ShouldHaveFirstLineStyle(
           containingBlock->GetContent(), containingBlock->Style());
-    }
-
-    if (haveFirstLetterStyle) {
-      // If our current insertion.mParentFrame is a Letter frame, use its parent
-      // as our new parent hint
-      if (insertion.mParentFrame->IsLetterFrame()) {
-        // If insertion.mParentFrame is out of flow, then we actually want the
-        // parent of the placeholder frame.
-        if (insertion.mParentFrame->HasAnyStateBits(NS_FRAME_OUT_OF_FLOW)) {
-          nsPlaceholderFrame* placeholderFrame =
-              insertion.mParentFrame->GetPlaceholderFrame();
-          NS_ASSERTION(placeholderFrame, "No placeholder for out-of-flow?");
-          insertion.mParentFrame = placeholderFrame->GetParent();
-        } else {
-          insertion.mParentFrame = insertion.mParentFrame->GetParent();
-        }
-      }
-
-      // Remove the old letter frames before doing the insertion
-      RemoveLetterFrames(mPresShell, state.mFloatedList.mContainingBlock);
-
-      // Removing the letterframes messes around with the frame tree, removing
-      // and creating frames.  We need to reget our prevsibling, parent frame,
-      // etc.
-      prevSibling = GetInsertionPrevSibling(&insertion, aStartChild, &isAppend);
-      frameType = insertion.mParentFrame->Type();
     }
   }
 
