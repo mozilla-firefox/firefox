@@ -330,15 +330,11 @@ nsresult FileReader::DoReadData(uint64_t aCount) {
 
     MOZ_ASSERT(size.value() == lenBeforeRead + bytesRead);
   } else {
-    CheckedInt<uint64_t> size = mDataLen;
+    CheckedInt<uint32_t> size = mDataLen;
     size += aCount;
 
     // Update memory buffer to reflect the contents of the file
-    if (!size.isValid() ||
-        // PR_Realloc doesn't support over 4GB memory size even if 64-bit OS
-        // XXX: it's likely that this check is unnecessary and the comment is
-        // wrong because we no longer use PR_Realloc outside of NSPR and NSS.
-        size.value() > UINT32_MAX || size.value() > mTotal) {
+    if (!size.isValid() || size.value() > mTotal) {
       return NS_ERROR_OUT_OF_MEMORY;
     }
 
