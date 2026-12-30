@@ -796,3 +796,13 @@ function assertNoSmartFormFillEntry(popup, message) {
   const item = popup.querySelector('[originaltype="smartFormFill"]');
   Assert.ok(!item || item.collapsed, message);
 }
+
+/**
+ * @param {string} name Glean metric name on smartWindow.
+ * @returns {Array<object>} The extras of every recorded event.
+ */
+function recordedExtras(name) {
+  return (Glean.smartWindow[name].testGetValue() ?? []).map(
+    event => event.extra
+  );
+}

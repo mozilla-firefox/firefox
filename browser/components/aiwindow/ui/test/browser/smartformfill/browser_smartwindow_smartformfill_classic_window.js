@@ -27,6 +27,7 @@ describe("Smart Form Fill in a Classic Window", () => {
     [ENABLE_IN_CLASSIC_PREF, true],
     [TOU_CONSENT_PREF, 1],
   ]);
+  useTelemetry();
   let win;
   let engine;
   let isSignedIn;
@@ -55,6 +56,42 @@ describe("Smart Form Fill in a Classic Window", () => {
       []
     );
     Assert.ok(row, "The Smart Form Fill entry should be shown");
+  });
+
+  it("records the Classic Window on its events", async () => {
+    await openAutocomplete(win, "#email", engine);
+
+    const [request] = recordedExtras("formFillClassifyRequest");
+    Assert.equal(
+      request.window_mode,
+      "classic",
+      "The classification request should record a Classic Window"
+    );
+  });
+
+  it("records the request's window on a response that arrives after a switch", async () => {
+    await openLoadingAutocomplete(win, "#email");
+    await TestUtils.waitForCondition(
+      () => recordedExtras("formFillClassifyRequest").length,
+      "Waiting for the classification request"
+    );
+
+    AIWindow.toggleAIWindow(win, true);
+    await captureMetadataRequests(engine, {
+      expectedSchemas: [FIELD_CLASSIFICATION_SCHEMA],
+      ignoreOtherSchemas: true,
+    });
+    await TestUtils.waitForCondition(
+      () => recordedExtras("formFillClassifyResponse").length,
+      "Waiting for the classification response"
+    );
+
+    const [response] = recordedExtras("formFillClassifyResponse");
+    Assert.equal(
+      response.window_mode,
+      "classic",
+      "The response should record the window its request was sent in"
+    );
   });
 
   it("reads source tabs from Classic Windows only", async () => {
@@ -360,6 +397,7 @@ describe("Smart Form Fill in a Smart Window", () => {
   const context = useSmartFormFillAutocompleteTest();
   useSmartWindowRestore(context);
   usePrefs([[ENABLE_IN_CLASSIC_PREF, true]]);
+  useTelemetry();
   let win;
   let engine;
 
@@ -387,6 +425,17 @@ describe("Smart Form Fill in a Smart Window", () => {
     const { item } = await openAutocomplete(win, "#email", engine);
 
     Assert.ok(!item.collapsed, "The Smart Form Fill entry should be shown");
+  });
+
+  it("records the Smart Window on its events", async () => {
+    await openAutocomplete(win, "#email", engine);
+
+    const [request] = recordedExtras("formFillClassifyRequest");
+    Assert.equal(
+      request.window_mode,
+      "smart",
+      "The classification request should record a Smart Window"
+    );
   });
 });
 

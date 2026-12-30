@@ -198,7 +198,9 @@ export class SmartFormFillParent extends JSWindowActorParent {
     this.#sourceWindowIds = new Set();
     this.#autofillGeneration = 0;
     this.#formMetadataById = new Map();
-    this.#telemetry = new lazy.SmartFormFillTelemetry();
+    this.#telemetry = new lazy.SmartFormFillTelemetry(() =>
+      this.#getWindowMode()
+    );
   }
 
   /**
