@@ -58,6 +58,8 @@ const MENTION_QUERY_DEBOUNCE_MS = 150;
 // command selection handlers don't cross fire on the same panel
 const COMMAND_TRIGGER = "inline-command";
 
+const WHITESPACE_REGEX = /\s/;
+
 /**
  * Whether agent command can run right now
  *
@@ -566,8 +568,8 @@ function setupMentionsPlugin(editorElement, panelList) {
 
 /**
  * Typing "/" at the start of the input opens a dropdown of agent commands.
- * Picking one completes the input to "/<command> " and
- * the user types the prompt after it.
+ * Picking one submits it, or completes the input to "/<command> " when the
+ * command needs a prompt, and the user types the prompt after it.
  * Shares the same panel as mentions, distinguished by the
  * COMMAND_TRIGGER marker.
  *
@@ -609,7 +611,31 @@ function setupCommandsPlugin(editorElement, panelList) {
     }
   };
 
-  // Selecting a command runs it immediately
+  /**
+   * Replaces the typed trigger with the command so the user can type its
+   * prompt after it
+   *
+   * @param {string} id - The command id
+   * @param {string} command - The command with its leading "/"
+   * @param {object} commandData - The trigger data from the commands plugin
+   */
+  const handlePromptRequiredCommand = (id, command, commandData) => {
+    const { view, range } = commandData;
+    const { doc } = view.state;
+    // Replace a space that already follows so the command keeps just one
+    const nextChar = doc.textBetween(
+      range.to,
+      Math.min(range.to + 1, doc.content.size)
+    );
+    const to = WHITESPACE_REGEX.test(nextChar) ? range.to + 1 : range.to;
+    // Set before the edit so the tab's saved input state includes it
+    smartbarInput.paletteSelectedAgentCommand = id;
+    view.dispatch(view.state.tr.insertText(`${command} `, range.from, to));
+    editorElement.focus();
+  };
+
+  // Selecting a command runs it immediately, unless it needs a prompt typed
+  // after it
   const executeCommand = (id, submitType) => {
     if (!latestCommandData) {
       return;
@@ -627,12 +653,14 @@ function setupCommandsPlugin(editorElement, panelList) {
       source: "manual",
     });
 
+    const commandData = latestCommandData;
     onExitPalette();
-    smartbarInput.submitChat(
-      null,
-      `/${getAgentCommandKeyword(id)}`,
-      submitType
-    );
+    const command = `/${getAgentCommandKeyword(id)}`;
+    if (AGENT_COMMAND_ITEMS.get(id)?.promptRequired) {
+      handlePromptRequiredCommand(id, command, commandData);
+      return;
+    }
+    smartbarInput.submitChat(null, command, submitType);
   };
 
   const handleItemSelected = e => {

@@ -30,6 +30,9 @@ export const AGENT_COMMANDS = Object.freeze({
  * @property {() => boolean} [isAvailable] - Whether the command can run right
  *   now, on top of the checks shared by every agent command. Always available
  *   when omitted.
+ * @property {boolean} [promptRequired] - Whether the command needs a prompt
+ *   typed after it, so picking it from the palette completes the input
+ *   instead of submitting it
  */
 
 let lazyPrefs;
@@ -70,6 +73,7 @@ export const AGENT_COMMAND_ITEMS = new Map([
       keywordsL10nId: "smartbar-command-research-keywords",
       descriptionL10nId: "smartbar-command-research-description",
       icon: "chrome://global/skin/icons/search-glass.svg",
+      promptRequired: true,
       isAvailable: () => getLazyPrefs().researchEnabled,
     },
   ],
