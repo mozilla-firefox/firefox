@@ -3,22 +3,49 @@
  * Copyright 2017 Google Inc.
  * SPDX-License-Identifier: Apache-2.0
  */
-import type {CDPSession} from '../api/CDPSession.js';
+import {type CDPSession, CDPSessionEvent} from '../api/CDPSession.js';
+import type {Logger} from '../common/Debug.js';
+import {TargetCloseError} from '../common/Errors.js';
+import {EventEmitter} from '../common/EventEmitter.js';
 import {
   getReadableAsTypedArray,
   getReadableFromProtocolStream,
 } from '../common/util.js';
 import {assert} from '../util/assert.js';
 import {Deferred} from '../util/Deferred.js';
+import {DisposableStack} from '../util/disposable.js';
 import {isErrorLike} from '../util/ErrorLike.js';
 
 /**
  * @public
  */
 export interface TracingOptions {
+  /**
+   * The file path to write the trace to.
+   * If no path is specified, the trace will not be written to disk, but can
+   * still be retrieved as a `Uint8Array` from `tracing.stop()`.
+   */
   path?: string;
+  /**
+   * Whether to capture screenshots in the trace.
+   *
+   * @defaultValue `false`
+   */
   screenshots?: boolean;
+  /**
+   * The tracing categories to include/exclude.
+   *
+   * To exclude a category, prefix it with `-` (e.g., `-toplevel`).
+   *
+   * @defaultValue Default categories listed in the implementation.
+   */
   categories?: string[];
+  /**
+   * Size of the trace buffer in kilobytes.
+   * If not specified or zero is passed, the default value of 200 MB
+   * (200,000 KB) is used by Chromium.
+   */
+  bufferSize?: number;
 }
 
 /**
@@ -41,12 +68,14 @@ export class Tracing {
   #client: CDPSession;
   #recording = false;
   #path?: string;
+  #logger: Logger;
 
   /**
    * @internal
    */
-  constructor(client: CDPSession) {
+  constructor(client: CDPSession, logger: Logger) {
     this.#client = client;
+    this.#logger = logger;
   }
 
   /**
@@ -82,32 +111,44 @@ export class Tracing {
       'disabled-by-default-devtools.timeline.stack',
       'disabled-by-default-v8.cpu_profiler',
     ];
-    const {path, screenshots = false, categories = defaultCategories} = options;
+    const {
+      path,
+      screenshots = false,
+      categories = defaultCategories,
+      bufferSize,
+    } = options;
 
-    if (screenshots) {
-      categories.push('disabled-by-default-devtools.screenshot');
-    }
+    const effectiveCategories = screenshots
+      ? [...categories, 'disabled-by-default-devtools.screenshot']
+      : categories;
 
-    const excludedCategories = categories
+    const excludedCategories = effectiveCategories
       .filter(cat => {
         return cat.startsWith('-');
       })
       .map(cat => {
         return cat.slice(1);
       });
-    const includedCategories = categories.filter(cat => {
+    const includedCategories = effectiveCategories.filter(cat => {
       return !cat.startsWith('-');
     });
 
     this.#path = path;
     this.#recording = true;
-    await this.#client.send('Tracing.start', {
-      transferMode: 'ReturnAsStream',
-      traceConfig: {
-        excludedCategories,
-        includedCategories,
-      },
-    });
+    try {
+      await this.#client.send('Tracing.start', {
+        transferMode: 'ReturnAsStream',
+        traceConfig: {
+          excludedCategories,
+          includedCategories,
+          traceBufferSizeInKb: bufferSize,
+        },
+      });
+    } catch (error) {
+      this.#recording = false;
+      this.#path = undefined;
+      throw error;
+    }
   }
 
   /**
@@ -116,14 +157,21 @@ export class Tracing {
    */
   async stop(): Promise<Uint8Array | undefined> {
     const contentDeferred = Deferred.create<Uint8Array | undefined>();
-    this.#client.once('Tracing.tracingComplete', async event => {
+    const client = this.#client;
+    using stack = new DisposableStack();
+    const clientEmitter = stack.use(new EventEmitter(client));
+    clientEmitter.once('Tracing.tracingComplete', async event => {
       try {
         assert(event.stream, 'Missing "stream"');
         const readable = await getReadableFromProtocolStream(
-          this.#client,
+          client,
           event.stream,
         );
-        const typedArray = await getReadableAsTypedArray(readable, this.#path);
+        const typedArray = await getReadableAsTypedArray(
+          readable,
+          this.#path,
+          this.#logger,
+        );
         contentDeferred.resolve(typedArray ?? undefined);
       } catch (error) {
         if (isErrorLike(error)) {
@@ -133,8 +181,16 @@ export class Tracing {
         }
       }
     });
-    await this.#client.send('Tracing.end');
-    this.#recording = false;
+    clientEmitter.once(CDPSessionEvent.Disconnected, () => {
+      contentDeferred.reject(
+        new TargetCloseError('Tracing failed: Target closed.'),
+      );
+    });
+    try {
+      await client.send('Tracing.end');
+    } finally {
+      this.#recording = false;
+    }
     return await contentDeferred.valueOrThrow();
   }
 }

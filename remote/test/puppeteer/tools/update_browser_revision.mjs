@@ -8,7 +8,7 @@ import {execSync, exec} from 'node:child_process';
 import {writeFile, readFile} from 'node:fs/promises';
 import {promisify} from 'node:util';
 
-import actions from '@actions/core';
+import * as actions from '@actions/core';
 import {resolveBuildId} from '@puppeteer/browsers';
 import {SemVer} from 'semver';
 
@@ -103,7 +103,7 @@ function checkIfNeedsUpdate(browser, oldVersion, newVersion) {
 }
 
 /**
- * We cant use `npm run format` as it's too slow
+ * We can't use `npm run format` as it's too slow
  * so we only scope the files we updated
  */
 async function formatUpdateFiles() {
@@ -147,14 +147,21 @@ async function updateDevToolsProtocolVersion(browserVersion) {
     process.exit(1);
   }
 
-  const currentProtocol = packageJson.dependencies['devtools-protocol'];
-  const command = `npm view "devtools-protocol@<=0.0.${revision}" version | tail -1`;
+  if (!/^\d+$/.test(String(revision))) {
+    console.error(`Invalid revision number: ${revision}`);
+    process.exit(1);
+  }
 
-  const bestNewProtocol = execSync(command, {
-    encoding: 'utf8',
-  })
-    .split(' ')[1]
-    .replace(/'|\n/g, '');
+  const currentProtocol = packageJson.dependencies['devtools-protocol'];
+  const command = `npm view "devtools-protocol@<=0.0.${revision}" version --json`;
+  const versions = JSON.parse(
+    execSync(command, {
+      encoding: 'utf8',
+    }),
+  );
+  const bestNewProtocol = (
+    Array.isArray(versions) ? versions.at(-1) : versions
+  ).trim();
 
   await replaceInFile(
     './packages/puppeteer-core/package.json',

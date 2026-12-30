@@ -20,70 +20,57 @@ import {
   raceWith,
   switchMap,
 } from '../../third_party/rxjs/rxjs.js';
+import {BrowserEvent} from '../api/Browser.js';
+import {BrowserContextEvent} from '../api/BrowserContext.js';
 import type {CDPSession} from '../api/CDPSession.js';
 import type {DeviceRequestPrompt} from '../api/DeviceRequestPrompt.js';
 import {
   Frame,
   throwIfDetached,
   type GoToOptions,
+  type SetContentWaitForOptions,
   type WaitForOptions,
 } from '../api/Frame.js';
 import {PageEvent, type WaitTimeoutOptions} from '../api/Page.js';
+import type {Realm} from '../api/Realm.js';
 import {Accessibility} from '../cdp/Accessibility.js';
-import type {ConsoleMessageType} from '../common/ConsoleMessage.js';
-import {
-  ConsoleMessage,
-  type ConsoleMessageLocation,
-} from '../common/ConsoleMessage.js';
+import {DEBUG_PREFIXES, type Logger} from '../common/Debug.js';
 import {TargetCloseError, UnsupportedOperation} from '../common/Errors.js';
 import type {TimeoutSettings} from '../common/TimeoutSettings.js';
-import type {Awaitable} from '../common/types.js';
-import {
-  debugError,
-  fromAbortSignal,
-  fromEmitterEvent,
-  timeout,
-} from '../common/util.js';
+import type {Awaitable, HandleFor} from '../common/types.js';
+import {fromAbortSignal, fromEmitterEvent, timeout} from '../common/util.js';
 import {isErrorLike} from '../util/ErrorLike.js';
 
 import {BidiCdpSession} from './CDPSession.js';
 import type {BrowsingContext} from './core/BrowsingContext.js';
 import type {Navigation} from './core/Navigation.js';
 import type {Request} from './core/Request.js';
-import {BidiDeserializer} from './Deserializer.js';
 import {BidiDialog} from './Dialog.js';
-import type {BidiElementHandle} from './ElementHandle.js';
+import {BidiElementHandle} from './ElementHandle.js';
 import {ExposableFunction} from './ExposedFunction.js';
 import {BidiHTTPRequest, requests} from './HTTPRequest.js';
 import type {BidiHTTPResponse} from './HTTPResponse.js';
-import {BidiJSHandle} from './JSHandle.js';
+import {emitRequestFailed, emitRequestFinished} from './NetworkEvents.js';
 import type {BidiPage} from './Page.js';
 import type {BidiRealm} from './Realm.js';
 import {BidiFrameRealm} from './Realm.js';
-import {rewriteNavigationError} from './util.js';
+import {
+  getConsoleMessage,
+  isConsoleLogEntry,
+  createPageErrorFromLogEntry,
+  createRemoteExceptionFromLogEntry,
+  isJavaScriptLogEntry,
+  rewriteNavigationError,
+} from './util.js';
 import {BidiWebWorker} from './WebWorker.js';
-
-// TODO: Remove this and map CDP the correct method.
-// Requires breaking change.
-function convertConsoleMessageLevel(method: string): ConsoleMessageType {
-  switch (method) {
-    case 'group':
-      return 'startGroup';
-    case 'groupCollapsed':
-      return 'startGroupCollapsed';
-    case 'groupEnd':
-      return 'endGroup';
-    default:
-      return method as ConsoleMessageType;
-  }
-}
 
 export class BidiFrame extends Frame {
   static from(
     parent: BidiPage | BidiFrame,
     browsingContext: BrowsingContext,
+    logger: Logger,
   ): BidiFrame {
-    const frame = new BidiFrame(parent, browsingContext);
+    const frame = new BidiFrame(parent, browsingContext, logger);
     frame.#initialize();
     return frame;
   }
@@ -92,6 +79,7 @@ export class BidiFrame extends Frame {
   readonly browsingContext: BrowsingContext;
   readonly #frames = new WeakMap<BrowsingContext, BidiFrame>();
   readonly realms: {default: BidiFrameRealm; internal: BidiFrameRealm};
+  #logger: Logger;
 
   override readonly _id: string;
   override readonly client: BidiCdpSession;
@@ -100,23 +88,34 @@ export class BidiFrame extends Frame {
   private constructor(
     parent: BidiPage | BidiFrame,
     browsingContext: BrowsingContext,
+    logger: Logger,
   ) {
-    super();
+    super(logger);
     this.#parent = parent;
     this.browsingContext = browsingContext;
+    this.#logger = logger;
 
     this._id = browsingContext.id;
     this.client = new BidiCdpSession(this);
     this.realms = {
-      default: BidiFrameRealm.from(this.browsingContext.defaultRealm, this),
+      default: BidiFrameRealm.from(
+        this.browsingContext.defaultRealm,
+        this,
+        logger,
+      ),
       internal: BidiFrameRealm.from(
         this.browsingContext.createWindowRealm(
           `__puppeteer_internal_${Math.ceil(Math.random() * 10000)}`,
         ),
         this,
+        logger,
       ),
     };
-    this.accessibility = new Accessibility(this.realms.default, this._id);
+    this.accessibility = new Accessibility(
+      this.realms.default,
+      this._id,
+      logger,
+    );
   }
 
   #initialize(): void {
@@ -124,7 +123,7 @@ export class BidiFrame extends Frame {
       this.#createFrameTarget(browsingContext);
     }
 
-    this.browsingContext.on('browsingcontext', ({browsingContext}) => {
+    this.browsingContext.on('browsingcontext', browsingContext => {
       this.#createFrameTarget(browsingContext);
     });
     this.browsingContext.on('closed', () => {
@@ -136,105 +135,111 @@ export class BidiFrame extends Frame {
       this.page().trustedEmitter.emit(PageEvent.FrameDetached, this);
     });
 
-    this.browsingContext.on('request', ({request}) => {
+    this.browsingContext.on('request', request => {
       const httpRequest = BidiHTTPRequest.from(
         request,
         this,
         this.page().isNetworkInterceptionEnabled,
+        undefined,
+        this.logger,
       );
       request.once('success', () => {
-        this.page().trustedEmitter.emit(PageEvent.RequestFinished, httpRequest);
+        emitRequestFinished(this.page(), httpRequest);
       });
 
       request.once('error', () => {
-        this.page().trustedEmitter.emit(PageEvent.RequestFailed, httpRequest);
+        emitRequestFailed(this.page(), httpRequest);
       });
       void httpRequest.finalizeInterceptions();
     });
 
-    this.browsingContext.on('navigation', ({navigation}) => {
+    this.browsingContext.on('navigation', navigation => {
       navigation.once('fragment', () => {
         this.page().trustedEmitter.emit(PageEvent.FrameNavigated, this);
+        this.page().trustedEmitter.emit(
+          PageEvent.FrameNavigatedSameDocument,
+          this,
+        );
       });
     });
+    this.browsingContext.on('historyUpdated', () => {
+      this.page().trustedEmitter.emit(PageEvent.FrameNavigated, this);
+      this.page().trustedEmitter.emit(
+        PageEvent.FrameNavigatedSameDocument,
+        this,
+      );
+    });
+    // Like CDP, the page-level load events are only emitted for the main frame.
     this.browsingContext.on('load', () => {
-      this.page().trustedEmitter.emit(PageEvent.Load, undefined);
+      if (!this.parentFrame()) {
+        this.page().trustedEmitter.emit(PageEvent.Load, undefined);
+      }
     });
     this.browsingContext.on('DOMContentLoaded', () => {
       this._hasStartedLoading = true;
-      this.page().trustedEmitter.emit(PageEvent.DOMContentLoaded, undefined);
+      if (!this.parentFrame()) {
+        this.page().trustedEmitter.emit(PageEvent.DOMContentLoaded, undefined);
+      }
       this.page().trustedEmitter.emit(PageEvent.FrameNavigated, this);
+      this.page().trustedEmitter.emit(
+        PageEvent.FrameNavigatedNewDocument,
+        this,
+      );
     });
 
-    this.browsingContext.on('userprompt', ({userPrompt}) => {
+    this.browsingContext.on('filedialogopened', info => {
+      this.page()._onFileDialogOpened(this, info);
+    });
+    this.browsingContext.on('userprompt', userPrompt => {
       this.page().trustedEmitter.emit(
         PageEvent.Dialog,
         BidiDialog.from(userPrompt),
       );
     });
 
-    this.browsingContext.on('log', ({entry}) => {
+    this.browsingContext.on('log', entry => {
       if (this._id !== entry.source.context) {
         return;
       }
+      // Chromium sets `source.context` of dedicated worker logs to the frame
+      // that created the worker, so they pass the context check above. Since
+      // BidiWorkerRealm emits them (console messages and exceptions) with the
+      // correct worker and realm we can skip them here.
+      if (this.#isWorkerRealm(entry.source.realm)) {
+        return;
+      }
       if (isConsoleLogEntry(entry)) {
+        const page = this.page();
+        if (
+          !page.listenerCount(PageEvent.Console) &&
+          !page.browserContext().listenerCount(BrowserContextEvent.Console) &&
+          !page.browser().listenerCount(BrowserEvent.Console)
+        ) {
+          return;
+        }
         const args = entry.args.map(arg => {
           return this.mainRealm().createHandle(arg);
         });
 
-        const text = args
-          .reduce((value, arg) => {
-            const parsedValue =
-              arg instanceof BidiJSHandle && arg.isPrimitiveValue
-                ? BidiDeserializer.deserialize(arg.remoteValue())
-                : arg.toString();
-            return `${value} ${parsedValue}`;
-          }, '')
-          .slice(1);
-
-        this.page().trustedEmitter.emit(
-          PageEvent.Console,
-          new ConsoleMessage(
-            convertConsoleMessageLevel(entry.method),
-            text,
-            args,
-            getStackTraceLocations(entry.stackTrace),
-            this,
-            undefined,
-          ),
-        );
+        page.emitConsoleMessage(getConsoleMessage(entry, args, this));
       } else if (isJavaScriptLogEntry(entry)) {
-        const error = new Error(entry.text ?? '');
-
-        const messageHeight = error.message.split('\n').length;
-        const messageLines = error.stack!.split('\n').splice(0, messageHeight);
-
-        const stackLines = [];
-        if (entry.stackTrace) {
-          for (const frame of entry.stackTrace.callFrames) {
-            // Note we need to add `1` because the values are 0-indexed.
-            stackLines.push(
-              `    at ${frame.functionName || '<anonymous>'} (${frame.url}:${
-                frame.lineNumber + 1
-              }:${frame.columnNumber + 1})`,
-            );
-            if (stackLines.length >= Error.stackTraceLimit) {
-              break;
-            }
-          }
-        }
-
-        error.stack = [...messageLines, ...stackLines].join('\n');
-        this.page().trustedEmitter.emit(PageEvent.PageError, error);
+        this.page().trustedEmitter.emit(
+          PageEvent.PageError,
+          createPageErrorFromLogEntry(entry),
+        );
+        this.page().trustedEmitter.emit(
+          PageEvent.Exception,
+          createRemoteExceptionFromLogEntry(entry),
+        );
       } else {
-        debugError(
+        this.#logger?.(DEBUG_PREFIXES.error)?.(
           `Unhandled LogEntry with type "${entry.type}", text "${entry.text}" and level "${entry.level}"`,
         );
       }
     });
 
-    this.browsingContext.on('worker', ({realm}) => {
-      const worker = BidiWebWorker.from(this, realm);
+    this.browsingContext.on('worker', realm => {
+      const worker = BidiWebWorker.from(this, realm, this.#logger);
       realm.on('destroyed', () => {
         this.page().trustedEmitter.emit(PageEvent.WorkerDestroyed, worker);
       });
@@ -242,8 +247,16 @@ export class BidiFrame extends Frame {
     });
   }
 
+  #isWorkerRealm(realmId: string): boolean {
+    return this.page()
+      .workers()
+      .some(worker => {
+        return worker.mainRealm().realm.id === realmId;
+      });
+  }
+
   #createFrameTarget(browsingContext: BrowsingContext) {
-    const frame = BidiFrame.from(this, browsingContext);
+    const frame = BidiFrame.from(this, browsingContext, this.#logger);
     this.#frames.set(browsingContext, frame);
     this.page().trustedEmitter.emit(PageEvent.FrameAttached, frame);
 
@@ -321,6 +334,7 @@ export class BidiFrame extends Frame {
     url: string,
     options: GoToOptions = {},
   ): Promise<BidiHTTPResponse | null> {
+    options.signal?.throwIfAborted();
     const [response] = await Promise.all([
       this.waitForNavigation(options),
       // Some implementations currently only report errors when the
@@ -363,15 +377,16 @@ export class BidiFrame extends Frame {
   @throwIfDetached
   override async setContent(
     html: string,
-    options: WaitForOptions = {},
+    options: SetContentWaitForOptions = {},
   ): Promise<void> {
+    options.signal?.throwIfAborted();
     await Promise.all([
       this.setFrameContent(html),
       firstValueFrom(
         combineLatest([
           this.#waitForLoad$(options),
           this.#waitForNetworkIdle$(options),
-        ]),
+        ]).pipe(raceWith(fromAbortSignal(options.signal))),
       ),
     ]);
   }
@@ -390,19 +405,33 @@ export class BidiFrame extends Frame {
       combineLatest([
         race(
           fromEmitterEvent(this.browsingContext, 'navigation'),
-          fromEmitterEvent(this.browsingContext, 'historyUpdated').pipe(
-            map(() => {
-              return {navigation: null};
-            }),
-          ),
+          ...(options.ignoreSameDocumentNavigation
+            ? []
+            : [
+                fromEmitterEvent(this.browsingContext, 'historyUpdated').pipe(
+                  map(() => {
+                    return null;
+                  }),
+                ),
+              ]),
         )
           .pipe(first())
           .pipe(
-            switchMap(({navigation}) => {
+            switchMap(navigation => {
               if (navigation === null) {
                 return of(null);
               }
-              return this.#waitForLoad$(options).pipe(
+              // Wait for the commit before the lifecycle events. Lifecycle
+              // events of the previous document (e.g. the error page of a
+              // failed navigation) can come after this navigation starts.
+              return fromEmitterEvent(
+                this.browsingContext,
+                'navigationCommitted',
+              ).pipe(
+                first(),
+                switchMap(() => {
+                  return this.#waitForLoad$(options);
+                }),
                 delayWhen(() => {
                   if (frames.length === 0) {
                     return of(undefined);
@@ -497,7 +526,13 @@ export class BidiFrame extends Frame {
         `Failed to add page binding with name ${name}: globalThis['${name}'] already exists!`,
       );
     }
-    const exposable = await ExposableFunction.from(this, name, apply);
+    const exposable = await ExposableFunction.from(
+      this,
+      name,
+      apply,
+      false,
+      this.#logger,
+    );
     this.#exposedFunctions.set(name, exposable);
   }
 
@@ -592,7 +627,7 @@ export class BidiFrame extends Frame {
 
     return this.page().waitForNetworkIdle$({
       idleTime: 500,
-      timeout: options.timeout ?? this.timeoutSettings.timeout(),
+      timeout: options.timeout ?? this.timeoutSettings.navigationTimeout(),
       concurrency,
     });
   }
@@ -607,6 +642,27 @@ export class BidiFrame extends Frame {
   }
 
   @throwIfDetached
+  override async frameElement(): Promise<HandleFor<HTMLIFrameElement> | null> {
+    const parentFrame = this.parentFrame();
+    if (!parentFrame) {
+      return null;
+    }
+    const [node] = await parentFrame.browsingContext.locateNodes({
+      type: 'context',
+      value: {
+        context: this._id,
+      },
+    });
+    if (!node) {
+      return null;
+    }
+    return BidiElementHandle.from(
+      node,
+      parentFrame.mainRealm(),
+    ) as HandleFor<HTMLIFrameElement>;
+  }
+
+  @throwIfDetached
   async locateNodes(
     element: BidiElementHandle,
     locator: Bidi.BrowsingContext.Locator,
@@ -617,32 +673,8 @@ export class BidiFrame extends Frame {
       [element.remoteValue() as Bidi.Script.SharedReference],
     );
   }
-}
 
-function isConsoleLogEntry(
-  event: Bidi.Log.Entry,
-): event is Bidi.Log.ConsoleLogEntry {
-  return event.type === 'console';
-}
-
-function isJavaScriptLogEntry(
-  event: Bidi.Log.Entry,
-): event is Bidi.Log.JavascriptLogEntry {
-  return event.type === 'javascript';
-}
-
-function getStackTraceLocations(
-  stackTrace?: Bidi.Script.StackTrace,
-): ConsoleMessageLocation[] {
-  const stackTraceLocations: ConsoleMessageLocation[] = [];
-  if (stackTrace) {
-    for (const callFrame of stackTrace.callFrames) {
-      stackTraceLocations.push({
-        url: callFrame.url,
-        lineNumber: callFrame.lineNumber,
-        columnNumber: callFrame.columnNumber,
-      });
-    }
+  override extensionRealms(): Realm[] {
+    throw new UnsupportedOperation();
   }
-  return stackTraceLocations;
 }

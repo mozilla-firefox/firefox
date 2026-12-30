@@ -12,7 +12,13 @@ import {HTTPRequest} from './HTTPRequest.js';
 import {Page, PageEvent} from './Page.js';
 
 // @ts-expect-error no need to implement all methods
-class MockPage extends Page {}
+class MockPage extends Page {
+  constructor() {
+    super(() => {
+      return undefined;
+    });
+  }
+}
 
 // @ts-expect-error no need to implement all methods
 class MockHTTPRequest extends HTTPRequest {
@@ -97,6 +103,59 @@ describe('Page', function () {
       const timeDelta = Math.ceil(performance.now() - start);
       expect(timeDelta).toBeGreaterThanOrEqual(80);
       expect(timeDelta).toBeLessThan(100);
+    });
+  });
+
+  describe('off', function () {
+    it('should remove a request listener added with once', async () => {
+      const page = new MockPage();
+      const requests: HTTPRequest[] = [];
+      const listener = (request: HTTPRequest) => {
+        requests.push(request);
+      };
+      const listenerCount = page.listenerCount(PageEvent.Request);
+
+      page.once(PageEvent.Request, listener);
+      page.off(PageEvent.Request, listener);
+      page.emit(PageEvent.Request, new MockHTTPRequest('1'));
+
+      expect(requests).toEqual([]);
+      expect(page.listenerCount(PageEvent.Request)).toEqual(listenerCount);
+    });
+
+    it('should call a request listener added with once only once', async () => {
+      const page = new MockPage();
+      const requests: HTTPRequest[] = [];
+      const listener = (request: HTTPRequest) => {
+        requests.push(request);
+      };
+      const listenerCount = page.listenerCount(PageEvent.Request);
+
+      page.once(PageEvent.Request, listener);
+      const request1 = new MockHTTPRequest('1');
+      page.emit(PageEvent.Request, request1);
+      page.emit(PageEvent.Request, new MockHTTPRequest('2'));
+
+      expect(requests).toEqual([request1]);
+      expect(page.listenerCount(PageEvent.Request)).toEqual(listenerCount);
+    });
+
+    it('should remove a request listener added with once after on and off', async () => {
+      const page = new MockPage();
+      const requests: HTTPRequest[] = [];
+      const listener = (request: HTTPRequest) => {
+        requests.push(request);
+      };
+      const listenerCount = page.listenerCount(PageEvent.Request);
+
+      page.on(PageEvent.Request, listener);
+      page.off(PageEvent.Request, listener);
+      page.once(PageEvent.Request, listener);
+      page.off(PageEvent.Request, listener);
+      page.emit(PageEvent.Request, new MockHTTPRequest('1'));
+
+      expect(requests).toEqual([]);
+      expect(page.listenerCount(PageEvent.Request)).toEqual(listenerCount);
     });
   });
 });

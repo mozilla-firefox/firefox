@@ -5,16 +5,20 @@
  */
 
 import type {ChildProcessByStdio} from 'node:child_process';
-import {spawnSync, spawn} from 'node:child_process';
-import {createReadStream} from 'node:fs';
-import {mkdir, readdir} from 'node:fs/promises';
+import {spawnSync, spawn, execFile} from 'node:child_process';
+import {constants, createReadStream, createWriteStream} from 'node:fs';
+import {lstat, mkdir, readdir, symlink} from 'node:fs/promises';
 import * as path from 'node:path';
-import type {Readable, Transform, Writable} from 'node:stream';
-import {Stream} from 'node:stream';
+import type {Readable, Transform} from 'node:stream';
+import {Stream, Writable} from 'node:stream';
+import {pipeline} from 'node:stream/promises';
+import {promisify} from 'node:util';
 
-import debug from 'debug';
+import type {Entry, Options, ZipFile} from 'yauzl';
 
-const debugFileUtil = debug('puppeteer:browsers:fileUtil');
+import {DEBUG_PREFIXES, type Logger} from './debug.js';
+
+const execFileAsync = promisify(execFile);
 
 /**
  * @internal
@@ -22,15 +26,16 @@ const debugFileUtil = debug('puppeteer:browsers:fileUtil');
 export async function unpackArchive(
   archivePath: string,
   folderPath: string,
+  logger?: Logger,
 ): Promise<void> {
   if (!path.isAbsolute(folderPath)) {
     folderPath = path.resolve(process.cwd(), folderPath);
   }
   if (archivePath.endsWith('.zip')) {
-    const extractZip = await import('extract-zip');
-    await extractZip.default(archivePath, {dir: folderPath});
+    await mkdir(folderPath, {recursive: true});
+    await extractZip(archivePath, folderPath, logger);
   } else if (archivePath.endsWith('.tar.bz2')) {
-    await extractTar(archivePath, folderPath, 'bzip2');
+    await extractTar(archivePath, folderPath, 'bzip2', logger);
   } else if (archivePath.endsWith('.dmg')) {
     await mkdir(folderPath);
     await installDMG(archivePath, folderPath);
@@ -114,8 +119,9 @@ async function extractTar(
   tarPath: string,
   folderPath: string,
   decompressUtilityName: keyof typeof internalConstantsForTesting,
+  logger?: Logger,
 ): Promise<void> {
-  const tarFs = await import('tar-fs');
+  const {unpackTar} = await import('modern-tar/fs');
   return await new Promise<void>((fulfill, reject) => {
     function handleError(utilityName: string) {
       return (error: Error) => {
@@ -130,6 +136,15 @@ async function extractTar(
         reject(error);
       };
     }
+    // Both the decompressor and tar have to succeed: a corrupted archive makes
+    // the decompressor fail after it has written only part of the data.
+    let tarFinished = false;
+    let unpackSucceeded = false;
+    function fulfillIfDone() {
+      if (tarFinished && unpackSucceeded) {
+        fulfill();
+      }
+    }
     const unpack = spawn(
       internalConstantsForTesting[decompressUtilityName],
       ['-d'],
@@ -138,13 +153,30 @@ async function extractTar(
       },
     )
       .once('error', handleError(decompressUtilityName))
-      .once('exit', code => {
-        debugFileUtil(`${decompressUtilityName} exited, code=${code}`);
+      .once('exit', (code, signal) => {
+        logger?.(DEBUG_PREFIXES.fileUtil)?.(
+          `${decompressUtilityName} exited, code=${code}, signal=${signal}`,
+        );
+        if (code !== 0) {
+          const reason =
+            code === null ? `signal ${signal}` : `exit code ${code}`;
+          const error = new Error(
+            `\`${decompressUtilityName}\` failed to unpack ${tarPath} (${reason})`,
+          );
+          tar.destroy(error);
+          reject(error);
+          return;
+        }
+        unpackSucceeded = true;
+        fulfillIfDone();
       });
 
-    const tar = tarFs.extract(folderPath);
+    const tar = unpackTar(folderPath);
     tar.once('error', handleError('tar'));
-    tar.once('finish', fulfill);
+    tar.once('finish', () => {
+      tarFinished = true;
+      fulfillIfDone();
+    });
     createReadStream(tarPath).pipe(createTransformStream(unpack)).pipe(tar);
   });
 }
@@ -153,14 +185,14 @@ async function extractTar(
  * @internal
  */
 async function installDMG(dmgPath: string, folderPath: string): Promise<void> {
-  const {stdout} = spawnSync(`hdiutil`, [
+  const {stdout} = await execFileAsync('hdiutil', [
     'attach',
     '-nobrowse',
     '-noautoopen',
     dmgPath,
   ]);
 
-  const volumes = stdout.toString('utf8').match(/\/Volumes\/(.*)/m);
+  const volumes = stdout.match(/\/Volumes\/(.*)/m);
   if (!volumes) {
     throw new Error(`Could not find volume path in ${stdout}`);
   }
@@ -176,8 +208,248 @@ async function installDMG(dmgPath: string, folderPath: string): Promise<void> {
     }
     const mountedPath = path.join(mountPath!, appName);
 
-    spawnSync('cp', ['-R', mountedPath, folderPath]);
+    await execFileAsync('cp', ['-R', mountedPath, folderPath]);
   } finally {
-    spawnSync('hdiutil', ['detach', mountPath, '-quiet']);
+    await execFileAsync('hdiutil', ['detach', mountPath, '-quiet']);
   }
+}
+
+/**
+ * @internal
+ */
+class ArchiverUnavailableError extends Error {}
+
+/**
+ * @internal
+ */
+async function extractZip(
+  archivePath: string,
+  folderPath: string,
+  logger?: Logger,
+): Promise<void> {
+  for (const extract of [extractZipWithCli, extractZipWithYauzl]) {
+    try {
+      await extract(archivePath, folderPath, logger);
+      return;
+    } catch (error) {
+      if (!(error instanceof ArchiverUnavailableError)) {
+        throw error;
+      }
+    }
+  }
+  throw new Error(
+    `Extraction failed: no zip archiver is available. Install \`unzip\` (or \`tar.exe\`/Powershell on Windows), or add the optional \`yauzl\` dependency.`,
+  );
+}
+
+/**
+ * @internal
+ */
+export async function extractZipWithYauzl(
+  archivePath: string,
+  folderPath: string,
+  _logger?: Logger,
+): Promise<void> {
+  const {default: yauzl} = await import(
+    /* webpackIgnore: true */ 'yauzl'
+  ).catch(() => {
+    throw new ArchiverUnavailableError(
+      'Extraction failed: The optional `yauzl` dependency is not installed.',
+    );
+  });
+  const open = promisify<string, Options, ZipFile>(yauzl.open);
+  try {
+    const zipFile = await open(archivePath, {lazyEntries: true});
+    await new Promise((resolve, reject) => {
+      zipFile
+        .on('error', reject)
+        .on('end', resolve)
+        .on('entry', entry => {
+          extractZipEntry(zipFile, entry, folderPath).then(() => {
+            zipFile.readEntry();
+          }, reject);
+        })
+        .readEntry();
+    });
+  } catch (error) {
+    throw new Error(`Extraction failed: ${archivePath}`, {cause: error});
+  }
+}
+
+/**
+ * @internal
+ */
+async function extractZipWithCli(
+  archivePath: string,
+  folderPath: string,
+  logger?: Logger,
+): Promise<void> {
+  try {
+    if (process.platform === 'win32') {
+      const systemRoot =
+        process.env['SystemRoot'] ?? process.env['SYSTEMROOT'] ?? 'C:\\Windows';
+      try {
+        const systemTar = `${systemRoot}\\System32\\tar.exe`;
+        // -x: extract files
+        // -f: specify the archive file
+        // -C: extract to the specified directory
+        await execFileAsync(systemTar, ['-xf', archivePath, '-C', folderPath]);
+        return;
+      } catch (tarError) {
+        logger?.(DEBUG_PREFIXES.fileUtil)?.(
+          `tar.exe extraction failed: ${tarError}`,
+        );
+      }
+      try {
+        await execFileAsync('powershell.exe', [
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          '& { Expand-Archive -LiteralPath $args[0] -DestinationPath $args[1] -Force }',
+          archivePath,
+          folderPath,
+        ]);
+        return;
+      } catch (powershellError) {
+        logger?.(DEBUG_PREFIXES.fileUtil)?.(
+          `powershell.exe extraction failed: ${powershellError}`,
+        );
+      }
+      await execFileAsync('pwsh.exe', [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        '& { Expand-Archive -LiteralPath $args[0] -DestinationPath $args[1] -Force }',
+        archivePath,
+        folderPath,
+      ]);
+    } else {
+      // -o: overwrite existing files without prompting
+      // -d: extract files into the specified directory
+      await execFileAsync('unzip', ['-o', archivePath, '-d', folderPath]);
+    }
+  } catch (error: any) {
+    if (error?.code === 'ENOENT') {
+      throw new ArchiverUnavailableError(
+        `Extraction failed: Required native binary ('tar.exe', 'powershell.exe', 'pwsh.exe' or 'unzip') was not found in the system PATH.`,
+      );
+    }
+    throw new Error(
+      `Extraction failed: ${error?.stderr?.toString() || error?.message}`,
+    );
+  }
+}
+
+/**
+ * Checks that `linkTarget` is relative, uses `..` only as leading segments,
+ * and climbs at most `depth` directories (staying within the extraction root).
+ */
+function isValidSymlinkTarget(linkTarget: string, depth: number): boolean {
+  if (
+    !linkTarget ||
+    path.isAbsolute(linkTarget) ||
+    /^[a-zA-Z]:/.test(linkTarget)
+  ) {
+    return false;
+  }
+  let descended = false;
+  for (const part of linkTarget.split(/[/\\]+/)) {
+    if (part === '..') {
+      if (descended || depth === 0) {
+        return false;
+      }
+      depth--;
+    } else if (part.length > 0 && part !== '.') {
+      descended = true;
+    }
+  }
+  return true;
+}
+
+/**
+ * @internal
+ */
+async function extractZipEntry(
+  zipFile: ZipFile,
+  entry: Entry,
+  folderPath: string,
+): Promise<void> {
+  const {S_IFMT, S_IFDIR, S_IFLNK} = constants;
+
+  // see https://github.com/max-mapper/extract-zip/blob/v2.0.1/index.js#L90-L107
+  const unixMode = entry.externalFileAttributes >>> 16;
+  const isDirectory =
+    (unixMode & S_IFMT) === S_IFDIR ||
+    entry.fileName.endsWith('/') ||
+    (entry.versionMadeBy >> 8 === 0 && entry.externalFileAttributes === 0x10);
+  const isSymlink = (unixMode & S_IFMT) === S_IFLNK;
+  // Fall back to sensible defaults for archives without Unix attributes.
+  const mode =
+    unixMode === 0 ? (isDirectory ? 0o755 : 0o644) : unixMode & 0o777;
+
+  const parts = entry.fileName.split(/[/\\]+/).filter(part => {
+    return part.length > 0 && part !== '.';
+  });
+  if (parts.length === 0) {
+    if (isDirectory) {
+      await mkdir(folderPath, {recursive: true, mode});
+      return;
+    }
+    throw new Error(`Zip entry "${entry.fileName}" has an empty path.`);
+  }
+
+  let current = folderPath;
+  for (const part of parts) {
+    current = path.join(current, part);
+    const stats = await lstat(current).catch(() => {
+      return undefined;
+    });
+    if (!stats) {
+      break;
+    }
+    if (stats.isSymbolicLink()) {
+      throw new Error(
+        `Zip entry "${entry.fileName}" would be extracted through a symlink.`,
+      );
+    }
+  }
+
+  const destination = path.join(folderPath, entry.fileName);
+  if (isDirectory) {
+    await mkdir(destination, {recursive: true, mode});
+    return;
+  }
+  await mkdir(path.dirname(destination), {recursive: true});
+
+  const readStream = await promisify(zipFile.openReadStream.bind(zipFile))(
+    entry,
+  );
+  if (isSymlink) {
+    // Consume the symlink target in pipe semantics rather than via async
+    // iteration (e.g. stream/consumers `text()`): yauzl <3.3.1 read streams
+    // never emit "close", which hangs consumers (thejoshwolfe/yauzl#169)
+    const chunks: Buffer[] = [];
+    await pipeline(
+      readStream,
+      new Writable({
+        write(chunk: unknown, _encoding, callback) {
+          // yauzl opens entries in binary mode, so chunks are always Buffers.
+          if (chunk instanceof Buffer) {
+            chunks.push(chunk);
+          }
+          callback();
+        },
+      }),
+    );
+    const linkTarget = Buffer.concat(chunks).toString();
+    // Verify that the link does not resolve outside of the target directory.
+    if (!isValidSymlinkTarget(linkTarget, parts.length - 1)) {
+      throw new Error(
+        `Zip symlink "${entry.fileName}" would point outside of the target directory.`,
+      );
+    }
+    await symlink(linkTarget, destination);
+    return;
+  }
+  await pipeline(readStream, createWriteStream(destination, {mode}));
 }

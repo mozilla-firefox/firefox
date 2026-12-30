@@ -5,6 +5,6 @@ origin:
   description: Headless Chrome Node API
   license: Apache-2.0
   name: puppeteer
-  release: puppeteer-v24.35.0
+  release: puppeteer-v26.3.0
   url: https://github.com/puppeteer/puppeteer.git
 schema: 1

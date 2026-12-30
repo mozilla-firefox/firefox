@@ -1,6 +1,6 @@
 {
   "name": "puppeteer-core",
-  "version": "24.35.0",
+  "version": "26.3.0",
   "description": "A high-level API to control headless Chrome over the DevTools Protocol",
   "keywords": [
     "puppeteer",
@@ -8,20 +8,20 @@
     "headless",
     "automation"
   ],
-  "type": "commonjs",
-  "main": "./lib/cjs/puppeteer/puppeteer-core.js",
-  "browser": "./lib/esm/puppeteer/puppeteer-core-browser.js",
-  "module": "./lib/esm/puppeteer/puppeteer-core.js",
+  "type": "module",
+  "main": "./lib/puppeteer/puppeteer-core.js",
+  "browser": "./lib/puppeteer/puppeteer-core-browser.js",
+  "module": "./lib/puppeteer/puppeteer-core.js",
   "types": "./lib/types.d.ts",
   "exports": {
     ".": {
       "types": "./lib/types.d.ts",
-      "import": "./lib/esm/puppeteer/puppeteer-core.js",
-      "require": "./lib/cjs/puppeteer/puppeteer-core.js"
+      "import": "./lib/puppeteer/puppeteer-core.js",
+      "require": "./lib/puppeteer/puppeteer-core.js"
     },
     "./internal/*": {
-      "import": "./lib/esm/puppeteer/*",
-      "require": "./lib/cjs/puppeteer/*"
+      "import": "./lib/puppeteer/*",
+      "require": "./lib/puppeteer/*"
     },
     "./*": {
       "import": "./*",
@@ -33,13 +33,13 @@
     "url": "https://github.com/puppeteer/puppeteer/tree/main/packages/puppeteer-core"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22.12.0"
   },
   "scripts": {
     "build:docs": "wireit",
     "build": "wireit",
     "check": "wireit",
-    "clean": "../../tools/clean.mjs",
+    "clean": "node ../../tools/clean.mjs",
     "prepack": "wireit",
     "unit": "wireit",
     "unit:only": "wireit"
@@ -71,7 +71,7 @@
       "command": "api-extractor run --local --config \"./api-extractor.docs.json\"",
       "files": [
         "api-extractor.docs.json",
-        "lib/esm/puppeteer/puppeteer-core.d.ts",
+        "lib/puppeteer/puppeteer-core.d.ts",
         "tsconfig.json"
       ],
       "dependencies": [
@@ -91,7 +91,9 @@
         "Herebyfile.mjs"
       ],
       "output": [
-        "lib/{cjs,esm}/**"
+        "lib/**",
+        "!lib/types.d.ts",
+        "!lib/es5-iife/**"
       ]
     },
     "build:es5": {
@@ -100,7 +102,7 @@
         "rollup.config.mjs"
       ],
       "output": [
-        "lib/es5-iife/puppeteer-core-browser.js"
+        "lib/es5-iife/**"
       ],
       "dependencies": [
         "build:tsc",
@@ -108,11 +110,10 @@
       ]
     },
     "build:types": {
-      "command": "api-extractor run --local && eslint --cache-location .eslintcache --cache --no-ignore --no-config-lookup -c=../../eslint.types.config.mjs --fix lib/types.d.ts",
+      "command": "api-extractor run --local && eslint --fix lib/types.d.ts --no-ignore",
       "files": [
-        "../../eslint.types.config.mjs",
         "api-extractor.json",
-        "lib/esm/puppeteer/types.d.ts",
+        "lib/puppeteer/types.d.ts",
         "tsconfig.json"
       ],
       "output": [
@@ -123,13 +124,13 @@
       ]
     },
     "unit": {
-      "command": "node --test --test-reporter=spec \"lib/cjs/**/*.test.js\"",
+      "command": "node --test --test-reporter=spec \"lib/**/*.test.js\"",
       "dependencies": [
         "build"
       ]
     },
     "unit:only": {
-      "command": "node --test --test-only --test-reporter=spec \"lib/cjs/**/*.test.js\"",
+      "command": "node --test --test-only --test-reporter=spec \"lib/**/*.test.js\"",
       "dependencies": [
         "build"
       ]
@@ -149,21 +150,20 @@
   "author": "The Chromium Authors",
   "license": "Apache-2.0",
   "dependencies": {
-    "@puppeteer/browsers": "2.11.1",
-    "chromium-bidi": "12.0.1",
-    "debug": "^4.4.3",
-    "devtools-protocol": "0.0.1534754",
-    "typed-query-selector": "^2.12.0",
-    "webdriver-bidi-protocol": "0.3.10",
-    "ws": "^8.19.0"
+    "@puppeteer/browsers": "3.3.3",
+    "chromium-bidi": "157.0.8090-0",
+    "devtools-protocol": "0.0.1756183",
+    "typed-query-selector": "^2.12.4",
+    "webdriver-bidi-protocol": "1.0.2",
+    "ws": "^8.23.1"
   },
   "devDependencies": {
-    "@types/chrome": "0.1.32",
-    "@types/debug": "4.1.12",
+    "@types/chrome": "0.3.10",
     "@types/node": "^18.17.15",
-    "@types/ws": "8.18.1",
+    "@types/ws": "8.18.2",
     "mitt": "3.0.1",
-    "parsel-js": "1.2.2",
-    "rxjs": "7.8.2"
+    "parsel-js": "1.2.3",
+    "rxjs": "^7.8.2",
+    "urlpattern-polyfill": "10.1.0"
   }
 }

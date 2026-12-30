@@ -6,8 +6,57 @@
 
 import type {Protocol} from 'devtools-protocol';
 
+import type {Frame} from '../api/Frame.js';
+import type {JSHandle} from '../api/JSHandle.js';
+import type {WebWorker} from '../api/WebWorker.js';
+import {
+  ConsoleMessage,
+  type ConsoleMessageType,
+} from '../common/ConsoleMessage.js';
+import {type CallFrame, RemoteException} from '../common/RemoteException.js';
 import {PuppeteerURL, evaluationString} from '../common/util.js';
 import {assert} from '../util/assert.js';
+
+/**
+ * @internal
+ */
+export function createConsoleMessage(
+  event: Protocol.Runtime.ConsoleAPICalledEvent,
+  values: JSHandle[],
+  targetId?: string,
+  frame?: Frame,
+  worker?: WebWorker,
+): ConsoleMessage {
+  const textTokens = [];
+  // eslint-disable-next-line max-len -- The comment is long.
+  // eslint-disable-next-line @puppeteer/use-using -- These are not owned by this function.
+  for (const arg of values) {
+    // `join()` would turn `null` and `undefined` into empty strings.
+    textTokens.push(String(valueFromJSHandle(arg)));
+  }
+  const stackTraceLocations = [];
+  if (event.stackTrace) {
+    for (const callFrame of event.stackTrace.callFrames) {
+      stackTraceLocations.push({
+        url: callFrame.url,
+        lineNumber: callFrame.lineNumber,
+        columnNumber: callFrame.columnNumber,
+        scriptId: callFrame.scriptId,
+      });
+    }
+  }
+
+  return new ConsoleMessage(
+    convertConsoleMessageLevel(event.type),
+    textTokens.join(' '),
+    values,
+    stackTraceLocations,
+    frame,
+    event.stackTrace,
+    targetId,
+    worker,
+  );
+}
 
 /**
  * @internal
@@ -25,7 +74,7 @@ export function createEvaluationError(
       details.exception.subtype !== 'error') &&
     !details.exception.objectId
   ) {
-    return valueFromRemoteObject(details.exception);
+    return valueFromPrimitiveRemoteObject(details.exception);
   } else {
     const detail = getErrorDetails(details);
     name = detail.name;
@@ -92,6 +141,66 @@ const getErrorDetails = (details: Protocol.Runtime.ExceptionDetails) => {
 /**
  * @internal
  */
+export function createRemoteException(
+  details: Protocol.Runtime.ExceptionDetails,
+  handle?: JSHandle,
+): RemoteException {
+  let text: string;
+  let name: string;
+  const exception = details.exception;
+  if (!exception) {
+    // The browser reports no exception value for exceptions thrown by code
+    // that Puppeteer injected, e.g. a callback scheduled inside
+    // `Page.evaluate`. Report them like `createClientError` does.
+    text = details.text;
+    name = 'Error';
+  } else if (exception.type === 'object' && exception.subtype === 'error') {
+    // The description is the error as rendered by the browser
+    // (`${error.name}: ${error.message}`) followed by the stack, if any.
+    text = (exception.description ?? '').split('\n    at ')[0]!;
+    const header = text.split('\n')[0]!;
+    const separator = header.indexOf(': ');
+    name = separator === -1 ? header : header.slice(0, separator);
+  } else if (exception.objectId) {
+    // A non-error object or a symbol was thrown.
+    text = exception.description ?? '';
+    name = '';
+  } else {
+    // A primitive value was thrown.
+    text =
+      exception.description ??
+      String(valueFromPrimitiveRemoteObject(exception));
+    name = '';
+  }
+
+  const stackTrace: CallFrame[] = (details.stackTrace?.callFrames ?? []).map(
+    frame => {
+      return {
+        url: frame.url,
+        lineNumber: frame.lineNumber,
+        columnNumber: frame.columnNumber,
+        functionName: frame.functionName,
+      };
+    },
+  );
+
+  return new RemoteException({
+    text,
+    name,
+    stackTrace,
+    location: {
+      url: details.url,
+      lineNumber: details.lineNumber,
+      columnNumber: details.columnNumber,
+    },
+    handle,
+    rawExceptionDetails: details,
+  });
+}
+
+/**
+ * @internal
+ */
 export function createClientError(
   details: Protocol.Runtime.ExceptionDetails,
 ): Error | unknown {
@@ -105,7 +214,7 @@ export function createClientError(
       details.exception.subtype !== 'error') &&
     !details.exception.objectId
   ) {
-    return valueFromRemoteObject(details.exception);
+    return valueFromPrimitiveRemoteObject(details.exception);
   } else {
     const detail = getErrorDetails(details);
     name = detail.name;
@@ -139,7 +248,39 @@ export function createClientError(
 /**
  * @internal
  */
-export function valueFromRemoteObject(
+export function valueFromJSHandle(handle: JSHandle): unknown {
+  const remoteObject = handle.remoteObject();
+  if (remoteObject.objectId) {
+    return valueFromRemoteObjectReference(handle);
+  } else {
+    return valueFromPrimitiveRemoteObject(remoteObject);
+  }
+}
+
+/**
+ * @internal
+ */
+export function valueFromRemoteObjectReference(handle: JSHandle): string {
+  const remoteObject = handle.remoteObject();
+  assert(
+    remoteObject.objectId,
+    'Cannot extract value when no objectId is given',
+  );
+  const description = remoteObject.description ?? '';
+  if (remoteObject.subtype === 'error' && description) {
+    const newlineIdx = description.indexOf('\n');
+    if (newlineIdx === -1) {
+      return description;
+    }
+    return description.slice(0, newlineIdx);
+  }
+  return `[${remoteObject.subtype || remoteObject.type} ${remoteObject.className}]`;
+}
+
+/**
+ * @internal
+ */
+export function valueFromPrimitiveRemoteObject(
   remoteObject: Protocol.Runtime.RemoteObject,
 ): unknown {
   assert(!remoteObject.objectId, 'Cannot extract value when objectId is given');
@@ -187,7 +328,8 @@ export function addPageBinding(
     [name](...args: unknown[]): Promise<unknown> {
       // This is the Puppeteer binding.
       // @ts-expect-error: In a different context.
-      const callPuppeteer = globalThis[name];
+      // Needs to be the same as CDP_BINDING_PREFIX.
+      const callPuppeteer = globalThis[prefix + name];
       callPuppeteer.args ??= new Map();
       callPuppeteer.callbacks ??= new Map();
 
@@ -195,9 +337,7 @@ export function addPageBinding(
       callPuppeteer.lastSeq = seq;
       callPuppeteer.args.set(seq, args);
 
-      // @ts-expect-error: In a different context.
-      // Needs to be the same as CDP_BINDING_PREFIX.
-      globalThis[prefix + name](
+      callPuppeteer(
         JSON.stringify({
           type,
           name,
@@ -235,4 +375,16 @@ export const CDP_BINDING_PREFIX = 'puppeteer_';
  */
 export function pageBindingInitString(type: string, name: string): string {
   return evaluationString(addPageBinding, type, name, CDP_BINDING_PREFIX);
+}
+
+/**
+ * @internal
+ */
+export function convertConsoleMessageLevel(method: string): ConsoleMessageType {
+  switch (method) {
+    case 'warning':
+      return 'warn';
+    default:
+      return method as ConsoleMessageType;
+  }
 }

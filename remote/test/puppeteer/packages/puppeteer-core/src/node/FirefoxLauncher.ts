@@ -11,7 +11,7 @@ import path from 'node:path';
 
 import {Browser as SupportedBrowsers, createProfile} from '@puppeteer/browsers';
 
-import {debugError} from '../common/util.js';
+import {DEBUG_PREFIXES, type Logger} from '../common/Debug.js';
 import {assert} from '../util/assert.js';
 
 import {BrowserLauncher, type ResolvedLaunchArgs} from './BrowserLauncher.js';
@@ -23,8 +23,8 @@ import {rm} from './util/fs.js';
  * @internal
  */
 export class FirefoxLauncher extends BrowserLauncher {
-  constructor(puppeteer: PuppeteerNode) {
-    super(puppeteer, 'firefox');
+  constructor(puppeteer: PuppeteerNode, logger: Logger) {
+    super(puppeteer, 'firefox', logger);
   }
 
   static getPreferences(
@@ -100,7 +100,8 @@ export class FirefoxLauncher extends BrowserLauncher {
       // with required preferences.
       isTempUserDataDir = false;
     } else {
-      userDataDir = await mkdtemp(this.getProfilePath());
+      const profilePath = await this.getProfilePath();
+      userDataDir = await mkdtemp(profilePath);
       firefoxArguments.push('--profile');
       firefoxArguments.push(userDataDir);
     }
@@ -118,7 +119,7 @@ export class FirefoxLauncher extends BrowserLauncher {
       );
       firefoxExecutable = executablePath;
     } else {
-      firefoxExecutable = this.executablePath(undefined);
+      firefoxExecutable = await this.executablePath(undefined);
     }
 
     return {
@@ -140,8 +141,7 @@ export class FirefoxLauncher extends BrowserLauncher {
       try {
         await rm(userDataDir);
       } catch (error) {
-        debugError(error);
-        throw error;
+        this.logger(DEBUG_PREFIXES.error)?.(error);
       }
     } else {
       try {
@@ -151,10 +151,13 @@ export class FirefoxLauncher extends BrowserLauncher {
         const results = await Promise.allSettled(
           backupFiles.map(async file => {
             const prefsBackupPath = path.join(userDataDir, file + backupSuffix);
+            const prefsPath = path.join(userDataDir, file);
             if (fs.existsSync(prefsBackupPath)) {
-              const prefsPath = path.join(userDataDir, file);
               await unlink(prefsPath);
               await rename(prefsBackupPath, prefsPath);
+            } else if (file === 'user.js') {
+              // The profile had no user.js, so it is the one Puppeteer wrote.
+              await unlink(prefsPath);
             }
           }),
         );
@@ -164,13 +167,16 @@ export class FirefoxLauncher extends BrowserLauncher {
           }
         }
       } catch (error) {
-        debugError(error);
+        this.logger(DEBUG_PREFIXES.error)?.(error);
       }
     }
   }
 
-  override executablePath(_: unknown, validatePath = true): string {
-    return this.resolveExecutablePath(
+  override async executablePath(
+    _: unknown,
+    validatePath = true,
+  ): Promise<string> {
+    return await this.resolveExecutablePath(
       undefined,
       /* validatePath=*/ validatePath,
     );

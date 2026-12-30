@@ -4,20 +4,29 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import type {Protocol} from 'devtools-protocol';
+
 import type {CreatePageOptions} from '../api/Browser.js';
 import {
   WEB_PERMISSION_TO_PROTOCOL_PERMISSION,
   type Permission,
+  type PermissionDescriptor,
+  type PermissionState,
 } from '../api/Browser.js';
 import {BrowserContext} from '../api/BrowserContext.js';
 import type {Page} from '../api/Page.js';
+import {TargetType} from '../api/Target.js';
 import type {Cookie, CookieData} from '../common/Cookie.js';
+import type {Logger} from '../common/Debug.js';
 import type {DownloadBehavior} from '../common/DownloadBehavior.js';
 import {assert} from '../util/assert.js';
 
 import type {CdpBrowser} from './Browser.js';
 import type {Connection} from './Connection.js';
-import {convertCookiesPartitionKeyFromPuppeteerToCdp} from './Page.js';
+import {
+  convertCookiesPartitionKeyFromPuppeteerToCdp,
+  convertSameSiteFromPuppeteerToCdp,
+} from './Page.js';
 import type {CdpTarget} from './Target.js';
 
 /**
@@ -28,8 +37,13 @@ export class CdpBrowserContext extends BrowserContext {
   #browser: CdpBrowser;
   #id?: string;
 
-  constructor(connection: Connection, browser: CdpBrowser, contextId?: string) {
-    super();
+  constructor(
+    connection: Connection,
+    browser: CdpBrowser,
+    contextId: string | undefined = undefined,
+    logger: Logger,
+  ) {
+    super(logger);
     this.#connection = connection;
     this.#browser = browser;
     this.#id = contextId;
@@ -49,17 +63,29 @@ export class CdpBrowserContext extends BrowserContext {
     const pages = await Promise.all(
       this.targets()
         .filter(target => {
+          // Each tab has one page, which the tab target returns. Do not list
+          // the children of a tab separately.
+          if (target.parent()?.type() === TargetType.TAB) {
+            return false;
+          }
+          const contentTarget =
+            target.type() === TargetType.TAB
+              ? target._primaryChildTarget()
+              : target;
+          if (!contentTarget) {
+            return false;
+          }
           return (
-            target.type() === 'page' ||
-            ((target.type() === 'other' || includeAll) &&
-              this.#browser._getIsPageTargetCallback()?.(target))
+            contentTarget.type() === 'page' ||
+            ((contentTarget.type() === 'other' || includeAll) &&
+              this.#browser._getIsPageTargetCallback()?.(contentTarget))
           );
         })
         .map(target => {
           return target.page();
         }),
     );
-    return pages.filter((page): page is Page => {
+    return pages.filter(page => {
       return !!page;
     });
   }
@@ -81,6 +107,33 @@ export class CdpBrowserContext extends BrowserContext {
       browserContextId: this.#id || undefined,
       permissions: protocolPermissions,
     });
+  }
+
+  override async setPermission(
+    origin: string | '*',
+    ...permissions: Array<{
+      permission: PermissionDescriptor;
+      state: PermissionState;
+    }>
+  ): Promise<void> {
+    await Promise.all(
+      permissions.map(async permission => {
+        const protocolPermission: Protocol.Browser.PermissionDescriptor = {
+          name: permission.permission.name,
+          userVisibleOnly: permission.permission.userVisibleOnly,
+          sysex: permission.permission.sysex,
+          allowWithoutSanitization:
+            permission.permission.allowWithoutSanitization,
+          panTiltZoom: permission.permission.panTiltZoom,
+        };
+        await this.#connection.send('Browser.setPermission', {
+          origin: origin === '*' ? undefined : origin,
+          browserContextId: this.#id || undefined,
+          permission: protocolPermission,
+          setting: permission.state as Protocol.Browser.PermissionSetting,
+        });
+      }),
+    );
   }
 
   override async clearPermissionOverrides(): Promise<void> {
@@ -129,6 +182,7 @@ export class CdpBrowserContext extends BrowserContext {
           partitionKey: convertCookiesPartitionKeyFromPuppeteerToCdp(
             cookie.partitionKey,
           ),
+          sameSite: convertSameSiteFromPuppeteerToCdp(cookie.sameSite),
         };
       }),
     });

@@ -7,7 +7,6 @@
 import type {Protocol} from 'devtools-protocol';
 
 import {
-  concat,
   distinctUntilChanged,
   EMPTY,
   filter,
@@ -16,32 +15,31 @@ import {
   from,
   map,
   merge,
-  mergeMap,
-  mergeScan,
-  of,
   raceWith,
   ReplaySubject,
   startWith,
   switchMap,
-  take,
   takeUntil,
   timer,
   type Observable,
 } from '../../third_party/rxjs/rxjs.js';
-import type {HTTPRequest} from '../api/HTTPRequest.js';
+import type {HeadersInput, HTTPRequest} from '../api/HTTPRequest.js';
 import type {HTTPResponse} from '../api/HTTPResponse.js';
 import type {Accessibility} from '../cdp/Accessibility.js';
 import type {Coverage} from '../cdp/Coverage.js';
 import type {NetworkConditions} from '../cdp/NetworkManager.js';
 import type {Tracing} from '../cdp/Tracing.js';
+import type {WebMCP} from '../cdp/WebMCP.js';
 import type {ConsoleMessage} from '../common/ConsoleMessage.js';
 import type {
   Cookie,
   CookieParam,
   DeleteCookiesRequest,
 } from '../common/Cookie.js';
+import type {Logger} from '../common/Debug.js';
+import {DEBUG_PREFIXES} from '../common/Debug.js';
 import type {Device} from '../common/Device.js';
-import {TargetCloseError} from '../common/Errors.js';
+import {TargetCloseError, UnsupportedOperation} from '../common/Errors.js';
 import {
   EventEmitter,
   type EventsWithWildcard,
@@ -50,6 +48,7 @@ import {
 } from '../common/EventEmitter.js';
 import type {FileChooser} from '../common/FileChooser.js';
 import type {PDFOptions} from '../common/PDFOptions.js';
+import type {RemoteException} from '../common/RemoteException.js';
 import {TimeoutSettings} from '../common/TimeoutSettings.js';
 import type {
   Awaitable,
@@ -60,7 +59,6 @@ import type {
   NodeFor,
 } from '../common/types.js';
 import {
-  debugError,
   fromEmitterEvent,
   filterAsync,
   isString,
@@ -72,7 +70,6 @@ import {
 import type {Viewport} from '../common/Viewport.js';
 import {environment} from '../environment.js';
 import type {ScreenRecorder} from '../node/ScreenRecorder.js';
-import {guarded} from '../util/decorators.js';
 import {
   AsyncDisposableStack,
   asyncDisposeSymbol,
@@ -82,7 +79,7 @@ import {
 import {stringToTypedArray} from '../util/encoding.js';
 
 import type {BluetoothEmulation} from './BluetoothEmulation.js';
-import type {Browser, WindowId} from './Browser.js';
+import type {Browser, InputVisualizationOptions, WindowId} from './Browser.js';
 import type {BrowserContext} from './BrowserContext.js';
 import type {CDPSession} from './CDPSession.js';
 import type {DeviceRequestPrompt} from './DeviceRequestPrompt.js';
@@ -92,12 +89,14 @@ import type {
   ClickOptions,
   ElementHandle,
 } from './ElementHandle.js';
+import type {Extension} from './Extension.js';
 import type {
   Frame,
   FrameAddScriptTagOptions,
   FrameAddStyleTagOptions,
   FrameWaitForFunctionOptions,
   GoToOptions,
+  SetContentWaitForOptions,
   WaitForOptions,
 } from './Frame.js';
 import type {
@@ -106,6 +105,7 @@ import type {
   Mouse,
   Touchscreen,
 } from './Input.js';
+import type {Issue} from './Issue.js';
 import type {JSHandle} from './JSHandle.js';
 import {
   FunctionLocator,
@@ -113,6 +113,8 @@ import {
   NodeLocator,
   type AwaitedLocator,
 } from './locators/locators.js';
+import type {Realm} from './Realm.js';
+import type {ScreenRecording} from './ScreenRecording.js';
 import type {Target} from './Target.js';
 import type {WebWorker} from './WebWorker.js';
 
@@ -120,19 +122,69 @@ import type {WebWorker} from './WebWorker.js';
  * @public
  */
 export interface Metrics {
+  /**
+   * The timestamp when the metrics sample was taken, in monotonic time
+   * (seconds since an arbitrary point in the past).
+   */
   Timestamp?: number;
+  /**
+   * Number of documents in the page.
+   */
   Documents?: number;
+  /**
+   * Number of frames in the page.
+   */
   Frames?: number;
+  /**
+   * Number of events in the page.
+   */
   JSEventListeners?: number;
+  /**
+   * Number of DOM nodes in the page.
+   */
   Nodes?: number;
+  /**
+   * Total number of full or partial page layouts.
+   */
   LayoutCount?: number;
+  /**
+   * Total number of page style recalculations.
+   */
   RecalcStyleCount?: number;
+  /**
+   * Combined duration of all page layouts, in seconds.
+   */
   LayoutDuration?: number;
+  /**
+   * Combined duration of all page style recalculations, in seconds.
+   */
   RecalcStyleDuration?: number;
+  /**
+   * Combined duration of JavaScript execution, in seconds.
+   */
   ScriptDuration?: number;
+  /**
+   * Combined duration of all tasks performed by the browser, in seconds.
+   */
   TaskDuration?: number;
+  /**
+   * Used JavaScript heap size, in bytes.
+   */
   JSHeapUsedSize?: number;
+  /**
+   * Total JavaScript heap size, in bytes.
+   */
   JSHeapTotalSize?: number;
+  /**
+   * The timestamp when the DOMContentLoaded event was fired, in monotonic
+   * time (seconds since an arbitrary point in the past).
+   */
+  DomContentLoaded?: number;
+  /**
+   * The timestamp when the navigation started, in monotonic time (seconds
+   * since an arbitrary point in the past).
+   */
+  NavigationStart?: number;
 }
 
 /**
@@ -419,6 +471,75 @@ export interface ScreencastOptions {
 
 /**
  * @public
+ * @experimental
+ */
+export interface RecordOptions {
+  /**
+   * File path to save the recording to.
+   */
+  path?: string;
+  /**
+   * Specifies whether to overwrite output file,
+   * or exit immediately if it already exists.
+   *
+   * @defaultValue `true`
+   */
+  overwrite?: boolean;
+  /**
+   * Whether to record audio.
+   *
+   * @defaultValue `false`
+   */
+  audio?: boolean;
+  /**
+   * Maximum frame width in pixels.
+   */
+  maxWidth?: number;
+  /**
+   * Maximum frame height in pixels.
+   */
+  maxHeight?: number;
+  /**
+   * Maximum frame rate in frames per second.
+   */
+  frameRate?: number;
+  /**
+   * Frame rate in frames per second (alias for frameRate).
+   */
+  fps?: number;
+  /**
+   * Records the browser window that shows this page, instead of only the
+   * page’s content area. The recording includes the browser UI, for example
+   * the tab strip and the omnibox. If DevTools is docked in the window, the
+   * recording also includes DevTools.
+   *
+   * Requires Chrome 159 or later. Not supported in WebDriver BiDi.
+   *
+   * @remarks
+   *
+   * - The recording shows what the window shows. If this page is not the
+   *   active tab of its window, the recording shows the active tab.
+   *
+   * - Chrome shows a screen sharing notification while it records. If the
+   *   user stops the capture from the notification, the video stops at that
+   *   point. {@link ScreenRecording.stop} still returns the video.
+   *
+   * - Not available in `chrome-headless-shell` (`headless: 'shell'`). In
+   *   `headless: true`, the recording uses the size of the browser window.
+   *   Use the `--window-size` argument to change it.
+   *
+   * - Chrome returns an error when the target is an undocked DevTools window
+   *   or when the `ScreenCaptureAllowed` policy blocks screen capture.
+   *
+   * - Audio (with `audio: true`) comes from this page only.
+   *
+   * @defaultValue `false`
+   */
+  browserWindow?: boolean;
+}
+
+/**
+ * @public
  */
 export interface QueryOptions {
   /**
@@ -476,9 +597,24 @@ export const enum PageEvent {
    */
   DOMContentLoaded = 'domcontentloaded',
   /**
+   * Emitted when a DevTools issue is reported.
+   * @experimental
+   */
+  Issue = 'issue',
+  /**
    * Emitted when the page crashes. Will contain an `Error`.
    */
   Error = 'error',
+  /**
+   * Emitted when an uncaught exception happens within the page or one of its
+   * dedicated workers. Contains a {@link RemoteException}.
+   *
+   * @remarks
+   * The {@link RemoteException.handle | handle} of the exception is disposed
+   * right after the event has been dispatched. Call `move()` on it
+   * synchronously inside the listener to keep it alive.
+   */
+  Exception = 'exception',
   /** Emitted when a frame is attached. Will contain a {@link Frame}. */
   FrameAttached = 'frameattached',
   /** Emitted when a frame is detached. Will contain a {@link Frame}. */
@@ -486,8 +622,32 @@ export const enum PageEvent {
   /**
    * Emitted when a frame is navigated to a new URL. Will contain a
    * {@link Frame}.
+   *
+   * @remarks
+   * This event is emitted for both same-document navigations (for example,
+   * fragment navigations) and navigations to a new document. Use
+   * {@link PageEvent.FrameNavigatedSameDocument} or
+   * {@link PageEvent.FrameNavigatedNewDocument} to distinguish between the
+   * two.
    */
   FrameNavigated = 'framenavigated',
+  /**
+   * Emitted when a frame navigates within the same document, for example, to
+   * a different fragment (`#hash`) or via the History API. Will contain a
+   * {@link Frame}.
+   *
+   * @remarks
+   * Emitted after {@link PageEvent.FrameNavigated}.
+   */
+  FrameNavigatedSameDocument = 'framenavigatedsamedocument',
+  /**
+   * Emitted when a frame is navigated to a new document. Will contain a
+   * {@link Frame}.
+   *
+   * @remarks
+   * Emitted after {@link PageEvent.FrameNavigated}.
+   */
+  FrameNavigatedNewDocument = 'framenavigatednewdocument',
   /**
    * Emitted when the JavaScript
    * {@link https://developer.mozilla.org/en-US/docs/Web/Events/load | load}
@@ -509,6 +669,8 @@ export const enum PageEvent {
   /**
    * Emitted when an uncaught exception happens within the page. Contains an
    * `Error` or data of type unknown.
+   *
+   * @deprecated Use {@link PageEvent.Exception} instead.
    */
   PageError = 'pageerror',
   /**
@@ -597,10 +759,14 @@ export interface PageEvents extends Record<EventType, unknown> {
   [PageEvent.Console]: ConsoleMessage;
   [PageEvent.Dialog]: Dialog;
   [PageEvent.DOMContentLoaded]: undefined;
+  [PageEvent.Issue]: Issue;
   [PageEvent.Error]: Error;
+  [PageEvent.Exception]: RemoteException;
   [PageEvent.FrameAttached]: Frame;
   [PageEvent.FrameDetached]: Frame;
   [PageEvent.FrameNavigated]: Frame;
+  [PageEvent.FrameNavigatedSameDocument]: Frame;
+  [PageEvent.FrameNavigatedNewDocument]: Frame;
   [PageEvent.Load]: undefined;
   [PageEvent.Metrics]: {title: string; metrics: Metrics};
   [PageEvent.PageError]: Error | unknown;
@@ -641,10 +807,47 @@ export interface ReloadOptions extends WaitForOptions {
   /**
    * If set to true, the browser caches are ignored for the page reload.
    *
-   * @defaultValue true
+   * @defaultValue false
    * @public
    */
   ignoreCache?: boolean;
+}
+
+/**
+ * Options for {@link Page.captureHeapSnapshot}.
+ *
+ * @public
+ */
+export interface HeapSnapshotOptions {
+  /**
+   * The file path to save the heap snapshot to.
+   */
+  path: string;
+}
+
+/**
+ * Information about the browser tab of a page. See {@link Page.tabInfo}.
+ *
+ * @public
+ * @experimental
+ */
+export interface TabInfo {
+  /**
+   * Zero-based index of the tab in its window's tab strip.
+   */
+  index: number;
+  /**
+   * Whether the tab is the active tab in its window.
+   */
+  active: boolean;
+  /**
+   * Whether the tab is pinned.
+   */
+  pinned: boolean;
+  /**
+   * ID of the tab group the tab belongs to, if any.
+   */
+  groupId?: string;
 }
 
 /**
@@ -720,39 +923,45 @@ export abstract class Page extends EventEmitter<PageEvents> {
   /**
    * @internal
    */
-  constructor() {
-    super();
+  logger: Logger;
 
-    fromEmitterEvent(this, PageEvent.Request)
-      .pipe(
-        mergeMap(originalRequest => {
-          return concat(
-            of(1),
-            merge(
-              fromEmitterEvent(this, PageEvent.RequestFailed),
-              fromEmitterEvent(this, PageEvent.RequestFinished),
-              fromEmitterEvent(this, PageEvent.Response).pipe(
-                map(response => {
-                  return response.request();
-                }),
-              ),
-            ).pipe(
-              filter(request => {
-                return request.id === originalRequest.id;
-              }),
-              take(1),
-              map(() => {
-                return -1;
-              }),
-            ),
-          );
+  /**
+   * @internal
+   */
+  constructor(logger: Logger) {
+    super(undefined, logger);
+    this.logger = logger;
+    // Pending requests by id, so that each event is handled in O(1) instead of
+    // being checked against every request that is still in flight.
+    const pending = new Map<string, number>();
+    let inflight = 0;
+    merge(
+      fromEmitterEvent(this, PageEvent.Request).pipe(
+        map(request => {
+          pending.set(request.id, (pending.get(request.id) ?? 0) + 1);
+          return ++inflight;
         }),
-        mergeScan((acc, addend) => {
-          return of(acc + addend);
-        }, 0),
-        takeUntil(fromEmitterEvent(this, PageEvent.Close)),
-        startWith(0),
-      )
+      ),
+      merge(
+        fromEmitterEvent(this, PageEvent.RequestFailed),
+        fromEmitterEvent(this, PageEvent.RequestFinished),
+        fromEmitterEvent(this, PageEvent.Response).pipe(
+          map(response => {
+            return response.request();
+          }),
+        ),
+      ).pipe(
+        filter(request => {
+          return pending.has(request.id);
+        }),
+        map(request => {
+          inflight -= pending.get(request.id) ?? 0;
+          pending.delete(request.id);
+          return inflight;
+        }),
+      ),
+    )
+      .pipe(takeUntil(fromEmitterEvent(this, PageEvent.Close)), startWith(0))
       .subscribe(this.#inflight$);
   }
 
@@ -787,7 +996,10 @@ export abstract class Page extends EventEmitter<PageEvents> {
    */
   override on<K extends keyof EventsWithWildcard<PageEvents>>(
     type: K,
-    handler: (event: EventsWithWildcard<PageEvents>[K]) => void,
+    handler: (
+      event: EventsWithWildcard<PageEvents>[K],
+      eventData: K extends '*' ? PageEvents[keyof PageEvents] : never,
+    ) => void,
   ): this {
     if (type !== PageEvent.Request) {
       return super.on(type, handler);
@@ -798,7 +1010,10 @@ export abstract class Page extends EventEmitter<PageEvents> {
     if (wrapper === undefined) {
       wrapper = (event: HTTPRequest) => {
         event.enqueueInterceptAction(() => {
-          return handler(event as EventsWithWildcard<PageEvents>[K]);
+          return handler(
+            event as EventsWithWildcard<PageEvents>[K],
+            undefined as never,
+          );
         });
       };
       this.#requestHandlers.set(
@@ -817,15 +1032,35 @@ export abstract class Page extends EventEmitter<PageEvents> {
    */
   override off<K extends keyof EventsWithWildcard<PageEvents>>(
     type: K,
-    handler: (event: EventsWithWildcard<PageEvents>[K]) => void,
+    handler?: (
+      event: EventsWithWildcard<PageEvents>[K],
+      eventData: K extends '*' ? PageEvents[keyof PageEvents] : never,
+    ) => void,
   ): this {
-    if (type === PageEvent.Request) {
-      handler =
-        (this.#requestHandlers.get(
-          handler as (
-            event: EventsWithWildcard<PageEvents>[PageEvent.Request],
-          ) => void,
-        ) as (event: EventsWithWildcard<PageEvents>[K]) => void) || handler;
+    // For `request` listeners, a handler that was passed to `on()` is matched
+    // through its `#requestHandlers` wrapper first. So after
+    // `on('request', h)`, `once('request', h)` and `off('request', h)`, the
+    // `on()` registration is removed first, even though it was added earlier.
+    // This differs from `EventEmitter.off()`, which removes the most recently
+    // added registration.
+    if (type === PageEvent.Request && handler !== undefined) {
+      const requestHandler = handler as (
+        event: EventsWithWildcard<PageEvents>[PageEvent.Request],
+      ) => void;
+      const wrapper = this.#requestHandlers.get(requestHandler);
+      if (wrapper !== undefined) {
+        const listenerCount = this.listenerCount(type);
+        super.off(
+          type,
+          wrapper as (event: EventsWithWildcard<PageEvents>[K]) => void,
+        );
+        if (this.listenerCount(type) < listenerCount) {
+          return this;
+        }
+        // The wrapper is no longer registered, so drop the stale entry and
+        // fall back to `handler`, which matches listeners added with `once`.
+        this.#requestHandlers.delete(requestHandler);
+      }
     }
     return super.off(type, handler);
   }
@@ -876,18 +1111,23 @@ export abstract class Page extends EventEmitter<PageEvents> {
    * Consider using {@link BrowserContext.overridePermissions} to grant
    * permissions for the page to read its geolocation.
    *
+   * Pass `null` to remove the geolocation override.
+   *
    * @example
    *
    * ```ts
    * await page.setGeolocation({latitude: 59.95, longitude: 30.31667});
+   * // Later, go back to the browser's real geolocation:
+   * await page.setGeolocation(null);
    * ```
    */
-  abstract setGeolocation(options: GeolocationOptions): Promise<void>;
+  abstract setGeolocation(options: GeolocationOptions | null): Promise<void>;
 
   /**
    * A target this page was created from.
    *
-   * @deprecated Use {@link Page.createCDPSession} directly.
+   * @deprecated To create CDP session use {@link Page.createCDPSession} directly. To
+   * identify pages spawned by this one, use {@link PageEvent.Popup} event instead.
    */
   abstract target(): Target;
 
@@ -930,6 +1170,14 @@ export abstract class Page extends EventEmitter<PageEvents> {
    * {@inheritDoc Tracing}
    */
   abstract get tracing(): Tracing;
+
+  /**
+   * Experimental API for {@link https://github.com/webmachinelearning/webmcp| WebMCP}.
+   * Requires Chrome 151+ with the `--enable-features=WebMCP` flag enabled.
+   *
+   * @experimental
+   */
+  abstract get webmcp(): WebMCP;
 
   /**
    * {@inheritDoc Accessibility}
@@ -1656,15 +1904,17 @@ export abstract class Page extends EventEmitter<PageEvents> {
    *
    * :::
    *
-   * @param headers - An object containing additional HTTP headers to be sent
-   * with every request. All header values must be strings.
+   * @param headers - Additional HTTP headers to be sent with every request.
+   * Either a {@link https://developer.mozilla.org/en-US/docs/Web/API/Headers | Headers}
+   * instance or a record of additional HTTP headers. All header values must be
+   * strings.
    */
-  abstract setExtraHTTPHeaders(headers: Record<string, string>): Promise<void>;
+  abstract setExtraHTTPHeaders(headers: HeadersInput): Promise<void>;
 
   /**
    * @param userAgent - Specific user agent to use in this page
-   * @param userAgentData - Specific user agent client hint data to use in this
-   * page
+   * @param userAgentMetadata - Specific user agent client hint data to use in
+   * this page
    * @returns Promise which resolves when the user agent is set.
    * @deprecated Use {@link Page.(setUserAgent:2) } instead.
    */
@@ -1688,7 +1938,8 @@ export abstract class Page extends EventEmitter<PageEvents> {
    *
    * @returns
    *
-   * - `Timestamp` : The timestamp when the metrics sample was taken.
+   * - `Timestamp` : The timestamp when the metrics sample was taken, in
+   *   monotonic time (seconds).
    *
    * - `Documents` : Number of documents in the page.
    *
@@ -1702,24 +1953,37 @@ export abstract class Page extends EventEmitter<PageEvents> {
    *
    * - `RecalcStyleCount` : Total number of page style recalculations.
    *
-   * - `LayoutDuration` : Combined durations of all page layouts.
+   * - `LayoutDuration` : Combined durations of all page layouts, in seconds.
    *
    * - `RecalcStyleDuration` : Combined duration of all page style
-   *   recalculations.
+   *   recalculations, in seconds.
    *
-   * - `ScriptDuration` : Combined duration of JavaScript execution.
+   * - `ScriptDuration` : Combined duration of JavaScript execution, in
+   *   seconds.
    *
-   * - `TaskDuration` : Combined duration of all tasks performed by the browser.
+   * - `TaskDuration` : Combined duration of all tasks performed by the
+   *   browser, in seconds.
    *
-   * - `JSHeapUsedSize` : Used JavaScript heap size.
+   * - `JSHeapUsedSize` : Used JavaScript heap size, in bytes.
    *
-   * - `JSHeapTotalSize` : Total JavaScript heap size.
+   * - `JSHeapTotalSize` : Total JavaScript heap size, in bytes.
+   *
+   * - `DomContentLoaded` : The timestamp when the DOMContentLoaded event was
+   *   fired, in monotonic time (seconds).
+   *
+   * - `NavigationStart` : The timestamp when the navigation started, in
+   *   monotonic time (seconds).
    *
    * @remarks
    * All timestamps are in monotonic time: monotonically increasing time
    * in seconds since an arbitrary point in the past.
    */
   abstract metrics(): Promise<Metrics>;
+
+  /**
+   * Captures a snapshot of the JavaScript heap and writes it to a file.
+   */
+  abstract captureHeapSnapshot(options: HeapSnapshotOptions): Promise<void>;
 
   /**
    * The page's URL.
@@ -1745,7 +2009,10 @@ export abstract class Page extends EventEmitter<PageEvents> {
    * @param html - HTML markup to assign to the page.
    * @param options - Parameters that has some properties.
    */
-  async setContent(html: string, options?: WaitForOptions): Promise<void> {
+  async setContent(
+    html: string,
+    options?: SetContentWaitForOptions,
+  ): Promise<void> {
     await this.mainFrame().setContent(html, options);
   }
 
@@ -1822,6 +2089,8 @@ export abstract class Page extends EventEmitter<PageEvents> {
    * - `timeout`: Maximum wait time in milliseconds, defaults to `30` seconds, pass
    *   `0` to disable the timeout. The default value can be changed by using the
    *   {@link Page.setDefaultTimeout} method.
+   *
+   * - `signal`: A signal object that allows you to cancel a waitForRequest call.
    */
   waitForRequest(
     urlOrPredicate: string | AwaitablePredicate<HTTPRequest>,
@@ -1875,6 +2144,8 @@ export abstract class Page extends EventEmitter<PageEvents> {
    * - `timeout`: Maximum wait time in milliseconds, defaults to `30` seconds,
    *   pass `0` to disable the timeout. The default value can be changed by using
    *   the {@link Page.setDefaultTimeout} method.
+   *
+   * - `signal`: A signal object that allows you to cancel a waitForResponse call.
    */
   waitForResponse(
     urlOrPredicate: string | AwaitablePredicate<HTTPResponse>,
@@ -2045,7 +2316,7 @@ export abstract class Page extends EventEmitter<PageEvents> {
    *
    * ```ts
    * import {KnownDevices} from 'puppeteer';
-   * const iPhone = KnownDevices['iPhone 15 Pro'];
+   * const iPhone = KnownDevices['iPhone 17 Pro'];
    *
    * const browser = await puppeteer.launch();
    * const page = await browser.newPage();
@@ -2172,9 +2443,35 @@ export abstract class Page extends EventEmitter<PageEvents> {
    * // → true
    * await page.evaluate(() => matchMedia('(color-gamut: rec2020)').matches);
    * // → false
+   *
+   * await page.emulateMediaFeatures([
+   *   {name: 'prefers-contrast', value: 'more'},
+   * ]);
+   * await page.evaluate(() => matchMedia('(prefers-contrast: more)').matches);
+   * // → true
+   *
+   * await page.emulateMediaFeatures([
+   *   {name: 'forced-colors', value: 'active'},
+   * ]);
+   * await page.evaluate(() => matchMedia('(forced-colors: active)').matches);
+   * // → true
+   *
+   * await page.emulateMediaFeatures([
+   *   {name: 'prefers-reduced-transparency', value: 'reduce'},
+   * ]);
+   * await page.evaluate(() => {
+   *   return matchMedia('(prefers-reduced-transparency: reduce)').matches;
+   * });
+   * // → true
    * ```
    */
   abstract emulateMediaFeatures(features?: MediaFeature[]): Promise<void>;
+
+  /**
+   * @param locale - Locale to emulate on the page. Passing no locale disables
+   * locale emulation.
+   */
+  abstract emulateLocale(locale?: string): Promise<void>;
 
   /**
    * @param timezoneId - Changes the timezone of the page. See
@@ -2409,11 +2706,11 @@ export abstract class Page extends EventEmitter<PageEvents> {
       return;
     }
 
-    await environment.value.fs.promises.writeFile(path, typedArray);
+    await environment.value.writeFile(path, typedArray);
   }
 
   /**
-   * Captures a screencast of this {@link Page | page}.
+   * Captures a screencast of this {@link Page | page}. Works in Chrome 153+.
    *
    * @example
    * Recording a {@link Page | page}:
@@ -2443,7 +2740,7 @@ export abstract class Page extends EventEmitter<PageEvents> {
    *
    * @param options - Configures screencast behavior.
    *
-   * @experimental
+   * @deprecated Use {@link Page.record} instead.
    *
    * @remarks
    *
@@ -2504,22 +2801,134 @@ export abstract class Page extends EventEmitter<PageEvents> {
       throw new Error(`\`scale\` must be greater than 0.`);
     }
 
-    const recorder = new ScreenRecorder(this, width, height, {
-      ...options,
-      crop,
-    });
+    if (options.path && environment.value.path) {
+      await environment.value.mkdir(
+        environment.value.path.dirname(options.path),
+        {recursive: options.overwrite ?? true},
+      );
+    }
+
+    const stream = options.path
+      ? environment.value.createWriteStream(options.path, {
+          encoding: 'binary',
+          overwrite: options.overwrite,
+        })
+      : undefined;
+    const recorder = new ScreenRecorder(
+      this,
+      width,
+      height,
+      {
+        ...options,
+        crop,
+      },
+      this.logger,
+    );
     try {
       await this._startScreencast();
     } catch (error) {
       void recorder.stop();
       throw error;
     }
-    if (options.path) {
-      const {createWriteStream} = environment.value.fs;
-      const stream = createWriteStream(options.path, 'binary');
+    if (stream) {
       recorder.pipe(stream);
     }
     return recorder;
+  }
+
+  /**
+   * @internal
+   */
+  protected abstract createScreenRecording(
+    options: Readonly<RecordOptions>,
+  ): ScreenRecording;
+
+  /**
+   * Records this {@link Page | page} using the Chrome DevTools Protocol
+   * {@link https://chromedevtools.github.io/devtools-protocol/tot/Page/#method-startScreenRecording | Page.startScreenRecording}
+   * API.
+   *
+   * Outputs mp4 video stream.
+   *
+   * To record the entire browser window instead of only the page, set
+   * {@link RecordOptions.browserWindow} to `true` (Chrome 159+).
+   *
+   * @example
+   * Recording a {@link Page | page}:
+   *
+   * ```ts
+   * import puppeteer from 'puppeteer';
+   *
+   * // Launch a browser
+   * const browser = await puppeteer.launch();
+   *
+   * // Create a new page
+   * const page = await browser.newPage();
+   *
+   * // Go to your site.
+   * await page.goto('https://www.example.com');
+   *
+   * // Start recording.
+   * const recorder = await page.record({path: 'recording.mp4'});
+   *
+   * // Do something.
+   *
+   * // Stop recording.
+   * await recorder.stop();
+   *
+   * await browser.close();
+   * ```
+   *
+   * @param options - Configures recording behavior.
+   *
+   * @experimental
+   */
+  async record(
+    options: Readonly<RecordOptions> = {},
+  ): Promise<ScreenRecording> {
+    if (options.maxWidth !== undefined && options.maxWidth <= 0) {
+      throw new Error('`maxWidth` must be greater than 0.');
+    }
+    if (options.maxHeight !== undefined && options.maxHeight <= 0) {
+      throw new Error('`maxHeight` must be greater than 0.');
+    }
+    if (options.frameRate !== undefined && options.frameRate <= 0) {
+      throw new Error('`frameRate` must be greater than 0.');
+    }
+    if (options.fps !== undefined && options.fps <= 0) {
+      throw new Error('`fps` must be greater than 0.');
+    }
+
+    if (options.path && environment.value.path) {
+      await environment.value.mkdir(
+        environment.value.path.dirname(options.path),
+        {recursive: options.overwrite ?? true},
+      );
+    }
+
+    const stream = options.path
+      ? environment.value.createWriteStream(options.path, {
+          encoding: 'binary',
+          overwrite: options.overwrite,
+        })
+      : undefined;
+
+    const recording = this.createScreenRecording(options);
+
+    try {
+      await recording._start();
+    } catch (error) {
+      // Clean up the recording. Ignore errors from stop() so the original
+      // error from _start() is the one that propagates.
+      await recording.stop().catch(() => {});
+      throw error;
+    }
+
+    if (stream) {
+      recording.pipe(stream);
+    }
+
+    return recording;
   }
 
   #screencastSessionCount = 0;
@@ -2531,15 +2940,16 @@ export abstract class Page extends EventEmitter<PageEvents> {
   async _startScreencast(): Promise<void> {
     ++this.#screencastSessionCount;
     if (!this.#startScreencastPromise) {
-      this.#startScreencastPromise = this.mainFrame()
-        .client.send('Page.startScreencast', {format: 'png'})
+      const client = this.mainFrame().client;
+      const firstFrame = new Promise<void>(resolve => {
+        return client.once('Page.screencastFrame', () => {
+          return resolve();
+        });
+      });
+      this.#startScreencastPromise = client
+        .send('Page.startScreencast', {format: 'png'})
         .then(() => {
-          // Wait for the first frame.
-          return new Promise(resolve => {
-            return this.mainFrame().client.once('Page.screencastFrame', () => {
-              return resolve();
-            });
-          });
+          return firstFrame;
         });
     }
     await this.#startScreencastPromise;
@@ -2570,15 +2980,20 @@ export abstract class Page extends EventEmitter<PageEvents> {
     if (viewport && viewport.deviceScaleFactor !== 0) {
       await this.setViewport({...viewport, deviceScaleFactor: 0});
       stack.defer(() => {
-        void this.setViewport(viewport).catch(debugError);
+        void this.setViewport(viewport).catch(error => {
+          this.logger?.(DEBUG_PREFIXES.error)?.(error);
+        });
       });
     }
     return await this.mainFrame()
       .isolatedRealm()
       .evaluate(() => {
+        // Frames are whole pixels, so round off any floating-point error
+        // (e.g. 800 * 1.15 = 919.99...) that would make ffmpeg's pad filter
+        // one pixel smaller than the frames.
         return [
-          window.visualViewport!.width * window.devicePixelRatio,
-          window.visualViewport!.height * window.devicePixelRatio,
+          Math.round(window.visualViewport!.width * window.devicePixelRatio),
+          Math.round(window.visualViewport!.height * window.devicePixelRatio),
           window.devicePixelRatio,
         ] as const;
       });
@@ -2591,7 +3006,7 @@ export abstract class Page extends EventEmitter<PageEvents> {
    *
    * @remarks
    *
-   * While a screenshot is being taken in a {@link BrowserContext}, the
+   * While a screenshot is being taken in a {@link Browser}, the
    * following methods will automatically wait for the screenshot to
    * finish to prevent interference with the screenshot process:
    * {@link BrowserContext.newPage}, {@link Browser.newPage},
@@ -2605,9 +3020,6 @@ export abstract class Page extends EventEmitter<PageEvents> {
     options: Readonly<ScreenshotOptions> & {encoding: 'base64'},
   ): Promise<string>;
   async screenshot(options?: Readonly<ScreenshotOptions>): Promise<Uint8Array>;
-  @guarded(function () {
-    return this.browser();
-  })
   async screenshot(
     userOptions: Readonly<ScreenshotOptions> = {},
   ): Promise<Uint8Array | string> {
@@ -2694,7 +3106,9 @@ export abstract class Page extends EventEmitter<PageEvents> {
             ...scrollDimensions,
           });
           stack.defer(async () => {
-            await this.setViewport(viewport).catch(debugError);
+            await this.setViewport(viewport).catch(error => {
+              this.logger?.(DEBUG_PREFIXES.error)?.(error);
+            });
           });
         }
       } else {
@@ -2733,7 +3147,11 @@ export abstract class Page extends EventEmitter<PageEvents> {
    *
    * To generate a PDF with the `screen` media type, call
    * {@link Page.emulateMediaType | `page.emulateMediaType('screen')`} before
-   * calling `page.pdf()`.
+   * calling `page.pdf()`. Note that this disables `@media print` stylesheets,
+   * which may cause layout issues on pages that rely on print styles for
+   * pagination. Call
+   * {@link Page.emulateMediaType | `page.emulateMediaType(null)`} to restore
+   * the default `print` media type.
    *
    * By default, `page.pdf()` generates a pdf with modified colors for printing.
    * Use the
@@ -3059,6 +3477,8 @@ export abstract class Page extends EventEmitter<PageEvents> {
    * - `timeout`: maximum time to wait for in milliseconds. Defaults to `30000`
    *   (30 seconds). Pass `0` to disable timeout. The default value can be changed
    *   by using the {@link Page.setDefaultTimeout} method.
+   *
+   * - `signal`: A signal object that allows you to cancel a waitForSelector call.
    */
   async waitForSelector<Selector extends string>(
     selector: Selector,
@@ -3180,26 +3600,99 @@ export abstract class Page extends EventEmitter<PageEvents> {
    */
   abstract windowId(): Promise<WindowId>;
 
-  /** @internal */
-  override [disposeSymbol](): void {
-    return void this.close().catch(debugError);
+  /**
+   * Returns information about the browser tab of this page. The result is a
+   * snapshot and is not updated when the tab changes.
+   *
+   * @returns `null` if the page is not in a tab strip, for example, in
+   * `chrome-headless-shell`. Chrome before M150 does not report tab
+   * information, so the method also returns `null` there.
+   *
+   * @experimental
+   */
+  abstract tabInfo(): Promise<TabInfo | null>;
+
+  /**
+   * Configures input visualization for all frames of this page, including
+   * frames that attach after this call. When click visualization is enabled,
+   * the browser draws a marker at the position of each click. The marker does
+   * not change the DOM, and it shows in screenshots and screencasts.
+   *
+   * Each call replaces the previous configuration for this page. To disable
+   * input visualization, pass `null`. Disconnecting from the browser also
+   * disables the visualization.
+   *
+   * @example
+   *
+   * ```ts
+   * // Enable click visualization on this page.
+   * await page.visualizeInput({clicks: true});
+   * // Disable input visualization on this page.
+   * await page.visualizeInput(null);
+   * ```
+   *
+   * @param options - The input visualization options to apply, or `null` to
+   * disable input visualization.
+   *
+   * @remarks
+   * Only supported in Chrome with the CDP protocol. Requires a Chrome version
+   * that supports `Page.setInputVisualization`.
+   *
+   * @experimental
+   */
+  visualizeInput(options: InputVisualizationOptions | null): Promise<void> {
+    void options;
+    throw new UnsupportedOperation();
   }
 
-  /** @internal */
-  [asyncDisposeSymbol](): Promise<void> {
-    return this.close();
+  override [disposeSymbol](): void {
+    return void this[asyncDisposeSymbol]().catch(error => {
+      this.logger?.(DEBUG_PREFIXES.error)?.(error);
+    });
+  }
+
+  override async [asyncDisposeSymbol](): Promise<void> {
+    await this.close();
+    await super[asyncDisposeSymbol]();
   }
 
   /**
-   * Opens DevTools for the current Page and returns the DevTools Page. This
-   * method is only available in Chrome.
+   * Opens DevTools for the this page if not already open and returns the DevTools page.
+   * This method is only available in Chrome.
    */
   abstract openDevTools(): Promise<Page>;
+
+  /**
+   * Returns true if DevTools is attached to the current page.
+   * Use {@link Page.openDevTools} to get the DevTools page.
+   *
+   * @experimental
+   */
+  abstract hasDevTools(): Promise<boolean>;
 
   /**
    * {@inheritDoc BluetoothEmulation}
    */
   abstract get bluetooth(): BluetoothEmulation;
+
+  /**
+   * Triggers the default action of the specified extension for this page.
+   * This simulates clicking the extension's icon in the browser's toolbar.
+   *
+   * @param extension - The {@link Extension} whose action to trigger.
+   * @public
+   */
+  abstract triggerExtensionAction(extension: Extension): Promise<void>;
+
+  /**
+   * Retrieves the list of extension execution realms in the main frame of the page.
+   * These realms correspond to extension content scripts running on the page.
+   *
+   * Shortcut for {@link Frame.extensionRealms | mainFrame().extensionRealms()}.
+   *
+   * @public
+   */
+  abstract extensionRealms(): Realm[];
 }
 
 /**
@@ -3219,6 +3712,8 @@ export const supportedMetrics = new Set<string>([
   'TaskDuration',
   'JSHeapUsedSize',
   'JSHeapTotalSize',
+  'DomContentLoaded',
+  'NavigationStart',
 ]);
 
 /** @see https://w3c.github.io/webdriver-bidi/#normalize-rect */

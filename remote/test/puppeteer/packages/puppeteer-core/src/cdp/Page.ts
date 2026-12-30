@@ -8,36 +8,53 @@ import type {Protocol} from 'devtools-protocol';
 
 import {firstValueFrom, from, raceWith} from '../../third_party/rxjs/rxjs.js';
 import type {BluetoothEmulation} from '../api/BluetoothEmulation.js';
-import type {Browser, WindowId} from '../api/Browser.js';
-import type {BrowserContext} from '../api/BrowserContext.js';
+import {
+  BrowserEvent,
+  type Browser,
+  type InputVisualizationOptions,
+  type WindowId,
+} from '../api/Browser.js';
+import {
+  BrowserContextEvent,
+  type BrowserContext,
+} from '../api/BrowserContext.js';
 import {CDPSessionEvent, type CDPSession} from '../api/CDPSession.js';
 import type {DeviceRequestPrompt} from '../api/DeviceRequestPrompt.js';
 import type {ElementHandle} from '../api/ElementHandle.js';
+import type {Extension} from '../api/Extension.js';
 import type {Frame, WaitForOptions} from '../api/Frame.js';
+import type {HeadersInput} from '../api/HTTPRequest.js';
 import type {HTTPResponse} from '../api/HTTPResponse.js';
 import type {JSHandle} from '../api/JSHandle.js';
-import type {Credentials, ReloadOptions} from '../api/Page.js';
+import type {
+  Credentials,
+  HeapSnapshotOptions,
+  RecordOptions,
+  ReloadOptions,
+} from '../api/Page.js';
 import {
   Page,
   PageEvent,
+  supportedMetrics,
   type GeolocationOptions,
   type MediaFeature,
   type Metrics,
   type NewDocumentScriptEvaluation,
   type ScreenshotClip,
   type ScreenshotOptions,
+  type TabInfo,
   type WaitTimeoutOptions,
 } from '../api/Page.js';
-import {
-  ConsoleMessage,
-  type ConsoleMessageType,
-} from '../common/ConsoleMessage.js';
+import {WebWorker, WebWorkerEvent} from '../api/WebWorker.js';
+import {ConsoleMessage} from '../common/ConsoleMessage.js';
 import type {
   Cookie,
   DeleteCookiesRequest,
   CookieParam,
   CookiePartitionKey,
+  CookieSameSite,
 } from '../common/Cookie.js';
+import {DEBUG_PREFIXES, type Logger} from '../common/Debug.js';
 import {TargetCloseError} from '../common/Errors.js';
 import {EventEmitter} from '../common/EventEmitter.js';
 import {FileChooser} from '../common/FileChooser.js';
@@ -45,7 +62,6 @@ import {NetworkManagerEvent} from '../common/NetworkManagerEvents.js';
 import type {PDFOptions} from '../common/PDFOptions.js';
 import type {BindingPayload, HandleFor} from '../common/types.js';
 import {
-  debugError,
   evaluationString,
   getReadableAsTypedArray,
   getReadableFromProtocolStream,
@@ -54,6 +70,8 @@ import {
   validateDialogType,
 } from '../common/util.js';
 import type {Viewport} from '../common/Viewport.js';
+import {environment} from '../environment.js';
+import type {Realm} from '../index-browser.js';
 import {assert} from '../util/assert.js';
 import {Deferred} from '../util/Deferred.js';
 import {AsyncDisposableStack} from '../util/disposable.js';
@@ -67,31 +85,42 @@ import {isTargetClosedError} from './Connection.js';
 import {Coverage} from './Coverage.js';
 import {CdpDialog} from './Dialog.js';
 import {EmulationManager} from './EmulationManager.js';
-import type {CdpFrame} from './Frame.js';
+import {CdpFrame} from './Frame.js';
 import {FrameManager} from './FrameManager.js';
 import {FrameManagerEvent} from './FrameManagerEvents.js';
 import {CdpKeyboard, CdpMouse, CdpTouchscreen} from './Input.js';
 import type {IsolatedWorld} from './IsolatedWorld.js';
-import {MAIN_WORLD} from './IsolatedWorlds.js';
+import {MAIN_WORLD, PUPPETEER_WORLD} from './IsolatedWorlds.js';
 import {releaseObject} from './JSHandle.js';
 import type {NetworkConditions} from './NetworkManager.js';
+import {CdpScreenRecording} from './ScreenRecording.js';
 import type {CdpTarget} from './Target.js';
 import {TargetManagerEvent} from './TargetManageEvents.js';
 import type {TargetManager} from './TargetManager.js';
 import {Tracing} from './Tracing.js';
 import {
+  convertConsoleMessageLevel,
   createClientError,
+  createConsoleMessage,
+  createRemoteException,
   pageBindingInitString,
-  valueFromRemoteObject,
 } from './utils.js';
+import {WebMCP} from './WebMCP.js';
 import {CdpWebWorker} from './WebWorker.js';
 
-function convertConsoleMessageLevel(method: string): ConsoleMessageType {
-  switch (method) {
-    case 'warning':
-      return 'warn';
+/**
+ * @internal
+ */
+export function convertSameSiteFromPuppeteerToCdp(
+  sameSite: CookieSameSite | undefined,
+): Protocol.Network.CookieSameSite | undefined {
+  switch (sameSite) {
+    case 'Strict':
+    case 'Lax':
+    case 'None':
+      return sameSite;
     default:
-      return method as ConsoleMessageType;
+      return undefined;
   }
 }
 
@@ -103,16 +132,20 @@ export class CdpPage extends Page {
     client: CdpCDPSession,
     target: CdpTarget,
     defaultViewport: Viewport | null,
+    logger: Logger,
   ): Promise<CdpPage> {
-    const page = new CdpPage(client, target);
+    const page = new CdpPage(client, target, logger);
     await page.#initialize();
     if (defaultViewport) {
       try {
         await page.setViewport(defaultViewport);
       } catch (err) {
         if (isErrorLike(err) && isTargetClosedError(err)) {
-          debugError(err);
+          page.logger?.(DEBUG_PREFIXES.error)?.(err);
         } else {
+          // The page cannot be used. Remove it so that the tab target does
+          // not give it to other targets.
+          page.#tabTarget._removeTabPage(page);
           throw err;
         }
       }
@@ -134,6 +167,7 @@ export class CdpPage extends Page {
   #frameManager: FrameManager;
   #emulationManager: EmulationManager;
   #tracing: Tracing;
+  #webmcp: WebMCP;
   #bindings = new Map<string, Binding>();
   #exposedFunctions = new Map<string, string>();
   #coverage: Coverage;
@@ -144,22 +178,29 @@ export class CdpPage extends Page {
   #serviceWorkerBypassed = false;
   #userDragInterceptionEnabled = false;
 
-  constructor(client: CdpCDPSession, target: CdpTarget) {
-    super();
+  constructor(client: CdpCDPSession, target: CdpTarget, logger: Logger) {
+    super(logger);
     this.#primaryTargetClient = client;
     this.#tabTargetClient = client.parentSession()!;
     assert(this.#tabTargetClient, 'Tab target session is not defined.');
     this.#tabTarget = (this.#tabTargetClient as CdpCDPSession).target();
     assert(this.#tabTarget, 'Tab target is not defined.');
     this._tabId = this.#tabTarget._getTargetInfo().targetId;
+    this.#tabTarget._addTabPage(this);
     this.#primaryTarget = target;
     this.#targetManager = target._targetManager();
     this.#keyboard = new CdpKeyboard(client);
     this.#mouse = new CdpMouse(client, this.#keyboard);
     this.#touchscreen = new CdpTouchscreen(client, this.#keyboard);
-    this.#frameManager = new FrameManager(client, this, this._timeoutSettings);
-    this.#emulationManager = new EmulationManager(client);
-    this.#tracing = new Tracing(client);
+    this.#frameManager = new FrameManager(
+      client,
+      this,
+      this._timeoutSettings,
+      logger,
+    );
+    this.#emulationManager = new EmulationManager(client, this.logger);
+    this.#tracing = new Tracing(client, this.logger);
+    this.#webmcp = new WebMCP(client, this.#frameManager, logger);
     this.#coverage = new Coverage(client);
     this.#viewport = null;
 
@@ -180,6 +221,18 @@ export class CdpPage extends Page {
       this.emit(PageEvent.FrameNavigated, frame);
     });
     frameManagerEmitter.on(
+      FrameManagerEvent.FrameNavigatedWithinDocument,
+      frame => {
+        this.emit(PageEvent.FrameNavigatedSameDocument, frame);
+      },
+    );
+    frameManagerEmitter.on(
+      FrameManagerEvent.FrameNavigatedNewDocument,
+      frame => {
+        this.emit(PageEvent.FrameNavigatedNewDocument, frame);
+      },
+    );
+    frameManagerEmitter.on(
       FrameManagerEvent.ConsoleApiCalled,
       ([world, event]) => {
         this.#onConsoleAPI(world, event);
@@ -197,21 +250,34 @@ export class CdpPage extends Page {
     );
     networkManagerEmitter.on(NetworkManagerEvent.Request, request => {
       this.emit(PageEvent.Request, request);
+      this.browserContext().emit(BrowserContextEvent.Request, request);
+      this.browser().emit(BrowserEvent.Request, request);
     });
     networkManagerEmitter.on(
       NetworkManagerEvent.RequestServedFromCache,
       request => {
-        this.emit(PageEvent.RequestServedFromCache, request!);
+        this.emit(PageEvent.RequestServedFromCache, request);
+        this.browserContext().emit(
+          BrowserContextEvent.RequestServedFromCache,
+          request,
+        );
+        this.browser().emit(BrowserEvent.RequestServedFromCache, request);
       },
     );
     networkManagerEmitter.on(NetworkManagerEvent.Response, response => {
       this.emit(PageEvent.Response, response);
+      this.browserContext().emit(BrowserContextEvent.Response, response);
+      this.browser().emit(BrowserEvent.Response, response);
     });
     networkManagerEmitter.on(NetworkManagerEvent.RequestFailed, request => {
       this.emit(PageEvent.RequestFailed, request);
+      this.browserContext().emit(BrowserContextEvent.RequestFailed, request);
+      this.browser().emit(BrowserEvent.RequestFailed, request);
     });
     networkManagerEmitter.on(NetworkManagerEvent.RequestFinished, request => {
       this.emit(PageEvent.RequestFinished, request);
+      this.browserContext().emit(BrowserContextEvent.RequestFinished, request);
+      this.browser().emit(BrowserEvent.RequestFinished, request);
     });
 
     this.#tabTargetClient.on(
@@ -229,22 +295,65 @@ export class CdpPage extends Page {
       this.#onDetachedFromTarget,
     );
 
-    this.#tabTarget._isClosedDeferred
+    this.#targetManager.on(
+      TargetManagerEvent.TargetChanged,
+      this.#onTargetChanged,
+    );
+
+    void this.#tabTarget._isClosedDeferred
       .valueOrThrow()
       .then(() => {
-        this.#targetManager.off(
-          TargetManagerEvent.TargetGone,
-          this.#onDetachedFromTarget,
-        );
-
-        this.emit(PageEvent.Close, undefined);
-        this.#closed = true;
+        this.#markClosed();
       })
-      .catch(debugError);
+      .catch(error => {
+        this.logger?.(DEBUG_PREFIXES.error)?.(error);
+      });
 
     this.#setupPrimaryTargetListeners();
     this.#attachExistingTargets();
+    this.#closeIfTabUnloadedWithoutPage();
   }
+
+  #markClosed(): void {
+    if (this.#closed) {
+      return;
+    }
+    this.#targetManager.off(
+      TargetManagerEvent.TargetGone,
+      this.#onDetachedFromTarget,
+    );
+    this.#targetManager.off(
+      TargetManagerEvent.TargetChanged,
+      this.#onTargetChanged,
+    );
+    this.#tabTarget._removeTabPage(this);
+
+    this.#closed = true;
+    this.emit(PageEvent.Close, undefined);
+  }
+
+  /**
+   * Closes the page when its tab is unloaded and its primary page target is
+   * gone, as happens on an in-place discard. A detached primary target alone
+   * does not close the page, because the primary target can change (for
+   * example, on prerender activation). An unloaded tab alone does not close
+   * the page either, because a crashed tab is unloaded but keeps its page
+   * target so that callers can reload it.
+   */
+  #closeIfTabUnloadedWithoutPage(): void {
+    if (
+      this.#tabTarget.isUnloaded() &&
+      !this.#tabTarget._childTargets().has(this.#primaryTarget)
+    ) {
+      this.#markClosed();
+    }
+  }
+
+  #onTargetChanged = ({target}: {target: CdpTarget}): void => {
+    if (target === this.#tabTarget) {
+      this.#closeIfTabUnloadedWithoutPage();
+    }
+  };
 
   #attachExistingTargets(): void {
     const queue = [];
@@ -281,6 +390,7 @@ export class CdpPage extends Page {
     this.#touchscreen.updateClient(newSession);
     this.#emulationManager.updateClient(newSession);
     this.#tracing.updateClient(newSession);
+    this.#webmcp.updateClient(newSession);
     this.#coverage.updateClient(newSession);
     await this.#frameManager.swapFrameTree(newSession);
     this.#setupPrimaryTargetListeners();
@@ -291,10 +401,14 @@ export class CdpPage extends Page {
     if (session.target()._subtype() !== 'prerender') {
       return;
     }
-    this.#frameManager.registerSpeculativeSession(session).catch(debugError);
-    this.#emulationManager
+    void this.#frameManager.registerSpeculativeSession(session).catch(error => {
+      this.logger?.(DEBUG_PREFIXES.error)?.(error);
+    });
+    void this.#emulationManager
       .registerSpeculativeSession(session)
-      .catch(debugError);
+      .catch(error => {
+        this.logger?.(DEBUG_PREFIXES.error)?.(error);
+      });
   }
 
   /**
@@ -316,7 +430,7 @@ export class CdpPage extends Page {
     clientEmitter.on('Page.javascriptDialogOpening', this.#onDialog.bind(this));
     clientEmitter.on(
       'Runtime.exceptionThrown',
-      this.#handleException.bind(this),
+      this.#onExceptionThrown.bind(this),
     );
     clientEmitter.on(
       'Inspector.targetCrashed',
@@ -328,6 +442,11 @@ export class CdpPage extends Page {
   }
 
   #onDetachedFromTarget = (target: CdpTarget) => {
+    this.#frameManager.onDetachedFromTarget(target);
+    if (target === this.#primaryTarget) {
+      this.#closeIfTabUnloadedWithoutPage();
+      return;
+    }
     const sessionId = target._session()?.id();
     const worker = this.#workers.get(sessionId!);
     if (!worker) {
@@ -339,18 +458,46 @@ export class CdpPage extends Page {
 
   #onAttachedToTarget = (session: CDPSession) => {
     assert(session instanceof CdpCDPSession);
-    this.#frameManager.onAttachedToTarget(session.target());
-    if (session.target()._getTargetInfo().type === 'worker') {
+    const target = session.target();
+    this.#frameManager.onAttachedToTarget(target);
+    if (target._getTargetInfo().type === 'worker') {
       const worker = new CdpWebWorker(
         session,
-        session.target().url(),
-        session.target()._targetId,
-        session.target().type(),
-        this.#onConsoleAPI.bind(this),
+        target,
         this.#handleException.bind(this),
+        this.logger,
         this.#frameManager.networkManager,
+        () => {
+          return this.listenerCount(PageEvent.Exception) > 0;
+        },
       );
       this.#workers.set(session.id(), worker);
+      worker.internalEmitter.on(WebWorkerEvent.Console, message => {
+        const noListenersForConsoleOnPage =
+          this.listenerCount(PageEvent.Console) === 0;
+        const noListenersForConsoleOnWorker =
+          worker.listenerCount(WebWorkerEvent.Console) === 0;
+
+        if (
+          noListenersForConsoleOnPage &&
+          noListenersForConsoleOnWorker &&
+          !this.#hasBrowserConsoleListeners()
+        ) {
+          // eslint-disable-next-line max-len -- The comment is long.
+          // eslint-disable-next-line @puppeteer/use-using -- These are not owned by this function.
+          for (const arg of message.args()) {
+            void arg.dispose().catch(error => {
+              this.logger?.(DEBUG_PREFIXES.error)?.(error);
+            });
+          }
+          return;
+        }
+
+        this.#emitConsoleMessage(message);
+      });
+      worker.internalEmitter.on(WebWorkerEvent.Exception, exception => {
+        this.emit(PageEvent.Exception, exception);
+      });
       this.emit(PageEvent.WorkerCreated, worker);
     }
     session.on(CDPSessionEvent.Ready, this.#onAttachedToTarget);
@@ -362,11 +509,15 @@ export class CdpPage extends Page {
         this.#frameManager.initialize(this.#primaryTargetClient),
         this.#primaryTargetClient.send('Performance.enable'),
         this.#primaryTargetClient.send('Log.enable'),
+        this.#webmcp.initialize(),
       ]);
     } catch (err) {
       if (isErrorLike(err) && isTargetClosedError(err)) {
-        debugError(err);
+        this.logger?.(DEBUG_PREFIXES.error)?.(err);
       } else {
+        // The page cannot be used. Remove it so that the tab target does not
+        // give it to other targets.
+        this.#tabTarget._removeTabPage(this);
         throw err;
       }
     }
@@ -392,10 +543,33 @@ export class CdpPage extends Page {
     return windowId.toString();
   }
 
+  override async tabInfo(): Promise<TabInfo | null> {
+    const {targetInfo} = await this.#tabTargetClient.send(
+      'Target.getTargetInfo',
+    );
+    const data = targetInfo.embedderData as TabEmbedderData | undefined;
+    if (typeof data?.tabStripIndex !== 'number') {
+      return null;
+    }
+    const tabInfo: TabInfo = {
+      index: data.tabStripIndex,
+      active: data.tabActive ?? false,
+      pinned: data.tabPinned ?? false,
+    };
+    if (data.tabGroupId) {
+      tabInfo.groupId = data.tabGroupId;
+    }
+    return tabInfo;
+  }
+
   async #onFileChooser(
     event: Protocol.Page.FileChooserOpenedEvent,
   ): Promise<void> {
     if (!this.#fileChooserDeferreds.size) {
+      return;
+    }
+
+    if (!event.backendNodeId) {
       return;
     }
 
@@ -421,6 +595,24 @@ export class CdpPage extends Page {
     return this.#primaryTargetClient;
   }
 
+  _isUrlAllowed(url: string): boolean {
+    return this.#targetManager.isUrlAllowed(url);
+  }
+
+  /**
+   * The initial input visualization configuration inherited from the browser.
+   * See {@link Browser.visualizeInput}.
+   */
+  _inputVisualization(): Required<InputVisualizationOptions> {
+    return (this.browser() as CdpBrowser)._inputVisualization();
+  }
+
+  override async visualizeInput(
+    options: InputVisualizationOptions | null,
+  ): Promise<void> {
+    await this.#frameManager.setInputVisualization(options);
+  }
+
   override isServiceWorkerBypassed(): boolean {
     return this.#serviceWorkerBypassed;
   }
@@ -436,13 +628,27 @@ export class CdpPage extends Page {
   override async openDevTools(): Promise<Page> {
     const pageTargetId = this.target()._targetId;
     const browser = this.browser() as CdpBrowser;
+    const devtoolsTargetId = await browser._hasDevToolsTarget(
+      this.target()._targetId,
+    );
+    if (devtoolsTargetId) {
+      return await browser._getDevToolsTargetPage(devtoolsTargetId);
+    }
     const devtoolsPage = await browser._createDevToolsPage(pageTargetId);
     return devtoolsPage;
+  }
+
+  override async hasDevTools(): Promise<boolean> {
+    const browser = this.browser() as CdpBrowser;
+    const targetId = await browser._hasDevToolsTarget(this.target()._targetId);
+    return Boolean(targetId);
   }
 
   override async waitForFileChooser(
     options: WaitTimeoutOptions = {},
   ): Promise<FileChooser> {
+    options.signal?.throwIfAborted();
+
     const needsEnable = this.#fileChooserDeferreds.size === 0;
     const {timeout = this._timeoutSettings.timeout()} = options;
     const deferred = Deferred.create<FileChooser>({
@@ -479,10 +685,32 @@ export class CdpPage extends Page {
     } catch (error) {
       this.#fileChooserDeferreds.delete(deferred);
       throw error;
+    } finally {
+      // Once nobody is waiting anymore, stop intercepting so that file choosers
+      // opened later (e.g. by a user of a headful browser) are shown again.
+      if (this.#fileChooserDeferreds.size === 0) {
+        await this.#disableFileChooserInterception();
+      }
     }
   }
 
-  override async setGeolocation(options: GeolocationOptions): Promise<void> {
+  async #disableFileChooserInterception(): Promise<void> {
+    try {
+      await this.#primaryTargetClient.send(
+        'Page.setInterceptFileChooserDialog',
+        {
+          enabled: false,
+        },
+      );
+    } catch (err) {
+      // If the session is gone, the interception went away with it.
+      this.logger?.(DEBUG_PREFIXES.error)?.(err);
+    }
+  }
+
+  override async setGeolocation(
+    options: GeolocationOptions | null,
+  ): Promise<void> {
     return await this.#emulationManager.setGeolocation(options);
   }
 
@@ -507,12 +735,11 @@ export class CdpPage extends Page {
       event.entry;
     if (args) {
       args.map(arg => {
-        void releaseObject(this.#primaryTargetClient, arg);
+        void releaseObject(this.#primaryTargetClient, arg, this.logger);
       });
     }
     if (source !== 'worker') {
-      this.emit(
-        PageEvent.Console,
+      this.#emitConsoleMessage(
         new ConsoleMessage(
           convertConsoleMessageLevel(level),
           text,
@@ -521,6 +748,7 @@ export class CdpPage extends Page {
           undefined,
           stackTrace,
           this.#primaryTarget._targetId,
+          undefined,
         ),
       );
     }
@@ -546,12 +774,20 @@ export class CdpPage extends Page {
     return this.#tracing;
   }
 
+  override get webmcp(): WebMCP {
+    return this.#webmcp;
+  }
+
   override frames(): Frame[] {
     return this.#frameManager.frames();
   }
 
   override workers(): CdpWebWorker[] {
     return Array.from(this.#workers.values());
+  }
+
+  worker(client: CDPSession): CdpWebWorker | null {
+    return this.#workers.get(client.id()) ?? null;
   }
 
   override async setRequestInterception(value: boolean): Promise<void> {
@@ -675,7 +911,7 @@ export class CdpPage extends Page {
         await this.#primaryTargetClient.send('Network.deleteCookies', {
           ...item,
           partitionKey: {
-            topLevelSite: url.origin.replace(`:${url.port}`, ''),
+            topLevelSite: `${url.protocol}//${url.hostname}`,
             hasCrossSiteAncestor: false,
           },
         });
@@ -710,6 +946,7 @@ export class CdpPage extends Page {
             partitionKey: convertCookiesPartitionKeyFromPuppeteerToCdp(
               cookieParam.partitionKey,
             ),
+            sameSite: convertSameSiteFromPuppeteerToCdp(cookieParam.sameSite),
           };
         }),
       });
@@ -734,6 +971,7 @@ export class CdpPage extends Page {
           name,
           pptrFunction as (...args: unknown[]) => unknown,
           source,
+          this.logger,
         );
         break;
       default:
@@ -741,6 +979,7 @@ export class CdpPage extends Page {
           name,
           pptrFunction.default as (...args: unknown[]) => unknown,
           source,
+          this.logger,
         );
         break;
     }
@@ -771,9 +1010,7 @@ export class CdpPage extends Page {
     return await this.#frameManager.networkManager.authenticate(credentials);
   }
 
-  override async setExtraHTTPHeaders(
-    headers: Record<string, string>,
-  ): Promise<void> {
+  override async setExtraHTTPHeaders(headers: HeadersInput): Promise<void> {
     return await this.#frameManager.networkManager.setExtraHTTPHeaders(headers);
   }
 
@@ -810,6 +1047,45 @@ export class CdpPage extends Page {
     return this.#buildMetricsObject(response.metrics);
   }
 
+  override async captureHeapSnapshot(
+    options: HeapSnapshotOptions,
+  ): Promise<void> {
+    const stream = environment.value.createWriteStream(options.path);
+    // The stream can fail (for example, when the directory does not exist)
+    // before it is awaited below. A Deferred keeps that from becoming an
+    // unhandled rejection.
+    const streamFinished = Deferred.create<void>();
+    stream.on('error', error => {
+      streamFinished.reject(error);
+    });
+    stream.on('finish', () => {
+      streamFinished.resolve();
+    });
+
+    const client = this.#primaryTargetClient;
+    try {
+      await client.send('HeapProfiler.enable');
+      await client.send('HeapProfiler.collectGarbage');
+
+      using clientEmitter = new EventEmitter(client);
+
+      clientEmitter.on('HeapProfiler.addHeapSnapshotChunk', event => {
+        stream.write(event.chunk);
+      });
+
+      try {
+        await client.send('HeapProfiler.takeHeapSnapshot', {
+          reportProgress: false,
+        });
+      } finally {
+        await client.send('HeapProfiler.disable');
+      }
+    } finally {
+      stream.end();
+    }
+    await streamFinished.valueOrThrow();
+  }
+
   #emitMetrics(event: Protocol.Performance.MetricsEvent): void {
     this.emit(PageEvent.Metrics, {
       title: event.title,
@@ -837,40 +1113,100 @@ export class CdpPage extends Page {
     );
   }
 
+  #onExceptionThrown(event: Protocol.Runtime.ExceptionThrownEvent): void {
+    this.#handleException(event);
+    this.#onMainTargetException(event);
+  }
+
+  #onMainTargetException(event: Protocol.Runtime.ExceptionThrownEvent): void {
+    const details = event.exceptionDetails;
+    if (this.listenerCount(PageEvent.Exception) === 0) {
+      // Nobody can use a handle, but the browser keeps the exception alive
+      // until it is released.
+      if (details.exception) {
+        void releaseObject(
+          this.#primaryTargetClient,
+          details.exception,
+          this.logger,
+        );
+      }
+      return;
+    }
+    // Disposed when this scope ends, i.e. right after dispatch. This is a no-op
+    // if a listener called `move()` on the handle.
+    using handle = this.#createExceptionHandle(details);
+    this.emit(PageEvent.Exception, createRemoteException(details, handle));
+  }
+
+  #createExceptionHandle(
+    details: Protocol.Runtime.ExceptionDetails,
+  ): JSHandle | undefined {
+    const remoteObject = details.exception;
+    if (!remoteObject?.objectId) {
+      return;
+    }
+    const world = this.#findWorldByExecutionContextId(
+      details.executionContextId,
+    );
+    if (world) {
+      return world.createCdpHandle(remoteObject);
+    }
+    // We cannot bind the handle to a realm, but the remote object must still
+    // be released to avoid leaking it.
+    void releaseObject(this.#primaryTargetClient, remoteObject, this.logger);
+    return;
+  }
+
+  #findWorldByExecutionContextId(
+    executionContextId: number | undefined,
+  ): IsolatedWorld | undefined {
+    if (executionContextId === undefined) {
+      return;
+    }
+    for (const frame of this.#frameManager.frames()) {
+      // Execution context IDs are only unique per session.
+      if (frame.client !== this.#primaryTargetClient) {
+        continue;
+      }
+      for (const world of [
+        frame.worlds[MAIN_WORLD],
+        frame.worlds[PUPPETEER_WORLD],
+      ]) {
+        if (world.context?.id === executionContextId) {
+          return world;
+        }
+      }
+    }
+    return;
+  }
+
   #onConsoleAPI(
     world: IsolatedWorld,
     event: Protocol.Runtime.ConsoleAPICalledEvent,
+    values?: JSHandle[],
   ): void {
-    const values = event.args.map(arg => {
-      return world.createCdpHandle(arg);
-    });
-
-    if (!this.listenerCount(PageEvent.Console)) {
-      values.forEach(arg => {
-        return arg.dispose();
+    if (!values) {
+      values = event.args.map(arg => {
+        return world.createCdpHandle(arg);
       });
+    }
+
+    const hasPageConsoleListeners = this.listenerCount(PageEvent.Console) > 0;
+    const hasWorkerConsoleListeners =
+      world.environment instanceof WebWorker &&
+      world.environment.listenerCount(WebWorkerEvent.Console) > 0;
+
+    if (!hasPageConsoleListeners && !this.#hasBrowserConsoleListeners()) {
+      if (!hasWorkerConsoleListeners) {
+        // eslint-disable-next-line max-len -- The comment is long.
+        // eslint-disable-next-line @puppeteer/use-using -- These are not owned by this function.
+        for (const value of values) {
+          void value.dispose().catch(error => {
+            this.logger?.(DEBUG_PREFIXES.error)?.(error);
+          });
+        }
+      }
       return;
-    }
-    const textTokens = [];
-    // eslint-disable-next-line max-len -- The comment is long.
-    // eslint-disable-next-line @puppeteer/use-using -- These are not owned by this function.
-    for (const arg of values) {
-      const remoteObject = arg.remoteObject();
-      if (remoteObject.objectId) {
-        textTokens.push(arg.toString());
-      } else {
-        textTokens.push(valueFromRemoteObject(remoteObject));
-      }
-    }
-    const stackTraceLocations = [];
-    if (event.stackTrace) {
-      for (const callFrame of event.stackTrace.callFrames) {
-        stackTraceLocations.push({
-          url: callFrame.url,
-          lineNumber: callFrame.lineNumber,
-          columnNumber: callFrame.columnNumber,
-        });
-      }
     }
 
     let targetId;
@@ -878,16 +1214,31 @@ export class CdpPage extends Page {
       targetId = world.environment.client.target()._targetId;
     }
 
-    const message = new ConsoleMessage(
-      convertConsoleMessageLevel(event.type),
-      textTokens.join(' '),
-      values,
-      stackTraceLocations,
-      undefined,
-      event.stackTrace,
-      targetId,
+    let frame;
+    if (world.environment instanceof CdpFrame) {
+      frame = world.environment;
+    }
+
+    this.#emitConsoleMessage(
+      createConsoleMessage(event, values, targetId, frame),
     );
+  }
+
+  #hasBrowserConsoleListeners(): boolean {
+    return (
+      this.browserContext().listenerCount(BrowserContextEvent.Console) > 0 ||
+      this.browser().listenerCount(BrowserEvent.Console) > 0
+    );
+  }
+
+  /**
+   * Emits the message on the page and bubbles it up to the browser context
+   * and the browser.
+   */
+  #emitConsoleMessage(message: ConsoleMessage): void {
     this.emit(PageEvent.Console, message);
+    this.browserContext().emit(BrowserContextEvent.Console, message);
+    this.browser().emit(BrowserEvent.Console, message);
   }
 
   async #onBindingCalled(
@@ -928,6 +1279,7 @@ export class CdpPage extends Page {
   }
 
   override async reload(options?: ReloadOptions): Promise<HTTPResponse | null> {
+    options?.signal?.throwIfAborted();
     const [result] = await Promise.all([
       this.waitForNavigation({
         ...options,
@@ -961,6 +1313,7 @@ export class CdpPage extends Page {
     delta: number,
     options: WaitForOptions,
   ): Promise<HTTPResponse | null> {
+    options.signal?.throwIfAborted();
     const history = await this.#primaryTargetClient.send(
       'Page.getNavigationHistory',
     );
@@ -989,6 +1342,10 @@ export class CdpPage extends Page {
     await this.#primaryTargetClient.send('Page.setBypassCSP', {enabled});
   }
 
+  override async triggerExtensionAction(extension: Extension): Promise<void> {
+    return await extension.triggerAction(this);
+  }
+
   override async emulateMediaType(type?: string): Promise<void> {
     return await this.#emulationManager.emulateMediaType(type);
   }
@@ -1007,6 +1364,11 @@ export class CdpPage extends Page {
     return await this.#emulationManager.emulateTimezone(timezoneId);
   }
 
+  override async emulateLocale(locale?: string): Promise<void> {
+    await this.#emulationManager.emulateLocale(locale);
+    await this.#frameManager.networkManager.setAcceptLanguage(locale);
+  }
+
   override async emulateIdleState(overrides?: {
     isUserActive: boolean;
     isScreenUnlocked: boolean;
@@ -1021,6 +1383,9 @@ export class CdpPage extends Page {
   }
 
   override async setViewport(viewport: Viewport | null): Promise<void> {
+    // Keep a copy: the caller's object can be changed or shared later, for
+    // example the default viewport or a `KnownDevices` entry.
+    viewport = viewport ? {...viewport} : null;
     const needsReload = await this.#emulationManager.emulateViewport(viewport);
     this.#viewport = viewport;
     if (needsReload) {
@@ -1029,7 +1394,7 @@ export class CdpPage extends Page {
   }
 
   override viewport(): Viewport | null {
-    return this.#viewport;
+    return this.#viewport ? {...this.#viewport} : null;
   }
 
   override async evaluateOnNewDocument<
@@ -1074,7 +1439,9 @@ export class CdpPage extends Page {
       stack.defer(async () => {
         await this.#emulationManager
           .resetDefaultBackgroundColor()
-          .catch(debugError);
+          .catch(error => {
+            this.logger?.(DEBUG_PREFIXES.error)?.(error);
+          });
       });
     }
 
@@ -1130,8 +1497,16 @@ export class CdpPage extends Page {
       waitForFonts,
     } = parsePDFOptions(options);
 
+    await using stack = new AsyncDisposableStack();
     if (omitBackground) {
       await this.#emulationManager.setTransparentBackgroundColor();
+      stack.defer(async () => {
+        await this.#emulationManager
+          .resetDefaultBackgroundColor()
+          .catch(error => {
+            this.logger?.(DEBUG_PREFIXES.error)?.(error);
+          });
+      });
     }
 
     if (waitForFonts) {
@@ -1173,10 +1548,6 @@ export class CdpPage extends Page {
       from(printCommandPromise).pipe(raceWith(timeout(ms))),
     );
 
-    if (omitBackground) {
-      await this.#emulationManager.resetDefaultBackgroundColor();
-    }
-
     assert(result.stream, '`stream` is missing from `Page.printToPDF');
     return await getReadableFromProtocolStream(
       this.#primaryTargetClient,
@@ -1187,7 +1558,11 @@ export class CdpPage extends Page {
   override async pdf(options: PDFOptions = {}): Promise<Uint8Array> {
     const {path = undefined} = options;
     const readable = await this.createPDFStream(options);
-    const typedArray = await getReadableAsTypedArray(readable, path);
+    const typedArray = await getReadableAsTypedArray(
+      readable,
+      path,
+      this.logger,
+    );
     assert(typedArray, 'Could not create typed array');
     return typedArray;
   }
@@ -1252,23 +1627,30 @@ export class CdpPage extends Page {
   override get bluetooth(): BluetoothEmulation {
     return this.#cdpBluetoothEmulation;
   }
+
+  override extensionRealms(): Realm[] {
+    return this.mainFrame().extensionRealms();
+  }
+
+  /**
+   * @internal
+   */
+  override createScreenRecording(
+    options: Readonly<RecordOptions>,
+  ): CdpScreenRecording {
+    return new CdpScreenRecording(this, options, this.logger);
+  }
 }
 
-const supportedMetrics = new Set<string>([
-  'Timestamp',
-  'Documents',
-  'Frames',
-  'JSEventListeners',
-  'Nodes',
-  'LayoutCount',
-  'RecalcStyleCount',
-  'LayoutDuration',
-  'RecalcStyleDuration',
-  'ScriptDuration',
-  'TaskDuration',
-  'JSHeapUsedSize',
-  'JSHeapTotalSize',
-]);
+/**
+ * Shape of `TargetInfo.embedderData` for tab targets.
+ */
+interface TabEmbedderData {
+  tabStripIndex?: number;
+  tabActive?: boolean;
+  tabPinned?: boolean;
+  tabGroupId?: string;
+}
 
 /** @see https://w3c.github.io/webdriver-bidi/#rectangle-intersection */
 function getIntersectionRect(

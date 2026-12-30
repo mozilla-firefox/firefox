@@ -19,16 +19,18 @@ import {
   type WindowBounds,
   type WindowId,
   type DebugInfo,
+  type PWAState,
 } from '../api/Browser.js';
 import {BrowserContextEvent} from '../api/BrowserContext.js';
+import type {Extension} from '../api/Extension.js';
 import type {Page} from '../api/Page.js';
 import type {Target} from '../api/Target.js';
 import type {Connection as CdpConnection} from '../cdp/Connection.js';
 import type {SupportedWebDriverCapabilities} from '../common/ConnectOptions.js';
-import {ProtocolError} from '../common/Errors.js';
-import {UnsupportedOperation} from '../common/Errors.js';
+import {DEBUG_PREFIXES, type Logger} from '../common/Debug.js';
+import type {DownloadBehavior} from '../common/DownloadBehavior.js';
+import {ProtocolError, UnsupportedOperation} from '../common/Errors.js';
 import {EventEmitter} from '../common/EventEmitter.js';
-import {debugError} from '../common/util.js';
 import type {Viewport} from '../common/Viewport.js';
 import {bubble} from '../util/decorators.js';
 
@@ -36,7 +38,8 @@ import {BidiBrowserContext} from './BrowserContext.js';
 import type {BidiConnection, CdpEvent} from './Connection.js';
 import type {Browser as BrowserCore} from './core/Browser.js';
 import {Session} from './core/Session.js';
-import type {UserContext} from './core/UserContext.js';
+import {UserContext} from './core/UserContext.js';
+import {BidiExtension} from './Extension.js';
 import {BidiBrowserTarget} from './Target.js';
 
 /**
@@ -48,9 +51,12 @@ export interface BidiBrowserOptions {
   connection: BidiConnection;
   cdpConnection?: CdpConnection;
   defaultViewport: Viewport | null;
+  downloadBehavior?: DownloadBehavior;
   acceptInsecureCerts?: boolean;
   capabilities?: SupportedWebDriverCapabilities;
   networkEnabled: boolean;
+  issuesEnabled: boolean;
+  logger: Logger;
 }
 
 /**
@@ -99,6 +105,18 @@ export class BidiBrowser extends Browser {
       },
     });
 
+    // Console entries replayed from the WebDriver BiDi log event buffer on
+    // `session.subscribe`, arrive before any frame can listen to them.
+    // Collect them until the browser is initialized, so they can be re-emitted
+    // once the caller had a chance to add listeners.
+    const pendingConsoleEntries: Bidi.Log.Entry[] = [];
+    using sessionEmitter = new EventEmitter(session);
+    sessionEmitter.on('log.entryAdded', entry => {
+      if (entry.type === 'console') {
+        pendingConsoleEntries.push(entry);
+      }
+    });
+
     // Subscribe to all WebDriver BiDi events. Also subscribe to CDP events if CDP
     // connection is available.
     await session.subscribe(
@@ -129,7 +147,7 @@ export class BidiBrowser extends Browser {
             });
           } catch (err) {
             if (err instanceof ProtocolError) {
-              debugError(err);
+              opts.logger?.(DEBUG_PREFIXES.error)?.(err);
             } else {
               throw err;
             }
@@ -138,31 +156,63 @@ export class BidiBrowser extends Browser {
       ),
     );
 
-    const browser = new BidiBrowser(session.browser, opts);
+    const browser = new BidiBrowser(session.browser, opts, opts.logger);
     browser.#initialize();
+    // From here on frames receive console entries directly, so stop
+    // collecting them to avoid delivering them twice.
+    sessionEmitter.removeAllListeners();
+    if (opts.downloadBehavior) {
+      await session.browser.setDownloadBehavior(opts.downloadBehavior, [
+        UserContext.DEFAULT,
+      ]);
+    }
+    if (pendingConsoleEntries.length) {
+      // The caller's continuation after `await puppeteer.connect()` runs in
+      // microtasks, so listeners it adds synchronously are in place when this
+      // macrotask runs. The logs will be replayed at the first async task.
+      setTimeout(() => {
+        if (!browser.connected) {
+          return;
+        }
+        for (const entry of pendingConsoleEntries) {
+          session.emit('log.entryAdded', entry);
+        }
+      }, 0);
+    }
     return browser;
   }
 
+  /** @internal */
   @bubble()
-  accessor #trustedEmitter = new EventEmitter<BrowserEvents>();
+  accessor trustedEmitter = new EventEmitter<BrowserEvents>();
 
   #process?: ChildProcess;
   #closeCallback?: BrowserCloseCallback;
+
   #browserCore: BrowserCore;
   #defaultViewport: Viewport | null;
   #browserContexts = new WeakMap<UserContext, BidiBrowserContext>();
-  #target = new BidiBrowserTarget(this);
+  #target: BidiBrowserTarget;
   #cdpConnection?: CdpConnection;
   #networkEnabled: boolean;
+  #issuesEnabled: boolean;
+  #logger: Logger;
 
-  private constructor(browserCore: BrowserCore, opts: BidiBrowserOptions) {
-    super();
+  private constructor(
+    browserCore: BrowserCore,
+    opts: BidiBrowserOptions,
+    logger: Logger,
+  ) {
+    super(logger);
     this.#process = opts.process;
     this.#closeCallback = opts.closeCallback;
     this.#browserCore = browserCore;
     this.#defaultViewport = opts.defaultViewport;
     this.#cdpConnection = opts.cdpConnection;
     this.#networkEnabled = opts.networkEnabled;
+    this.#issuesEnabled = opts.issuesEnabled;
+    this.#logger = logger;
+    this.#target = new BidiBrowserTarget(this, logger);
   }
 
   #initialize() {
@@ -172,8 +222,8 @@ export class BidiBrowser extends Browser {
     }
 
     this.#browserCore.once('disconnected', () => {
-      this.#trustedEmitter.emit(BrowserEvent.Disconnected, undefined);
-      this.#trustedEmitter.removeAllListeners();
+      this.trustedEmitter.emit(BrowserEvent.Disconnected, undefined);
+      this.trustedEmitter.removeAllListeners();
     });
     this.#process?.once('close', () => {
       this.#browserCore.dispose('Browser process exited.', true);
@@ -201,27 +251,32 @@ export class BidiBrowser extends Browser {
   }
 
   #createBrowserContext(userContext: UserContext) {
-    const browserContext = BidiBrowserContext.from(this, userContext, {
-      defaultViewport: this.#defaultViewport,
-    });
+    const browserContext = BidiBrowserContext.from(
+      this,
+      userContext,
+      {
+        defaultViewport: this.#defaultViewport,
+      },
+      this.#logger,
+    );
     this.#browserContexts.set(userContext, browserContext);
 
     browserContext.trustedEmitter.on(
       BrowserContextEvent.TargetCreated,
       target => {
-        this.#trustedEmitter.emit(BrowserEvent.TargetCreated, target);
+        this.trustedEmitter.emit(BrowserEvent.TargetCreated, target);
       },
     );
     browserContext.trustedEmitter.on(
       BrowserContextEvent.TargetChanged,
       target => {
-        this.#trustedEmitter.emit(BrowserEvent.TargetChanged, target);
+        this.trustedEmitter.emit(BrowserEvent.TargetChanged, target);
       },
     );
     browserContext.trustedEmitter.on(
       BrowserContextEvent.TargetDestroyed,
       target => {
-        this.#trustedEmitter.emit(BrowserEvent.TargetDestroyed, target);
+        this.trustedEmitter.emit(BrowserEvent.TargetDestroyed, target);
       },
     );
 
@@ -244,10 +299,16 @@ export class BidiBrowser extends Browser {
 
     try {
       await this.#browserCore.close();
+    } catch (error) {
+      // Fail silently.
+      this.#logger?.(DEBUG_PREFIXES.error)?.(error);
+    }
+
+    try {
       await this.#closeCallback?.call(null);
     } catch (error) {
       // Fail silently.
-      debugError(error);
+      this.#logger?.(DEBUG_PREFIXES.error)?.(error);
     } finally {
       this.connection.dispose();
     }
@@ -286,12 +347,33 @@ export class BidiBrowser extends Browser {
     return this.defaultBrowserContext().newPage(options);
   }
 
-  override installExtension(path: string): Promise<string> {
-    return this.#browserCore.installExtension(path);
+  override async installExtension(path: string): Promise<Extension> {
+    const id = await this.#browserCore.installExtension(path);
+    return new BidiExtension(id, path);
   }
 
-  override async uninstallExtension(id: string): Promise<void> {
+  override async uninstallExtension(
+    extensionOrId: Extension | string,
+  ): Promise<void> {
+    const id =
+      typeof extensionOrId === 'string' ? extensionOrId : extensionOrId.id;
     await this.#browserCore.uninstallExtension(id);
+  }
+
+  override installPWA(): Promise<string> {
+    throw new UnsupportedOperation();
+  }
+
+  override uninstallPWA(): Promise<void> {
+    throw new UnsupportedOperation();
+  }
+
+  override launchPWA(): Promise<Page> {
+    throw new UnsupportedOperation();
+  }
+
+  override getPWAState(): Promise<PWAState> {
+    throw new UnsupportedOperation();
   }
 
   override screens(): Promise<ScreenInfo[]> {
@@ -306,15 +388,41 @@ export class BidiBrowser extends Browser {
     throw new UnsupportedOperation();
   }
 
-  override getWindowBounds(_windowId: WindowId): Promise<WindowBounds> {
-    throw new UnsupportedOperation();
+  override async getWindowBounds(windowId: WindowId): Promise<WindowBounds> {
+    const clientWindowInfo =
+      await this.#browserCore.getClientWindowInfo(windowId);
+    return {
+      left: clientWindowInfo.x,
+      top: clientWindowInfo.y,
+      width: clientWindowInfo.width,
+      height: clientWindowInfo.height,
+      windowState: clientWindowInfo.state,
+    };
   }
 
-  override setWindowBounds(
-    _windowId: WindowId,
-    _windowBounds: WindowBounds,
+  override async setWindowBounds(
+    windowId: WindowId,
+    windowBounds: WindowBounds,
   ): Promise<void> {
-    throw new UnsupportedOperation();
+    let params: Bidi.Browser.SetClientWindowStateParameters | undefined;
+    const windowState = windowBounds.windowState ?? 'normal';
+    if (windowState === 'normal') {
+      params = {
+        clientWindow: windowId,
+        state: 'normal',
+        x: windowBounds.left,
+        y: windowBounds.top,
+        width: windowBounds.width,
+        height: windowBounds.height,
+      };
+    } else {
+      params = {
+        clientWindow: windowId,
+        state: windowState,
+      };
+    }
+
+    await this.#browserCore.setClientWindowState(params);
   }
 
   override targets(): Target[] {
@@ -335,7 +443,7 @@ export class BidiBrowser extends Browser {
       await this.#browserCore.session.end();
     } catch (error) {
       // Fail silently.
-      debugError(error);
+      this.#logger?.(DEBUG_PREFIXES.error)?.(error);
     } finally {
       this.connection.dispose();
     }
@@ -349,5 +457,13 @@ export class BidiBrowser extends Browser {
 
   override isNetworkEnabled(): boolean {
     return this.#networkEnabled;
+  }
+
+  override extensions(): Promise<Map<string, Extension>> {
+    throw new UnsupportedOperation();
+  }
+
+  override isIssuesEnabled(): boolean {
+    return this.#issuesEnabled;
   }
 }

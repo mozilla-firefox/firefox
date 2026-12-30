@@ -75,6 +75,14 @@ export type SetViewportOptions = Omit<
 /**
  * @internal
  */
+export type StartScreencastOptions = Omit<
+  Bidi.BrowsingContext.StartScreencastParameters,
+  'context'
+>;
+
+/**
+ * @internal
+ */
 export type GetCookiesOptions = Omit<
   Bidi.Storage.GetCookiesParameters,
   'partition'
@@ -91,48 +99,29 @@ export type SetGeoLocationOverrideOptions =
  */
 export class BrowsingContext extends EventEmitter<{
   /** Emitted when this context is closed. */
-  closed: {
-    /** The reason the browsing context was closed */
-    reason: string;
-  };
+  closed: string;
   /** Emitted when a child browsing context is created. */
-  browsingcontext: {
-    /** The newly created child browsing context. */
-    browsingContext: BrowsingContext;
-  };
+  browsingcontext: BrowsingContext;
   /** Emitted whenever a navigation occurs. */
-  navigation: {
-    /** The navigation that occurred. */
-    navigation: Navigation;
-  };
+  navigation: Navigation;
   /** Emitted whenever a file dialog is opened occurs. */
   filedialogopened: Bidi.Input.FileDialogInfo;
   /** Emitted whenever a request is made. */
-  request: {
-    /** The request that was made. */
-    request: Request;
-  };
+  request: Request;
   /** Emitted whenever a log entry is added. */
-  log: {
-    /** Entry added to the log. */
-    entry: Bidi.Log.Entry;
-  };
+  log: Bidi.Log.Entry;
   /** Emitted whenever a prompt is opened. */
-  userprompt: {
-    /** The prompt that was opened. */
-    userPrompt: UserPrompt;
-  };
+  userprompt: UserPrompt;
   /** Emitted whenever the frame history is updated. */
   historyUpdated: void;
+  /** Emitted whenever a cross-document navigation commits. */
+  navigationCommitted: void;
   /** Emitted whenever the frame emits `DOMContentLoaded` */
   DOMContentLoaded: void;
   /** Emitted whenever the frame emits `load` */
   load: void;
   /** Emitted whenever a dedicated worker is created */
-  worker: {
-    /** The realm for the new dedicated worker */
-    realm: DedicatedWorkerRealm;
-  };
+  worker: DedicatedWorkerRealm;
 }> {
   static from(
     userContext: UserContext,
@@ -140,6 +129,7 @@ export class BrowsingContext extends EventEmitter<{
     id: string,
     url: string,
     originalOpener: string | null,
+    clientWindow: string,
   ): BrowsingContext {
     const browsingContext = new BrowsingContext(
       userContext,
@@ -147,6 +137,7 @@ export class BrowsingContext extends EventEmitter<{
       id,
       url,
       originalOpener,
+      clientWindow,
     );
     browsingContext.#initialize();
     return browsingContext;
@@ -155,15 +146,17 @@ export class BrowsingContext extends EventEmitter<{
   #navigation: Navigation | undefined;
   #reason?: string;
   #url: string;
+  // Indicated whether client hints have been set to non-default.
+  #clientHintsAreSet = false;
   readonly #children = new Map<string, BrowsingContext>();
   readonly #disposables = new DisposableStack();
   readonly #realms = new Map<string, WindowRealm>();
-  readonly #requests = new Map<string, Request>();
   readonly defaultRealm: WindowRealm;
   readonly id: string;
   readonly parent: BrowsingContext | undefined;
   readonly userContext: UserContext;
   readonly originalOpener: string | null;
+  readonly windowId: string;
   readonly #emulationState: {
     javaScriptEnabled: boolean;
   } = {javaScriptEnabled: true};
@@ -176,6 +169,7 @@ export class BrowsingContext extends EventEmitter<{
     id: string,
     url: string,
     originalOpener: string | null,
+    clientWindow: string,
   ) {
     super();
 
@@ -184,6 +178,7 @@ export class BrowsingContext extends EventEmitter<{
     this.parent = parent;
     this.userContext = userContext;
     this.originalOpener = originalOpener;
+    this.windowId = clientWindow;
 
     this.defaultRealm = this.#createWindowRealm();
     this.#bluetoothEmulation = new BidiBluetoothEmulation(
@@ -200,7 +195,7 @@ export class BrowsingContext extends EventEmitter<{
     const userContextEmitter = this.#disposables.use(
       new EventEmitter(this.userContext),
     );
-    userContextEmitter.once('closed', ({reason}) => {
+    userContextEmitter.once('closed', reason => {
       this.dispose(`Browsing context already closed: ${reason}`);
     });
 
@@ -224,6 +219,7 @@ export class BrowsingContext extends EventEmitter<{
         info.context,
         info.url,
         info.originalOpener,
+        info.clientWindow,
       );
       this.#children.set(info.context, browsingContext);
 
@@ -236,7 +232,7 @@ export class BrowsingContext extends EventEmitter<{
         this.#children.delete(browsingContext.id);
       });
 
-      this.emit('browsingcontext', {browsingContext});
+      this.emit('browsingcontext', browsingContext);
     });
     sessionEmitter.on('browsingContext.contextDestroyed', info => {
       if (info.context !== this.id) {
@@ -251,6 +247,13 @@ export class BrowsingContext extends EventEmitter<{
       }
       this.#url = info.url;
       this.emit('historyUpdated', undefined);
+    });
+
+    sessionEmitter.on('browsingContext.navigationCommitted', info => {
+      if (info.context !== this.id) {
+        return;
+      }
+      this.emit('navigationCommitted', undefined);
     });
 
     sessionEmitter.on('browsingContext.domContentLoaded', info => {
@@ -276,11 +279,6 @@ export class BrowsingContext extends EventEmitter<{
       // Note: we should not update this.#url at this point since the context
       // has not finished navigating to the info.url yet.
 
-      for (const [id, request] of this.#requests) {
-        if (request.disposed) {
-          this.#requests.delete(id);
-        }
-      }
       // If the navigation hasn't finished, then this is nested navigation. The
       // current navigation will handle this.
       if (this.#navigation !== undefined && !this.#navigation.disposed) {
@@ -301,21 +299,20 @@ export class BrowsingContext extends EventEmitter<{
         });
       }
 
-      this.emit('navigation', {navigation: this.#navigation});
+      this.emit('navigation', this.#navigation);
     });
     sessionEmitter.on('network.beforeRequestSent', event => {
       if (event.context !== this.id) {
         return;
       }
-      if (this.#requests.has(event.request.request)) {
+      if (event.redirectCount > 0) {
         // Means the request is a redirect. This is handled in Request.
         // Or an Auth event was issued
         return;
       }
 
       const request = Request.from(this, event);
-      this.#requests.set(request.id, request);
-      this.emit('request', {request});
+      this.emit('request', request);
     });
 
     sessionEmitter.on('log.entryAdded', entry => {
@@ -323,7 +320,7 @@ export class BrowsingContext extends EventEmitter<{
         return;
       }
 
-      this.emit('log', {entry});
+      this.emit('log', entry);
     });
 
     sessionEmitter.on('browsingContext.userPromptOpened', info => {
@@ -332,7 +329,7 @@ export class BrowsingContext extends EventEmitter<{
       }
 
       const userPrompt = UserPrompt.from(this, info);
-      this.emit('userprompt', {userPrompt});
+      this.emit('userprompt', userPrompt);
     });
   }
 
@@ -370,7 +367,7 @@ export class BrowsingContext extends EventEmitter<{
   #createWindowRealm(sandbox?: string) {
     const realm = WindowRealm.from(this, sandbox);
     realm.on('worker', realm => {
-      this.emit('worker', {realm});
+      this.emit('worker', realm);
     });
     return realm;
   }
@@ -408,6 +405,39 @@ export class BrowsingContext extends EventEmitter<{
       ...options,
     });
     return data;
+  }
+
+  @throwIfDisposed<BrowsingContext>(context => {
+    // SAFETY: Disposal implies this exists.
+    return context.#reason!;
+  })
+  async startScreencast(
+    options: StartScreencastOptions = {},
+  ): Promise<Bidi.BrowsingContext.StartScreencastResult> {
+    const {result} = await this.#session.send(
+      'browsingContext.startScreencast',
+      {
+        context: this.id,
+        ...options,
+      },
+    );
+    return result;
+  }
+
+  @throwIfDisposed<BrowsingContext>(context => {
+    // SAFETY: Disposal implies this exists.
+    return context.#reason!;
+  })
+  async stopScreencast(
+    screencast: Bidi.BrowsingContext.Screencast,
+  ): Promise<Bidi.BrowsingContext.StopScreencastResult> {
+    const {result} = await this.#session.send(
+      'browsingContext.stopScreencast',
+      {
+        screencast,
+      },
+    );
+    return result;
   }
 
   @throwIfDisposed<BrowsingContext>(context => {
@@ -512,6 +542,17 @@ export class BrowsingContext extends EventEmitter<{
     // SAFETY: Disposal implies this exists.
     return context.#reason!;
   })
+  async setTouchOverride(maxTouchPoints: number | null): Promise<void> {
+    await this.#session.send('emulation.setTouchOverride', {
+      contexts: [this.id],
+      maxTouchPoints,
+    });
+  }
+
+  @throwIfDisposed<BrowsingContext>(context => {
+    // SAFETY: Disposal implies this exists.
+    return context.#reason!;
+  })
   async performActions(actions: Bidi.Input.SourceActions[]): Promise<void> {
     await this.#session.send('input.performActions', {
       context: this.id,
@@ -601,11 +642,10 @@ export class BrowsingContext extends EventEmitter<{
     return context.#reason!;
   })
   async setTimezoneOverride(timezoneId?: string): Promise<void> {
-    if (timezoneId?.startsWith('GMT')) {
-      // CDP requires `GMT` prefix before timezone offset, while BiDi does not. Remove the
-      // `GMT` for interop between CDP and BiDi.
-      timezoneId = timezoneId?.replace('GMT', '');
-    }
+    // CDP requires `GMT` prefix before timezone offset, while BiDi does not. Remove the
+    // `GMT` for interop between CDP and BiDi. Keep plain `GMT`, which is a valid
+    // timezone ID on its own.
+    timezoneId = timezoneId?.replace(/^GMT(?=[+-])/, '');
     await this.userContext.browser.session.send(
       'emulation.setTimezoneOverride',
       {
@@ -613,6 +653,17 @@ export class BrowsingContext extends EventEmitter<{
         contexts: [this.id],
       },
     );
+  }
+
+  @throwIfDisposed<BrowsingContext>(context => {
+    // SAFETY: Disposal implies this exists.
+    return context.#reason!;
+  })
+  async setLocaleOverride(locale?: string): Promise<void> {
+    await this.userContext.browser.session.send('emulation.setLocaleOverride', {
+      locale: locale ?? null,
+      contexts: [this.id],
+    });
   }
 
   @throwIfDisposed<BrowsingContext>(context => {
@@ -695,7 +746,7 @@ export class BrowsingContext extends EventEmitter<{
   override [disposeSymbol](): void {
     this.#reason ??=
       'Browsing context already closed, probably because the user context closed.';
-    this.emit('closed', {reason: this.#reason});
+    this.emit('closed', this.#reason);
 
     this.#disposables.dispose();
     super[disposeSymbol]();
@@ -727,13 +778,18 @@ export class BrowsingContext extends EventEmitter<{
   })
   async locateNodes(
     locator: Bidi.BrowsingContext.Locator,
-    startNodes: [Bidi.Script.SharedReference, ...Bidi.Script.SharedReference[]],
+    startNodes: Bidi.Script.SharedReference[] = [],
   ): Promise<Bidi.Script.NodeRemoteValue[]> {
     // TODO: add other locateNodes options if needed.
     const result = await this.#session.send('browsingContext.locateNodes', {
       context: this.id,
       locator,
-      startNodes: startNodes.length ? startNodes : undefined,
+      startNodes: startNodes.length
+        ? (startNodes as [
+            Bidi.Script.SharedReference,
+            ...Bidi.Script.SharedReference[],
+          ])
+        : undefined,
     });
     return result.result.nodes;
   }
@@ -757,6 +813,22 @@ export class BrowsingContext extends EventEmitter<{
   async setUserAgent(userAgent: string | null): Promise<void> {
     await this.#session.send('emulation.setUserAgentOverride', {
       userAgent,
+      contexts: [this.id],
+    });
+  }
+
+  async setClientHintsOverride(
+    clientHints: Bidi.BidiUaClientHints.UserAgentClientHints.ClientHintsMetadata | null,
+  ): Promise<void> {
+    if (clientHints === null && !this.#clientHintsAreSet) {
+      // Ignore the call, as the client hints are not supposed to be changed. Required to
+      // avoid breakage with browsers that don't support client hints emulation.
+      return;
+    }
+    this.#clientHintsAreSet = true;
+
+    await this.#session.send('userAgentClientHints.setClientHintsOverride', {
+      clientHints,
       contexts: [this.id],
     });
   }

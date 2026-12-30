@@ -4,11 +4,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import {mkdtempSync, readdirSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {describe, it} from 'node:test';
 
 import expect from 'expect';
 
 import {FirefoxLauncher} from './FirefoxLauncher.js';
+import type {PuppeteerNode} from './PuppeteerNode.js';
 
 describe('FirefoxLauncher', function () {
   describe('getPreferences', function () {
@@ -19,6 +23,69 @@ describe('FirefoxLauncher', function () {
       expect(prefs['test']).toBe(1);
       expect(prefs['fission.bfcacheInParent']).toBe(undefined);
       expect(prefs['fission.webContentIsolationStrategy']).toBe(0);
+    });
+  });
+
+  describe('launch', function () {
+    it('should reject blocklist for the default Firefox WebDriver BiDi protocol', async () => {
+      const launcher = new FirefoxLauncher({} as PuppeteerNode, () => {
+        return undefined;
+      });
+
+      await expect(
+        launcher.launch({
+          blocklist: ['https://example.com/*'],
+        }),
+      ).rejects.toThrow(
+        'blocklist and allowlist are only supported with the CDP protocol',
+      );
+    });
+
+    it('should remove the temporary profile when pipe connections are rejected', async () => {
+      const temporaryDirectory = mkdtempSync(
+        join(tmpdir(), 'puppeteer-firefox-pipe-'),
+      );
+      const launcher = new FirefoxLauncher(
+        {
+          configuration: () => {
+            return Promise.resolve({temporaryDirectory});
+          },
+        } as unknown as PuppeteerNode,
+        () => {
+          return undefined;
+        },
+      );
+
+      await expect(
+        launcher.launch({
+          executablePath: process.execPath,
+          args: ['--remote-debugging-pipe'],
+        }),
+      ).rejects.toThrow(
+        'Pipe connections are not supported with Firefox and WebDriver BiDi',
+      );
+
+      expect(readdirSync(temporaryDirectory)).toEqual([]);
+      rmSync(temporaryDirectory, {recursive: true, force: true});
+    });
+  });
+
+  describe('cleanUserDataDir', function () {
+    it('should remove the user.js it created in a custom profile', async () => {
+      const userDataDir = mkdtempSync(join(tmpdir(), 'puppeteer-firefox-'));
+      const launcher = new FirefoxLauncher({} as PuppeteerNode, () => {
+        return undefined;
+      });
+
+      const {isTempUserDataDir} = await launcher.computeLaunchArguments({
+        executablePath: process.execPath,
+        userDataDir,
+      });
+      expect(readdirSync(userDataDir)).toContain('user.js');
+
+      await launcher.cleanUserDataDir(userDataDir, {isTemp: isTempUserDataDir});
+      expect(readdirSync(userDataDir)).toEqual([]);
+      rmSync(userDataDir, {recursive: true, force: true});
     });
   });
 });

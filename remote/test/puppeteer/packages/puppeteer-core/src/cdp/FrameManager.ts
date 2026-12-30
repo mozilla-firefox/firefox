@@ -6,18 +6,23 @@
 
 import type {Protocol} from 'devtools-protocol';
 
+import type {Browser, InputVisualizationOptions} from '../api/Browser.js';
 import {type CDPSession, CDPSessionEvent} from '../api/CDPSession.js';
 import {FrameEvent} from '../api/Frame.js';
-import type {NewDocumentScriptEvaluation} from '../api/Page.js';
+import {PageEvent, type NewDocumentScriptEvaluation} from '../api/Page.js';
+import type {WebWorker} from '../api/WebWorker.js';
+import {DEBUG_PREFIXES, type Logger} from '../common/Debug.js';
 import {EventEmitter} from '../common/EventEmitter.js';
 import type {TimeoutSettings} from '../common/TimeoutSettings.js';
-import {debugError, PuppeteerURL, UTILITY_WORLD_NAME} from '../common/util.js';
+import {PuppeteerURL, UTILITY_WORLD_NAME} from '../common/util.js';
 import {assert} from '../util/assert.js';
 import {Deferred} from '../util/Deferred.js';
-import {disposeSymbol} from '../util/disposable.js';
+import {DisposableStack, disposeSymbol} from '../util/disposable.js';
 import {isErrorLike} from '../util/ErrorLike.js';
 
 import type {Binding} from './Binding.js';
+import type {CdpBrowser} from './Browser.js';
+import {CdpIssue} from './CdpIssue.js';
 import {CdpPreloadScript} from './CdpPreloadScript.js';
 import type {CdpCDPSession} from './CdpSession.js';
 import {isTargetClosedError} from './Connection.js';
@@ -27,14 +32,13 @@ import {CdpFrame} from './Frame.js';
 import type {FrameManagerEvents} from './FrameManagerEvents.js';
 import {FrameManagerEvent} from './FrameManagerEvents.js';
 import {FrameTree} from './FrameTree.js';
-import type {IsolatedWorld} from './IsolatedWorld.js';
+import {IsolatedWorld} from './IsolatedWorld.js';
 import {MAIN_WORLD, PUPPETEER_WORLD} from './IsolatedWorlds.js';
 import {NetworkManager} from './NetworkManager.js';
 import type {CdpPage} from './Page.js';
 import type {CdpTarget} from './Target.js';
 
-const TIME_FOR_WAITING_FOR_SWAP = 100; // ms.
-
+const CHROME_EXTENSION_PREFIX = 'chrome-extension://';
 /**
  * A frame manager manages the frames for a given {@link Page | page}.
  *
@@ -48,15 +52,17 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
   #client: CdpCDPSession;
   #scriptsToEvaluateOnNewDocument = new Map<string, CdpPreloadScript>();
   #bindings = new Set<Binding>();
+  #inputVisualization: Required<InputVisualizationOptions>;
 
   _frameTree = new FrameTree<CdpFrame>();
 
   /**
-   * Set of frame IDs stored to indicate if a frame has received a
-   * frameNavigated event so that frame tree responses could be ignored as the
-   * frameNavigated event usually contains the latest information.
+   * For each session, the IDs of the frames that have received a
+   * frameNavigated event on that session. The frame tree response of the
+   * session is ignored for these frames because the frameNavigated event
+   * usually contains the latest information.
    */
-  #frameNavigatedReceived = new Set<string>();
+  #frameNavigatedReceived = new WeakMap<CDPSession, Set<string>>();
 
   #deviceRequestPromptManagerMap = new WeakMap<
     CDPSession,
@@ -64,6 +70,7 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
   >();
 
   #frameTreeHandled?: Deferred<void>;
+  #logger: Logger;
 
   get timeoutSettings(): TimeoutSettings {
     return this.#timeoutSettings;
@@ -81,18 +88,24 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
     client: CdpCDPSession,
     page: CdpPage,
     timeoutSettings: TimeoutSettings,
+    logger: Logger,
   ) {
-    super();
+    super(undefined, logger);
     this.#client = client;
     this.#page = page;
+    this.#inputVisualization = {...page._inputVisualization()};
     this.#networkManager = new NetworkManager(
       this,
       page.browser().isNetworkEnabled(),
+      logger,
     );
     this.#timeoutSettings = timeoutSettings;
+    this.#logger = logger;
     this.setupEventListeners(this.#client);
     client.once(CDPSessionEvent.Disconnected, () => {
-      this.#onClientDisconnect().catch(debugError);
+      void this.#onClientDisconnect(client).catch(error => {
+        this.#logger?.(DEBUG_PREFIXES.error)?.(error);
+      });
     });
   }
 
@@ -101,15 +114,21 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
    * disconnect means that the frame is removed or if it will be replaced by a
    * new frame. Therefore, we wait for a swap event.
    */
-  async #onClientDisconnect() {
+  async #onClientDisconnect(client: CdpCDPSession) {
     const mainFrame = this._frameTree.getMainFrame();
     if (!mainFrame) {
       return;
     }
 
-    if (!this.#page.browser().connected) {
-      // If the browser is not connected we know
-      // that activation will not happen
+    // If the disconnected client is not the current one, it means a swap
+    // has already happened.
+    if (this.#client !== client) {
+      return;
+    }
+
+    if (!this.#page.browser().connected || this.#page.isClosed()) {
+      // If the browser is not connected or the page is closed, we know
+      // that activation will not happen.
       this.#removeFramesRecursively(mainFrame);
       return;
     }
@@ -117,13 +136,18 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
     for (const child of mainFrame.childFrames()) {
       this.#removeFramesRecursively(child);
     }
-    const swapped = Deferred.create<void>({
-      timeout: TIME_FOR_WAITING_FOR_SWAP,
-      message: 'Frame was not swapped',
-    });
-    mainFrame.once(FrameEvent.FrameSwappedByActivation, () => {
+    const swapped = Deferred.create<void>();
+    using subscriptions = new DisposableStack();
+    const frameEmitter = subscriptions.use(new EventEmitter(mainFrame));
+    const pageEmitter = subscriptions.use(new EventEmitter(this.#page));
+
+    frameEmitter.once(FrameEvent.FrameSwappedByActivation, () => {
       swapped.resolve();
     });
+    pageEmitter.once(PageEvent.Close, () => {
+      swapped.reject(new Error('Page closed'));
+    });
+
     try {
       await swapped.valueOrThrow();
     } catch {
@@ -140,7 +164,7 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
     this.#client = client;
     const frame = this._frameTree.getMainFrame();
     if (frame) {
-      this.#frameNavigatedReceived.add(this.#client.target()._targetId);
+      this.#navigatedFrames(client).add(this.#client.target()._targetId);
       this._frameTree.removeFrame(frame);
       frame.updateId(this.#client.target()._targetId);
       this._frameTree.addFrame(frame);
@@ -148,7 +172,9 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
     }
     this.setupEventListeners(client);
     client.once(CDPSessionEvent.Disconnected, () => {
-      this.#onClientDisconnect().catch(debugError);
+      void this.#onClientDisconnect(client).catch(error => {
+        this.#logger?.(DEBUG_PREFIXES.error)?.(error);
+      });
     });
     await this.initialize(client, frame);
     await this.#networkManager.addClient(client);
@@ -167,19 +193,20 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
       this.#onFrameAttached(session, event.frameId, event.parentFrameId);
     });
     session.on('Page.frameNavigated', async event => {
-      this.#frameNavigatedReceived.add(event.frame.id);
+      this.#navigatedFrames(session).add(event.frame.id);
       await this.#frameTreeHandled?.valueOrThrow();
-      void this.#onFrameNavigated(event.frame, event.type);
+      void this.#onFrameNavigated(session, event.frame, event.type);
     });
     session.on('Page.navigatedWithinDocument', async event => {
       await this.#frameTreeHandled?.valueOrThrow();
-      this.#onFrameNavigatedWithinDocument(event.frameId, event.url);
+      this.#onFrameNavigatedWithinDocument(session, event.frameId, event.url);
     });
     session.on(
       'Page.frameDetached',
       async (event: Protocol.Page.FrameDetachedEvent) => {
         await this.#frameTreeHandled?.valueOrThrow();
         this.#onFrameDetached(
+          session,
           event.frameId,
           event.reason as Protocol.Page.FrameDetachedEventReason,
         );
@@ -187,11 +214,11 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
     );
     session.on('Page.frameStartedLoading', async event => {
       await this.#frameTreeHandled?.valueOrThrow();
-      this.#onFrameStartedLoading(event.frameId);
+      this.#onFrameStartedLoading(session, event.frameId);
     });
     session.on('Page.frameStoppedLoading', async event => {
       await this.#frameTreeHandled?.valueOrThrow();
-      this.#onFrameStoppedLoading(event.frameId);
+      this.#onFrameStoppedLoading(session, event.frameId);
     });
     session.on('Runtime.executionContextCreated', async event => {
       await this.#frameTreeHandled?.valueOrThrow();
@@ -199,8 +226,82 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
     });
     session.on('Page.lifecycleEvent', async event => {
       await this.#frameTreeHandled?.valueOrThrow();
-      this.#onLifecycleEvent(event);
+      this.#onLifecycleEvent(session, event);
     });
+    session.on('Audits.issueAdded', event => {
+      this.#page.emit(PageEvent.Issue, new CdpIssue(event.issue));
+    });
+  }
+
+  #navigatedFrames(session: CDPSession): Set<string> {
+    let frameIds = this.#frameNavigatedReceived.get(session);
+    if (!frameIds) {
+      frameIds = new Set();
+      this.#frameNavigatedReceived.set(session, frameIds);
+    }
+    return frameIds;
+  }
+
+  /**
+   * Returns the session of the iframe target that has the frame as its root
+   * frame, if the target manager reported such a target.
+   */
+  #targetSession(frameId: string): CDPSession | undefined {
+    return this.#client
+      .target()
+      ._targetManager()
+      .getFrameTarget(frameId)
+      ?._session();
+  }
+
+  /**
+   * Returns the session that the frame belongs to: the session of the
+   * nearest iframe target in the ancestor chain, or the session of the page.
+   * Only the target manager defines the targets, the events of a session do
+   * not change the result.
+   */
+  #sessionOf(frame: CdpFrame): CDPSession {
+    let current: CdpFrame | null = frame;
+    while (current) {
+      if (!current._parentId) {
+        return this.#client;
+      }
+      const session = this.#targetSession(current._id);
+      if (session) {
+        return session;
+      }
+      current = this.frame(current._parentId);
+    }
+    // A part of the ancestor chain is not known yet.
+    return frame.client;
+  }
+
+  #belongsTo(frame: CdpFrame, session: CDPSession): boolean {
+    return this.#sessionOf(frame) === session;
+  }
+
+  /**
+   * Returns the frame if its events are expected on the given session.
+   */
+  #frameOf(session: CDPSession, frameId: string): CdpFrame | null {
+    const frame = this.frame(frameId);
+    if (!frame || !this.#belongsTo(frame, session)) {
+      return null;
+    }
+    return frame;
+  }
+
+  /**
+   * Sets the client of the frame and of the descendants that do not have a
+   * target of their own.
+   */
+  #updateClients(frame: CdpFrame): void {
+    frame.updateClient(this.#sessionOf(frame));
+    for (const child of frame.childFrames()) {
+      if (!this.#targetSession(child._id)) {
+        this.#updateClients(child);
+      }
+    }
   }
 
   async initialize(client: CDPSession, frame?: CdpFrame | null): Promise<void> {
@@ -231,6 +332,9 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
         ...(frame ? Array.from(this.#bindings.values()) : []).map(binding => {
           return frame?.addExposedFunctionBinding(binding);
         }),
+        this.#page.browser().isIssuesEnabled() && client.send('Audits.enable'),
+        this.#inputVisualization.clicks &&
+          client.send('Page.setInputVisualization', this.#inputVisualization),
       ]);
     } catch (error) {
       this.#frameTreeHandled?.resolve();
@@ -247,6 +351,14 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
     return this.#page;
   }
 
+  browser(): Browser {
+    return this.#page.browser();
+  }
+
+  worker(client: CDPSession): WebWorker | null {
+    return this.#page.worker(client);
+  }
+
   mainFrame(): CdpFrame {
     const mainFrame = this._frameTree.getMainFrame();
     assert(mainFrame, 'Requesting main frame too early!');
@@ -261,22 +373,76 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
     return this._frameTree.getById(frameId) || null;
   }
 
-  async addExposedFunctionBinding(binding: Binding): Promise<void> {
-    this.#bindings.add(binding);
+  async #forEachFrame(
+    action: (frame: CdpFrame) => Promise<unknown>,
+  ): Promise<void> {
     await Promise.all(
       this.frames().map(async frame => {
-        return await frame.addExposedFunctionBinding(binding);
+        // The client can change while the action is in progress.
+        const client = frame._client();
+        try {
+          await action(frame);
+        } catch (error) {
+          // Only an out-of-process frame has a session of its own to lose.
+          if (
+            client === this.#client ||
+            !isErrorLike(error) ||
+            !isTargetClosedError(error)
+          ) {
+            throw error;
+          }
+        }
       }),
     );
   }
 
-  async removeExposedFunctionBinding(binding: Binding): Promise<void> {
-    this.#bindings.delete(binding);
-    await Promise.all(
-      this.frames().map(async frame => {
-        return await frame.removeExposedFunctionBinding(binding);
+  /**
+   * Sends the input visualization configuration to the session of the main
+   * frame and to the session of each out-of-process frame, and stores it for
+   * frames of this page that attach later.
+   */
+  async setInputVisualization(
+    options: InputVisualizationOptions | null,
+  ): Promise<void> {
+    this.#inputVisualization = {clicks: options?.clicks ?? false};
+    const clients = new Set(
+      this.frames().map(frame => {
+        return frame._client();
       }),
     );
+    await Promise.all(
+      Array.from(clients).map(async client => {
+        try {
+          await client.send(
+            'Page.setInputVisualization',
+            this.#inputVisualization,
+          );
+        } catch (error) {
+          // Only an out-of-process frame has a session of its own to lose.
+          if (
+            client === this.#client ||
+            !isErrorLike(error) ||
+            !isTargetClosedError(error)
+          ) {
+            throw error;
+          }
+        }
+      }),
+    );
+  }
+
+  async addExposedFunctionBinding(binding: Binding): Promise<void> {
+    this.#bindings.add(binding);
+    await this.#forEachFrame(frame => {
+      return frame.addExposedFunctionBinding(binding);
+    });
+  }
+
+  async removeExposedFunctionBinding(binding: Binding): Promise<void> {
+    this.#bindings.delete(binding);
+    await this.#forEachFrame(frame => {
+      return frame.removeExposedFunctionBinding(binding);
+    });
   }
 
   async evaluateOnNewDocument(
@@ -296,11 +462,9 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
 
     this.#scriptsToEvaluateOnNewDocument.set(identifier, preloadScript);
 
-    await Promise.all(
-      this.frames().map(async frame => {
-        return await frame.addPreloadScript(preloadScript);
-      }),
-    );
+    await this.#forEachFrame(frame => {
+      return frame.addPreloadScript(preloadScript);
+    });
 
     return {identifier};
   }
@@ -326,7 +490,9 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
           .send('Page.removeScriptToEvaluateOnNewDocument', {
             identifier,
           })
-          .catch(debugError);
+          .catch(error => {
+            this.#logger?.(DEBUG_PREFIXES.error)?.(error);
+          });
       }),
     );
   }
@@ -341,7 +507,33 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
       frame.updateClient(target._session()!);
     }
     this.setupEventListeners(target._session()!);
-    void this.initialize(target._session()!, frame);
+    void this.initialize(target._session()!, frame).catch(error => {
+      this.#logger?.(DEBUG_PREFIXES.error)?.(error);
+    });
+  }
+
+  onDetachedFromTarget(target: CdpTarget): void {
+    if (target._getTargetInfo().type !== 'iframe') {
+      return;
+    }
+    const frame = this.frame(target._targetId);
+    if (frame) {
+      // The frame is in the same process as its parent frame again or it is
+      // about to be removed.
+      //
+      // If an OOP iframe becomes a normal iframe again, Chrome removes the
+      // target when the navigation is ready to commit. The session of the
+      // parent frame reports Page.frameAttached, Page.frameNavigated and
+      // Runtime.executionContextCreated for the frame after the commit.
+      // Thus, the frame must belong to the session of the parent frame
+      // before these events arrive. The events that the session of the
+      // parent frame reports for the frame while the target is attached are
+      // not handled.
+      //
+      // If an OOP iframe is removed, Page.frameDetached arrives before the
+      // target is gone, and the frame is not known here.
+      this.#updateClients(frame);
+    }
   }
 
   _deviceRequestPromptManager(
@@ -358,8 +550,11 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
     return manager;
   }
 
-  #onLifecycleEvent(event: Protocol.Page.LifecycleEventEvent): void {
-    const frame = this.frame(event.frameId);
+  #onLifecycleEvent(
+    session: CDPSession,
+    event: Protocol.Page.LifecycleEventEvent,
+  ): void {
+    const frame = this.#frameOf(session, event.frameId);
     if (!frame) {
       return;
     }
@@ -368,16 +563,16 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
     frame.emit(FrameEvent.LifecycleEvent, undefined);
   }
 
-  #onFrameStartedLoading(frameId: string): void {
-    const frame = this.frame(frameId);
+  #onFrameStartedLoading(session: CDPSession, frameId: string): void {
+    const frame = this.#frameOf(session, frameId);
     if (!frame) {
       return;
     }
     frame._onLoadingStarted();
   }
 
-  #onFrameStoppedLoading(frameId: string): void {
-    const frame = this.frame(frameId);
+  #onFrameStoppedLoading(session: CDPSession, frameId: string): void {
+    const frame = this.#frameOf(session, frameId);
     if (!frame) {
       return;
     }
@@ -390,17 +585,19 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
     session: CDPSession,
     frameTree: Protocol.Page.FrameTree,
   ): void {
-    if (frameTree.frame.parentId) {
-      this.#onFrameAttached(
-        session,
-        frameTree.frame.id,
-        frameTree.frame.parentId,
-      );
+    const parentId = this.#parentFrameId(
+      session,
+      frameTree.frame.id,
+      frameTree.frame.parentId,
+    );
+    if (parentId) {
+      this.#onFrameAttached(session, frameTree.frame.id, parentId);
     }
-    if (!this.#frameNavigatedReceived.has(frameTree.frame.id)) {
-      void this.#onFrameNavigated(frameTree.frame, 'Navigation');
+    const navigatedFrames = this.#navigatedFrames(session);
+    if (!navigatedFrames.has(frameTree.frame.id)) {
+      void this.#onFrameNavigated(session, frameTree.frame, 'Navigation');
     } else {
-      this.#frameNavigatedReceived.delete(frameTree.frame.id);
+      navigatedFrames.delete(frameTree.frame.id);
     }
 
     if (!frameTree.childFrames) {
@@ -412,6 +609,25 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
     }
   }
 
+  /**
+   * For the root frame of an iframe target, the target info provides the
+   * parent frame.
+   */
+  #parentFrameId(
+    session: CDPSession,
+    frameId: string,
+    parentFrameId: string | undefined,
+  ): string | undefined {
+    const target = this.#client
+      .target()
+      ._targetManager()
+      .getFrameTarget(frameId);
+    if (target?._session() === session) {
+      return target._getTargetInfo().parentFrameId ?? parentFrameId;
+    }
+    return parentFrameId;
+  }
+
   #onFrameAttached(
     session: CDPSession,
     frameId: string,
@@ -419,29 +635,55 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
   ): void {
     let frame = this.frame(frameId);
     if (frame) {
-      const parentFrame = this.frame(parentFrameId);
-      if (session && parentFrame && frame.client !== parentFrame?.client) {
-        // If an OOP iframes becomes a normal iframe
-        // again it is first attached to the parent frame before the
-        // target is removed.
-        frame.updateClient(session);
-      }
+      // The session of a known frame only changes when the target manager
+      // reports that the target of the frame is attached or gone. If an OOP
+      // iframe becomes a normal iframe again, its target is gone before this
+      // event arrives (see onDetachedFromTarget).
       return;
     }
 
-    frame = new CdpFrame(this, frameId, parentFrameId, session);
+    const parentFrame = this.frame(parentFrameId);
+    const targetSession = this.#targetSession(frameId);
+    if (
+      targetSession !== session &&
+      parentFrame &&
+      !this.#belongsTo(parentFrame, session)
+    ) {
+      // A frame is reported on the session of its target or on the session
+      // of its parent frame.
+      return;
+    }
+
+    frame = new CdpFrame(
+      this,
+      frameId,
+      parentFrameId,
+      targetSession ?? session,
+      this.#logger,
+    );
     this._frameTree.addFrame(frame);
     this.emit(FrameManagerEvent.FrameAttached, frame);
   }
 
   async #onFrameNavigated(
+    session: CDPSession,
     framePayload: Protocol.Page.Frame,
     navigationType: Protocol.Page.NavigationType,
   ): Promise<void> {
     const frameId = framePayload.id;
-    const isMainFrame = !framePayload.parentId;
 
     let frame = this._frameTree.getById(frameId);
+    const isMainFrame = !framePayload.parentId;
+
+    // A frame navigation is reported on the session of the frame. A new main
+    // frame is reported on the session of the page.
+    if (
+      frame
+        ? !this.#belongsTo(frame, session)
+        : isMainFrame && session !== this.#client
+    ) {
+      return;
+    }
 
     // Detach all child frames first.
     if (frame) {
@@ -458,14 +700,24 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
         frame._id = frameId;
       } else {
         // Initial main frame navigation.
-        frame = new CdpFrame(this, frameId, undefined, this.#client);
+        frame = new CdpFrame(
+          this,
+          frameId,
+          undefined,
+          this.#client,
+          this.#logger,
+        );
       }
       this._frameTree.addFrame(frame);
     }
 
     frame = await this._frameTree.waitForFrame(frameId);
+    if (!this.#belongsTo(frame, session)) {
+      return;
+    }
     frame._navigated(framePayload);
     this.emit(FrameManagerEvent.FrameNavigated, frame);
+    this.emit(FrameManagerEvent.FrameNavigatedNewDocument, frame);
     frame.emit(FrameEvent.FrameNavigated, navigationType);
   }
 
@@ -495,31 +747,47 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
               worldName: name,
               grantUniveralAccess: true,
             })
-            .catch(debugError);
+            .catch(error => {
+              this.#logger?.(DEBUG_PREFIXES.error)?.(error);
+            });
         }),
     );
 
     this.#isolatedWorlds.add(key);
   }
 
-  #onFrameNavigatedWithinDocument(frameId: string, url: string): void {
-    const frame = this.frame(frameId);
+  #onFrameNavigatedWithinDocument(
+    session: CDPSession,
+    frameId: string,
+    url: string,
+  ): void {
+    const frame = this.#frameOf(session, frameId);
     if (!frame) {
       return;
     }
     frame._navigatedWithinDocument(url);
-    this.emit(FrameManagerEvent.FrameNavigatedWithinDocument, frame);
     frame.emit(FrameEvent.FrameNavigatedWithinDocument, undefined);
     this.emit(FrameManagerEvent.FrameNavigated, frame);
+    this.emit(FrameManagerEvent.FrameNavigatedWithinDocument, frame);
     frame.emit(FrameEvent.FrameNavigated, 'Navigation');
   }
 
   #onFrameDetached(
+    session: CDPSession,
     frameId: string,
     reason: Protocol.Page.FrameDetachedEventReason,
   ): void {
     const frame = this.frame(frameId);
     if (!frame) {
+      return;
+    }
+    // The detachment is reported on the session of the frame or on the
+    // session of one of its ancestors.
+    let ancestor: CdpFrame | null = frame;
+    while (ancestor && !this.#belongsTo(ancestor, session)) {
+      ancestor = ancestor.parentFrame();
+    }
+    if (!ancestor) {
       return;
     }
     switch (reason) {
@@ -536,17 +804,43 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
     }
   }
 
+  #isExtensionOrigin(origin: string) {
+    return origin.startsWith(CHROME_EXTENSION_PREFIX);
+  }
+
+  #extractExtensionId(origin: string): string | null {
+    if (!origin || !this.#isExtensionOrigin(origin)) {
+      return null;
+    }
+
+    const pathPart = origin.substring(CHROME_EXTENSION_PREFIX.length);
+    const slashIndex = pathPart.indexOf('/');
+
+    // if there's no / it means that pathPart is now the extensionId, otherwise
+    // we take everything until the first /
+    return slashIndex === -1 ? pathPart : pathPart.substring(0, slashIndex);
+  }
+
+  /**
+   * Populates the browser's extension cache so that `Realm.extension()` can
+   * resolve synchronously for extensions not installed via Puppeteer.
+   */
+  #ensureExtensionCached(extId: string): void {
+    (this.#page.browser() as CdpBrowser)._prefetchExtension(extId);
+  }
+
   #onExecutionContextCreated(
     contextPayload: Protocol.Runtime.ExecutionContextDescription,
     session: CDPSession,
   ): void {
     const auxData = contextPayload.auxData as {frameId?: string} | undefined;
+    const origin = contextPayload.origin;
     const frameId = auxData && auxData.frameId;
     const frame = typeof frameId === 'string' ? this.frame(frameId) : undefined;
     let world: IsolatedWorld | undefined;
     if (frame) {
       // Only care about execution contexts created for the current session.
-      if (frame.client !== session) {
+      if (frame.client !== session || !this.#belongsTo(frame, session)) {
         return;
       }
       if (contextPayload.auxData && contextPayload.auxData['isDefault']) {
@@ -556,8 +850,34 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
         // connections so we might end up creating multiple isolated worlds.
         // We can use either.
         world = frame.worlds[PUPPETEER_WORLD];
+      } else if (this.#isExtensionOrigin(origin)) {
+        const extId = this.#extractExtensionId(origin);
+
+        if (!extId) {
+          this.#logger?.(DEBUG_PREFIXES.error)?.(
+            'Error while parsing extension id',
+          );
+          return;
+        }
+
+        if (frame.extensionWorlds[extId]) {
+          world = frame.extensionWorlds[extId];
+        } else {
+          world = new IsolatedWorld(
+            frame,
+            this.timeoutSettings,
+            extId,
+            this.#logger,
+          );
+          frame.extensionWorlds[extId] = world;
+          frame.registerWorldListeners(world);
+          world.origin = origin;
+          world.setWorldId(extId);
+          this.#ensureExtensionCached(extId);
+        }
       }
     }
+
     // If there is no world, the context is not meant to be handled by us.
     if (!world) {
       return;
@@ -566,6 +886,7 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
       frame?.client || this.#client,
       contextPayload,
       world,
+      this.#logger,
     );
     world.setContext(context);
   }
@@ -574,9 +895,11 @@ export class FrameManager extends EventEmitter<FrameManagerEvents> {
     for (const child of frame.childFrames()) {
       this.#removeFramesRecursively(child);
     }
-    frame[disposeSymbol]();
     this._frameTree.removeFrame(frame);
     this.emit(FrameManagerEvent.FrameDetached, frame);
     frame.emit(FrameEvent.FrameDetached, frame);
+    // Needs to be last to ensure events
+    // sent before handlers are cleared.
+    frame[disposeSymbol]();
   }
 }

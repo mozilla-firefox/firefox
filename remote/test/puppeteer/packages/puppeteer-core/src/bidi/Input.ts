@@ -6,7 +6,6 @@
 
 import * as Bidi from 'webdriver-bidi-protocol';
 
-import type {Point} from '../api/ElementHandle.js';
 import {
   Keyboard,
   Mouse,
@@ -23,6 +22,7 @@ import {
 } from '../api/Input.js';
 import {UnsupportedOperation} from '../common/Errors.js';
 import {TouchError} from '../common/Errors.js';
+import {MouseStateTracker} from '../common/MouseStateTracker.js';
 import type {KeyInput} from '../common/USKeyboardLayout.js';
 
 import type {BidiPage} from './Page.js';
@@ -51,19 +51,30 @@ enum ActionType {
   Scroll = 'scroll',
 }
 
-const getBidiKeyValue = (key: KeyInput) => {
+type SingleCharKey<K extends string> = K extends `${infer _}${infer Rest}`
+  ? Rest extends ''
+    ? K
+    : never
+  : never;
+
+const isSingleCharKey = (key: KeyInput): key is SingleCharKey<KeyInput> => {
+  // Measures the number of code points rather than UTF-16 code units.
+  return [...key].length === 1;
+};
+
+const getBidiKeyValue = (key: KeyInput): string => {
   switch (key) {
     case '\r':
     case '\n':
       key = 'Enter';
       break;
   }
-  // Measures the number of code points rather than UTF-16 code units.
-  if ([...key].length === 1) {
+  if (isSingleCharKey(key)) {
     return key;
   }
   switch (key) {
     case 'Cancel':
+    case 'Abort':
       return '\uE001';
     case 'Help':
       return '\uE002';
@@ -74,6 +85,8 @@ const getBidiKeyValue = (key: KeyInput) => {
     case 'Clear':
       return '\uE005';
     case 'Enter':
+      return '\uE006';
+    case 'NumpadEnter':
       return '\uE007';
     case 'Shift':
     case 'ShiftLeft':
@@ -268,10 +281,64 @@ const getBidiKeyValue = (key: KeyInput) => {
     case 'BracketRight':
       return ']';
     case 'Quote':
-      return '"';
-    default:
-      throw new Error(`Unknown key: "${key}"`);
+      return "'";
+    case 'Space':
+      return ' ';
+    // Keys not supported by WebDriver BiDi:
+    case 'Power':
+    case 'Eject':
+    case 'CapsLock':
+    case 'Convert':
+    case 'NonConvert':
+    case 'Select':
+    case 'Open':
+    case 'PrintScreen':
+    case 'ContextMenu':
+    case 'F13':
+    case 'F14':
+    case 'F15':
+    case 'F16':
+    case 'F17':
+    case 'F18':
+    case 'F19':
+    case 'F20':
+    case 'F21':
+    case 'F22':
+    case 'F23':
+    case 'F24':
+    case 'NumLock':
+    case 'ScrollLock':
+    case 'AudioVolumeMute':
+    case 'AudioVolumeDown':
+    case 'AudioVolumeUp':
+    case 'MediaTrackNext':
+    case 'MediaTrackPrevious':
+    case 'MediaStop':
+    case 'MediaPlayPause':
+    case 'AltGraph':
+    case 'Props':
+    case 'Accept':
+    case 'ModeChange':
+    case 'Print':
+    case 'Execute':
+    case 'Attn':
+    case 'CrSel':
+    case 'ExSel':
+    case 'EraseEof':
+    case 'Play':
+    case 'ZoomOut':
+    case 'SoftLeft':
+    case 'SoftRight':
+    case 'Camera':
+    case 'Call':
+    case 'EndCall':
+    case 'VolumeDown':
+    case 'VolumeUp':
+      throw new UnsupportedOperation(
+        `Key "${key}" is not supported by WebDriver BiDi.`,
+      );
   }
+  throw new Error(`Unknown key: "${key satisfies never}"`);
 };
 
 /**
@@ -430,6 +497,10 @@ export interface BidiTouchMoveOptions {
   origin?: Bidi.Input.Origin;
 }
 
+const isViewportOrigin = (origin?: Bidi.Input.Origin) => {
+  return origin === undefined || origin === 'viewport';
+};
+
 const getBidiButton = (button: MouseButton) => {
   switch (button) {
     case MouseButton.Left:
@@ -450,7 +521,7 @@ const getBidiButton = (button: MouseButton) => {
  */
 export class BidiMouse extends Mouse {
   #page: BidiPage;
-  #lastMovePoint: Point = {x: 0, y: 0};
+  #state = new MouseStateTracker();
 
   constructor(page: BidiPage) {
     super();
@@ -458,8 +529,10 @@ export class BidiMouse extends Mouse {
   }
 
   override async reset(): Promise<void> {
-    this.#lastMovePoint = {x: 0, y: 0};
-    await this.#page.mainFrame().browsingContext.releaseActions();
+    await this.#state.withTransaction(updateState => {
+      updateState({position: {x: 0, y: 0}});
+      return this.#page.mainFrame().browsingContext.releaseActions();
+    });
   }
 
   override async move(
@@ -467,7 +540,7 @@ export class BidiMouse extends Mouse {
     y: number,
     options: Readonly<BidiMouseMoveOptions> = {},
   ): Promise<void> {
-    const from = this.#lastMovePoint;
+    const from = this.#state.position;
     const to = {
       x: Math.round(x),
       y: Math.round(y),
@@ -488,14 +561,18 @@ export class BidiMouse extends Mouse {
       origin: options.origin,
     });
     // https://w3c.github.io/webdriver-bidi/#command-input-performActions:~:text=input.PointerMoveAction%20%3D%20%7B%0A%20%20type%3A%20%22pointerMove%22%2C%0A%20%20x%3A%20js%2Dint%2C
-    this.#lastMovePoint = to;
-    await this.#page.mainFrame().browsingContext.performActions([
-      {
-        type: SourceActionsType.Pointer,
-        id: InputId.Mouse,
-        actions,
-      },
-    ]);
+    await this.#state.withTransaction(updateState => {
+      if (isViewportOrigin(options.origin)) {
+        updateState({position: to});
+      }
+      return this.#page.mainFrame().browsingContext.performActions([
+        {
+          type: SourceActionsType.Pointer,
+          id: InputId.Mouse,
+          actions,
+        },
+      ]);
+    });
   }
 
   override async down(options: Readonly<MouseOptions> = {}): Promise<void> {
@@ -533,11 +610,14 @@ export class BidiMouse extends Mouse {
     y: number,
     options: Readonly<BidiMouseClickOptions> = {},
   ): Promise<void> {
+    const to = {
+      x: Math.round(x),
+      y: Math.round(y),
+    };
     const actions: Bidi.Input.PointerSourceAction[] = [
       {
         type: ActionType.PointerMove,
-        x: Math.round(x),
-        y: Math.round(y),
+        ...to,
         origin: options.origin,
       },
     ];
@@ -560,13 +640,18 @@ export class BidiMouse extends Mouse {
       });
     }
     actions.push(pointerUpAction);
-    await this.#page.mainFrame().browsingContext.performActions([
-      {
-        type: SourceActionsType.Pointer,
-        id: InputId.Mouse,
-        actions,
-      },
-    ]);
+    await this.#state.withTransaction(updateState => {
+      if (isViewportOrigin(options.origin)) {
+        updateState({position: to});
+      }
+      return this.#page.mainFrame().browsingContext.performActions([
+        {
+          type: SourceActionsType.Pointer,
+          id: InputId.Mouse,
+          actions,
+        },
+      ]);
+    });
   }
 
   override async wheel(
@@ -579,10 +664,7 @@ export class BidiMouse extends Mouse {
         actions: [
           {
             type: ActionType.Scroll,
-            ...(this.#lastMovePoint ?? {
-              x: 0,
-              y: 0,
-            }),
+            ...this.#state.position,
             deltaX: options.deltaX ?? 0,
             deltaY: options.deltaY ?? 0,
           },

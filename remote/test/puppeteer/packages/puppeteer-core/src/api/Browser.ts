@@ -15,23 +15,29 @@ import {
   raceWith,
 } from '../../third_party/rxjs/rxjs.js';
 import type {ProtocolType} from '../common/ConnectOptions.js';
+import type {ConsoleMessage} from '../common/ConsoleMessage.js';
 import type {
   Cookie,
   CookieData,
   DeleteCookiesRequest,
 } from '../common/Cookie.js';
+import {DEBUG_PREFIXES, type Logger} from '../common/Debug.js';
 import type {DownloadBehavior} from '../common/DownloadBehavior.js';
+import {UnsupportedOperation} from '../common/Errors.js';
 import {EventEmitter, type EventType} from '../common/EventEmitter.js';
 import {
-  debugError,
   fromEmitterEvent,
   filterAsync,
   timeout,
   fromAbortSignal,
 } from '../common/util.js';
 import {asyncDisposeSymbol, disposeSymbol} from '../util/disposable.js';
+import {Mutex} from '../util/Mutex.js';
 
 import type {BrowserContext} from './BrowserContext.js';
+import type {Extension} from './Extension.js';
+import type {HTTPRequest} from './HTTPRequest.js';
+import type {HTTPResponse} from './HTTPResponse.js';
 import type {Page} from './Page.js';
 import type {Target} from './Target.js';
 /**
@@ -102,6 +108,7 @@ export const WEB_PERMISSION_TO_PROTOCOL_PERMISSION = new Map<
 
 /**
  * @public
+ * @deprecated in favor of {@link PermissionDescriptor}.
  */
 export type Permission =
   | 'accelerometer'
@@ -123,6 +130,22 @@ export type Permission =
   | 'payment-handler'
   | 'persistent-storage'
   | 'pointer-lock';
+
+/**
+ * @public
+ */
+export interface PermissionDescriptor {
+  name: string;
+  userVisibleOnly?: boolean;
+  sysex?: boolean;
+  panTiltZoom?: boolean;
+  allowWithoutSanitization?: boolean;
+}
+
+/**
+ * @public
+ */
+export type PermissionState = 'granted' | 'denied' | 'prompt';
 
 /**
  * @public
@@ -156,11 +179,14 @@ export const enum BrowserEvent {
    */
   Disconnected = 'disconnected',
   /**
-   * Emitted when the URL of a target changes. Contains a {@link Target}
-   * instance.
+   * Emitted when the URL or the {@link Target.subtype | subtype} of a target
+   * changes. Contains a {@link Target} instance.
    *
    * @remarks Note that this includes target changes in all browser
    * contexts.
+   *
+   * With CDP, a prerendered page target emits this event when Chrome
+   * activates it, because Chrome removes its `"prerender"` subtype.
    */
   TargetChanged = 'targetchanged',
   /**
@@ -172,6 +198,10 @@ export const enum BrowserEvent {
    *
    * @remarks Note that this includes target creations in all browser
    * contexts.
+   *
+   * With CDP, this event is also emitted for `"tab"` targets and for targets
+   * with a {@link Target.subtype | subtype}, such as prerendered pages. A new
+   * tab emits this event for its `"tab"` target and for its `"page"` target.
    */
   TargetCreated = 'targetcreated',
   /**
@@ -186,6 +216,115 @@ export const enum BrowserEvent {
    * @internal
    */
   TargetDiscovered = 'targetdiscovered',
+  /**
+   * Emitted when JavaScript within any page or worker in the browser calls
+   * one of the console API methods, e.g. `console.log` or `console.dir`.
+   * Contains a {@link ConsoleMessage} instance.
+   *
+   * @remarks
+   * Use {@link ConsoleMessage.page}, {@link ConsoleMessage.frame} or
+   * {@link ConsoleMessage.worker} to identify the originating context.
+   * Messages from workers have no page or frame: use
+   * {@link ConsoleMessage.worker} for them. Messages logged by the browser
+   * itself (e.g. network errors or violations) can have no page, frame or
+   * worker.
+   *
+   * Events are only delivered for pages and workers that Puppeteer has
+   * attached to, e.g. via {@link Browser.pages} or {@link Target.page}.
+   * Registering the listener before attaching guarantees that console
+   * messages replayed by the browser on attachment are not lost.
+   *
+   * With WebDriver BiDi, console messages that the browser replays while
+   * connecting are delivered once, right after {@link Puppeteer.connect}
+   * resolves: register the listener before awaiting anything else, or they
+   * are missed. Replayed messages can be delivered after messages logged
+   * later.
+   *
+   * Service workers and shared workers are not attached automatically:
+   * their console messages are only delivered after {@link Target.worker}
+   * has been called for their target. With WebDriver BiDi, their console
+   * messages are not reported.
+   *
+   * The {@link ConsoleMessage.args | arguments} are shared with listeners
+   * registered on {@link Page}, {@link WebWorker} and {@link BrowserContext}.
+   * Disposing them in one listener invalidates them for all other listeners.
+   *
+   * @experimental
+   */
+  Console = 'console',
+  /**
+   * Emitted when any page in the browser issues a request. Contains a
+   * {@link HTTPRequest} instance.
+   *
+   * @remarks
+   * Use {@link HTTPRequest.page} or {@link HTTPRequest.frame} to identify
+   * the originating context. Requests from dedicated workers have no page
+   * or frame: use {@link HTTPRequest.worker} for them. Dedicated worker
+   * requests and {@link HTTPRequest.worker} are not supported with
+   * WebDriver BiDi.
+   *
+   * With CDP, events are only delivered for pages that have a {@link Page}
+   * instance, e.g. created via {@link Browser.pages} or {@link Target.page}.
+   * Requests issued before the instance exists, such as the initial
+   * navigation of a popup, are not reported. With WebDriver BiDi, requests
+   * from all pages are reported. Requests from service workers and shared
+   * workers are not reported.
+   *
+   * These listeners only observe requests. Do not call
+   * `request.continue()`, `abort()` or `respond()` from them: they are not
+   * coordinated with page-level handlers (see
+   * {@link https://pptr.dev/guides/network-interception#cooperative-intercept-mode | cooperative intercept mode}).
+   * To intercept requests, use {@link Page.setRequestInterception} with a
+   * {@link PageEvent.Request} listener.
+   *
+   * @experimental
+   */
+  Request = 'request',
+  /**
+   * Emitted when a request issued by any page in the browser is served from
+   * the memory cache. Contains a {@link HTTPRequest} instance.
+   *
+   * @remarks
+   * The same delivery rules as for {@link BrowserEvent.Request} apply.
+   *
+   * @experimental
+   */
+  RequestServedFromCache = 'requestservedfromcache',
+  /**
+   * Emitted when a response is received for a request issued by any page in
+   * the browser. Contains a {@link HTTPResponse} instance.
+   *
+   * @remarks
+   * Use {@link HTTPResponse.request} to access the originating request. The
+   * same delivery rules as for {@link BrowserEvent.Request} apply.
+   *
+   * @experimental
+   */
+  Response = 'response',
+  /**
+   * Emitted when a request issued by any page in the browser fails, for
+   * example by timing out. Contains a {@link HTTPRequest} instance.
+   *
+   * @remarks
+   * HTTP error responses, such as 404 or 503, are still successful responses
+   * from HTTP standpoint, so the request completes with
+   * {@link BrowserEvent.RequestFinished} and not with
+   * {@link BrowserEvent.RequestFailed}. The same delivery rules as for
+   * {@link BrowserEvent.Request} apply.
+   *
+   * @experimental
+   */
+  RequestFailed = 'requestfailed',
+  /**
+   * Emitted when a request issued by any page in the browser finishes
+   * successfully. Contains a {@link HTTPRequest} instance.
+   *
+   * @remarks
+   * The same delivery rules as for {@link BrowserEvent.Request} apply.
+   *
+   * @experimental
+   */
+  RequestFinished = 'requestfinished',
 }
 
 /**
@@ -196,6 +335,12 @@ export interface BrowserEvents extends Record<EventType, unknown> {
   [BrowserEvent.TargetCreated]: Target;
   [BrowserEvent.TargetDestroyed]: Target;
   [BrowserEvent.TargetChanged]: Target;
+  [BrowserEvent.Console]: ConsoleMessage;
+  [BrowserEvent.Request]: HTTPRequest;
+  [BrowserEvent.RequestServedFromCache]: HTTPRequest;
+  [BrowserEvent.Response]: HTTPResponse;
+  [BrowserEvent.RequestFailed]: HTTPRequest;
+  [BrowserEvent.RequestFinished]: HTTPRequest;
   /**
    * @internal
    */
@@ -306,6 +451,161 @@ export interface AddScreenParams {
   label?: string;
   isInternal?: boolean;
 }
+/**
+ * @public
+ */
+export interface ExtensionInstallOptions {
+  /**
+   * Whether to enable the extension in Incognito or OTR profiles in Chrome.
+   */
+  enabledInIncognito: boolean;
+}
+
+/**
+ * If the user prefers opening an installed web app in a standalone window or in
+ * a browser tab.
+ *
+ * @public
+ */
+export type PWADisplayMode = 'standalone' | 'browser';
+
+/**
+ * Options for {@link Browser.installPWA}.
+ *
+ * @public
+ */
+export interface InstallPWAOptions {
+  /**
+   * The id from the web app's manifest file, commonly the URL of the site
+   * installing the web app. See
+   * {@link https://web.dev/learn/pwa/web-app-manifest | Web app manifest}.
+   */
+  manifestId: string;
+  /**
+   * The URL used to install the app, or the URL of its signed web bundle.
+   *
+   * This is required because the browser-scoped CDP session has no associated
+   * page from which Chromium could derive an install URL.
+   */
+  installUrlOrBundleUrl: string;
+  /**
+   * Whether the app should open in a standalone window or a browser tab.
+   *
+   * @remarks
+   *
+   * `PWA.install` alone leaves the app at Chromium's default display mode
+   * (`browser`); setting this chains a `PWA.changeAppUserSettings` call to apply
+   * the preference.
+   */
+  displayMode?: PWADisplayMode;
+}
+
+/**
+ * Options for {@link Browser.uninstallPWA}.
+ *
+ * @public
+ */
+export interface UninstallPWAOptions {
+  /**
+   * The id from the web app's manifest file.
+   */
+  manifestId: string;
+}
+
+/**
+ * Options for {@link Browser.launchPWA}.
+ *
+ * @public
+ */
+export interface LaunchPWAOptions {
+  /**
+   * The id from the web app's manifest file.
+   */
+  manifestId: string;
+  /**
+   * An optional URL within the app's scope to launch. Defaults to the app's
+   * start URL.
+   */
+  url?: string;
+  /**
+   * Maximum time in milliseconds to wait for the app's page target to appear.
+   * Defaults to 30 seconds. Pass `0` to disable the timeout.
+   */
+  timeout?: number;
+}
+
+/**
+ * Options for {@link Browser.getPWAState}.
+ *
+ * @public
+ */
+export interface GetPWAStateOptions {
+  /**
+   * The id from the web app's manifest file.
+   */
+  manifestId: string;
+}
+
+/**
+ * The OS-integration state of an installed web app, returned by
+ * {@link Browser.getPWAState}.
+ *
+ * @public
+ */
+export interface PWAState {
+  /**
+   * The current badge count shown on the app icon.
+   */
+  badgeCount: number;
+  /**
+   * The file handlers registered by the app with the OS.
+   */
+  fileHandlers: Protocol.PWA.FileHandler[];
+}
+
+/**
+ * @experimental
+ * @public
+ */
+export interface NetworkRestrictions {
+  /**
+   * A list of {@link https://urlpattern.spec.whatwg.org/ | URLPattern} strings to block.
+   * Mutually exclusive with {@link NetworkRestrictions.allowlist}.
+   * Passing `[]` or omitting this option means no restriction.
+   *
+   * @remarks
+   * URL patterns do not apply to WebRTC and P2P traffic. Setting a blocklist
+   * sets `blockP2P` (requires Chrome 161+) and blocks all WebRTC and P2P
+   * traffic. See {@link ConnectOptions.blocklist}.
+   */
+  blocklist?: string[];
+  /**
+   * A list of {@link https://urlpattern.spec.whatwg.org/ | URLPattern} strings to allow.
+   * Mutually exclusive with {@link NetworkRestrictions.blocklist}.
+   * Passing `[]` or omitting this option means no restriction.
+   *
+   * @remarks
+   * URL patterns do not apply to WebRTC and P2P traffic. Setting an allowlist
+   * sets `blockP2P` (requires Chrome 161+) and blocks all WebRTC and P2P
+   * traffic. See {@link ConnectOptions.allowlist}.
+   */
+  allowlist?: string[];
+}
+
+/**
+ * Options for {@link Browser.visualizeInput} and {@link Page.visualizeInput}.
+ *
+ * @experimental
+ * @public
+ */
+export interface InputVisualizationOptions {
+  /**
+   * Whether to visualize mouse clicks.
+   *
+   * @defaultValue `false`
+   */
+  clicks?: boolean;
+}
 
 /**
  * {@link Browser} represents a browser instance that is either:
@@ -347,11 +647,44 @@ export interface AddScreenParams {
  * @public
  */
 export abstract class Browser extends EventEmitter<BrowserEvents> {
+  #logger: Logger;
+  #pageScreenshotMutex = new Mutex();
+  #screenshotOperationsCount = 0;
+
   /**
    * @internal
    */
-  constructor() {
-    super();
+  constructor(logger: Logger) {
+    super(undefined, logger);
+    this.#logger = logger;
+  }
+
+  /**
+   * @internal
+   */
+  _startScreenshot(): Promise<InstanceType<typeof Mutex.Guard>> {
+    this.#screenshotOperationsCount++;
+    return this.#pageScreenshotMutex.acquire(() => {
+      this.#screenshotOperationsCount--;
+    });
+  }
+
+  /**
+   * @internal
+   */
+  _waitForScreenshotOperations():
+    Promise<InstanceType<typeof Mutex.Guard>> | undefined {
+    if (this.#screenshotOperationsCount === 0) {
+      return undefined;
+    }
+    return this.#pageScreenshotMutex.acquire();
+  }
+
+  /**
+   * @internal
+   */
+  protected get logger(): Logger {
+    return this.#logger;
   }
 
   /**
@@ -442,6 +775,11 @@ export abstract class Browser extends EventEmitter<BrowserEvents> {
    * In case of multiple {@link BrowserContext | browser contexts}, this returns
    * all {@link Target | targets} in all
    * {@link BrowserContext | browser contexts}.
+   *
+   * @remarks
+   *
+   * With CDP, this includes `"tab"` targets and targets with a
+   * {@link Target.subtype | subtype}, such as prerendered pages.
    */
   abstract targets(): Target[];
 
@@ -450,6 +788,69 @@ export abstract class Browser extends EventEmitter<BrowserEvents> {
    * {@link Browser.defaultBrowserContext | default browser context}).
    */
   abstract target(): Target;
+
+  /**
+   * Sets the network conditions (blocklist or allowlist) and re-applies the
+   * conditions to all targets.
+   * To clear all network conditions, omit the argument or pass `null`.
+   *
+   * @param conditions - The network conditions to apply.
+   *
+   * @remarks
+   * Currently only supported for Chrome and the CDP protocol.
+   *
+   * Targets that are already on a blocked URL when `restrictNetwork` is called
+   * will remain attached and stay on the blocked page. This is a behavior difference
+   * compared to launching the browser with network restrictions, where such targets
+   * are detached immediately upon initial attach.
+   *
+   * The restrictions have the same WebRTC/P2P limitations as
+   * {@link ConnectOptions.blocklist} and {@link ConnectOptions.allowlist}.
+   *
+   * @experimental
+   */
+  restrictNetwork(conditions?: NetworkRestrictions | null): Promise<void> {
+    void conditions;
+    throw new UnsupportedOperation();
+  }
+
+  /**
+   * Configures input visualization for all pages and frames of the browser,
+   * including the pages and frames that open after this call. When click
+   * visualization is enabled, the browser draws a marker at the position of
+   * each click. The marker does not change the DOM, and it shows in
+   * screenshots and screencasts.
+   *
+   * Each call replaces the previous configuration. To disable input
+   * visualization, pass `null`. Disconnecting from the browser also disables
+   * the visualization.
+   *
+   * @example
+   *
+   * ```ts
+   * // Enable click visualization.
+   * await browser.visualizeInput({clicks: true});
+   * // Disable input visualization.
+   * await browser.visualizeInput(null);
+   * ```
+   *
+   * @param options - The input visualization options to apply, or `null` to
+   * disable input visualization.
+   *
+   * @remarks
+   * Only supported in Chrome with the CDP protocol. Requires a Chrome version
+   * that supports `Page.setInputVisualization`.
+   *
+   * Pages that open after this call only apply the configuration once Puppeteer
+   * creates their {@link Page} object (for example with {@link Browser.newPage},
+   * {@link Browser.pages} or {@link Target.page}).
+   *
+   * @experimental
+   */
+  visualizeInput(options: InputVisualizationOptions | null): Promise<void> {
+    void options;
+    throw new UnsupportedOperation();
+  }
 
   /**
    * Waits until a {@link Target | target} matching the given `predicate`
@@ -461,10 +862,21 @@ export abstract class Browser extends EventEmitter<BrowserEvents> {
    *
    * ```ts
    * await page.evaluate(() => window.open('https://www.example.com/'));
-   * const newWindowTarget = await browser.waitForTarget(
-   *   target => target.url() === 'https://www.example.com/',
-   * );
+   * const newWindowTarget = await browser.waitForTarget(target => {
+   *   return (
+   *     target.type() === 'page' &&
+   *     !target.subtype() &&
+   *     target.url() === 'https://www.example.com/'
+   *   );
+   * });
    * ```
+   *
+   * @remarks
+   *
+   * With CDP, a tab has a `"tab"` target and a `"page"` target with the same
+   * URL, and a prerendered page has a `"page"` target with the `"prerender"`
+   * {@link Target.subtype | subtype}. Check the type and the subtype in the
+   * predicate, as the example shows.
    */
   async waitForTarget(
     predicate: (x: Target) => boolean | Promise<boolean>,
@@ -594,18 +1006,106 @@ export abstract class Browser extends EventEmitter<BrowserEvents> {
   }
 
   /**
-   * Installs an extension and returns the ID. In Chrome, this is only
-   * available if the browser was created using `pipe: true` and the
-   * `--enable-unsafe-extension-debugging` flag is set.
+   * Sets the permission for a specific origin in the default
+   * {@link BrowserContext}.
+   *
+   * @remarks
+   *
+   * Shortcut for
+   * {@link BrowserContext.setPermission |
+   * browser.defaultBrowserContext().setPermission()}.
+   *
+   * @param origin - The origin to set the permission for.
+   * @param permission - The permission descriptor.
+   * @param state - The state of the permission.
+   *
+   * @public
    */
-  abstract installExtension(path: string): Promise<string>;
+  async setPermission(
+    origin: string,
+    ...permissions: Array<{
+      permission: PermissionDescriptor;
+      state: PermissionState;
+    }>
+  ): Promise<void> {
+    return await this.defaultBrowserContext().setPermission(
+      origin,
+      ...permissions,
+    );
+  }
 
   /**
-   * Uninstalls an extension. In Chrome, this is only available if the browser
-   * was created using `pipe: true` and the
-   * `--enable-unsafe-extension-debugging` flag is set.
+   * Installs an extension and returns the corresponding {@link Extension}.
+   *
+   * @remarks
+   * In WebDriver BiDi only {@link Extension.id} and {@link Extension.path}
+   * are populated.
    */
-  abstract uninstallExtension(id: string): Promise<void>;
+  abstract installExtension(
+    path: string,
+    options?: ExtensionInstallOptions,
+  ): Promise<Extension>;
+
+  /**
+   * Uninstalls an extension.
+   *
+   * @param extensionOrId - The {@link Extension} or the ID of the extension to
+   * uninstall.
+   */
+  abstract uninstallExtension(extensionOrId: Extension | string): Promise<void>;
+
+  /**
+   * Installs a Progressive Web App (PWA) and returns its manifest id.
+   *
+   * @remarks
+   *
+   * Only available when connected to the browser over a pipe connection. Set
+   * `pipe: true` in {@link PuppeteerNode.launch | puppeteer.launch}; the launch
+   * option defaults to `false`. The underlying `PWA` CDP domain is not exposed
+   * over a WebSocket connection.
+   *
+   * The returned manifest id echoes {@link InstallPWAOptions.manifestId}, so it
+   * can be passed directly to {@link Browser.launchPWA},
+   * {@link Browser.getPWAState}, or {@link Browser.uninstallPWA}.
+   */
+  abstract installPWA(options: InstallPWAOptions): Promise<string>;
+
+  /**
+   * Uninstalls a previously installed Progressive Web App (PWA).
+   *
+   * @remarks
+   *
+   * Only available over a pipe connection. See {@link Browser.installPWA}.
+   */
+  abstract uninstallPWA(options: UninstallPWAOptions): Promise<void>;
+
+  /**
+   * Launches an installed Progressive Web App (PWA) and resolves with the
+   * {@link Page | page} backing the app window.
+   *
+   * @remarks
+   *
+   * Only available over a pipe connection. See {@link Browser.installPWA}.
+   *
+   * `PWA.launch` resolves with the id of the launched _tab_ target. Puppeteer
+   * does not expose tab targets through {@link Browser.targets}; this method
+   * instead resolves with the tab's child page target (the app's web contents).
+   * If Chromium focuses an existing app window, this returns that window's
+   * existing page.
+   */
+  abstract launchPWA(options: LaunchPWAOptions): Promise<Page>;
+
+  /**
+   * Returns the OS-integration state of an installed Progressive Web App (PWA),
+   * such as its badge count and registered file handlers.
+   *
+   * @remarks
+   *
+   * Only available over a pipe connection. See {@link Browser.installPWA}.
+   * Meaningful only for an app that is currently installed; querying an
+   * unknown manifest id rejects.
+   */
+  abstract getPWAState(options: GetPWAStateOptions): Promise<PWAState>;
 
   /**
    * Gets a list of {@link ScreenInfo | screen information objects}.
@@ -632,32 +1132,22 @@ export abstract class Browser extends EventEmitter<BrowserEvents> {
 
   /**
    * Whether Puppeteer is connected to this {@link Browser | browser}.
-   *
-   * @deprecated Use {@link Browser | Browser.connected}.
-   */
-  isConnected(): boolean {
-    return this.connected;
-  }
-
-  /**
-   * Whether Puppeteer is connected to this {@link Browser | browser}.
    */
   abstract get connected(): boolean;
 
-  /** @internal */
   override [disposeSymbol](): void {
-    if (this.process()) {
-      return void this.close().catch(debugError);
-    }
-    return void this.disconnect().catch(debugError);
+    return void this[asyncDisposeSymbol]().catch(error => {
+      this.#logger?.(DEBUG_PREFIXES.error)?.(error);
+    });
   }
 
-  /** @internal */
-  [asyncDisposeSymbol](): Promise<void> {
+  override async [asyncDisposeSymbol](): Promise<void> {
     if (this.process()) {
-      return this.close();
+      await this.close();
+    } else {
+      await this.disconnect();
     }
-    return this.disconnect();
+    await super[asyncDisposeSymbol]();
   }
 
   /**
@@ -681,4 +1171,16 @@ export abstract class Browser extends EventEmitter<BrowserEvents> {
    * @internal
    */
   abstract isNetworkEnabled(): boolean;
+
+  /**
+   * Retrieves a map of all extensions installed in the browser, where the keys
+   * are extension IDs and the values are the corresponding {@link Extension} instances.
+   *
+   * @public
+   */
+  abstract extensions(): Promise<Map<string, Extension>>;
+  /**
+   * @internal
+   */
+  abstract isIssuesEnabled(): boolean;
 }

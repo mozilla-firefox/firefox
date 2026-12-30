@@ -8,7 +8,8 @@ import type {Protocol} from 'devtools-protocol';
 
 import type {ElementHandle} from '../api/ElementHandle.js';
 import type {Realm} from '../api/Realm.js';
-import {debugError} from '../common/util.js';
+import type {CdpFrame} from '../cdp/Frame.js';
+import {DEBUG_PREFIXES, type Logger} from '../common/Debug.js';
 
 /**
  * Represents a Node and the properties of it that are relevant to Accessibility.
@@ -77,6 +78,35 @@ export interface SerializedAXNode {
    */
   invalid?: string;
   orientation?: string;
+  /**
+   * Whether the node is {@link https://www.w3.org/TR/wai-aria/#aria-busy | busy}.
+   */
+  busy?: boolean;
+  /**
+   * The {@link https://www.w3.org/TR/wai-aria/#aria-live | live} status of the
+   * node.
+   */
+  live?: string;
+  /**
+   * Whether the live region is
+   * {@link https://www.w3.org/TR/wai-aria/#aria-atomic | atomic}.
+   */
+  atomic?: boolean;
+  /**
+   * The {@link https://www.w3.org/TR/wai-aria/#aria-relevant | relevant}
+   * changes for the live region.
+   */
+  relevant?: string;
+  /**
+   * The {@link https://www.w3.org/TR/wai-aria/#aria-errormessage | error message}
+   * for the node.
+   */
+  errormessage?: string;
+  /**
+   * The {@link https://www.w3.org/TR/wai-aria/#aria-details | details} for the
+   * node.
+   */
+  details?: string;
 
   /**
    * Url for link elements.
@@ -88,17 +118,25 @@ export interface SerializedAXNode {
   children?: SerializedAXNode[];
 
   /**
-   * CDP-specifc ID to reference the DOM node.
+   * CDP-specific ID to reference the DOM node.
    *
    * @internal
    */
   backendNodeId?: number;
 
   /**
+   * CDP-specific documentId.
+   *
+   * @internal
+   */
+  loaderId: string;
+
+  /**
    * Get an ElementHandle for this AXNode if available.
    *
    * If the underlying DOM element has been disposed, the method might return an
-   * error.
+   * error. If the frame has navigated to a new document since the snapshot,
+   * the method returns `null`.
    */
   elementHandle(): Promise<ElementHandle | null>;
 }
@@ -120,7 +158,8 @@ export interface SnapshotOptions {
    */
   includeIframes?: boolean;
   /**
-   * Root node to get the accessibility tree for
+   * Root node to get the accessibility tree for. With interestingOnly, an
+   * uninteresting root is retained if it has multiple promoted descendants.
    * @defaultValue The root node of the entire page.
    */
   root?: ElementHandle<Node>;
@@ -151,13 +190,15 @@ export interface SnapshotOptions {
 export class Accessibility {
   #realm: Realm;
   #frameId: string;
+  #logger?: Logger;
 
   /**
    * @internal
    */
-  constructor(realm: Realm, frameId = '') {
+  constructor(realm: Realm, frameId = '', logger?: Logger) {
     this.#realm = realm;
     this.#frameId = frameId;
+    this.#logger = logger;
   }
 
   /**
@@ -224,41 +265,48 @@ export class Accessibility {
       backendNodeId = node.backendNodeId;
     }
     const defaultRoot = AXNode.createTree(this.#realm, nodes);
-    const populateIframes = async (root: AXNode): Promise<void> => {
-      if (root.payload.role?.value === 'Iframe') {
-        if (!root.payload.backendDOMNodeId) {
-          return;
-        }
-        using handle = (await this.#realm.adoptBackendNode(
-          root.payload.backendDOMNodeId,
-        )) as ElementHandle<Element>;
-        if (!handle || !('contentFrame' in handle)) {
-          return;
-        }
-        const frame = await handle.contentFrame();
-        if (!frame) {
+    const populateIframes = async (node: AXNode): Promise<void> => {
+      // `role="presentation"` on an iframe removes the iframe's own semantics,
+      // not the embedded document, so Chromium reports it as
+      // `IframePresentational` and its content is still exposed.
+      const role = node.payload.role?.value;
+      if (role === 'Iframe' || role === 'IframePresentational') {
+        if (!node.payload.backendDOMNodeId) {
           return;
         }
         try {
-          const iframeSnapshot = await frame.accessibility.snapshot(options);
-          root.iframeSnapshot = iframeSnapshot ?? undefined;
+          using handle = (await this.#realm.adoptBackendNode(
+            node.payload.backendDOMNodeId,
+          )) as ElementHandle<Element>;
+          if (!handle || !('contentFrame' in handle)) {
+            return;
+          }
+          const frame = await handle.contentFrame();
+          if (!frame) {
+            return;
+          }
+          // Scope `root` to the originating frame; child frames snapshot
+          // their own full subtrees.
+          const iframeSnapshot = await frame.accessibility.snapshot({
+            interestingOnly,
+            includeIframes,
+          });
+          node.iframeSnapshot = iframeSnapshot ?? undefined;
         } catch (error) {
           // Frames can get detached at any time resulting in errors.
-          debugError(error);
+          this.#logger?.(DEBUG_PREFIXES.error)?.(error);
         }
       }
-      for (const child of root.children) {
-        await populateIframes(child);
-      }
+      await Promise.all(
+        node.children.map(child => {
+          return populateIframes(child);
+        }),
+      );
     };
 
     let needle: AXNode | null = defaultRoot;
     if (!defaultRoot) {
       return null;
-    }
-
-    if (includeIframes) {
-      await populateIframes(defaultRoot);
     }
 
     if (backendNodeId) {
@@ -271,6 +319,10 @@ export class Accessibility {
       return null;
     }
 
+    if (includeIframes) {
+      await populateIframes(needle);
+    }
+
     if (!interestingOnly) {
       return this.serializeTree(needle)[0] ?? null;
     }
@@ -278,7 +330,13 @@ export class Accessibility {
     const interestingNodes = new Set<AXNode>();
     this.collectInterestingNodes(interestingNodes, defaultRoot, false);
 
-    return this.serializeTree(needle, interestingNodes)[0] ?? null;
+    const serializedNodes = this.serializeTree(needle, interestingNodes);
+    if (serializedNodes.length > 1) {
+      const container = needle.serialize();
+      container.children = serializedNodes;
+      return container;
+    }
+    return serializedNodes[0] ?? null;
   }
 
   private serializeTree(
@@ -334,18 +392,30 @@ class AXNode {
   #editable = false;
   #focusable = false;
   #hidden = false;
+  #busy = false;
+  #modal = false;
+  #hasErrormessage = false;
+  #hasDetails = false;
   #name: string;
   #role: string;
+  #description?: string;
+  #roledescription?: string;
+  #live?: string;
   #ignored: boolean;
   #cachedHasFocusableChild?: boolean;
   #realm: Realm;
+  #loaderId: string;
 
   constructor(realm: Realm, payload: Protocol.Accessibility.AXNode) {
     this.payload = payload;
-    this.#name = this.payload.name ? this.payload.name.value : '';
     this.#role = this.payload.role ? this.payload.role.value : 'Unknown';
     this.#ignored = this.payload.ignored;
+    this.#name = this.payload.name ? this.payload.name.value : '';
+    this.#description = this.payload.description
+      ? this.payload.description.value
+      : undefined;
     this.#realm = realm;
+    this.#loaderId = (realm.environment as CdpFrame)._loaderId;
     for (const property of this.payload.properties || []) {
       if (property.name === 'editable') {
         this.#richlyEditable = property.value.value === 'richtext';
@@ -356,6 +426,24 @@ class AXNode {
       }
       if (property.name === 'hidden') {
         this.#hidden = property.value.value;
+      }
+      if (property.name === 'busy') {
+        this.#busy = property.value.value;
+      }
+      if (property.name === 'live') {
+        this.#live = property.value.value;
+      }
+      if (property.name === 'modal') {
+        this.#modal = property.value.value;
+      }
+      if (property.name === 'roledescription') {
+        this.#roledescription = property.value.value;
+      }
+      if (property.name === 'errormessage') {
+        this.#hasErrormessage = true;
+      }
+      if (property.name === 'details') {
+        this.#hasDetails = true;
       }
     }
   }
@@ -504,7 +592,16 @@ class AXNode {
       return true;
     }
 
-    if (this.#focusable || this.#richlyEditable) {
+    if (
+      this.#focusable ||
+      this.#richlyEditable ||
+      this.#busy ||
+      (this.#live && this.#live !== 'off') ||
+      this.#modal ||
+      this.#hasErrormessage ||
+      this.#hasDetails ||
+      this.#roledescription
+    ) {
       return true;
     }
 
@@ -518,7 +615,7 @@ class AXNode {
       return false;
     }
 
-    return this.isLeafNode() && !!this.#name;
+    return this.isLeafNode() && (!!this.#name || !!this.#description);
   }
 
   public serialize(): SerializedAXNode {
@@ -542,6 +639,13 @@ class AXNode {
         if (!this.payload.backendDOMNodeId) {
           return null;
         }
+        // After a navigation, the backend node ID can belong to a different
+        // node in the new document, for example in a new renderer process.
+        if (
+          (this.#realm.environment as CdpFrame)._loaderId !== this.#loaderId
+        ) {
+          return null;
+        }
         using handle = await this.#realm.adoptBackendNode(
           this.payload.backendDOMNodeId,
         );
@@ -549,10 +653,22 @@ class AXNode {
         // Since Text nodes are not elements, we want to
         // return a handle to the parent element for them.
         return (await handle.evaluateHandle(node => {
-          return node.nodeType === Node.TEXT_NODE ? node.parentElement : node;
+          if (node.nodeType !== Node.TEXT_NODE) {
+            return node;
+          }
+          // A text node placed directly in a shadow root has no parent
+          // element, so fall back to the shadow host.
+          return (
+            node.parentElement ??
+            (node.parentNode as ShadowRoot | null)?.host ??
+            null
+          );
         })) as ElementHandle<Element>;
       },
       backendNodeId: this.payload.backendDOMNodeId,
+      // LoaderId is an experimental mechanism to establish unique IDs across
+      // navigations.
+      loaderId: this.#loaderId,
     };
 
     type UserStringProperty =
@@ -594,7 +710,9 @@ class AXNode {
       | 'multiselectable'
       | 'readonly'
       | 'required'
-      | 'selected';
+      | 'selected'
+      | 'busy'
+      | 'atomic';
     const booleanProperties: BooleanProperty[] = [
       'disabled',
       'expanded',
@@ -605,9 +723,11 @@ class AXNode {
       'readonly',
       'required',
       'selected',
+      'busy',
+      'atomic',
     ];
     const getBooleanPropertyValue = (key: BooleanProperty): boolean => {
-      return properties.get(key) as boolean;
+      return !!properties.get(key);
     };
 
     for (const booleanProperty of booleanProperties) {
@@ -617,8 +737,7 @@ class AXNode {
       if (booleanProperty === 'focused' && this.#role === 'RootWebArea') {
         continue;
       }
-      const value = getBooleanPropertyValue(booleanProperty);
-      if (value === undefined) {
+      if (!properties.has(booleanProperty)) {
         continue;
       }
       node[booleanProperty] = getBooleanPropertyValue(booleanProperty);
@@ -655,12 +774,20 @@ class AXNode {
       | 'autocomplete'
       | 'haspopup'
       | 'invalid'
-      | 'orientation';
+      | 'orientation'
+      | 'live'
+      | 'relevant'
+      | 'errormessage'
+      | 'details';
     const tokenProperties: TokenProperty[] = [
       'autocomplete',
       'haspopup',
       'invalid',
       'orientation',
+      'live',
+      'relevant',
+      'errormessage',
+      'details',
     ];
     const getTokenPropertyValue = (key: TokenProperty): string => {
       return properties.get(key) as string;

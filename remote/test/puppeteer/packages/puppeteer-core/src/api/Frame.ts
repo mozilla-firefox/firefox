@@ -16,6 +16,7 @@ import type {
 } from '../api/Page.js';
 import type {Accessibility} from '../cdp/Accessibility.js';
 import type {PuppeteerLifeCycleEvent} from '../cdp/LifecycleWatcher.js';
+import type {Logger} from '../common/Debug.js';
 import {EventEmitter, type EventType} from '../common/EventEmitter.js';
 import {getQueryHandlerAndSelector} from '../common/GetQueryHandler.js';
 import {transposeIterableHandle} from '../common/HandleIterator.js';
@@ -86,6 +87,21 @@ export interface GoToOptions extends WaitForOptions {
    * set by {@link Page.setExtraHTTPHeaders | page.setExtraHTTPHeaders()}.
    */
   referrerPolicy?: string;
+}
+
+/**
+ * @public
+ */
+export interface SetContentWaitForOptions extends WaitForOptions {
+  /**
+   * When to consider waiting succeeds. Given an array of event strings, waiting
+   * is considered to be successful after all events have been fired.
+   *
+   * @defaultValue `'load'`
+   */
+  waitUntil?:
+    | Exclude<PuppeteerLifeCycleEvent, 'networkidle0' | 'networkidle2'>
+    | Array<Exclude<PuppeteerLifeCycleEvent, 'networkidle0' | 'networkidle2'>>;
 }
 
 /**
@@ -303,8 +319,14 @@ export abstract class Frame extends EventEmitter<FrameEvents> {
   /**
    * @internal
    */
-  constructor() {
-    super();
+  logger: Logger;
+
+  /**
+   * @internal
+   */
+  constructor(logger: Logger) {
+    super(undefined, logger);
+    this.logger = logger;
   }
 
   /**
@@ -348,6 +370,8 @@ export abstract class Frame extends EventEmitter<FrameEvents> {
    * - the remote server does not respond or is unreachable.
    *
    * - the main resource failed to load.
+   *
+   * - the URL is blocked by blocklist/allowlist rules.
    */
   abstract goto(
     url: string,
@@ -773,7 +797,7 @@ export abstract class Frame extends EventEmitter<FrameEvents> {
    * ```
    *
    * @param pageFunction - the function to evaluate in the frame context.
-   * @param options - options to configure the polling method and timeout.
+   * @param options - options to configure the polling method, timeout and signal.
    * @param args - arguments to pass to the `pageFunction`.
    * @returns the promise which resolve when the `pageFunction` returns a truthy value.
    */
@@ -821,7 +845,10 @@ export abstract class Frame extends EventEmitter<FrameEvents> {
    * @param options - Options to configure how long before timing out and at
    * what point to consider the content setting successful.
    */
-  abstract setContent(html: string, options?: WaitForOptions): Promise<void>;
+  abstract setContent(
+    html: string,
+    options?: SetContentWaitForOptions,
+  ): Promise<void>;
 
   /**
    * @internal
@@ -911,7 +938,7 @@ export abstract class Frame extends EventEmitter<FrameEvents> {
     }
 
     if (path) {
-      content = await environment.value.fs.promises.readFile(path, 'utf8');
+      content = await environment.value.readFile(path, 'utf8');
       content += `//# sourceURL=${path.replace(/\n/g, '')}`;
     }
 
@@ -991,9 +1018,9 @@ export abstract class Frame extends EventEmitter<FrameEvents> {
     }
 
     if (path) {
-      content = await environment.value.fs.promises.readFile(path, 'utf8');
+      content = await environment.value.readFile(path, 'utf8');
       content += '/*# sourceURL=' + path.replace(/\n/g, '') + '*/';
-      options.content = content;
+      options = {...options, content};
     }
 
     return await this.mainRealm().transferHandle(
@@ -1200,4 +1227,13 @@ export abstract class Frame extends EventEmitter<FrameEvents> {
   abstract waitForDevicePrompt(
     options?: WaitTimeoutOptions,
   ): Promise<DeviceRequestPrompt>;
+
+  /**
+   * Retrieves the list of extension execution realms associated with this frame.
+   * Extension execution realms are created by extension content scripts injected
+   * into the frame.
+   *
+   * @public
+   */
+  abstract extensionRealms(): Realm[];
 }

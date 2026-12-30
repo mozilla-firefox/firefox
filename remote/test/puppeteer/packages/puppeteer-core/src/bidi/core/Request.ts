@@ -6,13 +6,20 @@
 
 import * as Bidi from 'webdriver-bidi-protocol';
 
-import {ProtocolError, UnsupportedOperation} from '../../common/Errors.js';
+import {ProtocolError} from '../../common/Errors.js';
 import {EventEmitter} from '../../common/EventEmitter.js';
 import {inertIfDisposed} from '../../util/decorators.js';
 import {DisposableStack, disposeSymbol} from '../../util/disposable.js';
 import {stringToTypedArray} from '../../util/encoding.js';
 
 import type {BrowsingContext} from './BrowsingContext.js';
+
+/**
+ * Redirect statuses as defined by the Fetch standard.
+ *
+ * @see https://fetch.spec.whatwg.org/#redirect-status
+ */
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
 /**
  * @internal
@@ -40,7 +47,7 @@ export class Request extends EventEmitter<{
   }
 
   #responseContentPromise: Promise<Uint8Array<ArrayBufferLike>> | null = null;
-  #requestBodyPromise: Promise<string> | null = null;
+  #requestContentPromise: Promise<Uint8Array<ArrayBuffer>> | null = null;
   #error?: string;
   #redirect?: Request;
   #response?: Bidi.Network.ResponseData;
@@ -62,9 +69,9 @@ export class Request extends EventEmitter<{
     const browsingContextEmitter = this.#disposables.use(
       new EventEmitter(this.#browsingContext),
     );
-    browsingContextEmitter.once('closed', ({reason}) => {
+    browsingContextEmitter.once('closed', reason => {
       this.#error = reason;
-      this.emit('error', this.#error);
+      this.emit('error', reason);
       this.dispose();
     });
 
@@ -102,10 +109,13 @@ export class Request extends EventEmitter<{
     sessionEmitter.on('network.authRequired', event => {
       if (
         event.context !== this.#browsingContext.id ||
-        event.request.request !== this.id ||
-        // Don't try to authenticate for events that are not blocked
-        !event.isBlocked
+        event.request.request !== this.id
       ) {
+        return;
+      }
+      this.#event.isBlocked = event.isBlocked;
+      // Don't try to authenticate for events that are not blocked
+      if (!event.isBlocked) {
         return;
       }
       this.emit('authenticate', undefined);
@@ -119,6 +129,9 @@ export class Request extends EventEmitter<{
         return;
       }
       this.#error = event.errorText;
+      this.#event.isBlocked = event.isBlocked;
+      this.#event.request.headers = event.request.headers;
+      this.#event.request.timings = event.request.timings;
       this.emit('error', this.#error);
       this.dispose();
     });
@@ -131,6 +144,8 @@ export class Request extends EventEmitter<{
         return;
       }
       this.#response = event.response;
+      this.#event.isBlocked = event.isBlocked;
+      this.#event.request.headers = event.request.headers;
       this.#event.request.timings = event.request.timings;
       this.emit('response', this.#response);
     });
@@ -143,10 +158,21 @@ export class Request extends EventEmitter<{
         return;
       }
       this.#response = event.response;
+      this.#event.isBlocked = event.isBlocked;
+      this.#event.request.headers = event.request.headers;
       this.#event.request.timings = event.request.timings;
       this.emit('success', this.#response);
-      // In case this is a redirect.
-      if (this.#response.status >= 300 && this.#response.status < 400) {
+      // A redirect continues as a new `network.beforeRequestSent` event with
+      // the next redirect count, so the request is kept until then. A
+      // redirect status without a `Location` header is a final response
+      // (https://fetch.spec.whatwg.org/#http-redirect-fetch), and any other
+      // status, including 304 Not Modified, completes the request.
+      if (
+        REDIRECT_STATUSES.has(this.#response.status) &&
+        this.#response.headers.some(header => {
+          return header.name.toLowerCase() === 'location';
+        })
+      ) {
         return;
       }
       this.dispose();
@@ -259,27 +285,31 @@ export class Request extends EventEmitter<{
     });
   }
 
-  async fetchPostData(): Promise<string | undefined> {
+  async getRequestContent(): Promise<Uint8Array | undefined> {
     if (!this.hasPostData) {
       return undefined;
     }
-    if (!this.#requestBodyPromise) {
-      this.#requestBodyPromise = (async () => {
+    if (!this.#requestContentPromise) {
+      this.#requestContentPromise = (async () => {
         const data = await this.#session.send('network.getData', {
           dataType: Bidi.Network.DataType.Request,
           request: this.id,
         });
-        if (data.result.bytes.type === 'string') {
-          return data.result.bytes.value;
-        }
-
-        // TODO: support base64 response.
-        throw new UnsupportedOperation(
-          `Collected request body data of type ${data.result.bytes.type} is not supported`,
+        return stringToTypedArray(
+          data.result.bytes.value,
+          data.result.bytes.type === 'base64',
         );
       })();
     }
-    return await this.#requestBodyPromise;
+    return await this.#requestContentPromise;
+  }
+
+  async fetchPostData(): Promise<string | undefined> {
+    const content = await this.getRequestContent();
+    if (content === undefined) {
+      return undefined;
+    }
+    return new TextDecoder().decode(content);
   }
 
   async getResponseContent(): Promise<Uint8Array> {

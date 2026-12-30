@@ -8,11 +8,11 @@
 
 import {spawn} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
-import fs from 'node:fs';
+import fs, {globSync} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 
-import {globSync} from 'glob';
 import yargs from 'yargs';
 import {hideBin} from 'yargs/helpers';
 
@@ -153,7 +153,6 @@ async function main() {
       // https://docs.github.com/en/actions/learn-github-actions/variables#default-environment-variables
       const githubActionDebugging = process.env['RUNNER_DEBUG']
         ? {
-            DEBUG: 'puppeteer:*',
             EXTRA_LAUNCH_OPTIONS: JSON.stringify({
               dumpio: true,
               extraPrefsFirefox: {
@@ -189,22 +188,28 @@ async function main() {
       console.log('Running', JSON.stringify(parameters), tmpFilename);
       const args = [
         '-u',
-        path.join(import.meta.dirname, 'interface.cjs'),
+        path.join(import.meta.dirname, 'interface.js'),
         '-R',
-        !reporter ? path.join(import.meta.dirname, 'reporter.cjs') : reporter,
+        !reporter ? path.join(import.meta.dirname, 'reporter.js') : reporter,
         '-O',
         `output=${tmpFilename}`,
-        '-n',
-        'trace-warnings',
       ];
 
+      // Give Node.js flags to Node.js directly. If Mocha gets Node.js flags
+      // (`-n`), it starts the tests in a second child process and reports
+      // exit codes larger than 255 (e.g. native crashes on Windows) as 255.
+      const nodeFlags = ['--trace-warnings'];
       if (printMemory) {
-        args.push('-n', 'expose-gc');
+        nodeFlags.push('--expose-gc');
       }
 
-      const specPattern = 'test/build/**/*.spec.js';
+      const specPattern = 'test/build/**/*.test.js';
       const specs = globSync(specPattern, {
-        ignore: !includeCdpTests ? 'test/build/cdp/**/*.spec.js' : undefined,
+        exclude: !includeCdpTests
+          ? (file: string) => {
+              return file.includes('test/build/cdp/');
+            }
+          : undefined,
       }).sort((a, b) => {
         return a.localeCompare(b);
       });
@@ -231,25 +236,35 @@ async function main() {
       } else {
         args.push(...specs);
       }
+
+      const mochaBinary = fileURLToPath(
+        import.meta.resolve('mocha/bin/mocha.js'),
+      );
       const mochaCommand = [
         ...(useCoverage
-          ? ['c8', '--check-coverage', '--lines', '90', 'npx']
+          ? ['c8', '--check-coverage', '--lines', '90', process.execPath]
           : []),
-        'mocha',
+        ...nodeFlags,
+        mochaBinary,
         ...mochaArgs.map(String),
         ...args,
       ];
-      const handle = spawn('npx', mochaCommand, {
-        shell: true,
+
+      const handle = spawn(process.execPath, mochaCommand, {
         cwd: process.cwd(),
         stdio: 'inherit',
         env,
+        windowsHide: true,
       });
+      let exitCode: number | null = 0;
+      let exitSignal: NodeJS.Signals | null = null;
       await new Promise<void>((resolve, reject) => {
         handle.on('error', err => {
           reject(err);
         });
-        handle.on('close', () => {
+        handle.on('close', (code, signal) => {
+          exitCode = code;
+          exitSignal = signal;
           resolve();
         });
       });
@@ -258,9 +273,17 @@ async function main() {
           try {
             return readJSON(tmpFilename) as MochaResults;
           } catch (cause) {
-            throw new Error('Test results are not found', {
-              cause,
-            });
+            const terminationReason = exitSignal
+              ? `terminated with signal ${exitSignal}`
+              : exitCode !== 0
+                ? `exited with code ${exitCode} (0x${(exitCode! >>> 0).toString(16)})`
+                : 'did not produce results';
+            throw new Error(
+              `Test results are not found because Mocha process ${terminationReason}`,
+              {
+                cause,
+              },
+            );
           }
         })();
         console.log('Finished', JSON.stringify(parameters));
@@ -324,12 +347,16 @@ async function main() {
       );
     }
     const unexpected = added.length + removed.length + updated.length;
-    console.log(
-      fail && Boolean(unexpected)
-        ? `Run failed: ${unexpected} unexpected result(s).`
-        : `Run succeeded.`,
-    );
-    process.exit(fail ? 1 : 0);
+    if (fail) {
+      console.log(
+        unexpected > 0
+          ? `Run failed: ${unexpected} unexpected result(s).`
+          : `Run failed.`,
+      );
+      process.exit(1);
+    }
+    console.log('Run succeeded.');
+    process.exit(0);
   }
 }
 

@@ -10,11 +10,13 @@
 export function stringToTypedArray(
   string: string,
   base64Encoded = false,
-): Uint8Array {
+): Uint8Array<ArrayBuffer> {
   if (base64Encoded) {
-    // TODO: use
-    // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Uint8Array/fromBase64
-    // once available.
+    if ('fromBase64' in Uint8Array) {
+      // @ts-expect-error fromBase64 is newer than the types we use.
+      return Uint8Array.fromBase64(string);
+    }
+    // TODO: remove Buffer in v26 when it becomes LTS.
     if (typeof Buffer === 'function') {
       return Buffer.from(string, 'base64');
     }
@@ -53,7 +55,7 @@ export function typedArrayToBase64(typedArray: Uint8Array): string {
 /**
  * @internal
  */
-export function mergeUint8Arrays(items: Uint8Array[]): Uint8Array {
+export function mergeUint8Arrays(items: Uint8Array[]): Uint8Array<ArrayBuffer> {
   let length = 0;
   for (const item of items) {
     length += item.length;

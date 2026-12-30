@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "build": "wireit",
-    "clean": "../../tools/clean.mjs",
+    "clean": "node ../../tools/clean.mjs",
     "test": "wireit",
     "test-ci": "mocha"
   },
@@ -46,13 +46,18 @@
     }
   },
   "files": [
-    ".mocharc.cjs",
+    ".mocharc.js",
     "puppeteer-*.tgz",
     "build",
     "assets"
   ],
   "devDependencies": {
-    "glob": "13.0.0",
-    "mocha": "11.7.5"
+    "glob": "15.0.0",
+    "mocha": "12.0.3"
+  },
+  "dependencies": {
+    "diff": "^9.0.0",
+    "pixelmatch": "^8.0.0",
+    "webmcp-types": "^0.2.1"
   }
 }

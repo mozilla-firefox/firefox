@@ -7,8 +7,10 @@
 import type {Protocol} from 'devtools-protocol';
 
 import type {CDPSession} from '../api/CDPSession.js';
+import {DEBUG_PREFIXES} from '../common/Debug.js';
+import type {Logger} from '../common/Debug.js';
 import {EventEmitter} from '../common/EventEmitter.js';
-import {debugError, PuppeteerURL} from '../common/util.js';
+import {PuppeteerURL} from '../common/util.js';
 import {assert} from '../util/assert.js';
 import {DisposableStack} from '../util/disposable.js';
 
@@ -49,6 +51,12 @@ export interface JSCoverageEntry extends CoverageEntry {
 export interface JSCoverageOptions {
   /**
    * Whether to reset coverage on every navigation.
+   *
+   * Setting this to `false` does not guarantee that coverage survives a
+   * navigation. Chrome may discard the previous page's JavaScript execution
+   * environment, including its coverage data, when navigating.
+   * To preserve coverage, call {@link Coverage.stopJSCoverage} before navigating
+   * away, then start a new collection for the next page and merge the reports.
    */
   resetOnNavigation?: boolean;
   /**
@@ -192,6 +200,7 @@ export class Coverage {
 export class JSCoverage {
   #client: CDPSession;
   #enabled = false;
+  #generation = 0;
   #scriptURLs = new Map<string, string>();
   #scriptSources = new Map<string, string>();
   #subscriptions?: DisposableStack;
@@ -199,10 +208,13 @@ export class JSCoverage {
   #reportAnonymousScripts = false;
   #includeRawScriptCoverage = false;
 
+  #logger?: Logger;
+
   /**
    * @internal
    */
-  constructor(client: CDPSession) {
+  constructor(client: CDPSession, logger?: Logger) {
+    this.#logger = logger;
     this.#client = client;
   }
 
@@ -232,32 +244,44 @@ export class JSCoverage {
     this.#reportAnonymousScripts = reportAnonymousScripts;
     this.#includeRawScriptCoverage = includeRawScriptCoverage;
     this.#enabled = true;
+    this.#generation++;
     this.#scriptURLs.clear();
     this.#scriptSources.clear();
-    this.#subscriptions = new DisposableStack();
-    const clientEmitter = this.#subscriptions.use(
-      new EventEmitter(this.#client),
-    );
+    this.#subscriptions?.dispose();
+    const subscriptions = new DisposableStack();
+    this.#subscriptions = subscriptions;
+    const clientEmitter = subscriptions.use(new EventEmitter(this.#client));
     clientEmitter.on('Debugger.scriptParsed', this.#onScriptParsed.bind(this));
     clientEmitter.on(
       'Runtime.executionContextsCleared',
       this.#onExecutionContextsCleared.bind(this),
     );
-    await Promise.all([
-      this.#client.send('Profiler.enable'),
-      this.#client.send('Profiler.startPreciseCoverage', {
-        callCount: this.#includeRawScriptCoverage,
-        detailed: useBlockCoverage,
-      }),
-      this.#client.send('Debugger.enable'),
-      this.#client.send('Debugger.setSkipAllPauses', {skip: true}),
-    ]);
+    try {
+      await Promise.all([
+        this.#client.send('Profiler.enable'),
+        this.#client.send('Profiler.startPreciseCoverage', {
+          callCount: this.#includeRawScriptCoverage,
+          detailed: useBlockCoverage,
+        }),
+        this.#client.send('Debugger.enable'),
+        this.#client.send('Debugger.setSkipAllPauses', {skip: true}),
+      ]);
+    } catch (error) {
+      subscriptions.dispose();
+      if (this.#subscriptions === subscriptions) {
+        this.#enabled = false;
+        this.#generation++;
+        this.#subscriptions = undefined;
+      }
+      throw error;
+    }
   }
 
   #onExecutionContextsCleared(): void {
     if (!this.#resetOnNavigation) {
       return;
     }
+    this.#generation++;
     this.#scriptURLs.clear();
     this.#scriptSources.clear();
   }
@@ -273,15 +297,19 @@ export class JSCoverage {
     if (!event.url && !this.#reportAnonymousScripts) {
       return;
     }
+    const generation = this.#generation;
     try {
       const response = await this.#client.send('Debugger.getScriptSource', {
         scriptId: event.scriptId,
       });
+      if (generation !== this.#generation) {
+        return;
+      }
       this.#scriptURLs.set(event.scriptId, event.url);
       this.#scriptSources.set(event.scriptId, response.scriptSource);
     } catch (error) {
       // This might happen if the page has already navigated away.
-      debugError(error);
+      this.#logger?.(DEBUG_PREFIXES.error)?.(error);
     }
   }
 
@@ -289,14 +317,22 @@ export class JSCoverage {
     assert(this.#enabled, 'JSCoverage is not enabled');
     this.#enabled = false;
 
-    const result = await Promise.all([
-      this.#client.send('Profiler.takePreciseCoverage'),
-      this.#client.send('Profiler.stopPreciseCoverage'),
-      this.#client.send('Profiler.disable'),
-      this.#client.send('Debugger.disable'),
-    ]);
-
-    this.#subscriptions?.dispose();
+    const subscriptions = this.#subscriptions;
+    let result;
+    try {
+      result = await Promise.all([
+        this.#client.send('Profiler.takePreciseCoverage'),
+        this.#client.send('Profiler.stopPreciseCoverage'),
+        this.#client.send('Profiler.disable'),
+        this.#client.send('Debugger.disable'),
+      ]);
+    } finally {
+      subscriptions?.dispose();
+      if (this.#subscriptions === subscriptions) {
+        this.#generation++;
+        this.#subscriptions = undefined;
+      }
+    }
 
     const coverage = [];
     const profileResponse = result[0];
@@ -331,12 +367,16 @@ export class JSCoverage {
 export class CSSCoverage {
   #client: CDPSession;
   #enabled = false;
+  #generation = 0;
   #stylesheetURLs = new Map<string, string>();
   #stylesheetSources = new Map<string, string>();
   #eventListeners?: DisposableStack;
   #resetOnNavigation = false;
 
-  constructor(client: CDPSession) {
+  #logger?: Logger;
+
+  constructor(client: CDPSession, logger?: Logger) {
+    this.#logger = logger;
     this.#client = client;
   }
 
@@ -352,29 +392,41 @@ export class CSSCoverage {
     const {resetOnNavigation = true} = options;
     this.#resetOnNavigation = resetOnNavigation;
     this.#enabled = true;
+    this.#generation++;
     this.#stylesheetURLs.clear();
     this.#stylesheetSources.clear();
-    this.#eventListeners = new DisposableStack();
-    const clientEmitter = this.#eventListeners.use(
-      new EventEmitter(this.#client),
-    );
+    this.#eventListeners?.dispose();
+    const eventListeners = new DisposableStack();
+    this.#eventListeners = eventListeners;
+    const clientEmitter = eventListeners.use(new EventEmitter(this.#client));
     clientEmitter.on('CSS.styleSheetAdded', this.#onStyleSheet.bind(this));
     clientEmitter.on(
       'Runtime.executionContextsCleared',
       this.#onExecutionContextsCleared.bind(this),
     );
 
-    await Promise.all([
-      this.#client.send('DOM.enable'),
-      this.#client.send('CSS.enable'),
-      this.#client.send('CSS.startRuleUsageTracking'),
-    ]);
+    try {
+      await Promise.all([
+        this.#client.send('DOM.enable'),
+        this.#client.send('CSS.enable'),
+        this.#client.send('CSS.startRuleUsageTracking'),
+      ]);
+    } catch (error) {
+      eventListeners.dispose();
+      if (this.#eventListeners === eventListeners) {
+        this.#enabled = false;
+        this.#generation++;
+        this.#eventListeners = undefined;
+      }
+      throw error;
+    }
   }
 
   #onExecutionContextsCleared(): void {
     if (!this.#resetOnNavigation) {
       return;
     }
+    this.#generation++;
     this.#stylesheetURLs.clear();
     this.#stylesheetSources.clear();
   }
@@ -385,29 +437,42 @@ export class CSSCoverage {
     if (!header.sourceURL) {
       return;
     }
+    const generation = this.#generation;
     try {
       const response = await this.#client.send('CSS.getStyleSheetText', {
         styleSheetId: header.styleSheetId,
       });
+      if (generation !== this.#generation) {
+        return;
+      }
       this.#stylesheetURLs.set(header.styleSheetId, header.sourceURL);
       this.#stylesheetSources.set(header.styleSheetId, response.text);
     } catch (error) {
       // This might happen if the page has already navigated away.
-      debugError(error);
+      this.#logger?.(DEBUG_PREFIXES.error)?.(error);
     }
   }
 
   async stop(): Promise<CoverageEntry[]> {
     assert(this.#enabled, 'CSSCoverage is not enabled');
     this.#enabled = false;
-    const ruleTrackingResponse = await this.#client.send(
-      'CSS.stopRuleUsageTracking',
-    );
-    await Promise.all([
-      this.#client.send('CSS.disable'),
-      this.#client.send('DOM.disable'),
-    ]);
-    this.#eventListeners?.dispose();
+    const eventListeners = this.#eventListeners;
+    let ruleTrackingResponse;
+    try {
+      ruleTrackingResponse = await this.#client.send(
+        'CSS.stopRuleUsageTracking',
+      );
+      await Promise.all([
+        this.#client.send('CSS.disable'),
+        this.#client.send('DOM.disable'),
+      ]);
+    } finally {
+      eventListeners?.dispose();
+      if (this.#eventListeners === eventListeners) {
+        this.#generation++;
+        this.#eventListeners = undefined;
+      }
+    }
 
     // aggregate by styleSheetId
     const styleSheetIdToCoverage = new Map();

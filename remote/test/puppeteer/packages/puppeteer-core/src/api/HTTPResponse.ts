@@ -63,8 +63,9 @@ export abstract class HTTPResponse {
   abstract statusText(): string;
 
   /**
-   * An object with HTTP headers associated with the response. All
-   * header names are lower-case.
+   * An object with HTTP headers associated with the response. All header names
+   * are lower-case. Duplicate header values are combined into a single
+   * comma-separated list except for `Set-Cookie` that is separated by `\n`.
    */
   abstract headers(): Record<string, string>;
 
@@ -80,6 +81,20 @@ export abstract class HTTPResponse {
   abstract timing(): Protocol.Network.ResourceTiming | null;
 
   /**
+   * Total number of bytes received for this request over the network.
+   *
+   * @remarks
+   * The value is updated when the response finishes loading. During the
+   * `response` event, it only covers the bytes received up to the response
+   * headers. To get the total encoded transfer size (headers + compressed
+   * body), read it in a `requestfinished` handler or after awaiting
+   * {@link HTTPResponse.content}. If the request fails after the response is
+   * received, the value is not updated. If the browser does not report a
+   * size, e.g. for `data:` or `file:` URLs, the value is `0`.
+   */
+  abstract encodedDataLength(): number;
+
+  /**
    * Promise which resolves to a buffer with response body.
    *
    * @remarks
@@ -87,9 +102,24 @@ export abstract class HTTPResponse {
    * The buffer might be re-encoded by the browser
    * based on HTTP-headers or other heuristics. If the browser
    * failed to detect the correct encoding, the buffer might
-   * be encoded incorrectly. See https://github.com/puppeteer/puppeteer/issues/6478.
+   * be encoded incorrectly. See
+   * https://github.com/puppeteer/puppeteer/issues/6478.
    */
   abstract content(): Promise<Uint8Array>;
+
+  /**
+   * Returns the response body as a stream of chunks as they arrive from the
+   * network.
+   *
+   * @remarks
+   *
+   * Call this from the {@link PageEvent.Response | response} event to
+   * receive the body while it is still loading. If the body has already
+   * finished loading, the stream contains the whole body as a single chunk.
+   *
+   * @experimental
+   */
+  abstract stream(): Promise<ReadableStream<Uint8Array>>;
 
   /**
    * {@inheritDoc HTTPResponse.content}
@@ -100,10 +130,14 @@ export abstract class HTTPResponse {
   }
   /**
    * Promise which resolves to a text (utf8) representation of response body.
+   *
+   * @remarks
+   *
+   * This method will throw if the content is not utf-8 string
    */
   async text(): Promise<string> {
     const content = await this.content();
-    return new TextDecoder().decode(content);
+    return new TextDecoder('utf-8', {fatal: true}).decode(content);
   }
 
   /**
@@ -117,6 +151,47 @@ export abstract class HTTPResponse {
   async json(): Promise<any> {
     const content = await this.text();
     return JSON.parse(content);
+  }
+
+  /**
+   * Converts the response to a Fetch API Response instance.
+   *
+   * @remarks
+   *
+   * Headers are copied to the new Response instance, with multi-line
+   * `set-cookie` headers parsed into individual header entries.
+   * For responses with null body statuses (101, 204, 205, 304), the body is
+   * omitted.
+   *
+   * @returns A promise which resolves to a Fetch API Response object.
+   */
+  async asFetchResponse(): Promise<Response> {
+    const headers = new Headers();
+    for (const [key, value] of Object.entries(this.headers())) {
+      if (key === 'set-cookie') {
+        for (const cookie of value.split('\n')) {
+          const trimmed = cookie.trim();
+          if (trimmed) {
+            headers.append(key, trimmed);
+          }
+        }
+      } else {
+        headers.append(key, value);
+      }
+    }
+
+    const status = this.status();
+    const isNullBodyStatus =
+      status === 101 || status === 204 || status === 205 || status === 304;
+    const body = isNullBodyStatus
+      ? null
+      : ((await this.content()) as unknown as BodyInit);
+
+    return new Response(body, {
+      status,
+      statusText: this.statusText(),
+      headers,
+    });
   }
 
   /**

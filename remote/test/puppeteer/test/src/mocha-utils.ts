@@ -65,15 +65,12 @@ const product =
   process.env['PRODUCT'] || process.env['PUPPETEER_BROWSER'] || 'chrome';
 
 const headless = (process.env['HEADLESS'] || 'true').trim().toLowerCase() as
-  | 'true'
-  | 'false'
-  | 'shell';
+  'true' | 'false' | 'shell';
 export const isHeadless = headless === 'true' || headless === 'shell';
 const isFirefox = product === 'firefox';
 const isChrome = product === 'chrome';
 const protocol = (process.env['PUPPETEER_PROTOCOL'] || 'cdp') as
-  | 'cdp'
-  | 'webDriverBiDi';
+  'cdp' | 'webDriverBiDi';
 const pipeTransport = process.env['PUPPETEER_PIPE'] === 'true';
 
 let extraLaunchOptions = {};
@@ -110,9 +107,13 @@ defaultBrowserOptions.args!.push(
   `--host-resolver-rules=MAP domain1.test 127.0.0.1,MAP domain2.test 127.0.0.1,MAP domain3.test 127.0.0.1`,
 );
 defaultBrowserOptions.args!.push(`--force-device-scale-factor=1`);
+if (isChrome) {
+  // TODO(crbug.com/579030694): Remove once OrganizerPanel stops eagerly loading WebUI.
+  defaultBrowserOptions.args!.push(`--disable-features=OrganizerPanel`);
+}
 
 let executableExists = false;
-function verifyExecutable() {
+async function verifyExecutable() {
   if (executableExists) {
     return;
   }
@@ -127,7 +128,7 @@ function verifyExecutable() {
       );
     }
   } else {
-    const executablePath = puppeteer.executablePath();
+    const executablePath = await puppeteer.executablePath();
     if (!fs.existsSync(executablePath)) {
       throw new Error(
         `Browser is not downloaded at ${executablePath}. Run 'npm install' and try to re-run tests`,
@@ -195,7 +196,7 @@ export const setupTestBrowserHooks = (): void => {
     const defaultTimeout = this.timeout() || 10_000;
     // Let mocha fail after the 1s of timeout.
     this.timeout(defaultTimeout + 1_000);
-    verifyExecutable();
+    await verifyExecutable();
     try {
       if (!state.browser) {
         if (!browserPromise) {
@@ -286,12 +287,12 @@ export const setupSeparateTestBrowserHooks = (
     });
 
     afterEach(async () => {
-      await state.context.close();
+      await state.context?.close();
     });
   }
 
   after(async () => {
-    await state.close();
+    await state.close?.();
   });
 
   return state;
@@ -371,7 +372,7 @@ if (
     processVariables.defaultBrowserOptions.executablePath ||
     path.relative(
       process.cwd(),
-      puppeteer.executablePath({
+      await puppeteer.executablePath({
         headless: isHeadless
           ? processVariables.headless === 'shell'
             ? 'shell'
@@ -396,6 +397,36 @@ const browserNotClosedError = new Error(
   'A manually launched browser was not closed!',
 );
 
+const WARM_UP_TIMEOUT = 120_000;
+
+/**
+ * Launches and closes the browser one time before the tests start.
+ *
+ * The first browser launch on a new CI runner can take more than the test
+ * launch timeout (e.g. Firefox on a cold disk cache). The warm-up launch has a
+ * long timeout. It loads the browser files into the OS cache, so that the
+ * launches in the test hooks are fast.
+ */
+async function warmUpBrowser(context: Mocha.Context): Promise<void> {
+  context.timeout(WARM_UP_TIMEOUT + 10_000);
+  const start = performance.now();
+  try {
+    await verifyExecutable();
+    const browser = await (puppeteer as unknown as PuppeteerNode).launch({
+      ...processVariables.defaultBrowserOptions,
+      timeout: WARM_UP_TIMEOUT,
+      protocolTimeout: WARM_UP_TIMEOUT,
+    });
+    await browser.close();
+    console.log(
+      `Browser warm-up finished in ${Math.round(performance.now() - start)}ms`,
+    );
+  } catch (error) {
+    // Do not fail here. The test hooks report launch errors.
+    console.warn('Browser warm-up failed', error);
+  }
+}
+
 export const mochaHooks: Mocha.RootHookObject = {
   async beforeAll(this: Mocha.Context): Promise<void> {
     const {server, httpsServer} = await setupServer();
@@ -415,11 +446,12 @@ export const mochaHooks: Mocha.RootHookObject = {
         'packages',
         'puppeteer',
         'lib',
-        'esm',
         'puppeteer',
         'puppeteer.js',
       ),
     );
+
+    await warmUpBrowser(this);
   },
 
   async afterAll(this: Mocha.Context): Promise<void> {
@@ -597,6 +629,7 @@ export const launch = async (
       ...(initState.defaultBrowserOptions.args ?? []),
       ...(launchOptions.args ?? []),
     ];
+
     const browser = await (puppeteer as unknown as PuppeteerNode).launch({
       ...initState.defaultBrowserOptions,
       ...launchOptions,

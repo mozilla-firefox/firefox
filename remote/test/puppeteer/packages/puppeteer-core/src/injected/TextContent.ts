@@ -52,7 +52,22 @@ export interface TextContent {
   full: string;
   // Contains the text immediately beneath the node.
   immediate: string[];
+  // Contains the full text of the node with collapsed whitespace. Computed on
+  // demand by `createNormalizedTextContent`.
+  normalized?: string;
 }
+
+const ASCII_WHITESPACE = /[ \t\r\n\f]+/g;
+
+/**
+ * Collapses each run of ASCII whitespace into a single space. Any other
+ * whitespace, such as a non-breaking space, is kept as is.
+ *
+ * @internal
+ */
+export const normalizeWhitespace = (text: string): string => {
+  return text.replace(ASCII_WHITESPACE, ' ');
+};
 
 /**
  * Maps {@link Node}s to their computed {@link TextContent}.
@@ -73,11 +88,21 @@ const eraseFromCache = (node: Node | null) => {
  * Erases the cache when the tree has mutated text.
  */
 const observedNodes = new WeakSet<Node>();
-const textChangeObserver = new MutationObserver(mutations => {
-  for (const mutation of mutations) {
-    eraseFromCache(mutation.target);
+let textChangeObserver: MutationObserver;
+const getTextChangeObserver = () => {
+  const MutationObserverImpl = globalThis.MutationObserver;
+  if (!MutationObserverImpl) {
+    throw new Error('MutationObserver is not available in this environment.');
   }
-});
+  if (!textChangeObserver) {
+    textChangeObserver = new MutationObserverImpl(mutations => {
+      for (const mutation of mutations) {
+        eraseFromCache(mutation.target);
+      }
+    });
+  }
+  return textChangeObserver;
+};
 
 /**
  * Builds the text content of a node using some custom logic.
@@ -133,7 +158,7 @@ export const createTextContent = (root: Node): TextContent => {
     }
 
     if (!observedNodes.has(root)) {
-      textChangeObserver.observe(root, {
+      getTextChangeObserver().observe(root, {
         childList: true,
         characterData: true,
         subtree: true,
@@ -143,4 +168,21 @@ export const createTextContent = (root: Node): TextContent => {
   }
   textContentCache.set(root, value);
   return value;
+};
+
+/**
+ * Builds the full text content of a node with collapsed whitespace.
+ *
+ * @remarks
+ * The result is stored on the cached {@link TextContent}, so it is computed at
+ * most once per node until the text of the node changes.
+ *
+ * @internal
+ */
+export const createNormalizedTextContent = (root: Node): string => {
+  const textContent = createTextContent(root);
+  if (textContent.normalized === undefined) {
+    textContent.normalized = normalizeWhitespace(textContent.full);
+  }
+  return textContent.normalized;
 };

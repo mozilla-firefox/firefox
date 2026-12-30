@@ -6,15 +6,19 @@
 
 import type {Protocol} from 'devtools-protocol';
 
+import type {Browser} from '../api/Browser.js';
 import {CDPSessionEvent, type CDPSession} from '../api/CDPSession.js';
 import type {Frame} from '../api/Frame.js';
+import {headersInputToRecord, type HeadersInput} from '../api/HTTPRequest.js';
 import type {Credentials} from '../api/Page.js';
+import type {WebWorker} from '../api/WebWorker.js';
+import {DEBUG_PREFIXES, type Logger} from '../common/Debug.js';
 import {EventEmitter} from '../common/EventEmitter.js';
 import {
   NetworkManagerEvent,
   type NetworkManagerEvents,
 } from '../common/NetworkManagerEvents.js';
-import {debugError, isString} from '../common/util.js';
+import {isString} from '../common/util.js';
 import {assert} from '../util/assert.js';
 import {DisposableStack} from '../util/disposable.js';
 import {isErrorLike} from '../util/ErrorLike.js';
@@ -40,17 +44,19 @@ export interface NetworkConditions {
    */
   offline?: boolean;
   /**
-   * Download speed (bytes/s)
+   * Download speed (bytes/s). If not provided, download throttling is
+   * disabled and only the offline mode is emulated.
    */
-  download: number;
+  download?: number;
   /**
-   * Upload speed (bytes/s)
+   * Upload speed (bytes/s). If not provided, upload throttling is
+   * disabled and only the offline mode is emulated.
    */
-  upload: number;
+  upload?: number;
   /**
-   * Latency (ms)
+   * Latency (ms). If not provided, no latency is emulated.
    */
-  latency: number;
+  latency?: number;
 }
 
 /**
@@ -58,6 +64,9 @@ export interface NetworkConditions {
  */
 export interface InternalNetworkConditions extends NetworkConditions {
   offline: boolean;
+  download: number;
+  upload: number;
+  latency: number;
 }
 
 /**
@@ -65,6 +74,8 @@ export interface InternalNetworkConditions extends NetworkConditions {
  */
 export interface FrameProvider {
   frame(id: string): Frame | null;
+  worker(client: CDPSession): WebWorker | null;
+  browser(): Browser;
 }
 
 /**
@@ -83,6 +94,8 @@ export class NetworkManager extends EventEmitter<NetworkManagerEvents> {
   #userAgent?: string;
   #userAgentMetadata?: Protocol.Emulation.UserAgentMetadata;
   #platform?: string;
+  #acceptLanguage?: string;
+  #userAgentOverrideApplied = false;
 
   readonly #handlers = [
     ['Fetch.requestPaused', this.#onRequestPaused],
@@ -98,12 +111,18 @@ export class NetworkManager extends EventEmitter<NetworkManagerEvents> {
   ] as const;
 
   #clients = new Map<CDPSession, DisposableStack>();
-  #networkEnabled = true;
+  #networkEnabled: boolean;
+  #logger: Logger;
 
-  constructor(frameManager: FrameProvider, networkEnabled?: boolean) {
-    super();
+  constructor(
+    frameManager: FrameProvider,
+    networkEnabled = true,
+    logger: Logger,
+  ) {
+    super(undefined, logger);
     this.#frameManager = frameManager;
     this.#networkEnabled = networkEnabled ?? true;
+    this.#logger = logger;
   }
 
   #canIgnoreError(error: unknown) {
@@ -149,6 +168,43 @@ export class NetworkManager extends EventEmitter<NetworkManagerEvents> {
   async #removeClient(client: CDPSession) {
     this.#clients.get(client)?.dispose();
     this.#clients.delete(client);
+
+    // Only worker sessions (dedicated workers tracked by the page, and
+    // service/shared workers with their own manager) leave requests pending
+    // when their session goes away. The worker is still known here: the
+    // session is closed before its owner handles the target detaching.
+    if (!this.#frameManager.worker(client)) {
+      return;
+    }
+    for (const requestId of this.#networkEventManager.requestIdsForClient(
+      client,
+    )) {
+      if (client.connection()?._closed) {
+        this.#networkEventManager.forgetRequest(requestId);
+        this.#networkEventManager.forget(requestId);
+      } else {
+        this.#abortPendingWorkerRequest(requestId);
+      }
+    }
+  }
+
+  /**
+   * Chrome does not send `Network.loadingFailed` or `Network.loadingFinished`
+   * for requests that are still pending when a dedicated worker is
+   * terminated. Fail them so that listeners observe the end of the request
+   * and they no longer count as in flight (e.g. for `waitForNetworkIdle`).
+   */
+  #abortPendingWorkerRequest(requestId: string): void {
+    const request = this.#networkEventManager.getRequest(requestId);
+    if (!request) {
+      // The request was never surfaced (e.g. still waiting for
+      // `Fetch.requestPaused`), so only drop the buffered events.
+      this.#networkEventManager.forget(requestId);
+      return;
+    }
+    request._failureText = 'net::ERR_ABORTED';
+    this.#forgetRequest(request, true);
+    this.emit(NetworkManagerEvent.RequestFailed, request);
   }
 
   async authenticate(credentials: Credentials | null): Promise<void> {
@@ -163,9 +219,9 @@ export class NetworkManager extends EventEmitter<NetworkManagerEvents> {
     );
   }
 
-  async setExtraHTTPHeaders(headers: Record<string, string>): Promise<void> {
+  async setExtraHTTPHeaders(headers: HeadersInput): Promise<void> {
     const extraHTTPHeaders: Record<string, string> = {};
-    for (const [key, value] of Object.entries(headers)) {
+    for (const [key, value] of Object.entries(headersInputToRecord(headers))) {
       assert(
         isString(value),
         `Expected value of header "${key}" to be String, but "${typeof value}" is found.`,
@@ -225,15 +281,10 @@ export class NetworkManager extends EventEmitter<NetworkManagerEvents> {
         latency: 0,
       };
     }
-    this.#emulatedNetworkConditions.upload = networkConditions
-      ? networkConditions.upload
-      : -1;
-    this.#emulatedNetworkConditions.download = networkConditions
-      ? networkConditions.download
-      : -1;
-    this.#emulatedNetworkConditions.latency = networkConditions
-      ? networkConditions.latency
-      : 0;
+    this.#emulatedNetworkConditions.upload = networkConditions?.upload ?? -1;
+    this.#emulatedNetworkConditions.download =
+      networkConditions?.download ?? -1;
+    this.#emulatedNetworkConditions.latency = networkConditions?.latency ?? 0;
     this.#emulatedNetworkConditions.offline =
       networkConditions?.offline ?? false;
     await this.#applyToAllClients(this.#applyNetworkConditions.bind(this));
@@ -251,12 +302,33 @@ export class NetworkManager extends EventEmitter<NetworkManagerEvents> {
     if (this.#emulatedNetworkConditions === undefined) {
       return;
     }
+    if (client.connection()?.rejectEmulateNetworkConditionsCalls) {
+      throw new Error(
+        'Cannot reset network conditions: rule-based emulation is enabled.',
+      );
+    }
     try {
-      await client.send('Network.emulateNetworkConditions', {
+      // `Network.emulateNetworkConditions` is deprecated by Chromium in favor
+      // of `Network.emulateNetworkConditionsByRule`. Rules only shape the
+      // network traffic, so `Network.overrideNetworkState` is also sent to
+      // emulate the network state exposed to the page via `navigator.onLine`
+      // and `navigator.connection`.
+      await client.send('Network.overrideNetworkState', {
         offline: this.#emulatedNetworkConditions.offline,
         latency: this.#emulatedNetworkConditions.latency,
         uploadThroughput: this.#emulatedNetworkConditions.upload,
         downloadThroughput: this.#emulatedNetworkConditions.download,
+      });
+      await client.send('Network.emulateNetworkConditionsByRule', {
+        matchedNetworkConditions: [
+          {
+            urlPattern: '',
+            offline: this.#emulatedNetworkConditions.offline,
+            latency: this.#emulatedNetworkConditions.latency,
+            downloadThroughput: this.#emulatedNetworkConditions.download,
+            uploadThroughput: this.#emulatedNetworkConditions.upload,
+          },
+        ],
       });
     } catch (error) {
       if (this.#canIgnoreError(error)) {
@@ -277,16 +349,34 @@ export class NetworkManager extends EventEmitter<NetworkManagerEvents> {
     await this.#applyToAllClients(this.#applyUserAgent.bind(this));
   }
 
+  async setAcceptLanguage(acceptLanguage: string | undefined): Promise<void> {
+    this.#acceptLanguage = acceptLanguage;
+    await this.#applyToAllClients(this.#applyUserAgent.bind(this));
+  }
+
   async #applyUserAgent(client: CDPSession) {
-    if (this.#userAgent === undefined) {
+    const nothingToEmulate =
+      this.#userAgent === undefined &&
+      this.#userAgentMetadata === undefined &&
+      this.#acceptLanguage === undefined &&
+      this.#platform === undefined;
+    // Still need to send once to reset a previously-applied override.
+    if (nothingToEmulate && !this.#userAgentOverrideApplied) {
+      return;
+    }
+    const userAgent =
+      this.#userAgent ?? (await this.#frameManager.browser().userAgent());
+    if (userAgent === undefined) {
       return;
     }
     try {
       await client.send('Network.setUserAgentOverride', {
-        userAgent: this.#userAgent,
+        userAgent,
+        acceptLanguage: this.#acceptLanguage,
         userAgentMetadata: this.#userAgentMetadata,
         platform: this.#platform,
       });
+      this.#userAgentOverrideApplied = !nothingToEmulate;
     } catch (error) {
       if (this.#canIgnoreError(error)) {
         return;
@@ -369,17 +459,37 @@ export class NetworkManager extends EventEmitter<NetworkManagerEvents> {
     ) {
       const {requestId: networkRequestId} = event;
 
-      this.#networkEventManager.storeRequestWillBeSent(networkRequestId, event);
+      const previousRequestWillBeSent =
+        this.#networkEventManager.getRequestWillBeSent(networkRequestId);
+      if (previousRequestWillBeSent && event.redirectResponse) {
+        this.#onRequest(
+          previousRequestWillBeSent.client,
+          previousRequestWillBeSent.event,
+          undefined,
+        );
+      }
+
+      this.#networkEventManager.storeRequestWillBeSent(
+        networkRequestId,
+        event,
+        client,
+      );
 
       /**
        * CDP may have sent a Fetch.requestPaused event already. Check for it.
+       * It may come from another session, e.g. the page for a worker request.
        */
-      const requestPausedEvent =
+      const requestPaused =
         this.#networkEventManager.getRequestPaused(networkRequestId);
-      if (requestPausedEvent) {
-        const {requestId: fetchRequestId} = requestPausedEvent;
+      if (requestPaused) {
+        const {event: requestPausedEvent, client: fetchClient} = requestPaused;
         this.#patchRequestEventHeaders(event, requestPausedEvent);
-        this.#onRequest(client, event, fetchRequestId);
+        this.#onRequest(
+          client,
+          event,
+          requestPausedEvent.requestId,
+          fetchClient,
+        );
         this.#networkEventManager.forgetRequestPaused(networkRequestId);
       }
 
@@ -403,12 +513,14 @@ export class NetworkManager extends EventEmitter<NetworkManagerEvents> {
       username: undefined,
       password: undefined,
     };
-    client
+    void client
       .send('Fetch.continueWithAuth', {
         requestId: event.requestId,
         authChallengeResponse: {response, username, password},
       })
-      .catch(debugError);
+      .catch(err => {
+        this.#logger?.(DEBUG_PREFIXES.error)?.(err);
+      });
   }
 
   /**
@@ -426,11 +538,13 @@ export class NetworkManager extends EventEmitter<NetworkManagerEvents> {
       !this.#userRequestInterceptionEnabled &&
       this.#protocolRequestInterceptionEnabled
     ) {
-      client
+      void client
         .send('Fetch.continueRequest', {
           requestId: event.requestId,
         })
-        .catch(debugError);
+        .catch(err => {
+          this.#logger?.(DEBUG_PREFIXES.error)?.(err);
+        });
     }
 
     const {networkId: networkRequestId, requestId: fetchRequestId} = event;
@@ -440,27 +554,88 @@ export class NetworkManager extends EventEmitter<NetworkManagerEvents> {
       return;
     }
 
-    const requestWillBeSentEvent = (() => {
-      const requestWillBeSentEvent =
-        this.#networkEventManager.getRequestWillBeSent(networkRequestId);
-
-      // redirect requests have the same `requestId`,
-      if (
-        requestWillBeSentEvent &&
-        (requestWillBeSentEvent.request.url !== event.request.url ||
-          requestWillBeSentEvent.request.method !== event.request.method)
-      ) {
-        this.#networkEventManager.forgetRequestWillBeSent(networkRequestId);
+    const requestWillBeSent =
+      this.#networkEventManager.getRequestWillBeSent(networkRequestId);
+    if (!requestWillBeSent) {
+      // Chrome may restart a request and send a second Fetch.requestPaused
+      // for a request Puppeteer already emitted (crbug.com/1196004). Repoint
+      // that request instead of emitting a duplicate that never finishes.
+      const request = this.#networkEventManager.getRequest(networkRequestId);
+      if (request && this.#isRestartedRequest(request, event)) {
+        this.#onRequestRestarted(client, request, fetchRequestId);
         return;
       }
-      return requestWillBeSentEvent;
-    })();
+      this.#networkEventManager.storeRequestPaused(
+        networkRequestId,
+        event,
+        client,
+      );
+      return;
+    }
+    const {event: requestWillBeSentEvent, client: networkClient} =
+      requestWillBeSent;
 
-    if (requestWillBeSentEvent) {
-      this.#patchRequestEventHeaders(requestWillBeSentEvent, event);
-      this.#onRequest(client, requestWillBeSentEvent, fetchRequestId);
-    } else {
-      this.#networkEventManager.storeRequestPaused(networkRequestId, event);
+    // Redirect requests have the same `requestId`. Wait for the redirect's
+    // own Network.requestWillBeSent.
+    if (
+      requestWillBeSentEvent.request.url !== event.request.url ||
+      requestWillBeSentEvent.request.method !== event.request.method
+    ) {
+      this.#onRequest(networkClient, requestWillBeSentEvent, undefined);
+      this.#networkEventManager.storeRequestPaused(
+        networkRequestId,
+        event,
+        client,
+      );
+      return;
+    }
+
+    this.#patchRequestEventHeaders(requestWillBeSentEvent, event);
+    this.#onRequest(
+      networkClient,
+      requestWillBeSentEvent,
+      fetchRequestId,
+      client,
+    );
+  }
+
+  #isRestartedRequest(
+    request: CdpHTTPRequest,
+    event: Protocol.Fetch.RequestPausedEvent,
+  ): boolean {
+    // Only a request with no response yet can be restarted. Redirects are
+    // excluded by id because in a same-URL redirect, the pause can arrive
+    // before the response does.
+    if (event.redirectedRequestId || request.response()) {
+      return false;
+    }
+    // Chrome usually pauses the request the user continued to, but can pause
+    // the original if it restarts before the overrides are applied.
+    const overrides = request._continueOverrides;
+    const eventUrl = event.request.url + (event.request.urlFragment ?? '');
+    const urlMatches =
+      eventUrl === request.url() ||
+      eventUrl === overrides.url ||
+      event.request.url === overrides.url;
+    const methodMatches =
+      event.request.method === request.method() ||
+      event.request.method === overrides.method;
+    return urlMatches && methodMatches;
+  }
+
+  #onRequestRestarted(
+    client: CDPSession,
+    request: CdpHTTPRequest,
+    fetchRequestId: FetchRequestId,
+  ): void {
+    request._interceptionId = fetchRequestId;
+    request._fetchClient = client;
+    if (this.#userRequestInterceptionEnabled) {
+      // If the user already resolved the interception, the restarted job needs
+      // the same resolution or the request hangs.
+      void request._replayInterception().catch(err => {
+        this.#logger?.(DEBUG_PREFIXES.error)?.(err);
+      });
     }
   }
 
@@ -485,13 +660,17 @@ export class NetworkManager extends EventEmitter<NetworkManagerEvents> {
       ? this.#frameManager.frame(event.frameId)
       : null;
 
+    const worker = this.#frameManager.worker(client);
+
     const request = new CdpHTTPRequest(
       client,
       frame,
+      worker,
       event.requestId,
       this.#userRequestInterceptionEnabled,
       event,
       [],
+      this.#logger,
     );
     this.emit(NetworkManagerEvent.Request, request);
     void request.finalizeInterceptions();
@@ -501,8 +680,20 @@ export class NetworkManager extends EventEmitter<NetworkManagerEvents> {
     client: CDPSession,
     event: Protocol.Network.RequestWillBeSentEvent,
     fetchRequestId?: FetchRequestId,
+    fetchClient = client,
     fromMemoryCache = false,
   ): void {
+    // With request interception enabled, Network.loadingFailed may have
+    // arrived before the Fetch.requestPaused that created this request.
+    const storedRequestWillBeSent =
+      this.#networkEventManager.getRequestWillBeSent(event.requestId);
+    const loadingFailed =
+      storedRequestWillBeSent?.event === event
+        ? storedRequestWillBeSent.loadingFailed
+        : undefined;
+    if (storedRequestWillBeSent?.event === event) {
+      this.#networkEventManager.forgetRequestWillBeSent(event.requestId);
+    }
     let redirectChain: CdpHTTPRequest[] = [];
     if (event.redirectResponse) {
       // We want to emit a response and requestfinished for the
@@ -521,6 +712,8 @@ export class NetworkManager extends EventEmitter<NetworkManagerEvents> {
           this.#networkEventManager.queueRedirectInfo(event.requestId, {
             event,
             fetchRequestId,
+            client,
+            fetchClient,
           });
           return;
         }
@@ -550,13 +743,18 @@ export class NetworkManager extends EventEmitter<NetworkManagerEvents> {
       ? this.#frameManager.frame(event.frameId)
       : null;
 
+    const worker = this.#frameManager.worker(client);
+
     const request = new CdpHTTPRequest(
       client,
       frame,
+      worker,
       fetchRequestId,
       this.#userRequestInterceptionEnabled,
       event,
       redirectChain,
+      this.#logger,
+      fetchClient,
     );
 
     const extraInfo = this.#networkEventManager
@@ -569,7 +767,14 @@ export class NetworkManager extends EventEmitter<NetworkManagerEvents> {
     request._fromMemoryCache = fromMemoryCache;
     this.#networkEventManager.storeRequest(event.requestId, request);
     this.emit(NetworkManagerEvent.Request, request);
-    void request.finalizeInterceptions();
+    const interceptionsFinalized = request.finalizeInterceptions();
+    if (loadingFailed) {
+      // Emit the failure once the request's interception handlers have run,
+      // using the session that reported it.
+      void interceptionsFinalized.finally(() => {
+        this.#emitLoadingFailed(loadingFailed.client, loadingFailed.event);
+      });
+    }
   }
 
   #onRequestWillBeSentExtraInfo(
@@ -588,8 +793,9 @@ export class NetworkManager extends EventEmitter<NetworkManagerEvents> {
     client: CDPSession,
     event: Protocol.Network.RequestServedFromCacheEvent,
   ): void {
-    const requestWillBeSentEvent =
-      this.#networkEventManager.getRequestWillBeSent(event.requestId);
+    const requestWillBeSent = this.#networkEventManager.getRequestWillBeSent(
+      event.requestId,
+    );
     let request = this.#networkEventManager.getRequest(event.requestId);
     // Requests served from memory cannot be intercepted.
     if (request) {
@@ -597,12 +803,12 @@ export class NetworkManager extends EventEmitter<NetworkManagerEvents> {
     }
     // If request ended up being served from cache, we need to convert
     // requestWillBeSentEvent to a HTTP request.
-    if (!request && requestWillBeSentEvent) {
-      this.#onRequest(client, requestWillBeSentEvent, undefined, true);
+    if (!request && requestWillBeSent) {
+      this.#onRequest(client, requestWillBeSent.event, undefined, client, true);
       request = this.#networkEventManager.getRequest(event.requestId);
     }
     if (!request) {
-      debugError(
+      this.#logger?.(DEBUG_PREFIXES.error)?.(
         new Error(
           `Request ${event.requestId} was served from cache but we could not find the corresponding request object`,
         ),
@@ -646,7 +852,7 @@ export class NetworkManager extends EventEmitter<NetworkManagerEvents> {
       responseReceived.requestId,
     );
     if (extraInfos.length) {
-      debugError(
+      this.#logger?.(DEBUG_PREFIXES.error)?.(
         new Error(
           'Unexpected extraInfo events for request ' +
             responseReceived.requestId,
@@ -703,7 +909,12 @@ export class NetworkManager extends EventEmitter<NetworkManagerEvents> {
     );
     if (redirectInfo) {
       this.#networkEventManager.responseExtraInfo(event.requestId).push(event);
-      this.#onRequest(client, redirectInfo.event, redirectInfo.fetchRequestId);
+      this.#onRequest(
+        redirectInfo.client,
+        redirectInfo.event,
+        redirectInfo.fetchRequestId,
+        redirectInfo.fetchClient,
+      );
       return;
     }
 
@@ -733,6 +944,13 @@ export class NetworkManager extends EventEmitter<NetworkManagerEvents> {
   }
 
   #forgetRequest(request: CdpHTTPRequest, events: boolean): void {
+    // Settle the body so `response.content()` does not wait forever. Under
+    // certain conditions we never get the Network.responseReceived event from
+    // protocol (@see https://crbug.com/883475), so the response can be
+    // missing. A body that was already settled (e.g. rejected for a redirect)
+    // keeps its value.
+    request.response()?._resolveBody();
+
     const requestId = request.id;
     const interceptionId = request._interceptionId;
 
@@ -775,11 +993,7 @@ export class NetworkManager extends EventEmitter<NetworkManagerEvents> {
 
     this.#adoptCdpSessionIfNeeded(client, request);
 
-    // Under certain conditions we never get the Network.responseReceived
-    // event from protocol. @see https://crbug.com/883475
-    if (request.response()) {
-      request.response()?._resolveBody();
-    }
+    request.response()?._setEncodedDataLength(event.encodedDataLength);
     this.#forgetRequest(request, true);
     this.emit(NetworkManagerEvent.RequestFinished, request);
   }
@@ -805,17 +1019,23 @@ export class NetworkManager extends EventEmitter<NetworkManagerEvents> {
     event: Protocol.Network.LoadingFailedEvent,
   ): void {
     const request = this.#networkEventManager.getRequest(event.requestId);
-    // For certain requestIds we never receive requestWillBeSent event.
-    // @see https://crbug.com/750469
     if (!request) {
+      // With request interception enabled, the request is only created on
+      // Fetch.requestPaused, which can arrive after Network.loadingFailed.
+      // Keep the failure until then so that `requestfailed` is still emitted.
+      if (this.#userRequestInterceptionEnabled) {
+        this.#networkEventManager.storeLoadingFailedBeforeRequest(
+          event.requestId,
+          event,
+          client,
+        );
+      }
+      // For certain requestIds we never receive requestWillBeSent event.
+      // @see https://crbug.com/750469
       return;
     }
     this.#adoptCdpSessionIfNeeded(client, request);
-    request._failureText = event.errorText;
-    const response = request.response();
-    if (response) {
-      response._resolveBody();
-    }
+    request._failureText = event.errorText || event.blockedReason || null;
     this.#forgetRequest(request, true);
     this.emit(NetworkManagerEvent.RequestFailed, request);
   }

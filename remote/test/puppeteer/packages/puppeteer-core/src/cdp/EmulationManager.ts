@@ -7,7 +7,7 @@ import type {Protocol} from 'devtools-protocol';
 
 import {type CDPSession, CDPSessionEvent} from '../api/CDPSession.js';
 import type {GeolocationOptions, MediaFeature} from '../api/Page.js';
-import {debugError} from '../common/util.js';
+import {DEBUG_PREFIXES, type Logger} from '../common/Debug.js';
 import type {Viewport} from '../common/Viewport.js';
 import {assert} from '../util/assert.js';
 import {invokeAtMostOnceForArguments} from '../util/decorators.js';
@@ -31,6 +31,11 @@ interface TimezoneState {
   active: boolean;
 }
 
+interface LocaleState {
+  locale?: string;
+  active: boolean;
+}
+
 interface VisionDeficiencyState {
   visionDeficiency?: Protocol.Emulation.SetEmulatedVisionDeficiencyRequest['type'];
   active: boolean;
@@ -41,13 +46,9 @@ interface CpuThrottlingState {
   active: boolean;
 }
 
-interface MediaFeaturesState {
-  mediaFeatures?: MediaFeature[];
-  active: boolean;
-}
-
-interface MediaTypeState {
+interface MediaState {
   type?: string;
+  mediaFeatures?: MediaFeature[];
   active: boolean;
 }
 
@@ -148,6 +149,13 @@ export class EmulationManager implements ClientProvider {
     this,
     this.#emulateTimezone,
   );
+  #localeState = new EmulatedState<LocaleState>(
+    {
+      active: false,
+    },
+    this,
+    this.#emulateLocale,
+  );
   #visionDeficiencyState = new EmulatedState<VisionDeficiencyState>(
     {
       active: false,
@@ -162,19 +170,12 @@ export class EmulationManager implements ClientProvider {
     this,
     this.#emulateCpuThrottling,
   );
-  #mediaFeaturesState = new EmulatedState<MediaFeaturesState>(
+  #mediaState = new EmulatedState<MediaState>(
     {
       active: false,
     },
     this,
-    this.#emulateMediaFeatures,
-  );
-  #mediaTypeState = new EmulatedState<MediaTypeState>(
-    {
-      active: false,
-    },
-    this,
-    this.#emulateMediaType,
+    this.#emulateMedia,
   );
   #geoLocationState = new EmulatedState<GeoLocationState>(
     {
@@ -209,7 +210,10 @@ export class EmulationManager implements ClientProvider {
 
   #secondaryClients = new Set<CDPSession>();
 
-  constructor(client: CDPSession) {
+  #logger: Logger;
+
+  constructor(client: CDPSession, logger: Logger) {
+    this.#logger = logger;
     this.#client = client;
   }
 
@@ -235,7 +239,9 @@ export class EmulationManager implements ClientProvider {
     // the target is unpaused.
     void Promise.all(
       this.#states.map(s => {
-        return s.sync().catch(debugError);
+        return s.sync().catch(err => {
+          return this.#logger?.(DEBUG_PREFIXES.error)?.(err);
+        });
       }),
     );
   }
@@ -281,7 +287,9 @@ export class EmulationManager implements ClientProvider {
         client.send('Emulation.setTouchEmulationEnabled', {
           enabled: false,
         }),
-      ]).catch(debugError);
+      ]).catch(err => {
+        return this.#logger?.(DEBUG_PREFIXES.error)?.(err);
+      });
       return;
     }
     const {viewport} = viewportState;
@@ -308,7 +316,7 @@ export class EmulationManager implements ClientProvider {
           if (
             err.message.includes('Target does not support metrics override')
           ) {
-            debugError(err);
+            this.#logger?.(DEBUG_PREFIXES.error)?.(err);
             return;
           }
           throw err;
@@ -375,6 +383,26 @@ export class EmulationManager implements ClientProvider {
   }
 
   @invokeAtMostOnceForArguments
+  async #emulateLocale(
+    client: CDPSession,
+    localeState: LocaleState,
+  ): Promise<void> {
+    if (!localeState.active) {
+      return;
+    }
+    await client.send('Emulation.setLocaleOverride', {
+      locale: localeState.locale,
+    });
+  }
+
+  async emulateLocale(locale?: string): Promise<void> {
+    await this.#localeState.setState({
+      locale,
+      active: true,
+    });
+  }
+
+  @invokeAtMostOnceForArguments
   async #emulateVisionDeficiency(
     client: CDPSession,
     visionDeficiency: VisionDeficiencyState,
@@ -436,46 +464,41 @@ export class EmulationManager implements ClientProvider {
   }
 
   @invokeAtMostOnceForArguments
-  async #emulateMediaFeatures(
-    client: CDPSession,
-    state: MediaFeaturesState,
-  ): Promise<void> {
+  async #emulateMedia(client: CDPSession, state: MediaState): Promise<void> {
     if (!state.active) {
       return;
     }
+    // `Emulation.setEmulatedMedia` resets the media type or the features
+    // when they are omitted, so always send both.
     await client.send('Emulation.setEmulatedMedia', {
+      media: state.type || '',
       features: state.mediaFeatures,
     });
   }
+
+  static readonly #supportedMediaFeatures = new Set([
+    'prefers-color-scheme',
+    'prefers-reduced-motion',
+    'prefers-contrast',
+    'prefers-reduced-transparency',
+    'color-gamut',
+    'forced-colors',
+  ]);
 
   async emulateMediaFeatures(features?: MediaFeature[]): Promise<void> {
     if (Array.isArray(features)) {
       for (const mediaFeature of features) {
         const name = mediaFeature.name;
         assert(
-          /^(?:prefers-(?:color-scheme|reduced-motion)|color-gamut)$/.test(
-            name,
-          ),
+          EmulationManager.#supportedMediaFeatures.has(name),
           'Unsupported media feature: ' + name,
         );
       }
     }
-    await this.#mediaFeaturesState.setState({
+    await this.#mediaState.setState({
+      ...this.#mediaState.state,
       active: true,
       mediaFeatures: features,
-    });
-  }
-
-  @invokeAtMostOnceForArguments
-  async #emulateMediaType(
-    client: CDPSession,
-    state: MediaTypeState,
-  ): Promise<void> {
-    if (!state.active) {
-      return;
-    }
-    await client.send('Emulation.setEmulatedMedia', {
-      media: state.type || '',
     });
   }
 
@@ -486,7 +509,8 @@ export class EmulationManager implements ClientProvider {
         (type ?? undefined) === undefined,
       'Unsupported media type: ' + type,
     );
-    await this.#mediaTypeState.setState({
+    await this.#mediaState.setState({
+      ...this.#mediaState.state,
       type,
       active: true,
     });
@@ -500,19 +524,22 @@ export class EmulationManager implements ClientProvider {
     if (!state.active) {
       return;
     }
-    await client.send(
-      'Emulation.setGeolocationOverride',
-      state.geoLocation
-        ? {
-            longitude: state.geoLocation.longitude,
-            latitude: state.geoLocation.latitude,
-            accuracy: state.geoLocation.accuracy,
-          }
-        : undefined,
-    );
+    if (!state.geoLocation) {
+      await client.send('Emulation.clearGeolocationOverride');
+      return;
+    }
+    await client.send('Emulation.setGeolocationOverride', {
+      longitude: state.geoLocation.longitude,
+      latitude: state.geoLocation.latitude,
+      accuracy: state.geoLocation.accuracy,
+    });
   }
 
-  async setGeolocation(options: GeolocationOptions): Promise<void> {
+  async setGeolocation(options: GeolocationOptions | null): Promise<void> {
+    if (options === null) {
+      await this.#geoLocationState.setState({active: true});
+      return;
+    }
     const {longitude, latitude, accuracy = 0} = options;
     if (longitude < -180 || longitude > 180) {
       throw new Error(

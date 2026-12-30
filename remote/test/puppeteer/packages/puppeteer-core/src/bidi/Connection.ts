@@ -4,16 +4,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type * as ChromiumBidi from 'chromium-bidi/lib/cjs/protocol/protocol.js';
+import type {Protocol as ChromiumBidi} from 'chromium-bidi';
 import type * as Bidi from 'webdriver-bidi-protocol';
 
 import {CallbackRegistry} from '../common/CallbackRegistry.js';
 import type {ConnectionTransport} from '../common/ConnectionTransport.js';
-import {debug} from '../common/Debug.js';
+import {DEBUG_PREFIXES, type Logger} from '../common/Debug.js';
 import {ConnectionClosedError} from '../common/Errors.js';
 import type {EventsWithWildcard} from '../common/EventEmitter.js';
 import {EventEmitter} from '../common/EventEmitter.js';
-import {debugError} from '../common/util.js';
 import type {GetIdFn} from '../util/incremental-id-generator.js';
 
 import {BidiCdpSession} from './CDPSession.js';
@@ -22,9 +21,6 @@ import type {
   Commands as BidiCommands,
   Connection,
 } from './core/Connection.js';
-
-const debugProtocolSend = debug('puppeteer:webDriverBiDi:SEND ►');
-const debugProtocolReceive = debug('puppeteer:webDriverBiDi:RECV ◀');
 
 export type CdpEvent = ChromiumBidi.Cdp.Event;
 
@@ -58,25 +54,32 @@ export class BidiConnection
   #delay: number;
   #timeout = 0;
   #closed = false;
+  #logger?: Logger;
   #callbacks: CallbackRegistry;
   #emitters: Array<EventEmitter<any>> = [];
+  #debugProtocolSend: ((...args: unknown[]) => void) | undefined;
+  #debugProtocolReceive: ((...args: unknown[]) => void) | undefined;
 
   constructor(
     url: string,
     transport: ConnectionTransport,
     idGenerator: GetIdFn,
     delay = 0,
-    timeout?: number,
+    timeout: number | undefined = undefined,
+    logger: Logger,
   ) {
     super();
     this.#url = url;
     this.#delay = delay;
     this.#timeout = timeout ?? 180_000;
-    this.#callbacks = new CallbackRegistry(idGenerator);
+    this.#callbacks = new CallbackRegistry(idGenerator, logger);
+
+    this.#debugProtocolSend = logger?.(DEBUG_PREFIXES.bidiSend);
+    this.#debugProtocolReceive = logger?.(DEBUG_PREFIXES.bidiReceive);
 
     this.#transport = transport;
     this.#transport.onmessage = this.onMessage.bind(this);
-    this.#transport.onclose = this.unbind.bind(this);
+    this.#transport.onclose = this.#onClose.bind(this);
   }
 
   get closed(): boolean {
@@ -107,7 +110,11 @@ export class BidiConnection
     type: Key,
     event: EventsWithWildcard<BidiEvents>[Key],
   ): boolean {
-    if (process.env['PUPPETEER_WEBDRIVER_BIDI_ONLY'] === 'true') {
+    if (
+      process.env['PUPPETEER_WEBDRIVER_BIDI_ONLY'] === 'true' &&
+      typeof event === 'object' &&
+      event !== null
+    ) {
       // Required for WebDriver-only testing.
       this.#toWebDriverOnlyEvent(event);
     }
@@ -131,7 +138,7 @@ export class BidiConnection
         method,
         params,
       } as Bidi.Command);
-      debugProtocolSend(stringifiedMessage);
+      this.#debugProtocolSend?.(stringifiedMessage);
       this.#transport.send(stringifiedMessage);
     }) as Promise<{result: Commands[T]['returnType']}>;
   }
@@ -145,7 +152,7 @@ export class BidiConnection
         return setTimeout(f, this.#delay);
       });
     }
-    debugProtocolReceive(message);
+    this.#debugProtocolReceive?.(message);
     const object: Bidi.Message | CdpEvent = JSON.parse(message);
     if ('type' in object) {
       switch (object.type) {
@@ -163,13 +170,14 @@ export class BidiConnection
           );
           return;
         case 'event':
-          if (isCdpEvent(object)) {
+          if (isCdpEvent(object) && object.params.session) {
             BidiCdpSession.sessions
               .get(object.params.session)
               ?.emit(object.params.event, object.params.params);
             return;
           }
           // SAFETY: We know the method and parameter still match here.
+          // @ts-expect-error types do not match
           this.emit(object.method, object.params);
           return;
       }
@@ -183,7 +191,7 @@ export class BidiConnection
         object.message,
       );
     }
-    debugError(object);
+    this.#logger?.(DEBUG_PREFIXES.error)?.(object);
   }
 
   /**
@@ -203,11 +211,19 @@ export class BidiConnection
     this.#callbacks.clear();
   }
 
+  #onClose(): void {
+    if (this.#closed) {
+      return;
+    }
+    this.unbind();
+    this.emit('closed', undefined);
+  }
+
   /**
    * Unbinds the connection and closes the transport.
    */
   dispose(): void {
-    this.unbind();
+    this.#onClose();
     this.#transport.close();
   }
 

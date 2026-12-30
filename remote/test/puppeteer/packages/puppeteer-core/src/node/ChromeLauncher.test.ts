@@ -7,7 +7,11 @@ import {describe, it} from 'node:test';
 
 import expect from 'expect';
 
-import {getFeatures, removeMatchingFlags} from './ChromeLauncher.js';
+import {
+  ChromeLauncher,
+  getFeatures,
+  removeMatchingFlags,
+} from './ChromeLauncher.js';
 
 describe('getFeatures', () => {
   it('returns an empty array when no options are provided', () => {
@@ -34,6 +38,11 @@ describe('getFeatures', () => {
     const result = getFeatures('--foo', ['--foo=bar', '--foo=baz ']);
     expect(result).toEqual(['bar', 'baz']);
   });
+
+  it('handles comma-separated values', () => {
+    const result = getFeatures('--foo', ['--foo=bar,baz', '--foo=qux']);
+    expect(result).toEqual(['bar', 'baz', 'qux']);
+  });
 });
 
 describe('removeMatchingFlags', () => {
@@ -55,5 +64,117 @@ describe('removeMatchingFlags', () => {
   it('with no matches', () => {
     const a: string[] = ['--foo=1', '--bar=baz'];
     expect(removeMatchingFlags(a, '--baz')).toEqual(['--foo=1', '--bar=baz']);
+  });
+});
+
+describe('ChromeLauncher', () => {
+  it('removes disabled features if they are enabled explicitly', () => {
+    const launcher = new ChromeLauncher({} as any, () => {
+      return undefined;
+    });
+    const args = launcher.defaultArgs({
+      args: ['--enable-features=Translate'],
+    });
+    const disableFeaturesFlag = args.find(arg => {
+      return arg.startsWith('--disable-features=');
+    });
+    expect(disableFeaturesFlag).toBeDefined();
+    const disabledFeatures = disableFeaturesFlag!.split('=')[1]!.split(',');
+    expect(disabledFeatures).not.toContain('Translate');
+  });
+
+  it('does not mutate options.args and returns the same result on repeated calls', () => {
+    const launcher = new ChromeLauncher({} as any, () => {
+      return undefined;
+    });
+    const args = [
+      '--no-sandbox',
+      '--enable-features=WebGPUUndelayedSwapOnPresentation,Foo',
+      '--enable-features=Bar',
+      '--disable-features=UserDisabledFeature',
+    ];
+    const options = {args};
+    const originalArgs = [...args];
+
+    const first = launcher.defaultArgs(options);
+    const second = launcher.defaultArgs(options);
+
+    expect(options.args).toBe(args);
+    expect(options.args).toEqual(originalArgs);
+    expect(second).toEqual(first);
+  });
+
+  it('merges multiple --enable-features flags and keeps user --disable-features', () => {
+    const launcher = new ChromeLauncher({} as any, () => {
+      return undefined;
+    });
+    const args = launcher.defaultArgs({
+      args: [
+        '--no-sandbox',
+        '--enable-features=WebGPUUndelayedSwapOnPresentation,Foo',
+        '--enable-features=Bar',
+        '--disable-features=UserDisabledFeature',
+      ],
+    });
+
+    const enableFeatureArgs = args.filter(arg => {
+      return arg.startsWith('--enable-features=');
+    });
+    expect(enableFeatureArgs).toEqual([
+      '--enable-features=PdfOopif,WebGPUUndelayedSwapOnPresentation,Foo,Bar',
+    ]);
+
+    const disableFeatureArg = args.find(arg => {
+      return arg.startsWith('--disable-features=');
+    });
+    expect(disableFeatureArg).toBeDefined();
+    expect(disableFeatureArg!.split('=')[1]!.split(',')).toContain(
+      'UserDisabledFeature',
+    );
+    expect(
+      args.filter(arg => {
+        return arg.startsWith('--disable-features=');
+      }),
+    ).toHaveLength(1);
+    expect(args).toContain('--no-sandbox');
+  });
+
+  describe('computeLaunchArguments', () => {
+    const compute = (args: string[]) => {
+      const launcher = new ChromeLauncher({} as any, () => {
+        return undefined;
+      });
+      return launcher.computeLaunchArguments({
+        args,
+        ignoreDefaultArgs: true,
+        executablePath: process.execPath,
+      });
+    };
+
+    it('reads the user data directory from the argument', async () => {
+      const result = await compute(['--user-data-dir=/tmp/profile']);
+
+      expect(result.userDataDir).toBe('/tmp/profile');
+      expect(result.isTempUserDataDir).toBe(false);
+      expect(result.args).toContain('--user-data-dir=/tmp/profile');
+    });
+
+    it('keeps an equals sign in the user data directory', async () => {
+      const result = await compute(['--user-data-dir=/tmp/profile=1']);
+
+      expect(result.userDataDir).toBe('/tmp/profile=1');
+    });
+
+    it('keeps every equals sign in the user data directory', async () => {
+      const result = await compute(['--user-data-dir=/tmp/a=b=c']);
+
+      expect(result.userDataDir).toBe('/tmp/a=b=c');
+    });
+
+    it('rejects a user data directory argument without a value', async () => {
+      await expect(compute(['--user-data-dir'])).rejects.toThrow(
+        '`--user-data-dir` is malformed',
+      );
+    });
   });
 });

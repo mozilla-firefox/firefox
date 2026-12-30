@@ -14,7 +14,7 @@ import {
 } from '@puppeteer/browsers';
 
 import type {Browser} from '../api/Browser.js';
-import {debugError} from '../common/util.js';
+import {DEBUG_PREFIXES, type Logger} from '../common/Debug.js';
 import {assert} from '../util/assert.js';
 
 import {BrowserLauncher, type ResolvedLaunchArgs} from './BrowserLauncher.js';
@@ -30,13 +30,14 @@ import {rm} from './util/fs.js';
  * @internal
  */
 export class ChromeLauncher extends BrowserLauncher {
-  constructor(puppeteer: PuppeteerNode) {
-    super(puppeteer, 'chrome');
+  constructor(puppeteer: PuppeteerNode, logger: Logger) {
+    super(puppeteer, 'chrome', logger);
   }
 
-  override launch(options: LaunchOptions = {}): Promise<Browser> {
+  override async launch(options: LaunchOptions = {}): Promise<Browser> {
+    const config = await this.puppeteer.configuration();
     if (
-      this.puppeteer.configuration.logLevel === 'warn' &&
+      config.logLevel === 'warn' &&
       process.platform === 'darwin' &&
       process.arch === 'x64'
     ) {
@@ -55,7 +56,7 @@ export class ChromeLauncher extends BrowserLauncher {
       }
     }
 
-    return super.launch(options);
+    return await super.launch(options);
   }
 
   /**
@@ -106,19 +107,22 @@ export class ChromeLauncher extends BrowserLauncher {
 
     // Check for the user data dir argument, which will always be set even
     // with a custom directory specified via the userDataDir option.
-    let userDataDirIndex = chromeArguments.findIndex(arg => {
+    const userDataDirIndex = chromeArguments.findIndex(arg => {
       return arg.startsWith('--user-data-dir');
     });
+
+    let userDataDir: string;
     if (userDataDirIndex < 0) {
       isTempUserDataDir = true;
-      chromeArguments.push(
-        `--user-data-dir=${await mkdtemp(this.getProfilePath())}`,
-      );
-      userDataDirIndex = chromeArguments.length - 1;
+      const profilePath = await this.getProfilePath();
+      userDataDir = await mkdtemp(profilePath);
+      chromeArguments.push(`--user-data-dir=${userDataDir}`);
+    } else {
+      const userDataDirArgument = chromeArguments[userDataDirIndex]!;
+      const separatorIndex = userDataDirArgument.indexOf('=');
+      assert(separatorIndex !== -1, '`--user-data-dir` is malformed');
+      userDataDir = userDataDirArgument.slice(separatorIndex + 1);
     }
-
-    const userDataDir = chromeArguments[userDataDirIndex]!.split('=', 2)[1];
-    assert(typeof userDataDir === 'string', '`--user-data-dir` is malformed');
 
     let chromeExecutable = executablePath;
     if (!chromeExecutable) {
@@ -127,8 +131,8 @@ export class ChromeLauncher extends BrowserLauncher {
         `An \`executablePath\` or \`channel\` must be specified for \`puppeteer-core\``,
       );
       chromeExecutable = channel
-        ? this.executablePath(channel)
-        : this.resolveExecutablePath(options.headless ?? true);
+        ? await this.executablePath(channel)
+        : await this.resolveExecutablePath(options.headless ?? true);
     }
 
     return {
@@ -150,8 +154,7 @@ export class ChromeLauncher extends BrowserLauncher {
       try {
         await rm(path);
       } catch (error) {
-        debugError(error);
-        throw error;
+        this.logger(DEBUG_PREFIXES.error)?.(error);
       }
     }
   }
@@ -159,41 +162,21 @@ export class ChromeLauncher extends BrowserLauncher {
   override defaultArgs(options: LaunchOptions = {}): string[] {
     // See https://github.com/GoogleChrome/chrome-launcher/blob/main/docs/chrome-flags-for-tools.md
 
-    const userDisabledFeatures = getFeatures(
-      '--disable-features',
-      options.args,
-    );
-    if (options.args && userDisabledFeatures.length > 0) {
-      removeMatchingFlags(options.args, '--disable-features');
+    // Feature flags are merged below; clone so repeated defaultArgs() /
+    // launch() calls do not mutate the caller's options.args.
+    const args = structuredClone(options.args ?? []);
+
+    const userDisabledFeatures = getFeatures('--disable-features', args);
+    if (userDisabledFeatures.length > 0) {
+      removeMatchingFlags(args, '--disable-features');
     }
 
     const turnOnExperimentalFeaturesForTesting =
       process.env['PUPPETEER_TEST_EXPERIMENTAL_CHROME_FEATURES'] === 'true';
 
-    // Merge default disabled features with user-provided ones, if any.
-    const disabledFeatures = [
-      'Translate',
-      // AcceptCHFrame disabled because of crbug.com/1348106.
-      'AcceptCHFrame',
-      'MediaRouter',
-      'OptimizationHints',
-      'RenderDocument', // https://crbug.com/444150315
-      ...(turnOnExperimentalFeaturesForTesting
-        ? []
-        : [
-            // https://crbug.com/1492053
-            'ProcessPerSiteUpToMainFrameThreshold',
-            // https://github.com/puppeteer/puppeteer/issues/10715
-            'IsolateSandboxedIframes',
-          ]),
-      ...userDisabledFeatures,
-    ].filter(feature => {
-      return feature !== '';
-    });
-
-    const userEnabledFeatures = getFeatures('--enable-features', options.args);
-    if (options.args && userEnabledFeatures.length > 0) {
-      removeMatchingFlags(options.args, '--enable-features');
+    const userEnabledFeatures = getFeatures('--enable-features', args);
+    if (userEnabledFeatures.length > 0) {
+      removeMatchingFlags(args, '--enable-features');
     }
 
     // Merge default enabled features with user-provided ones, if any.
@@ -204,6 +187,33 @@ export class ChromeLauncher extends BrowserLauncher {
     ].filter(feature => {
       return feature !== '';
     });
+
+    // Merge default disabled features with user-provided ones, if any.
+    const disabledFeatures = [
+      'Translate',
+      // AcceptCHFrame disabled because of crbug.com/1348106.
+      'AcceptCHFrame',
+      'MediaRouter',
+      'OptimizationHints',
+      'WebUIReloadButton',
+      'WebUIOmniboxPopup',
+      'WebUIOmniboxAimPopup',
+      ...(turnOnExperimentalFeaturesForTesting
+        ? []
+        : [
+            // https://crbug.com/1492053
+            'ProcessPerSiteUpToMainFrameThreshold',
+            // https://github.com/puppeteer/puppeteer/issues/10715
+            'IsolateSandboxedIframes',
+          ]),
+      ...userDisabledFeatures,
+    ]
+      .filter(feature => {
+        return feature !== '';
+      })
+      .filter(disabledFeature => {
+        return !enabledFeatures.includes(disabledFeature);
+      });
 
     const chromeArguments = [
       '--allow-pre-commit-input',
@@ -240,12 +250,22 @@ export class ChromeLauncher extends BrowserLauncher {
     const {
       devtools = false,
       headless = !devtools,
-      args = [],
       userDataDir,
       enableExtensions = false,
     } = options;
+
+    if (
+      process.env['PUPPETEER_DANGEROUS_NO_SANDBOX'] === 'true' &&
+      !args.includes('--no-sandbox')
+    ) {
+      chromeArguments.push('--no-sandbox');
+    }
+
     if (userDataDir) {
-      chromeArguments.push(`--user-data-dir=${path.resolve(userDataDir)}`);
+      // If absolute (for any platform) path is given, we should not resolve it.
+      chromeArguments.push(
+        `--user-data-dir=${path.posix.isAbsolute(userDataDir) || path.win32.isAbsolute(userDataDir) ? userDataDir : path.resolve(userDataDir)}`,
+      );
     }
     if (devtools) {
       chromeArguments.push('--auto-open-devtools-for-tabs');
@@ -257,11 +277,9 @@ export class ChromeLauncher extends BrowserLauncher {
         '--mute-audio',
       );
     }
-    chromeArguments.push(
-      enableExtensions
-        ? '--enable-unsafe-extension-debugging'
-        : '--disable-extensions',
-    );
+    if (!enableExtensions) {
+      chromeArguments.push('--disable-extensions');
+    }
     if (
       args.every(arg => {
         return arg.startsWith('-');
@@ -273,17 +291,20 @@ export class ChromeLauncher extends BrowserLauncher {
     return chromeArguments;
   }
 
-  override executablePath(
+  override async executablePath(
     channel?: ChromeReleaseChannel,
     validatePath = true,
-  ): string {
+  ): Promise<string> {
     if (channel) {
-      return computeSystemExecutablePath({
-        browser: SupportedBrowsers.CHROME,
-        channel: convertPuppeteerChannelToBrowsersChannel(channel),
-      });
+      return computeSystemExecutablePath(
+        {
+          browser: SupportedBrowsers.CHROME,
+          channel: convertPuppeteerChannelToBrowsersChannel(channel),
+        },
+        validatePath,
+      );
     } else {
-      return this.resolveExecutablePath(undefined, validatePath);
+      return await this.resolveExecutablePath(undefined, validatePath);
     }
   }
 }
@@ -301,16 +322,23 @@ export class ChromeLauncher extends BrowserLauncher {
  * @internal
  */
 export function getFeatures(flag: string, options: string[] = []): string[] {
+  const prefix = flag.endsWith('=') ? flag : `${flag}=`;
   return options
     .filter(s => {
-      return s.startsWith(flag.endsWith('=') ? flag : `${flag}=`);
+      return s.startsWith(prefix);
     })
-    .map(s => {
-      return s.split(new RegExp(`${flag}=\\s*`))[1]?.trim();
+    .flatMap(s => {
+      return s
+        .substring(s.indexOf('=') + 1)
+        .trim()
+        .split(',')
+        .map(feature => {
+          return feature.trim();
+        });
     })
     .filter(s => {
       return s;
-    }) as string[];
+    });
 }
 
 /**
@@ -320,10 +348,10 @@ export function getFeatures(flag: string, options: string[] = []): string[] {
  * @internal
  */
 export function removeMatchingFlags(array: string[], flag: string): string[] {
-  const regex = new RegExp(`^${flag}=.*`);
+  const prefix = flag.endsWith('=') ? flag : `${flag}=`;
   let i = 0;
   while (i < array.length) {
-    if (regex.test(array[i]!)) {
+    if (array[i]!.startsWith(prefix)) {
       array.splice(i, 1);
     } else {
       i++;

@@ -13,7 +13,6 @@
     "clean": "npm run clean --workspaces --if-present",
     "debug": "mocha --inspect-brk",
     "docs": "wireit",
-    "doctest": "wireit",
     "format": "wireit",
     "format:eslint": "wireit",
     "format:expectations": "node tools/sort-test-expectations.mjs",
@@ -40,7 +39,6 @@
     "validate-licenses": "node --experimental-strip-types tools/third_party/validate-licenses.ts",
     "validate-deps": "node tools/validate-deps.mjs",
     "unit": "npm run unit --workspaces --if-present",
-    "changelog": "node --experimental-strip-types tools/merge-changelogs.ts",
     "release-please-dry-run": "release-please release-pr --token=$GITHUB_TOKEN --repo-url=puppeteer/puppeteer --dry-run"
   },
   "wireit": {
@@ -59,7 +57,6 @@
     "build:tools": {
       "dependencies": [
         "./tools/docgen:build",
-        "./tools/doctest:build",
         "./tools/mocha-runner:build",
         "./tools/eslint:build",
         "./packages/testserver:build"
@@ -72,13 +69,6 @@
         "./packages/puppeteer:build:docs",
         "./packages/puppeteer-core:build:docs",
         "./tools/docgen:build"
-      ]
-    },
-    "doctest": {
-      "command": "npx ./tools/doctest 'packages/puppeteer-core/lib/esm/**/*.js'",
-      "dependencies": [
-        "./packages/puppeteer-core:build",
-        "./tools/doctest:build"
       ]
     },
     "lint": {
@@ -147,7 +137,7 @@
       ]
     },
     "test": {
-      "command": "npx ./tools/mocha-runner",
+      "command": "node ./tools/mocha-runner/bin/mocha-runner.js",
       "dependencies": [
         "build:tools",
         "./test:build",
@@ -162,51 +152,55 @@
     }
   },
   "devDependencies": {
-    "@actions/core": "2.0.1",
-    "@babel/plugin-transform-class-properties": "7.27.1",
-    "@babel/plugin-transform-class-static-block": "7.28.3",
-    "@babel/plugin-transform-dynamic-import": "7.27.1",
-    "@babel/plugin-transform-modules-commonjs": "7.27.1",
-    "@babel/plugin-transform-private-methods": "7.27.1",
-    "@babel/plugin-transform-private-property-in-object": "7.27.1",
-    "@microsoft/api-extractor": "7.55.2",
-    "@rollup/plugin-babel": "6.1.0",
+    "@actions/core": "3.0.1",
+    "@babel/core": "8.1.5",
+    "@babel/plugin-transform-class-properties": "8.1.5",
+    "@babel/plugin-transform-class-static-block": "8.1.5",
+    "@babel/plugin-transform-dynamic-import": "8.1.5",
+    "@babel/plugin-transform-modules-commonjs": "8.1.5",
+    "@babel/plugin-transform-private-methods": "8.1.5",
+    "@babel/plugin-transform-private-property-in-object": "8.1.5",
+    "@microsoft/api-extractor": "7.60.2",
+    "@rollup/plugin-babel": "7.2.0",
     "@rollup/plugin-node-resolve": "16.0.3",
-    "@stylistic/eslint-plugin": "5.6.1",
+    "@stylistic/eslint-plugin": "6.0.1",
     "@types/mocha": "10.0.10",
-    "@types/node": "22.13.10",
-    "@types/semver": "7.7.1",
-    "@types/sinon": "21.0.0",
-    "typescript-eslint": "8.51.0",
-    "esbuild": "0.27.2",
-    "eslint-config-prettier": "10.1.8",
-    "eslint-import-resolver-typescript": "4.4.4",
+    "@types/node": "22.20.0",
+    "@types/semver": "7.8.0",
+    "@types/sinon": "22.0.2",
+    "typescript-eslint": "8.74.0",
+    "esbuild": "0.28.2",
+    "eslint-config-prettier": "10.1.9",
+    "eslint-import-resolver-typescript": "4.4.6",
     "eslint-plugin-import": "2.32.0",
-    "eslint-plugin-mocha": "11.2.0",
-    "eslint-plugin-prettier": "5.5.4",
-    "eslint-plugin-tsdoc": "0.5.0",
+    "eslint-plugin-mocha": "11.3.0",
+    "eslint-plugin-prettier": "5.5.7",
+    "eslint-plugin-tsdoc": "0.5.4",
     "eslint-plugin-unused-imports": "4.1.4",
-    "eslint": "9.31.0",
-    "execa": "9.6.1",
-    "expect": "30.2.0",
-    "globals": "17.0.0",
-    "hereby": "1.11.1",
+    "eslint": "9.39.5",
+    "execa": "10.2.1",
+    "expect": "30.5.2",
+    "globals": "17.15.0",
+    "hereby": "1.15.2",
     "license-checker": "25.0.1",
-    "mocha": "11.7.5",
-    "prettier": "3.7.4",
-    "rollup": "4.54.0",
-    "semver": "7.7.3",
-    "sinon": "21.0.1",
+    "mocha": "12.0.3",
+    "prettier": "3.10.2",
+    "rollup": "4.70.0",
+    "semver": "7.8.6",
+    "sinon": "22.1.0",
     "source-map-support": "0.5.21",
     "spdx-satisfies": "6.0.0",
     "tsd": "0.33.0",
-    "typescript": "5.8.3",
-    "wireit": "0.14.12",
+    "typescript": "6.0.3",
+    "wireit": "0.15.0",
     "yargs": "18.0.0"
   },
   "overrides": {
     "@microsoft/api-extractor": {
       "typescript": "$typescript"
+    },
+    "@rollup/plugin-babel": {
+      "@babel/core": "$@babel/core"
     }
   },
   "workspaces": [
@@ -214,7 +208,6 @@
     "test",
     "test/installation",
     "tools/eslint",
-    "tools/doctest",
     "tools/docgen",
     "tools/mocha-runner"
   ]

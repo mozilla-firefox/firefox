@@ -8,17 +8,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import debug from 'debug';
-
 import {
   Browser,
   type BrowserPlatform,
   executablePathByBrowser,
   getVersionComparator,
 } from './browser-data/browser-data.js';
+import {DEBUG_PREFIXES, type Logger} from './debug.js';
 import {detectBrowserPlatform} from './detectPlatform.js';
-
-const debugCache = debug('puppeteer:browsers:cache');
 
 /**
  * @public
@@ -99,6 +96,8 @@ export interface ComputeExecutablePathOptions {
 export interface Metadata {
   // Maps an alias (canary/latest/dev/etc.) to a buildId.
   aliases: Record<string, string>;
+  // Maps installation key (platform-buildId) to executable path.
+  executablePaths?: Record<string, string>;
 }
 
 /**
@@ -117,9 +116,11 @@ export interface Metadata {
  */
 export class Cache {
   #rootDir: string;
+  #logger?: (message: string, ...args: unknown[]) => void;
 
-  constructor(rootDir: string) {
+  constructor(rootDir: string, logger?: Logger) {
     this.#rootDir = rootDir;
+    this.#logger = logger?.(DEBUG_PREFIXES.cache);
   }
 
   /**
@@ -130,7 +131,15 @@ export class Cache {
   }
 
   browserRoot(browser: Browser): string {
-    return path.join(this.#rootDir, browser);
+    const browserRoot = path.join(this.#rootDir, browser);
+    if (
+      !browser ||
+      path.dirname(path.resolve(browserRoot)) !== path.resolve(this.#rootDir) ||
+      path.basename(path.resolve(browserRoot)) !== browser
+    ) {
+      throw new Error(`Invalid browser: ${browser}`);
+    }
+    return browserRoot;
   }
 
   metadataFile(browser: Browser): string {
@@ -156,6 +165,31 @@ export class Cache {
     fs.writeFileSync(metatadaPath, JSON.stringify(metadata, null, 2));
   }
 
+  readExecutablePath(
+    browser: Browser,
+    platform: BrowserPlatform,
+    buildId: string,
+  ): string | null {
+    const metadata = this.readMetadata(browser);
+    const key = `${platform}-${buildId}`;
+    return metadata.executablePaths?.[key] ?? null;
+  }
+
+  writeExecutablePath(
+    browser: Browser,
+    platform: BrowserPlatform,
+    buildId: string,
+    executablePath: string,
+  ): void {
+    const metadata = this.readMetadata(browser);
+    if (!metadata.executablePaths) {
+      metadata.executablePaths = {};
+    }
+    const key = `${platform}-${buildId}`;
+    metadata.executablePaths[key] = executablePath;
+    this.writeMetadata(browser, metadata);
+  }
+
   resolveAlias(browser: Browser, alias: string): string | undefined {
     const metadata = this.readMetadata(browser);
     if (alias === 'latest') {
@@ -171,7 +205,19 @@ export class Cache {
     platform: BrowserPlatform,
     buildId: string,
   ): string {
-    return path.join(this.browserRoot(browser), `${platform}-${buildId}`);
+    const browserRoot = this.browserRoot(browser);
+    const folderName = `${platform}-${buildId}`;
+    const installationDir = path.join(browserRoot, folderName);
+    if (
+      !buildId ||
+      !platform ||
+      path.dirname(path.resolve(installationDir)) !==
+        path.resolve(browserRoot) ||
+      path.basename(path.resolve(installationDir)) !== folderName
+    ) {
+      throw new Error(`Invalid buildId: ${buildId}`);
+    }
+    return installationDir;
   }
 
   clear(): void {
@@ -188,13 +234,27 @@ export class Cache {
     platform: BrowserPlatform,
     buildId: string,
   ): void {
+    const installationDir = this.installationDir(browser, platform, buildId);
     const metadata = this.readMetadata(browser);
+    let changed = false;
     for (const alias of Object.keys(metadata.aliases)) {
       if (metadata.aliases[alias] === buildId) {
         delete metadata.aliases[alias];
+        changed = true;
       }
     }
-    fs.rmSync(this.installationDir(browser, platform, buildId), {
+    // Clean up executable path entry
+    const key = `${platform}-${buildId}`;
+    if (metadata.executablePaths?.[key]) {
+      delete metadata.executablePaths[key];
+      changed = true;
+    }
+    // Only touch the file if something was actually removed so that we do not
+    // create a .metadata for a browser that never had one.
+    if (changed) {
+      this.writeMetadata(browser, metadata);
+    }
+    fs.rmSync(installationDir, {
       force: true,
       recursive: true,
       maxRetries: 10,
@@ -211,12 +271,15 @@ export class Cache {
       return (Object.values(Browser) as string[]).includes(t);
     });
     return browsers.flatMap(browser => {
-      const files = fs.readdirSync(this.browserRoot(browser));
+      const files = fs.readdirSync(this.browserRoot(browser), {
+        withFileTypes: true,
+      });
       return files
         .map(file => {
-          const result = parseFolderPath(
-            path.join(this.browserRoot(browser), file),
-          );
+          if (file.isFile()) {
+            return null;
+          }
+          const result = parseFolderPath(file.name);
           if (!result) {
             return null;
           }
@@ -234,29 +297,37 @@ export class Cache {
   }
 
   computeExecutablePath(options: ComputeExecutablePathOptions): string {
-    options.platform ??= detectBrowserPlatform();
-    if (!options.platform) {
+    const platform = options.platform ?? detectBrowserPlatform();
+    if (!platform) {
       throw new Error(
         `Cannot download a binary for the provided platform: ${os.platform()} (${os.arch()})`,
       );
     }
+    let buildId = options.buildId;
     try {
-      options.buildId =
-        this.resolveAlias(options.browser, options.buildId) ?? options.buildId;
+      buildId = this.resolveAlias(options.browser, buildId) ?? buildId;
     } catch {
-      debugCache('could not read .metadata file for the browser');
+      this.#logger?.('could not read .metadata file for the browser');
     }
     const installationDir = this.installationDir(
       options.browser,
-      options.platform,
-      options.buildId,
+      platform,
+      buildId,
     );
+
+    const storedExecutablePath = this.readExecutablePath(
+      options.browser,
+      platform,
+      buildId,
+    );
+    if (storedExecutablePath) {
+      // The metadata contains a resolved relative path from the installation dir
+      return path.join(installationDir, storedExecutablePath);
+    }
+
     return path.join(
       installationDir,
-      executablePathByBrowser[options.browser](
-        options.platform,
-        options.buildId,
-      ),
+      executablePathByBrowser[options.browser](platform, buildId),
     );
   }
 }

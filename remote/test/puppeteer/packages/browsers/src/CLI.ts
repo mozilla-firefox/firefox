@@ -4,6 +4,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import {spawn} from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {stdin as input, stdout as output} from 'node:process';
 import * as readline from 'node:readline';
 
@@ -13,11 +17,11 @@ import {
   Browser,
   resolveBuildId,
   BrowserPlatform,
-  type ChromeReleaseChannel,
+  verifyChromeReleaseChannel,
 } from './browser-data/browser-data.js';
 import {Cache} from './Cache.js';
 import {detectBrowserPlatform} from './detectPlatform.js';
-import {install} from './install.js';
+import {IncompleteInstallationError, install} from './install.js';
 import {
   computeExecutablePath,
   computeSystemExecutablePath,
@@ -34,6 +38,8 @@ interface InstallArgs {
   platform?: BrowserPlatform;
   baseUrl?: string;
   installDeps?: boolean;
+  format: string;
+  retry?: number;
 }
 
 function isValidBrowser(browser: unknown): browser is Browser {
@@ -46,7 +52,7 @@ function isValidPlatform(platform: unknown): platform is BrowserPlatform {
 
 // If moved update release-please config
 // x-release-please-start-version
-const packageVersion = '2.11.1';
+const packageVersion = '3.3.3';
 // x-release-please-end
 
 /**
@@ -186,6 +192,7 @@ export class CLI {
       target = this.#build(target);
     }
     await target
+      .strictCommands()
       .demandCommand(1)
       .help()
       .wrap(Math.min(120, yargsInstance.terminalWidth()))
@@ -199,7 +206,7 @@ export class CLI {
     return yargs
       .command(
         `install ${browserArgType}`,
-        'Download and install the specified browser. If successful, the command outputs the actual browser buildId that was installed and the absolute path to the browser executable (format: <browser>@<buildID> <path>).',
+        'Download and install the specified browser. If successful, the command outputs the actual browser buildId that was installed and the absolute path to the browser executable (see --format).',
         yargs => {
           if (this.#pinnedBrowsers) {
             yargs.example('$0 install', 'Install all pinned browsers');
@@ -316,6 +323,27 @@ export class CLI {
               type: 'boolean',
               desc: 'Whether to attempt installing system dependencies (only supported on Linux, requires root privileges).',
               default: false,
+            })
+            .option('retry', {
+              type: 'number',
+              desc: 'Number of times to retry downloading the browser archive on transient failures (HTTP 408, 429, 5xx, or network errors, with 1s–10s exponential backoff).',
+              default: 0,
+            })
+            .check(argv => {
+              if (
+                argv.retry !== undefined &&
+                (!Number.isInteger(argv.retry) || argv.retry < 0)
+              ) {
+                throw new Error(
+                  'Invalid --retry value: must be a non-negative integer',
+                );
+              }
+              return true;
+            })
+            .option('format', {
+              type: 'string',
+              desc: 'Format to use for the output. Supported placeholders: {{browser}}, {{buildId}}, {{path}}, {{platform}}',
+              default: '{{browser}}@{{buildId}} {{path}}',
             });
         },
         async args => {
@@ -417,8 +445,7 @@ export class CLI {
           const executablePath = args.system
             ? computeSystemExecutablePath({
                 browser: args.browser.name,
-                // TODO: throw an error if not a ChromeReleaseChannel is provided.
-                channel: args.browser.buildId as ChromeReleaseChannel,
+                channel: verifyChromeReleaseChannel(args.browser.buildId),
                 platform: args.platform,
               })
             : computeExecutablePath({
@@ -490,6 +517,97 @@ export class CLI {
           }
         },
       )
+      .command(
+        'bisect <path>',
+        '(experimental) Bisect Chrome for Testing using the specified script. Downloads https://chromium.googlesource.com/chromium/src.git/+/main/tools/bisect-builds.py to ~/bisect-builds.py if needed.',
+        yargs => {
+          return yargs
+            .positional('path', {
+              type: 'string',
+              description: 'Path to a script or test name to bisect.',
+              demandOption: true,
+            })
+            .option('good', {
+              type: 'string',
+              alias: 'g',
+              demandOption: true,
+              desc: 'Last known good version',
+            })
+            .option('bad', {
+              type: 'string',
+              alias: 'b',
+              demandOption: true,
+              desc: 'First known bad version',
+            })
+            .option('cft', {
+              type: 'boolean',
+              desc: 'Use -cft',
+              default: true,
+            });
+        },
+        async args => {
+          const isScript =
+            args.path.endsWith('.mjs') ||
+            args.path.endsWith('.cjs') ||
+            args.path.endsWith('.js');
+          const testCommand = isScript
+            ? `PUPPETEER_EXECUTABLE_PATH=%p node ${args.path}`
+            : `BINARY=%p npm run ${args.path}`;
+
+          const bisectScriptPath = path.join(os.homedir(), 'bisect-builds.py');
+
+          if (!fs.existsSync(bisectScriptPath)) {
+            console.log('Downloading bisect-builds.py...');
+            const response = await fetch(
+              'https://chromium.googlesource.com/chromium/src.git/+/main/tools/bisect-builds.py?format=TEXT',
+            );
+            if (!response.ok) {
+              throw new Error(
+                `Failed to download bisect-builds.py: ${response.statusText}`,
+              );
+            }
+            const base64Text = await response.text();
+            const decodedText = Buffer.from(base64Text, 'base64').toString(
+              'utf-8',
+            );
+            fs.writeFileSync(bisectScriptPath, decodedText, {mode: 0o755});
+            console.log(`Saved bisect-builds.py to ${bisectScriptPath}`);
+          }
+
+          const pythonExecutable = 'python3';
+          const bisectArgs = [
+            bisectScriptPath,
+            '-g',
+            args.good,
+            '-b',
+            args.bad,
+            args.cft ? '-cft' : '-s',
+            '-v',
+            '--verify-range',
+            '--not-interactive',
+            '-c',
+            testCommand,
+          ];
+
+          await new Promise<void>((resolve, reject) => {
+            const createProcess = spawn(pythonExecutable, bisectArgs, {
+              stdio: 'inherit',
+            });
+
+            createProcess.on('error', message => {
+              reject(message);
+            });
+
+            createProcess.on('exit', code => {
+              if (code !== 0) {
+                reject(new Error(`Process exited with code ${code}`));
+              } else {
+                resolve();
+              }
+            });
+          });
+        },
+      )
       .demandCommand(1)
       .help();
   }
@@ -535,24 +653,46 @@ export class CLI {
       args.platform,
       args.browser.buildId,
     );
-    await install({
-      browser: args.browser.name,
-      buildId: args.browser.buildId,
-      platform: args.platform,
-      cacheDir: args.path ?? this.#cachePath,
-      downloadProgressCallback: 'default',
-      baseUrl: args.baseUrl,
-      buildIdAlias:
-        originalBuildId !== args.browser.buildId ? originalBuildId : undefined,
-      installDeps: args.installDeps,
-    });
-    console.log(
-      `${args.browser.name}@${args.browser.buildId} ${computeExecutablePath({
+    try {
+      await install({
         browser: args.browser.name,
         buildId: args.browser.buildId,
-        cacheDir: args.path ?? this.#cachePath,
         platform: args.platform,
-      })}`,
+        cacheDir: args.path ?? this.#cachePath,
+        downloadProgressCallback: 'default',
+        baseUrl: args.baseUrl,
+        buildIdAlias:
+          originalBuildId !== args.browser.buildId
+            ? originalBuildId
+            : undefined,
+        installDeps: args.installDeps,
+        retry: args.retry,
+      });
+    } catch (error) {
+      if (!(error instanceof IncompleteInstallationError)) {
+        throw error;
+      }
+      const command = this.#prefixCommand
+        ? `${this.#scriptName} ${this.#prefixCommand.cmd}`
+        : this.#scriptName;
+      throw new Error(
+        `${error.message}\nYou can also empty the whole browser cache with \`npx ${command} clear\` and then run \`npx ${command} install\` again.`,
+        {cause: error},
+      );
+    }
+    const executablePath = computeExecutablePath({
+      browser: args.browser.name,
+      buildId: args.browser.buildId,
+      cacheDir: args.path ?? this.#cachePath,
+      platform: args.platform,
+    });
+
+    console.log(
+      args.format
+        .replace(/{{browser}}/g, args.browser.name)
+        .replace(/{{buildId}}/g, args.browser.buildId)
+        .replace(/{{path}}/g, executablePath)
+        .replace(/{{platform}}/g, args.platform),
     );
   }
 }

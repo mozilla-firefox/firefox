@@ -9,17 +9,22 @@ import * as Bidi from 'webdriver-bidi-protocol';
 
 import {firstValueFrom, from, raceWith} from '../../third_party/rxjs/rxjs.js';
 import type {BluetoothEmulation} from '../api/BluetoothEmulation.js';
-import type {WindowId} from '../api/Browser.js';
+import {BrowserEvent, type WindowId} from '../api/Browser.js';
+import {BrowserContextEvent} from '../api/BrowserContext.js';
 import type {CDPSession} from '../api/CDPSession.js';
 import type {DeviceRequestPrompt} from '../api/DeviceRequestPrompt.js';
 import type {BoundingBox} from '../api/ElementHandle.js';
+import type {Extension} from '../api/Extension.js';
 import type {WaitForOptions} from '../api/Frame.js';
+import {headersInputToRecord, type HeadersInput} from '../api/HTTPRequest.js';
 import type {HTTPResponse} from '../api/HTTPResponse.js';
 import type {
   Credentials,
   GeolocationOptions,
+  HeapSnapshotOptions,
   MediaFeature,
   PageEvents,
+  RecordOptions,
   ReloadOptions,
   WaitTimeoutOptions,
 } from '../api/Page.js';
@@ -28,7 +33,9 @@ import {
   PageEvent,
   type NewDocumentScriptEvaluation,
   type ScreenshotOptions,
+  type TabInfo,
 } from '../api/Page.js';
+import type {Target} from '../api/Target.js';
 import {Coverage} from '../cdp/Coverage.js';
 import {EmulationManager} from '../cdp/EmulationManager.js';
 import type {
@@ -36,6 +43,8 @@ import type {
   NetworkConditions,
 } from '../cdp/NetworkManager.js';
 import {Tracing} from '../cdp/Tracing.js';
+import type {WebMCP} from '../cdp/WebMCP.js';
+import type {ConsoleMessage} from '../common/ConsoleMessage.js';
 import type {
   CookiePartitionKey,
   Cookie,
@@ -43,13 +52,15 @@ import type {
   CookieSameSite,
   DeleteCookiesRequest,
 } from '../common/Cookie.js';
-import {UnsupportedOperation} from '../common/Errors.js';
+import type {Logger} from '../common/Debug.js';
+import {ProtocolError, UnsupportedOperation} from '../common/Errors.js';
 import {EventEmitter} from '../common/EventEmitter.js';
 import {FileChooser} from '../common/FileChooser.js';
 import type {PDFOptions} from '../common/PDFOptions.js';
 import type {Awaitable} from '../common/types.js';
 import {evaluationString, parsePDFOptions, timeout} from '../common/util.js';
 import type {Viewport} from '../common/Viewport.js';
+import type {Realm} from '../puppeteer-core.js';
 import {assert} from '../util/assert.js';
 import {bubble} from '../util/decorators.js';
 import {Deferred} from '../util/Deferred.js';
@@ -64,6 +75,7 @@ import {BidiFrame} from './Frame.js';
 import type {BidiHTTPResponse} from './HTTPResponse.js';
 import {BidiKeyboard, BidiMouse, BidiTouchscreen} from './Input.js';
 import type {BidiJSHandle} from './JSHandle.js';
+import {BidiScreenRecording} from './ScreenRecording.js';
 import {rewriteNavigationError} from './util.js';
 import type {BidiWebWorker} from './WebWorker.js';
 
@@ -76,8 +88,9 @@ export class BidiPage extends Page {
   static from(
     browserContext: BidiBrowserContext,
     browsingContext: BrowsingContext,
+    logger: Logger,
   ): BidiPage {
-    const page = new BidiPage(browserContext, browsingContext);
+    const page = new BidiPage(browserContext, browsingContext, logger);
     page.#initialize();
     return page;
   }
@@ -94,6 +107,9 @@ export class BidiPage extends Page {
   readonly mouse: BidiMouse;
   readonly touchscreen: BidiTouchscreen;
   readonly tracing: Tracing;
+  override get webmcp(): WebMCP {
+    throw new UnsupportedOperation();
+  }
   readonly coverage: Coverage;
   readonly #cdpEmulationManager: EmulationManager;
 
@@ -107,13 +123,17 @@ export class BidiPage extends Page {
   private constructor(
     browserContext: BidiBrowserContext,
     browsingContext: BrowsingContext,
+    logger: Logger,
   ) {
-    super();
+    super(logger);
     this.#browserContext = browserContext;
-    this.#frame = BidiFrame.from(this, browsingContext);
+    this.#frame = BidiFrame.from(this, browsingContext, logger);
 
-    this.#cdpEmulationManager = new EmulationManager(this.#frame.client);
-    this.tracing = new Tracing(this.#frame.client);
+    this.#cdpEmulationManager = new EmulationManager(
+      this.#frame.client,
+      logger,
+    );
+    this.tracing = new Tracing(this.#frame.client, logger);
     this.coverage = new Coverage(this.#frame.client);
     this.keyboard = new BidiKeyboard(this);
     this.mouse = new BidiMouse(this);
@@ -136,7 +156,6 @@ export class BidiPage extends Page {
   /**
    * @internal
    */
-  #overrideNavigatorPropertiesPreloadScript?: string;
   override async setUserAgent(
     userAgentOrOptions:
       | string
@@ -147,79 +166,40 @@ export class BidiPage extends Page {
         },
     userAgentMetadata?: Protocol.Emulation.UserAgentMetadata,
   ): Promise<void> {
-    let userAgent: string;
-    let metadata: Protocol.Emulation.UserAgentMetadata | undefined;
+    let userAgent: string | null;
+    let clientHints:
+      | Bidi.BidiUaClientHints.UserAgentClientHints.ClientHintsMetadata
+      | undefined;
     let platform: string | undefined;
 
     if (typeof userAgentOrOptions === 'string') {
       userAgent = userAgentOrOptions;
-      metadata = userAgentMetadata;
+      clientHints = userAgentMetadata;
     } else {
-      userAgent =
-        userAgentOrOptions.userAgent ??
-        (await this.#browserContext.browser().userAgent());
-      metadata = userAgentOrOptions.userAgentMetadata;
-      platform = userAgentOrOptions.platform;
+      userAgent = userAgentOrOptions.userAgent ?? null;
+      clientHints = userAgentOrOptions.userAgentMetadata;
+      // Empty string platform should be interpreted as "no override".
+      platform =
+        userAgentOrOptions.platform === ''
+          ? undefined
+          : userAgentOrOptions.platform;
+    }
+    if (userAgent === '') {
+      // In WebDriver BiDi null is used to restore the original user agent.
+      userAgent = null;
+    }
+    await this.#frame.browsingContext.setUserAgent(userAgent);
+
+    if (platform && platform !== '') {
+      // Work-around until https://github.com/w3c/webdriver-bidi/issues/1065 is resolved.
+      // Set platform via client hints override.
+      clientHints = clientHints ?? {};
+      clientHints.platform = platform;
     }
 
-    if (
-      !this.#browserContext.browser().cdpSupported &&
-      (metadata || platform)
-    ) {
-      throw new UnsupportedOperation(
-        'Current Browser does not support `userAgentMetadata` or `platform`',
-      );
-    } else if (
-      this.#browserContext.browser().cdpSupported &&
-      (metadata || platform)
-    ) {
-      return await this._client().send('Network.setUserAgentOverride', {
-        userAgent: userAgent,
-        userAgentMetadata: metadata,
-        platform: platform,
-      });
-    }
-    const enable = userAgent !== '';
-    userAgent = userAgent ?? (await this.#browserContext.browser().userAgent());
-
-    await this.#frame.browsingContext.setUserAgent(enable ? userAgent : null);
-
-    const overrideNavigatorProperties = (platform: string | undefined) => {
-      if (platform) {
-        Object.defineProperty(navigator, 'platform', {
-          value: platform,
-          configurable: true,
-        });
-      }
-    };
-
-    const frames = [this.#frame];
-    for (const frame of frames) {
-      frames.push(...frame.childFrames());
-    }
-
-    if (this.#overrideNavigatorPropertiesPreloadScript) {
-      await this.removeScriptToEvaluateOnNewDocument(
-        this.#overrideNavigatorPropertiesPreloadScript,
-      );
-    }
-    const [evaluateToken] = await Promise.all([
-      enable
-        ? this.evaluateOnNewDocument(
-            overrideNavigatorProperties,
-            platform || undefined,
-          )
-        : undefined,
-      // When we disable the UserAgent we want to
-      // evaluate the original value in all Browsing Contexts
-      ...frames.map(frame => {
-        return frame.evaluate(
-          overrideNavigatorProperties,
-          platform || undefined,
-        );
-      }),
-    ]);
-    this.#overrideNavigatorPropertiesPreloadScript = evaluateToken?.identifier;
+    await this.#frame.browsingContext.setClientHintsOverride(
+      clientHints ?? null,
+    );
   }
 
   override async setBypassCSP(enabled: boolean): Promise<void> {
@@ -252,8 +232,27 @@ export class BidiPage extends Page {
     return this.#browserContext;
   }
 
+  /**
+   * Emits the message on the page, then on the browser context and the
+   * browser, matching the CDP order.
+   *
+   * @internal
+   */
+  emitConsoleMessage(message: ConsoleMessage): void {
+    this.trustedEmitter.emit(PageEvent.Console, message);
+    this.#browserContext.trustedEmitter.emit(
+      BrowserContextEvent.Console,
+      message,
+    );
+    this.browser().trustedEmitter.emit(BrowserEvent.Console, message);
+  }
+
   override mainFrame(): BidiFrame {
     return this.#frame;
+  }
+
+  override async triggerExtensionAction(_extension: Extension): Promise<void> {
+    throw new UnsupportedOperation();
   }
 
   override async emulateFocusedPage(enabled: boolean): Promise<void> {
@@ -267,11 +266,19 @@ export class BidiPage extends Page {
     throw new UnsupportedOperation();
   }
 
-  override windowId(): Promise<WindowId> {
+  override async windowId(): Promise<WindowId> {
+    return this.#frame.browsingContext.windowId;
+  }
+
+  override tabInfo(): Promise<TabInfo | null> {
     throw new UnsupportedOperation();
   }
 
   override openDevTools(): Promise<Page> {
+    throw new UnsupportedOperation();
+  }
+
+  override hasDevTools(): Promise<boolean> {
     throw new UnsupportedOperation();
   }
 
@@ -324,8 +331,12 @@ export class BidiPage extends Page {
   override async reload(
     options: ReloadOptions = {},
   ): Promise<BidiHTTPResponse | null> {
+    options.signal?.throwIfAborted();
     const [response] = await Promise.all([
-      this.#frame.waitForNavigation(options),
+      this.#frame.waitForNavigation({
+        ...options,
+        ignoreSameDocumentNavigation: true,
+      }),
       this.#frame.browsingContext.reload({
         ignoreCache: options.ignoreCache ? true : undefined,
       }),
@@ -358,7 +369,14 @@ export class BidiPage extends Page {
     return this.#frame.browsingContext.isJavaScriptEnabled();
   }
 
-  override async setGeolocation(options: GeolocationOptions): Promise<void> {
+  override async setGeolocation(
+    options: GeolocationOptions | null,
+  ): Promise<void> {
+    if (options === null) {
+      return await this.#frame.browsingContext.setGeolocationOverride({
+        coordinates: null,
+      });
+    }
     const {longitude, latitude, accuracy = 0} = options;
     if (longitude < -180 || longitude > 180) {
       throw new Error(
@@ -379,7 +397,7 @@ export class BidiPage extends Page {
       coordinates: {
         latitude: options.latitude,
         longitude: options.longitude,
-        accuracy: options.accuracy,
+        accuracy,
       },
     });
   }
@@ -406,6 +424,10 @@ export class BidiPage extends Page {
     return await this.#frame.browsingContext.setTimezoneOverride(timezoneId);
   }
 
+  override async emulateLocale(locale?: string): Promise<void> {
+    return await this.#frame.browsingContext.setLocaleOverride(locale);
+  }
+
   override async emulateIdleState(overrides?: {
     isUserActive: boolean;
     isScreenUnlocked: boolean;
@@ -420,6 +442,10 @@ export class BidiPage extends Page {
   }
 
   override async setViewport(viewport: Viewport | null): Promise<void> {
+    // Keep a copy: the caller's object can be changed or shared later, for
+    // example the default viewport or a `KnownDevices` entry.
+    viewport = viewport ? {...viewport} : null;
+    let needsReload = false;
     if (!this.browser().cdpSupported) {
       const viewportSize =
         viewport?.width && viewport?.height
@@ -447,7 +473,7 @@ export class BidiPage extends Page {
               }
           : null;
 
-      await Promise.all([
+      const commands = [
         this.#frame.browsingContext.setViewport({
           viewport: viewportSize,
           devicePixelRatio,
@@ -455,13 +481,39 @@ export class BidiPage extends Page {
         this.#frame.browsingContext.setScreenOrientationOverride(
           screenOrientation,
         ),
-      ]);
+      ];
 
-      this.#viewport = viewport;
-      return;
+      if (
+        (this.#viewport?.hasTouch ?? false) !== (viewport?.hasTouch ?? false)
+      ) {
+        // The requested touch override state is different from the current one, meaning
+        // the reload is needed.
+        needsReload = true;
+        // 1 touch point if touch is enabled, null otherwise.
+        const maxTouchPoints = viewport?.hasTouch ? 1 : null;
+
+        commands.push(
+          this.#frame.browsingContext
+            .setTouchOverride(maxTouchPoints)
+            .catch(error => {
+              if (
+                error instanceof ProtocolError &&
+                (error.message.includes('unknown command') ||
+                  error.message.includes('unsupported operation'))
+              ) {
+                // Tolerate not implemented or not supported commands. At least until
+                // the `emulation.setTouchOverride` is supported by all the supported
+                // browsers.
+                return;
+              }
+              throw error;
+            }),
+        );
+      }
+      await Promise.all(commands);
+    } else {
+      needsReload = await this.#cdpEmulationManager.emulateViewport(viewport);
     }
-    const needsReload =
-      await this.#cdpEmulationManager.emulateViewport(viewport);
     this.#viewport = viewport;
     if (needsReload) {
       await this.reload();
@@ -469,7 +521,7 @@ export class BidiPage extends Page {
   }
 
   override viewport(): Viewport | null {
-    return this.#viewport;
+    return this.#viewport ? {...this.#viewport} : null;
   }
 
   override async pdf(options: PDFOptions = {}): Promise<Uint8Array> {
@@ -484,18 +536,25 @@ export class BidiPage extends Page {
       pageRanges: ranges,
       scale,
       preferCSSPageSize,
+      waitForFonts,
     } = parsePDFOptions(options, 'cm');
-    const pageRanges = ranges ? ranges.split(', ') : [];
+    const pageRanges = ranges
+      ? ranges.split(',').map(range => {
+          return range.trim();
+        })
+      : [];
 
-    await firstValueFrom(
-      from(
-        this.mainFrame()
-          .isolatedRealm()
-          .evaluate(() => {
-            return document.fonts.ready;
-          }),
-      ).pipe(raceWith(timeout(ms))),
-    );
+    if (waitForFonts) {
+      await firstValueFrom(
+        from(
+          this.mainFrame()
+            .isolatedRealm()
+            .evaluate(() => {
+              return document.fonts.ready;
+            }),
+        ).pipe(raceWith(timeout(ms))),
+      );
+    }
 
     const data = await firstValueFrom(
       from(
@@ -635,7 +694,7 @@ export class BidiPage extends Page {
     return false;
   }
 
-  override async setCacheEnabled(enabled?: boolean): Promise<void> {
+  override async setCacheEnabled(enabled = true): Promise<void> {
     if (!this.#browserContext.browser().cdpSupported) {
       await this.#frame.browsingContext.setCacheBehavior(
         enabled ? 'default' : 'bypass',
@@ -669,13 +728,19 @@ export class BidiPage extends Page {
     throw new UnsupportedOperation();
   }
 
-  override target(): never {
-    throw new UnsupportedOperation();
+  override target(): Target {
+    const target = this.browserContext().getTargetForPage(this);
+    if (!target) {
+      throw new Error('Target not found for page');
+    }
+    return target;
   }
 
   override async waitForFileChooser(
     options: WaitTimeoutOptions = {},
   ): Promise<FileChooser> {
+    options.signal?.throwIfAborted();
+
     const {timeout = this._timeoutSettings.timeout()} = options;
     const deferred = Deferred.create<FileChooser>({
       message: `Waiting for \`FileChooser\` failed: ${timeout}ms exceeded`,
@@ -694,33 +759,36 @@ export class BidiPage extends Page {
       );
     }
 
-    this.#frame.browsingContext.once('filedialogopened', info => {
-      if (!info.element) {
-        return;
-      }
-      const chooser = new FileChooser(
-        BidiElementHandle.from<HTMLInputElement>(
-          {
-            sharedId: info.element.sharedId,
-            handle: info.element.handle,
-            type: 'node',
-          },
-          this.#frame.mainRealm(),
-        ),
-        info.multiple,
-      );
-      for (const deferred of this.#fileChooserDeferreds) {
-        deferred.resolve(chooser);
-        this.#fileChooserDeferreds.delete(deferred);
-      }
-    });
-
     try {
       return await deferred.valueOrThrow();
     } catch (error) {
       this.#fileChooserDeferreds.delete(deferred);
       throw error;
     }
+  }
+
+  /**
+   * @internal
+   */
+  _onFileDialogOpened(frame: BidiFrame, info: Bidi.Input.FileDialogInfo): void {
+    if (!info.element || !this.#fileChooserDeferreds.size) {
+      return;
+    }
+    const chooser = new FileChooser(
+      BidiElementHandle.from<HTMLInputElement>(
+        {
+          sharedId: info.element.sharedId,
+          handle: info.element.handle,
+          type: 'node',
+        },
+        frame.mainRealm(),
+      ),
+      info.multiple,
+    );
+    for (const deferred of this.#fileChooserDeferreds) {
+      deferred.resolve(chooser);
+    }
+    this.#fileChooserDeferreds.clear();
   }
 
   override workers(): BidiWebWorker[] {
@@ -745,10 +813,10 @@ export class BidiPage extends Page {
   /**
    * @internal
    */
-  override async setExtraHTTPHeaders(
-    headers: Record<string, string>,
-  ): Promise<void> {
-    await this.#frame.browsingContext.setExtraHTTPHeaders(headers);
+  override async setExtraHTTPHeaders(headers: HeadersInput): Promise<void> {
+    await this.#frame.browsingContext.setExtraHTTPHeaders(
+      headersInputToRecord(headers),
+    );
   }
 
   /**
@@ -835,15 +903,10 @@ export class BidiPage extends Page {
         latency: 0,
       };
     }
-    this.#emulatedNetworkConditions.upload = networkConditions
-      ? networkConditions.upload
-      : -1;
-    this.#emulatedNetworkConditions.download = networkConditions
-      ? networkConditions.download
-      : -1;
-    this.#emulatedNetworkConditions.latency = networkConditions
-      ? networkConditions.latency
-      : 0;
+    this.#emulatedNetworkConditions.upload = networkConditions?.upload ?? -1;
+    this.#emulatedNetworkConditions.download =
+      networkConditions?.download ?? -1;
+    this.#emulatedNetworkConditions.latency = networkConditions?.latency ?? 0;
     this.#emulatedNetworkConditions.offline =
       networkConditions?.offline ?? false;
     return await this.#applyNetworkConditions();
@@ -853,11 +916,27 @@ export class BidiPage extends Page {
     if (!this.#emulatedNetworkConditions) {
       return;
     }
-    await this._client().send('Network.emulateNetworkConditions', {
+    // `Network.emulateNetworkConditions` is deprecated by Chromium in favor
+    // of `Network.emulateNetworkConditionsByRule`. Rules only shape the
+    // network traffic, so `Network.overrideNetworkState` is also sent to
+    // emulate the network state exposed to the page via `navigator.onLine`
+    // and `navigator.connection`.
+    await this._client().send('Network.overrideNetworkState', {
       offline: this.#emulatedNetworkConditions.offline,
       latency: this.#emulatedNetworkConditions.latency,
       uploadThroughput: this.#emulatedNetworkConditions.upload,
       downloadThroughput: this.#emulatedNetworkConditions.download,
+    });
+    await this._client().send('Network.emulateNetworkConditionsByRule', {
+      matchedNetworkConditions: [
+        {
+          urlPattern: '',
+          offline: this.#emulatedNetworkConditions.offline,
+          latency: this.#emulatedNetworkConditions.latency,
+          downloadThroughput: this.#emulatedNetworkConditions.download,
+          uploadThroughput: this.#emulatedNetworkConditions.upload,
+        },
+      ],
     });
   }
 
@@ -911,7 +990,6 @@ export class BidiPage extends Page {
         // Chrome-specific properties.
         ...cdpSpecificCookiePropertiesFromPuppeteerToBidi(
           cookie,
-          'sameParty',
           'sourceScheme',
           'priority',
           'url',
@@ -965,6 +1043,12 @@ export class BidiPage extends Page {
     throw new UnsupportedOperation();
   }
 
+  override async captureHeapSnapshot(
+    _options: HeapSnapshotOptions,
+  ): Promise<void> {
+    throw new UnsupportedOperation();
+  }
+
   override async goBack(
     options: WaitForOptions = {},
   ): Promise<HTTPResponse | null> {
@@ -981,13 +1065,17 @@ export class BidiPage extends Page {
     delta: number,
     options: WaitForOptions,
   ): Promise<HTTPResponse | null> {
+    options.signal?.throwIfAborted();
     const controller = new AbortController();
+    const signal = options.signal
+      ? AbortSignal.any([options.signal, controller.signal])
+      : controller.signal;
 
     try {
       const [response] = await Promise.all([
         this.waitForNavigation({
           ...options,
-          signal: controller.signal,
+          signal,
         }),
         this.#frame.browsingContext.traverseHistory(delta),
       ]);
@@ -1006,6 +1094,19 @@ export class BidiPage extends Page {
 
   override get bluetooth(): BluetoothEmulation {
     return this.mainFrame().browsingContext.bluetooth;
+  }
+
+  override extensionRealms(): Realm[] {
+    throw new UnsupportedOperation();
+  }
+
+  /**
+   * @internal
+   */
+  override createScreenRecording(
+    options: Readonly<RecordOptions>,
+  ): BidiScreenRecording {
+    return new BidiScreenRecording(this, options, this.logger);
   }
 }
 
@@ -1030,7 +1131,11 @@ function testUrlMatchCookieHostname(
   // addresses which is fine as it is for representation and does not
   // mean that cookies actually apply that way in the browser.
   // https://datatracker.ietf.org/doc/html/rfc6265#section-5.1.3
-  return cookieDomain.startsWith('.') && urlHostname.endsWith(cookieDomain);
+  // A leading dot marks a domain cookie, which also applies to the domain
+  // itself, so `.example.com` matches both `example.com` and `a.example.com`.
+  return (
+    cookieDomain.startsWith('.') && `.${urlHostname}`.endsWith(cookieDomain)
+  );
 }
 
 /**
@@ -1115,7 +1220,6 @@ export function bidiToPuppeteerCookie(
     // Extending with CDP-specific properties with `goog:` prefix.
     ...cdpSpecificCookiePropertiesFromBidiToPuppeteer(
       bidiCookie,
-      'sameParty',
       'sourceScheme',
       'partitionKeyOpaque',
       'priority',
@@ -1162,23 +1266,40 @@ export function cdpSpecificCookiePropertiesFromPuppeteerToBidi(
 function convertCookiesSameSiteBiDiToCdp(
   sameSite: Bidi.Network.SameSite | undefined,
 ): CookieSameSite {
-  return sameSite === 'strict' ? 'Strict' : sameSite === 'lax' ? 'Lax' : 'None';
+  switch (sameSite) {
+    case 'strict':
+      return 'Strict';
+    case 'lax':
+      return 'Lax';
+    case 'none':
+      return 'None';
+    default:
+      return 'Default';
+  }
 }
 
 export function convertCookiesSameSiteCdpToBiDi(
   sameSite: CookieSameSite | undefined,
 ): Bidi.Network.SameSite {
-  return sameSite === 'Strict'
-    ? Bidi.Network.SameSite.Strict
-    : sameSite === 'Lax'
-      ? Bidi.Network.SameSite.Lax
-      : Bidi.Network.SameSite.None;
+  switch (sameSite) {
+    case 'Strict':
+      return Bidi.Network.SameSite.Strict;
+    case 'Lax':
+      return Bidi.Network.SameSite.Lax;
+    case 'None':
+      return Bidi.Network.SameSite.None;
+    default:
+      return Bidi.Network.SameSite.Default;
+  }
 }
 
 export function convertCookiesExpiryCdpToBiDi(
   expiry: number | undefined,
 ): number | undefined {
-  return [undefined, -1].includes(expiry) ? undefined : expiry;
+  if (expiry === undefined || expiry === -1) {
+    return undefined;
+  }
+  return Math.floor(expiry);
 }
 
 export function convertCookiesPartitionKeyFromPuppeteerToBiDi(

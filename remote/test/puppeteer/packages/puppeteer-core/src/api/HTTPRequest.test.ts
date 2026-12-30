@@ -7,7 +7,16 @@ import {describe, it} from 'node:test';
 
 import expect from 'expect';
 
-import {HTTPRequest} from './HTTPRequest.js';
+import {stringToTypedArray} from '../util/encoding.js';
+
+import {
+  headersInputToRecord,
+  HTTPRequest,
+  normalizeHeadersInput,
+  type ContinueRequestOverrides,
+  type HeadersInput,
+  type ResponseForRequest,
+} from './HTTPRequest.js';
 
 describe('HTTPRequest', () => {
   describe('getResponse', () => {
@@ -56,6 +65,316 @@ describe('HTTPRequest', () => {
       const response = HTTPRequest.getResponse(body);
 
       expect(response.base64).toBe(body.toString('base64'));
+    });
+  });
+
+  describe('asFetchRequest', () => {
+    // @ts-expect-error we don't need to implement all the methods
+    class TestRequest extends HTTPRequest {
+      private _url = 'http://example.com/';
+      private _method = 'GET';
+      private _headers: Record<string, string> = {};
+      private _postData: string | undefined = undefined;
+      private _hasPostData = false;
+      private _contentCalls = 0;
+
+      set urlToReturn(url: string) {
+        this._url = url;
+      }
+
+      set methodToReturn(method: string) {
+        this._method = method;
+      }
+
+      set headersToReturn(headers: Record<string, string>) {
+        this._headers = headers;
+      }
+
+      set postDataToReturn(postData: string | undefined) {
+        this._postData = postData;
+      }
+
+      set hasPostDataToReturn(hasPostData: boolean) {
+        this._hasPostData = hasPostData;
+      }
+
+      get contentCalls(): number {
+        return this._contentCalls;
+      }
+
+      override url(): string {
+        return this._url;
+      }
+
+      override method(): string {
+        return this._method;
+      }
+
+      override headers(): Record<string, string> {
+        return this._headers;
+      }
+
+      override hasPostData(): boolean {
+        return this._hasPostData;
+      }
+
+      override content(): Promise<Uint8Array | undefined> {
+        this._contentCalls++;
+        return Promise.resolve(
+          this._postData !== undefined
+            ? stringToTypedArray(this._postData)
+            : undefined,
+        );
+      }
+    }
+
+    it('should convert to a standard Fetch Request', async () => {
+      const testRequest = new TestRequest();
+      testRequest.methodToReturn = 'POST';
+      testRequest.headersToReturn = {
+        'content-type': 'application/json',
+      };
+      testRequest.hasPostDataToReturn = true;
+      testRequest.postDataToReturn = '{"foo": "bar"}';
+
+      const fetchRequest = await testRequest.asFetchRequest();
+      expect(fetchRequest).toBeInstanceOf(Request);
+      expect(fetchRequest.url).toBe('http://example.com/');
+      expect(fetchRequest.method).toBe('POST');
+      expect(fetchRequest.headers.get('content-type')).toBe('application/json');
+      expect(await fetchRequest.text()).toBe('{"foo": "bar"}');
+      expect(testRequest.contentCalls).toBe(1);
+    });
+
+    it('should preserve the HTTP method and URL', async () => {
+      const testRequest = new TestRequest();
+      testRequest.urlToReturn = 'https://example.com/api';
+      testRequest.methodToReturn = 'POST';
+
+      const fetchRequest = await testRequest.asFetchRequest();
+      expect(fetchRequest.method).toBe('POST');
+      expect(fetchRequest.url).toBe('https://example.com/api');
+    });
+
+    it('should copy cookie headers without modification', async () => {
+      const testRequest = new TestRequest();
+      testRequest.headersToReturn = {
+        cookie: 'session=xyz; theme=dark',
+      };
+
+      const fetchRequest = await testRequest.asFetchRequest();
+      expect(fetchRequest.headers.get('cookie')).toBe(
+        'session=xyz; theme=dark',
+      );
+    });
+
+    it('should skip HTTP/2 pseudo-headers', async () => {
+      const testRequest = new TestRequest();
+      testRequest.headersToReturn = {
+        ':authority': 'example.com',
+        ':method': 'GET',
+        ':path': '/',
+        ':scheme': 'https',
+        accept: 'text/html',
+      };
+
+      const fetchRequest = await testRequest.asFetchRequest();
+      expect([...fetchRequest.headers.keys()]).toEqual(['accept']);
+    });
+
+    it('should omit the body for GET requests', async () => {
+      const testRequest = new TestRequest();
+      testRequest.hasPostDataToReturn = true;
+      testRequest.postDataToReturn = 'unexpected body';
+
+      const fetchRequest = await testRequest.asFetchRequest();
+      expect(fetchRequest.method).toBe('GET');
+      expect(fetchRequest.bodyUsed).toBe(false);
+      expect(testRequest.contentCalls).toBe(0);
+    });
+
+    it('should omit the body for HEAD requests', async () => {
+      const testRequest = new TestRequest();
+      testRequest.methodToReturn = 'HEAD';
+      testRequest.hasPostDataToReturn = true;
+      testRequest.postDataToReturn = 'unexpected body';
+
+      const fetchRequest = await testRequest.asFetchRequest();
+      expect(fetchRequest.method).toBe('HEAD');
+      expect(fetchRequest.bodyUsed).toBe(false);
+      expect(testRequest.contentCalls).toBe(0);
+    });
+
+    it('should not fetch post data when the request has none', async () => {
+      const testRequest = new TestRequest();
+      testRequest.methodToReturn = 'POST';
+      testRequest.hasPostDataToReturn = false;
+
+      const fetchRequest = await testRequest.asFetchRequest();
+      expect(fetchRequest.method).toBe('POST');
+      expect(fetchRequest.bodyUsed).toBe(false);
+      expect(fetchRequest.headers.get('content-length')).toBeFalsy();
+      expect(testRequest.contentCalls).toBe(0);
+    });
+  });
+
+  describe('Cooperative Intercept Mode', () => {
+    // @ts-expect-error we don't need to implement all the methods
+    class TestRequest extends HTTPRequest {
+      resolution: unknown;
+
+      constructor() {
+        super();
+        this.interception.enabled = true;
+      }
+
+      override canBeIntercepted(): boolean {
+        return true;
+      }
+
+      override async _continue(
+        overrides: ContinueRequestOverrides,
+      ): Promise<void> {
+        this.resolution = {action: 'continue', overrides};
+      }
+
+      override async _respond(
+        response: Partial<ResponseForRequest>,
+      ): Promise<void> {
+        this.resolution = {action: 'respond', response};
+      }
+
+      override async _abort(errorReason: string | null): Promise<void> {
+        this.resolution = {action: 'abort', errorReason};
+      }
+    }
+
+    it('should continue with the overrides of the highest priority', async () => {
+      const request = new TestRequest();
+      await request.continue({headers: {foo: 'high'}}, 1);
+      await request.continue({headers: {foo: 'low'}}, 0);
+      await request.finalizeInterceptions();
+
+      expect(request.resolution).toEqual({
+        action: 'continue',
+        overrides: {headers: {foo: 'high'}},
+      });
+    });
+
+    it('should respond with the response of the highest priority', async () => {
+      const request = new TestRequest();
+      await request.respond({body: 'high'}, 1);
+      await request.respond({body: 'low'}, 0);
+      await request.finalizeInterceptions();
+
+      expect(request.resolution).toEqual({
+        action: 'respond',
+        response: {body: 'high'},
+      });
+    });
+
+    it('should abort with the error reason of the highest priority', async () => {
+      const request = new TestRequest();
+      await request.abort('blockedbyclient', 1);
+      await request.abort('timedout', 0);
+      await request.finalizeInterceptions();
+
+      expect(request.resolution).toEqual({
+        action: 'abort',
+        errorReason: 'BlockedByClient',
+      });
+    });
+
+    it('should use the latest of the resolutions with the same priority', async () => {
+      const request = new TestRequest();
+      await request.respond({body: 'first'}, 0);
+      await request.respond({body: 'second'}, 0);
+      await request.finalizeInterceptions();
+
+      expect(request.resolution).toEqual({
+        action: 'respond',
+        response: {body: 'second'},
+      });
+    });
+
+    it('should keep the response of a lower priority for a later respond', async () => {
+      const request = new TestRequest();
+      await request.continue({}, 1);
+      await request.respond({body: 'low'}, 0);
+      expect(request.responseForRequest()).toEqual({body: 'low'});
+
+      await request.respond(request.responseForRequest()!, 2);
+      await request.finalizeInterceptions();
+
+      expect(request.resolution).toEqual({
+        action: 'respond',
+        response: {body: 'low'},
+      });
+    });
+  });
+
+  describe('normalizeHeadersInput', () => {
+    it('should return plain records as-is', () => {
+      const headers = {'X-Custom': 'value', foo: 'bar'};
+      expect(normalizeHeadersInput(headers)).toBe(headers);
+    });
+
+    it('should convert a Headers instance into a plain record', () => {
+      const headers = new Headers({
+        'X-Custom': 'value',
+        foo: 'bar',
+      });
+      expect(normalizeHeadersInput(headers)).toEqual({
+        'x-custom': 'value',
+        foo: 'bar',
+      });
+    });
+
+    it('should combine duplicate headers using the fetch spec semantics', () => {
+      const headers = new Headers();
+      headers.append('Set-Cookie', 'a=1');
+      headers.append('Set-Cookie', 'b=2');
+
+      const normalized = normalizeHeadersInput(headers);
+      expect(normalized).toEqual({'set-cookie': ['a=1', 'b=2']});
+    });
+
+    it('should produce an empty record for an empty Headers instance', () => {
+      expect(normalizeHeadersInput(new Headers())).toEqual({});
+    });
+  });
+
+  describe('headersInputToRecord', () => {
+    it('should join repeated header values', () => {
+      const headers = new Headers();
+      headers.append('set-cookie', 'a=1');
+      headers.append('set-cookie', 'b=2');
+
+      expect(headersInputToRecord(headers)).toEqual({
+        'set-cookie': 'a=1, b=2',
+      });
+    });
+
+    it('should throw when a header name contains CRLF characters', () => {
+      expect(() => {
+        headersInputToRecord({'x-foo\r\nx-injected': 'bar'});
+      }).toThrow(/CRLF/);
+    });
+
+    it('should throw when a header value contains CRLF characters', () => {
+      expect(() => {
+        headersInputToRecord({'x-foo': 'bar\r\nx-injected: evil'});
+      }).toThrow(/CRLF/);
+    });
+
+    it('should throw when a joined repeated header value contains CRLF characters', () => {
+      const headers = {
+        'set-cookie': ['a=1', 'b=2\r\nx-injected: evil'],
+      } as unknown as HeadersInput;
+
+      expect(() => {
+        headersInputToRecord(headers);
+      }).toThrow(/CRLF/);
     });
   });
 });

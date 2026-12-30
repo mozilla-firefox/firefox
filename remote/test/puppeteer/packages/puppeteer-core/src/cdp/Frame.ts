@@ -6,15 +6,18 @@
 
 import type {Protocol} from 'devtools-protocol';
 
+import {firstValueFrom, from, raceWith} from '../../third_party/rxjs/rxjs.js';
 import type {CDPSession} from '../api/CDPSession.js';
 import type {DeviceRequestPrompt} from '../api/DeviceRequestPrompt.js';
 import type {ElementHandle} from '../api/ElementHandle.js';
-import type {WaitForOptions} from '../api/Frame.js';
+import type {SetContentWaitForOptions, WaitForOptions} from '../api/Frame.js';
 import {Frame, FrameEvent, throwIfDetached} from '../api/Frame.js';
 import type {HTTPResponse} from '../api/HTTPResponse.js';
 import type {WaitTimeoutOptions} from '../api/Page.js';
+import {DEBUG_PREFIXES, type Logger} from '../common/Debug.js';
 import {UnsupportedOperation} from '../common/Errors.js';
-import {debugError} from '../common/util.js';
+import {fromAbortSignal} from '../common/util.js';
+import type {Realm} from '../puppeteer-core.js';
 import {Deferred} from '../util/Deferred.js';
 import {disposeSymbol} from '../util/disposable.js';
 import {isErrorLike} from '../util/ErrorLike.js';
@@ -52,31 +55,46 @@ export class CdpFrame extends Frame {
   override accessibility: Accessibility;
 
   worlds: IsolatedWorldChart;
+  extensionWorlds: Record<string, IsolatedWorld> = {};
+  #logger: Logger;
 
   constructor(
     frameManager: FrameManager,
     frameId: string,
     parentFrameId: string | undefined,
     client: CDPSession,
+    logger: Logger,
   ) {
-    super();
+    super(logger);
     this._frameManager = frameManager;
     this.#url = '';
     this._id = frameId;
     this._parentId = parentFrameId;
     this.#detached = false;
     this.#client = client;
+    this.#logger = logger;
 
     this._loaderId = '';
     this.worlds = {
-      [MAIN_WORLD]: new IsolatedWorld(this, this._frameManager.timeoutSettings),
+      [MAIN_WORLD]: new IsolatedWorld(
+        this,
+        this._frameManager.timeoutSettings,
+        MAIN_WORLD,
+        logger,
+      ),
       [PUPPETEER_WORLD]: new IsolatedWorld(
         this,
         this._frameManager.timeoutSettings,
+        PUPPETEER_WORLD,
+        logger,
       ),
     };
 
-    this.accessibility = new Accessibility(this.worlds[MAIN_WORLD], frameId);
+    this.accessibility = new Accessibility(
+      this.worlds[MAIN_WORLD],
+      frameId,
+      logger,
+    );
 
     this.on(FrameEvent.FrameSwappedByActivation, () => {
       // Emulate loading process for swapped frames.
@@ -84,30 +102,23 @@ export class CdpFrame extends Frame {
       this._onLoadingStopped();
     });
 
-    this.worlds[MAIN_WORLD].emitter.on(
-      'consoleapicalled',
-      this.#onMainWorldConsoleApiCalled.bind(this),
-    );
-    this.worlds[MAIN_WORLD].emitter.on(
-      'bindingcalled',
-      this.#onMainWorldBindingCalled.bind(this),
-    );
+    this.registerWorldListeners(this.worlds[MAIN_WORLD]);
   }
 
-  #onMainWorldConsoleApiCalled(
-    event: Protocol.Runtime.ConsoleAPICalledEvent,
-  ): void {
-    this._frameManager.emit(FrameManagerEvent.ConsoleApiCalled, [
-      this.worlds[MAIN_WORLD],
-      event,
-    ]);
-  }
+  /**
+   * @internal
+   */
+  registerWorldListeners(world: IsolatedWorld): void {
+    world.emitter.on('consoleapicalled', event => {
+      this._frameManager.emit(FrameManagerEvent.ConsoleApiCalled, [
+        world,
+        event,
+      ]);
+    });
 
-  #onMainWorldBindingCalled(event: Protocol.Runtime.BindingCalledEvent) {
-    this._frameManager.emit(FrameManagerEvent.BindingCalled, [
-      this.worlds[MAIN_WORLD],
-      event,
-    ]);
+    world.emitter.on('bindingcalled', event => {
+      this._frameManager.emit(FrameManagerEvent.BindingCalled, [world, event]);
+    });
   }
 
   /**
@@ -143,8 +154,15 @@ export class CdpFrame extends Frame {
       referrerPolicy?: string;
       timeout?: number;
       waitUntil?: PuppeteerLifeCycleEvent | PuppeteerLifeCycleEvent[];
+      signal?: AbortSignal;
     } = {},
   ): Promise<HTTPResponse | null> {
+    if (!this.page()._isUrlAllowed(url)) {
+      throw new Error(
+        `Navigation to ${url} is blocked by blocklist/allowlist rules`,
+      );
+    }
+
     const {
       referer = this._frameManager.networkManager.extraHTTPHeaders()['referer'],
       referrerPolicy = this._frameManager.networkManager.extraHTTPHeaders()[
@@ -152,7 +170,9 @@ export class CdpFrame extends Frame {
       ],
       waitUntil = ['load'],
       timeout = this._frameManager.timeoutSettings.navigationTimeout(),
+      signal,
     } = options;
+    signal?.throwIfAborted();
 
     let ensureNewDocumentNavigation = false;
     const watcher = new LifecycleWatcher(
@@ -160,31 +180,37 @@ export class CdpFrame extends Frame {
       this,
       waitUntil,
       timeout,
+      signal,
     );
-    let error = await Deferred.race([
-      navigate(
-        this.#client,
-        url,
-        referer,
-        referrerPolicy ? referrerPolicyToProtocol(referrerPolicy) : undefined,
-        this._id,
-      ),
-      watcher.terminationPromise(),
-    ]);
-    if (!error) {
-      error = await Deferred.race([
-        watcher.terminationPromise(),
-        ensureNewDocumentNavigation
-          ? watcher.newDocumentNavigationPromise()
-          : watcher.sameDocumentNavigationPromise(),
-      ]);
-    }
-
     try {
+      let error = await Deferred.race([
+        navigate(
+          this.#client,
+          url,
+          referer,
+          referrerPolicy ? referrerPolicyToProtocol(referrerPolicy) : undefined,
+          this._id,
+        ),
+        watcher.terminationPromise(),
+      ]);
+      if (!error) {
+        error = await Deferred.race([
+          watcher.terminationPromise(),
+          ensureNewDocumentNavigation
+            ? watcher.newDocumentNavigationPromise()
+            : watcher.sameDocumentNavigationPromise(),
+        ]);
+      }
       if (error) {
         throw error;
       }
-      return await watcher.navigationResponse();
+      const result = await Deferred.race<
+        Error | HTTPResponse | null | undefined
+      >([watcher.terminationPromise(), watcher.navigationResponse()]);
+      if (result instanceof Error) {
+        throw result;
+      }
+      return result ?? null;
     } finally {
       watcher.dispose();
     }
@@ -235,14 +261,14 @@ export class CdpFrame extends Frame {
       timeout,
       signal,
     );
-    const error = await Deferred.race([
-      watcher.terminationPromise(),
-      ...(options.ignoreSameDocumentNavigation
-        ? []
-        : [watcher.sameDocumentNavigationPromise()]),
-      watcher.newDocumentNavigationPromise(),
-    ]);
     try {
+      const error = await Deferred.race([
+        watcher.terminationPromise(),
+        ...(options.ignoreSameDocumentNavigation
+          ? []
+          : [watcher.sameDocumentNavigationPromise()]),
+        watcher.newDocumentNavigationPromise(),
+      ]);
       if (error) {
         throw error;
       }
@@ -250,7 +276,7 @@ export class CdpFrame extends Frame {
         Error | HTTPResponse | null | undefined
       >([watcher.terminationPromise(), watcher.navigationResponse()]);
       if (result instanceof Error) {
-        throw error;
+        throw result;
       }
       return result || null;
     } finally {
@@ -273,34 +299,53 @@ export class CdpFrame extends Frame {
   @throwIfDetached
   override async setContent(
     html: string,
-    options: {
-      timeout?: number;
-      waitUntil?: PuppeteerLifeCycleEvent | PuppeteerLifeCycleEvent[];
-    } = {},
+    options: SetContentWaitForOptions = {},
   ): Promise<void> {
     const {
       waitUntil = ['load'],
       timeout = this._frameManager.timeoutSettings.navigationTimeout(),
+      signal,
     } = options;
+    signal?.throwIfAborted();
 
-    // We rely upon the fact that document.open() will reset frame lifecycle with "init"
-    // lifecycle event. @see https://crrev.com/608658
-    await this.setFrameContent(html);
+    // We rely upon the fact that the document is reopened, which resets the
+    // frame lifecycle with an "init" lifecycle event.
+    // @see https://crrev.com/608658
+    await firstValueFrom(
+      from(this.setFrameContent(html)).pipe(raceWith(fromAbortSignal(signal))),
+    );
 
     const watcher = new LifecycleWatcher(
       this._frameManager.networkManager,
       this,
       waitUntil,
       timeout,
+      signal,
     );
-    const error = await Deferred.race<void | Error | undefined>([
-      watcher.terminationPromise(),
-      watcher.lifecyclePromise(),
-    ]);
-    watcher.dispose();
-    if (error) {
-      throw error;
+    try {
+      const error = await Deferred.race<void | Error | undefined>([
+        watcher.terminationPromise(),
+        watcher.lifecyclePromise(),
+      ]);
+      if (error) {
+        throw error;
+      }
+    } finally {
+      watcher.dispose();
     }
+  }
+
+  /**
+   * @internal
+   */
+  override async setFrameContent(content: string): Promise<void> {
+    // Writing the content from the page would go through document.write, which
+    // makes Chrome treat parser-blocking cross-site scripts in it as an
+    // intervention candidate and may block them outright.
+    await this.#client.send('Page.setDocumentContent', {
+      frameId: this._id,
+      html: content,
+    });
   }
 
   override url(): string {
@@ -348,7 +393,9 @@ export class CdpFrame extends Frame {
       this.#client.send('Runtime.addBinding', {
         name: CDP_BINDING_PREFIX + binding.name,
       }),
-      this.evaluate(binding.initSource).catch(debugError),
+      this.evaluate(binding.initSource).catch(error => {
+        this.#logger?.(DEBUG_PREFIXES.error)?.(error);
+      }),
     ]);
   }
 
@@ -367,7 +414,9 @@ export class CdpFrame extends Frame {
         // Removes the dangling Puppeteer binding wrapper.
         // @ts-expect-error: In a different context.
         globalThis[name] = undefined;
-      }, binding.name).catch(debugError),
+      }, binding.name).catch(error => {
+        this.#logger?.(DEBUG_PREFIXES.error)?.(error);
+      }),
     ]);
   }
 
@@ -417,6 +466,10 @@ export class CdpFrame extends Frame {
     this.#detached = true;
     this.worlds[MAIN_WORLD][disposeSymbol]();
     this.worlds[PUPPETEER_WORLD][disposeSymbol]();
+    for (const extensionWorld of Object.values(this.extensionWorlds)) {
+      extensionWorld[disposeSymbol]();
+    }
+    super[disposeSymbol]();
   }
 
   exposeFunction(): never {
@@ -435,6 +488,13 @@ export class CdpFrame extends Frame {
       .mainRealm()
       .adoptBackendNode(backendNodeId)) as ElementHandle<HTMLIFrameElement>;
   }
+
+  /**
+   * @public
+   */
+  override extensionRealms(): Realm[] {
+    return Object.values(this.extensionWorlds);
+  }
 }
 
 /**
@@ -445,7 +505,7 @@ export function referrerPolicyToProtocol(
 ): Protocol.Page.ReferrerPolicy {
   // See
   // https://chromedevtools.github.io/devtools-protocol/tot/Page/#type-ReferrerPolicy
-  // We need to conver from Web-facing phase to CDP's camelCase.
+  // We need to convert from Web-facing phase to CDP's camelCase.
   return referrerPolicy.replaceAll(/-./g, match => {
     return match[1]!.toUpperCase();
   }) as Protocol.Page.ReferrerPolicy;

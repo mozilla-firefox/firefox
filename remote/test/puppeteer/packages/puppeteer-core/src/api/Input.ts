@@ -152,8 +152,8 @@ export abstract class Keyboard {
    * To press a special key, like `Control` or `ArrowDown`,
    * use {@link Keyboard.press}.
    *
-   * Modifier keys DO NOT effect `keyboard.type`.
-   * Holding down `Shift` will not type the text in upper case.
+   * Modifier keys DO influence `keyboard.type`, the same as {@link Keyboard.press}.
+   * Holding down `Shift` will type the text in upper case.
    *
    * @example
    *
@@ -211,10 +211,11 @@ export interface MouseOptions {
    */
   button?: MouseButton;
   /**
+   * @internal
+   *
    * Determines the click count for the mouse event. This does not perform
    * multiple clicks.
    *
-   * @deprecated Use {@link MouseClickOptions.count}.
    * @defaultValue `1`
    */
   clickCount?: number;

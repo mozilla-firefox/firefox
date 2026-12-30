@@ -15,7 +15,7 @@ import {
 } from '../api/CDPSession.js';
 import {CallbackRegistry} from '../common/CallbackRegistry.js';
 import type {ConnectionTransport} from '../common/ConnectionTransport.js';
-import {debug} from '../common/Debug.js';
+import {DEBUG_PREFIXES, type Logger} from '../common/Debug.js';
 import {ConnectionClosedError, TargetCloseError} from '../common/Errors.js';
 import {EventEmitter} from '../common/EventEmitter.js';
 import {createProtocolErrorMessage} from '../util/ErrorLike.js';
@@ -25,9 +25,6 @@ import {
 } from '../util/incremental-id-generator.js';
 
 import {CdpCDPSession} from './CdpSession.js';
-
-const debugProtocolSend = debug('puppeteer:protocol:SEND ►');
-const debugProtocolReceive = debug('puppeteer:protocol:RECV ◀');
 
 /**
  * @public
@@ -39,24 +36,41 @@ export class Connection extends EventEmitter<CDPSessionEvents> {
   #timeout: number;
   #sessions = new Map<string, CdpCDPSession>();
   #closed = false;
-  #manuallyAttached = new Set<string>();
+  /**
+   * Number of in-flight manual attaches per target. A target can have several
+   * at once (e.g. concurrent `page.createCDPSession()` calls), and it must stay
+   * marked until the last one resolves, or a later `Target.attachedToTarget`
+   * is mistaken for the target's auto-attached session.
+   */
+  #manuallyAttached = new Map<string, number>();
+  #rejectEmulateNetworkConditionsCalls = false;
   #callbacks: CallbackRegistry;
   #rawErrors = false;
   #idGenerator: GetIdFn;
+  #debugProtocolSend: ((...args: unknown[]) => void) | undefined;
+  #debugProtocolReceive: ((...args: unknown[]) => void) | undefined;
+  #logger: Logger;
 
+  /**
+   * @internal
+   */
   constructor(
     url: string,
     transport: ConnectionTransport,
     delay = 0,
-    timeout?: number,
+    timeout: number | undefined = undefined,
     rawErrors = false,
     idGenerator: () => number = createIncrementalIdGenerator(),
+    logger: Logger,
   ) {
     super();
+    this.#logger = logger;
     this.#rawErrors = rawErrors;
     this.#idGenerator = idGenerator;
-    this.#callbacks = new CallbackRegistry(idGenerator);
+    this.#callbacks = new CallbackRegistry(idGenerator, logger);
     this.#url = url;
+    this.#debugProtocolSend = logger?.(DEBUG_PREFIXES.cdpSend);
+    this.#debugProtocolReceive = logger?.(DEBUG_PREFIXES.cdpReceive);
     this.#delay = delay;
     this.#timeout = timeout ?? 180_000;
 
@@ -78,6 +92,17 @@ export class Connection extends EventEmitter<CDPSessionEvents> {
 
   get timeout(): number {
     return this.#timeout;
+  }
+
+  /**
+   * @internal
+   */
+  get rejectEmulateNetworkConditionsCalls(): boolean {
+    return this.#rejectEmulateNetworkConditionsCalls;
+  }
+
+  set rejectEmulateNetworkConditionsCalls(value: boolean) {
+    this.#rejectEmulateNetworkConditionsCalls = value;
   }
 
   /**
@@ -147,6 +172,16 @@ export class Connection extends EventEmitter<CDPSessionEvents> {
     if (this.#closed) {
       return Promise.reject(new ConnectionClosedError('Connection closed.'));
     }
+    if (
+      method === 'Network.emulateNetworkConditions' &&
+      this.rejectEmulateNetworkConditionsCalls
+    ) {
+      return Promise.reject(
+        new Error(
+          'Cannot reset network conditions: rule-based emulation is enabled.',
+        ),
+      );
+    }
     return callbacks.create(method, options?.timeout ?? this.#timeout, id => {
       const stringifiedMessage = JSON.stringify({
         method,
@@ -154,7 +189,7 @@ export class Connection extends EventEmitter<CDPSessionEvents> {
         id,
         sessionId,
       });
-      debugProtocolSend(stringifiedMessage);
+      this.#debugProtocolSend?.(stringifiedMessage);
       this.#transport.send(stringifiedMessage);
     }) as Promise<ProtocolMapping.Commands[T]['returnType']>;
   }
@@ -175,7 +210,7 @@ export class Connection extends EventEmitter<CDPSessionEvents> {
         return setTimeout(r, this.#delay);
       });
     }
-    debugProtocolReceive(message);
+    this.#debugProtocolReceive?.(message);
     const object = JSON.parse(message);
     if (object.method === 'Target.attachedToTarget') {
       const sessionId = object.params.sessionId;
@@ -185,6 +220,7 @@ export class Connection extends EventEmitter<CDPSessionEvents> {
         sessionId,
         object.sessionId,
         this.#rawErrors,
+        this.#logger,
       );
       this.#sessions.set(sessionId, session);
       this.emit(CDPSessionEvent.SessionAttached, session);
@@ -210,18 +246,27 @@ export class Connection extends EventEmitter<CDPSessionEvents> {
         session.onMessage(object);
       }
     } else if (object.id) {
-      if (object.error) {
-        if (this.#rawErrors) {
-          this.#callbacks.rejectRaw(object.id, object.error);
+      if (this.#callbacks.has(object.id)) {
+        if (object.error) {
+          if (this.#rawErrors) {
+            this.#callbacks.rejectRaw(object.id, object.error);
+          } else {
+            this.#callbacks.reject(
+              object.id,
+              createProtocolErrorMessage(object),
+              object.error.message,
+            );
+          }
         } else {
-          this.#callbacks.reject(
-            object.id,
-            createProtocolErrorMessage(object),
-            object.error.message,
-          );
+          this.#callbacks.resolve(object.id, object.result);
         }
       } else {
-        this.#callbacks.resolve(object.id, object.result);
+        for (const session of this.#sessions.values()) {
+          if (session.hasCallback(object.id)) {
+            session.onMessage(object);
+            break;
+          }
+        }
       }
     } else {
       this.emit(object.method, object.params);
@@ -262,14 +307,29 @@ export class Connection extends EventEmitter<CDPSessionEvents> {
     targetInfo: {targetId: string},
     isAutoAttachEmulated = true,
   ): Promise<CdpCDPSession> {
+    const {targetId} = targetInfo;
     if (!isAutoAttachEmulated) {
-      this.#manuallyAttached.add(targetInfo.targetId);
+      this.#manuallyAttached.set(
+        targetId,
+        (this.#manuallyAttached.get(targetId) ?? 0) + 1,
+      );
     }
-    const {sessionId} = await this.send('Target.attachToTarget', {
-      targetId: targetInfo.targetId,
-      flatten: true,
-    });
-    this.#manuallyAttached.delete(targetInfo.targetId);
+    let sessionId: string;
+    try {
+      ({sessionId} = await this.send('Target.attachToTarget', {
+        targetId,
+        flatten: true,
+      }));
+    } finally {
+      if (!isAutoAttachEmulated) {
+        const pending = (this.#manuallyAttached.get(targetId) ?? 1) - 1;
+        if (pending > 0) {
+          this.#manuallyAttached.set(targetId, pending);
+        } else {
+          this.#manuallyAttached.delete(targetId);
+        }
+      }
+    }
     const session = this.#sessions.get(sessionId);
     if (!session) {
       throw new Error('CDPSession creation failed.');

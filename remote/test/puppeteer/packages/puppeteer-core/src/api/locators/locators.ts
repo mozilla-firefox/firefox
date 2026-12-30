@@ -29,11 +29,18 @@ import {
   retry,
   tap,
   throwIfEmpty,
+  timer,
 } from '../../../third_party/rxjs/rxjs.js';
+import {DEBUG_PREFIXES, type Logger} from '../../common/Debug.js';
 import type {EventType} from '../../common/EventEmitter.js';
 import {EventEmitter} from '../../common/EventEmitter.js';
-import type {Awaitable, HandleFor, NodeFor} from '../../common/types.js';
-import {debugError, fromAbortSignal, timeout} from '../../common/util.js';
+import type {
+  Awaitable,
+  HandleFor,
+  InnerParams,
+  NodeFor,
+} from '../../common/types.js';
+import {fromAbortSignal, timeout} from '../../common/util.js';
 import type {
   BoundingBox,
   ClickOptions,
@@ -68,6 +75,18 @@ export type LocatorClickOptions = ClickOptions & ActionOptions;
 /**
  * @public
  */
+export interface LocatorFillOptions extends ActionOptions {
+  /**
+   * The number of characters to type before switching to a faster fill-out
+   * method.
+   *
+   * @defaultValue `100`
+   */
+  typingThreshold?: number;
+}
+/**
+ * @public
+ */
 export interface LocatorScrollOptions extends ActionOptions {
   scrollTop?: number;
   scrollLeft?: number;
@@ -97,11 +116,30 @@ export interface LocatorEvents extends Record<EventType, unknown> {
  * whole operation is retried. Various preconditions for a successful action are
  * checked automatically.
  *
+ * If the operation times out or is aborted, the error of the last failed
+ * attempt, if any, is included in the cause chain of the thrown error.
+ *
  * See {@link https://pptr.dev/guides/page-interactions#locators} for details.
  *
  * @public
  */
 export abstract class Locator<T> extends EventEmitter<LocatorEvents> {
+  #logger: Logger;
+
+  /**
+   * @internal
+   */
+  constructor(logger: Logger) {
+    super(undefined, logger);
+    this.#logger = logger;
+  }
+
+  /**
+   * @internal
+   */
+  get logger(): Logger {
+    return this.#logger;
+  }
   /**
    * Creates a race between multiple locators trying to locate elements in
    * parallel but ensures that only a single element receives the action.
@@ -157,7 +195,16 @@ export abstract class Locator<T> extends EventEmitter<LocatorEvents> {
       }
       candidates.push(timeout(this._timeout, cause));
       return pipe(
-        retry({delay: RETRY_DELAY}),
+        retry({
+          delay: error => {
+            // The timeout and abort errors only tell when the locator gave
+            // up. Keep why the last attempt failed next to the call site.
+            if (cause) {
+              cause.cause = error;
+            }
+            return timer(RETRY_DELAY);
+          },
+        }),
         raceWith<T, never[]>(...candidates),
       );
     },
@@ -388,7 +435,9 @@ export abstract class Locator<T> extends EventEmitter<LocatorEvents> {
       mergeMap(handle => {
         return from(handle.click(options)).pipe(
           catchError(err => {
-            void handle.dispose().catch(debugError);
+            void handle.dispose().catch(error => {
+              this.#logger?.(DEBUG_PREFIXES.error)?.(error);
+            });
             throw err;
           }),
         );
@@ -399,10 +448,11 @@ export abstract class Locator<T> extends EventEmitter<LocatorEvents> {
 
   #fill<ElementType extends Element>(
     this: Locator<ElementType>,
-    value: string,
-    options?: Readonly<ActionOptions>,
+    value: string | boolean,
+    options?: Readonly<LocatorFillOptions>,
   ): Observable<void> {
     const signal = options?.signal;
+    const typingThreshold = options?.typingThreshold ?? 100;
     const cause = new Error('Locator.fill');
     return this._wait(options).pipe(
       this.operators.conditions(
@@ -418,103 +468,208 @@ export abstract class Locator<T> extends EventEmitter<LocatorEvents> {
       }),
       mergeMap(handle => {
         return from(
-          (handle as unknown as ElementHandle<HTMLElement>).evaluate(el => {
-            if (el instanceof HTMLSelectElement) {
-              return 'select';
-            }
-            if (el instanceof HTMLTextAreaElement) {
-              return 'typeable-input';
-            }
-            if (el instanceof HTMLInputElement) {
-              if (
-                new Set([
-                  'textarea',
-                  'text',
-                  'url',
-                  'tel',
-                  'search',
-                  'password',
-                  'number',
-                  'email',
-                ]).has(el.type)
-              ) {
-                return 'typeable-input';
-              } else {
-                return 'other-input';
+          (handle as unknown as ElementHandle<HTMLElement>).evaluate(
+            (el, newValue) => {
+              if (el instanceof HTMLSelectElement) {
+                if (
+                  !Array.from(el.options).some(option => {
+                    return option.value === newValue;
+                  })
+                ) {
+                  throw new Error(
+                    `Element has no option with the value "${newValue}".`,
+                  );
+                }
+                return 'select';
               }
-            }
+              if (el instanceof HTMLTextAreaElement) {
+                if (el.readOnly) {
+                  throw new Error('Element is read-only.');
+                }
+                return 'typeable-input';
+              }
+              if (el instanceof HTMLInputElement) {
+                if (el.type === 'checkbox' || el.type === 'radio') {
+                  return 'checkable-input';
+                }
+                if (
+                  el.readOnly &&
+                  [
+                    'text',
+                    'search',
+                    'url',
+                    'tel',
+                    'email',
+                    'password',
+                    'number',
+                    'date',
+                    'month',
+                    'week',
+                    'time',
+                    'datetime-local',
+                  ].includes(el.type)
+                ) {
+                  throw new Error('Element is read-only.');
+                }
+                if (el.type !== 'file' && String(newValue) !== '') {
+                  // Validate without modifying the element before a possible retry.
+                  const probe = document.createElement('input');
+                  probe.type = el.type;
+                  probe.value = String(newValue);
+                  if (probe.value === '') {
+                    throw new Error(
+                      `Element did not accept the value "${newValue}".`,
+                    );
+                  }
+                }
+                switch (el.type) {
+                  case 'text':
+                  case 'url':
+                  case 'tel':
+                  case 'search':
+                  case 'password':
+                  case 'number':
+                  case 'email':
+                    return 'typeable-input';
+                  default:
+                    return 'other-input';
+                }
+              }
 
-            if (el.isContentEditable) {
-              return 'contenteditable';
-            }
+              switch (el.getAttribute('role')) {
+                case 'checkbox':
+                case 'radio':
+                case 'switch':
+                  return 'checkable-input';
+              }
 
-            return 'unknown';
-          }),
+              if (el.isContentEditable) {
+                return 'contenteditable';
+              }
+
+              return 'unknown';
+            },
+            value,
+          ),
         )
           .pipe(
             mergeMap(inputType => {
+              const fillDirectly = (): Observable<void> => {
+                return from(handle.focus()).pipe(
+                  mergeMap(() => {
+                    return from(
+                      handle.evaluate((input, newValue) => {
+                        const element = input as HTMLElement;
+                        const valString = String(newValue);
+                        const currentValue = element.isContentEditable
+                          ? element.innerText
+                          : (element as HTMLInputElement).value;
+                        if (currentValue === valString) {
+                          return;
+                        }
+                        if (element.isContentEditable) {
+                          element.innerText = valString;
+                        } else {
+                          (element as HTMLInputElement).value = valString;
+                        }
+                        element.dispatchEvent(
+                          new Event('input', {bubbles: true}),
+                        );
+                        element.dispatchEvent(
+                          new Event('change', {bubbles: true}),
+                        );
+                      }, value),
+                    );
+                  }),
+                );
+              };
+
+              const toggleIfNeeded = (): Observable<void> => {
+                return from(
+                  handle.evaluate(toggleEl => {
+                    if (
+                      (toggleEl as HTMLInputElement).indeterminate ||
+                      toggleEl.getAttribute('aria-checked') === 'mixed'
+                    ) {
+                      return 'mixed';
+                    }
+                    return (
+                      (toggleEl as HTMLInputElement).checked ||
+                      toggleEl.getAttribute('aria-checked') === 'true'
+                    );
+                  }),
+                ).pipe(
+                  mergeMap(currentState => {
+                    if (currentState === 'mixed' || currentState !== !!value) {
+                      return from(handle.click());
+                    }
+                    return of(undefined);
+                  }),
+                );
+              };
+
               switch (inputType) {
+                case 'checkable-input':
+                  return toggleIfNeeded();
                 case 'select':
-                  return from(handle.select(value).then(noop));
+                  return from(handle.select(value as string).then(noop));
                 case 'contenteditable':
                 case 'typeable-input':
-                  return from(
-                    (
-                      handle as unknown as ElementHandle<HTMLInputElement>
-                    ).evaluate((input, newValue) => {
-                      const currentValue = input.isContentEditable
-                        ? input.innerText
-                        : input.value;
+                  if (
+                    typeof value === 'string' &&
+                    value.length < typingThreshold
+                  ) {
+                    return from(
+                      (
+                        handle as unknown as ElementHandle<HTMLInputElement>
+                      ).evaluate((input, newValue) => {
+                        const element = input as HTMLElement;
+                        const valString = String(newValue);
+                        const currentValue = element.isContentEditable
+                          ? element.innerText
+                          : (input as HTMLInputElement).value;
 
-                      // Clear the input if the current value does not match the filled
-                      // out value.
-                      if (
-                        newValue.length <= currentValue.length ||
-                        !newValue.startsWith(input.value)
-                      ) {
-                        if (input.isContentEditable) {
-                          input.innerText = '';
-                        } else {
-                          input.value = '';
+                        if (currentValue === valString) {
+                          return '';
                         }
-                        return newValue;
-                      }
-                      const originalValue = input.isContentEditable
-                        ? input.innerText
-                        : input.value;
 
-                      // If the value is partially filled out, only type the rest. Move
-                      // cursor to the end of the common prefix.
-                      if (input.isContentEditable) {
-                        input.innerText = '';
-                        input.innerText = originalValue;
-                      } else {
-                        input.value = '';
-                        input.value = originalValue;
-                      }
-                      return newValue.substring(originalValue.length);
-                    }, value),
-                  ).pipe(
-                    mergeMap(textToType => {
-                      return from(handle.type(textToType));
-                    }),
-                  );
+                        // Clear the input if the current value does not match the filled
+                        // out value.
+                        if (
+                          !valString.startsWith(currentValue) ||
+                          !currentValue
+                        ) {
+                          if (element.isContentEditable) {
+                            element.innerText = '';
+                          } else {
+                            (input as HTMLInputElement).value = '';
+                          }
+                          return valString;
+                        }
+
+                        // If the value is partially filled out, only type the rest. Move
+                        // cursor to the end of the common prefix.
+                        if (element.isContentEditable) {
+                          element.innerText = '';
+                          element.innerText = currentValue;
+                        } else {
+                          (input as HTMLInputElement).value = '';
+                          (input as HTMLInputElement).value = currentValue;
+                        }
+                        return valString.substring(currentValue.length);
+                      }, value),
+                    ).pipe(
+                      mergeMap(textToType => {
+                        if (!textToType) {
+                          return of(undefined);
+                        }
+                        return from(handle.type(textToType));
+                      }),
+                    );
+                  }
+                  return fillDirectly();
                 case 'other-input':
-                  return from(handle.focus()).pipe(
-                    mergeMap(() => {
-                      return from(
-                        handle.evaluate((input, value) => {
-                          (input as HTMLInputElement).value = value;
-                          input.dispatchEvent(
-                            new Event('input', {bubbles: true}),
-                          );
-                          input.dispatchEvent(
-                            new Event('change', {bubbles: true}),
-                          );
-                        }, value),
-                      );
-                    }),
-                  );
+                  return fillDirectly();
                 case 'unknown':
                   throw new Error(`Element cannot be filled out.`);
               }
@@ -522,7 +677,9 @@ export abstract class Locator<T> extends EventEmitter<LocatorEvents> {
           )
           .pipe(
             catchError(err => {
-              void handle.dispose().catch(debugError);
+              void handle.dispose().catch(error => {
+                this.#logger?.(DEBUG_PREFIXES.error)?.(error);
+              });
               throw err;
             }),
           );
@@ -551,7 +708,9 @@ export abstract class Locator<T> extends EventEmitter<LocatorEvents> {
       mergeMap(handle => {
         return from(handle.hover()).pipe(
           catchError(err => {
-            void handle.dispose().catch(debugError);
+            void handle.dispose().catch(error => {
+              this.#logger?.(DEBUG_PREFIXES.error)?.(error);
+            });
             throw err;
           }),
         );
@@ -593,7 +752,9 @@ export abstract class Locator<T> extends EventEmitter<LocatorEvents> {
           ),
         ).pipe(
           catchError(err => {
-            void handle.dispose().catch(debugError);
+            void handle.dispose().catch(error => {
+              this.#logger?.(DEBUG_PREFIXES.error)?.(error);
+            });
             throw err;
           }),
         );
@@ -650,10 +811,13 @@ export abstract class Locator<T> extends EventEmitter<LocatorEvents> {
    *
    * @public
    */
-  map<To>(mapper: Mapper<T, To>): Locator<To> {
+  map<To, Args extends unknown[] = []>(
+    mapper: Mapper<T, To, Args>,
+    ...args: Args
+  ): Locator<To> {
     return new MappedLocator(this._clone(), handle => {
       // SAFETY: TypeScript cannot deduce the type.
-      return (handle as any).evaluateHandle(mapper);
+      return (handle as any).evaluateHandle(mapper, ...args);
     });
   }
 
@@ -664,12 +828,16 @@ export abstract class Locator<T> extends EventEmitter<LocatorEvents> {
    *
    * @public
    */
-  filter<S extends T>(predicate: Predicate<T, S>): Locator<S> {
+  filter<S extends T, Args extends unknown[] = []>(
+    predicate: Predicate<T, S, Args>,
+    ...args: Args
+  ): Locator<S> {
     return new FilteredLocator(this._clone(), async (handle, signal) => {
       await (handle as ElementHandle<Node>).frame.waitForFunction(
         predicate,
         {signal, timeout: this._timeout},
         handle,
+        ...args,
       );
       return true;
     });
@@ -711,12 +879,15 @@ export abstract class Locator<T> extends EventEmitter<LocatorEvents> {
    * Fills out the input identified by the locator using the provided value. The
    * type of the input is determined at runtime and the appropriate fill-out
    * method is chosen based on the type. `contenteditable`, select, textarea and
-   * input elements are supported.
+   * input elements are supported. For checkboxes, radio buttons and switches
+   * specify a boolean value.
+   * Read-only elements and values the element does not accept are rejected without
+   * modifying the element.
    */
   fill<ElementType extends Element>(
     this: Locator<ElementType>,
-    value: string,
-    options?: Readonly<ActionOptions>,
+    value: string | boolean,
+    options?: Readonly<LocatorFillOptions>,
   ): Promise<void> {
     return firstValueFrom(this.#fill(value, options));
   }
@@ -761,14 +932,14 @@ export class FunctionLocator<T> extends Locator<T> {
   #func: () => Awaitable<T>;
 
   private constructor(pageOrFrame: Page | Frame, func: () => Awaitable<T>) {
-    super();
+    super(pageOrFrame.logger);
 
     this.#pageOrFrame = pageOrFrame;
     this.#func = func;
   }
 
   override _clone(): FunctionLocator<T> {
-    return new FunctionLocator(this.#pageOrFrame, this.#func);
+    return new FunctionLocator(this.#pageOrFrame, this.#func).copyOptions(this);
   }
 
   _wait(options?: Readonly<ActionOptions>): Observable<HandleFor<T>> {
@@ -787,9 +958,13 @@ export class FunctionLocator<T> extends Locator<T> {
 /**
  * @public
  */
-export type Predicate<From, To extends From = From> =
-  | ((value: From) => value is To)
-  | ((value: From) => Awaitable<boolean>);
+export type Predicate<
+  From,
+  To extends From = From,
+  Args extends unknown[] = [],
+> =
+  | ((value: From, ...args: InnerParams<Args>) => value is To)
+  | ((value: From, ...args: InnerParams<Args>) => Awaitable<boolean>);
 /**
  * @internal
  */
@@ -804,7 +979,7 @@ export abstract class DelegatedLocator<T, U> extends Locator<U> {
   #delegate: Locator<T>;
 
   constructor(delegate: Locator<T>) {
-    super();
+    super(delegate.logger);
 
     this.#delegate = delegate;
     this.copyOptions(this.#delegate);
@@ -918,7 +1093,10 @@ export class FilteredLocator<From, To extends From> extends DelegatedLocator<
 /**
  * @public
  */
-export type Mapper<From, To> = (value: From) => Awaitable<To>;
+export type Mapper<From, To, Args extends unknown[] = []> = (
+  value: From,
+  ...args: InnerParams<Args>
+) => Awaitable<To>;
 /**
  * @internal
  */
@@ -994,7 +1172,7 @@ export class NodeLocator<T extends Node> extends Locator<T> {
     pageOrFrame: Page | Frame,
     selectorOrHandle: string | ElementHandle<T>,
   ) {
-    super();
+    super(pageOrFrame.logger);
     this.#pageOrFrame = pageOrFrame;
     this.#selectorOrHandle = selectorOrHandle;
   }
@@ -1084,8 +1262,24 @@ export class RaceLocator<T> extends Locator<T> {
   #locators: ReadonlyArray<Locator<T>>;
 
   constructor(locators: ReadonlyArray<Locator<T>>) {
-    super();
+    super(
+      locators[0]?.logger ??
+        (() => {
+          return undefined;
+        }),
+    );
     this.#locators = locators;
+    if (locators.length > 0) {
+      this._timeout = locators.some(locator => {
+        return locator.timeout === 0;
+      })
+        ? 0
+        : Math.max(
+            ...locators.map(locator => {
+              return locator.timeout;
+            }),
+          );
+    }
   }
 
   override _clone(): RaceLocator<T> {

@@ -1,5 +1,263 @@
 # Changelog
 
+## [3.3.3](https://github.com/puppeteer/puppeteer/compare/browsers-v3.3.2...browsers-v3.3.3) (2026-12-15)
+
+
+### 🛠️ Fixes
+
+* **browsers:** ignore downloaded archives when listing installed browsers ([#15975](https://github.com/puppeteer/puppeteer/issues/15975)) ([99922d6](https://github.com/puppeteer/puppeteer/commit/99922d68654f0c1e4d2dbb7d19d905dd18f9463e))
+* **browsers:** reject unknown CLI commands ([#15932](https://github.com/puppeteer/puppeteer/issues/15932)) ([6118676](https://github.com/puppeteer/puppeteer/commit/61186761ab0efa4150c9d9e6592604119db4bbca))
+
+## [3.3.2](https://github.com/puppeteer/puppeteer/compare/browsers-v3.3.1...browsers-v3.3.2) (2026-12-09)
+
+
+### 🛠️ Fixes
+
+* **browsers:** do not modify the options passed to public functions ([#15922](https://github.com/puppeteer/puppeteer/issues/15922)) ([24af590](https://github.com/puppeteer/puppeteer/commit/24af590a98138923ff1ff3084f58abd12de1d0fb))
+
+## [3.3.1](https://github.com/puppeteer/puppeteer/compare/browsers-v3.3.0...browsers-v3.3.1) (2026-12-02)
+
+
+### 🛠️ Fixes
+
+* **browsers:** stage downloads and extraction before publishing ([#15877](https://github.com/puppeteer/puppeteer/issues/15877)) ([9f0af20](https://github.com/puppeteer/puppeteer/commit/9f0af20a0664651448e1837a31c378eab08a88cd))
+* **browsers:** stop following redirects after 20 hops ([#15882](https://github.com/puppeteer/puppeteer/issues/15882)) ([0302b6b](https://github.com/puppeteer/puppeteer/commit/0302b6be16039c6d779c96fe47235ae3ac77b60f))
+
+## [3.3.0](https://github.com/puppeteer/puppeteer/compare/browsers-v3.2.7...browsers-v3.3.0) (2026-11-25)
+
+
+### 🎉 Features
+
+* **browsers:** add --retry option to install command ([#15814](https://github.com/puppeteer/puppeteer/issues/15814)) ([b12d9ad](https://github.com/puppeteer/puppeteer/commit/b12d9ad9f814711e58e1968567f5c4c200ebcefe))
+
+
+### 🛠️ Fixes
+
+* **browsers:** fail tar extraction when the decompressor fails ([#15733](https://github.com/puppeteer/puppeteer/issues/15733)) ([4658647](https://github.com/puppeteer/puppeteer/commit/4658647694fdc97736b7f8a5b70a14d2e051cd68))
+* **browsers:** resolve the executable path of old Windows Chromium builds ([#15821](https://github.com/puppeteer/puppeteer/issues/15821)) ([1b2e11e](https://github.com/puppeteer/puppeteer/commit/1b2e11e4fbedfe72bde6d2962c0127a2bd93db4f))
+* do not hide the window of headful browsers on Windows ([#15836](https://github.com/puppeteer/puppeteer/issues/15836)) ([ddfefdf](https://github.com/puppeteer/puppeteer/commit/ddfefdf4c38f9d57be2408c1616a6f7aa7d16fe0))
+
+## [3.2.7](https://github.com/puppeteer/puppeteer/compare/browsers-v3.2.6...browsers-v3.2.7) (2026-11-10)
+
+
+### 🛠️ Fixes
+
+* **browsers:** compare Firefox versions numerically ([#15658](https://github.com/puppeteer/puppeteer/issues/15658)) ([47e587d](https://github.com/puppeteer/puppeteer/commit/47e587dac8e44820219ba1264b21bbe086914aae))
+* **browsers:** propagate errors from redirected requests ([#15675](https://github.com/puppeteer/puppeteer/issues/15675)) ([8df33ea](https://github.com/puppeteer/puppeteer/commit/8df33eac9569e67aec6c8d8f119927260c95565a))
+* **browsers:** record the alias when the build is already installed ([#15694](https://github.com/puppeteer/puppeteer/issues/15694)) ([fa7bcdc](https://github.com/puppeteer/puppeteer/commit/fa7bcdc64fe99bc1742ec04ea0b8ed3875675bdb))
+
+## [3.2.6](https://github.com/puppeteer/puppeteer/compare/browsers-v3.2.5...browsers-v3.2.6) (2026-10-22)
+
+
+### 🛠️ Fixes
+
+* **browsers:** resolve redirects against the current URL ([#15540](https://github.com/puppeteer/puppeteer/issues/15540)) ([e21d806](https://github.com/puppeteer/puppeteer/commit/e21d806de04efad4b73bd18d533f245f81ed4cd9))
+
+## [3.2.5](https://github.com/puppeteer/puppeteer/compare/browsers-v3.2.4...browsers-v3.2.5) (2026-10-14)
+
+
+### 🛠️ Fixes
+
+* **browsers:** persist alias removal when uninstalling a browser ([#15463](https://github.com/puppeteer/puppeteer/issues/15463)) ([198c333](https://github.com/puppeteer/puppeteer/commit/198c3333cfc96e3cedfe668f5872db1978d9a6f7))
+* **browsers:** prevent symlink chain escapes during zip extraction ([#15578](https://github.com/puppeteer/puppeteer/issues/15578)) ([d8e4e36](https://github.com/puppeteer/puppeteer/commit/d8e4e363c364872db6a06c67b3d841f3b320dc70))
+* don't allow path traversal from buildId ([#15565](https://github.com/puppeteer/puppeteer/issues/15565)) ([04dee98](https://github.com/puppeteer/puppeteer/commit/04dee984124892f0965e89df715013d63c47bceb))
+
+## [3.2.4](https://github.com/puppeteer/puppeteer/compare/browsers-v3.2.3...browsers-v3.2.4) (2026-10-08)
+
+
+### 🛠️ Fixes
+
+* await browser process termination and run exit hooks after kill ([#15522](https://github.com/puppeteer/puppeteer/issues/15522)) ([a281197](https://github.com/puppeteer/puppeteer/commit/a2811971b59a52233391c5d837b116dc425fb7c0))
+* **browsers:** reject truncated downloads ([#15489](https://github.com/puppeteer/puppeteer/issues/15489)) ([2ff951c](https://github.com/puppeteer/puppeteer/commit/2ff951c98ea6545d1e884f7318dc5188423d0e14))
+
+## [3.2.3](https://github.com/puppeteer/puppeteer/compare/browsers-v3.2.2...browsers-v3.2.3) (2026-09-23)
+
+
+### 📄 Documentation
+
+* mention support for Linux ARM64 ([#15457](https://github.com/puppeteer/puppeteer/issues/15457)) ([40cef6d](https://github.com/puppeteer/puppeteer/commit/40cef6dfe744fd75c646407887125cc3a2b6d2e3))
+
+## [3.2.2](https://github.com/puppeteer/puppeteer/compare/browsers-v3.2.1...browsers-v3.2.2) (2026-09-03)
+
+
+### 🛠️ Fixes
+
+* revert launch browsers in detached mode on Windows to fix flakiness ([#15415](https://github.com/puppeteer/puppeteer/issues/15415)) ([a84b032](https://github.com/puppeteer/puppeteer/commit/a84b0325de0e860c9c4b60de7bff7c0ae100accd))
+
+## [3.2.1](https://github.com/puppeteer/puppeteer/compare/browsers-v3.2.0...browsers-v3.2.1) (2026-08-17)
+
+
+### 🛠️ Fixes
+
+* computeSystemExecutablePath support validatePath ([#15340](https://github.com/puppeteer/puppeteer/issues/15340)) ([73da9a4](https://github.com/puppeteer/puppeteer/commit/73da9a41b32f26e995ac00b50c958e6e95fb2be2))
+* launch browsers in detached mode on Windows to fix flakiness ([#15339](https://github.com/puppeteer/puppeteer/issues/15339)) ([8e1022b](https://github.com/puppeteer/puppeteer/commit/8e1022b543f27d9d517310435aaa2b299fe99d46))
+* tell the user how to recover a partial browser folder ([#15319](https://github.com/puppeteer/puppeteer/issues/15319)) ([bbc51bd](https://github.com/puppeteer/puppeteer/commit/bbc51bd2eff8a4423bf8432c41a31178b13ea9f7))
+
+## [3.2.0](https://github.com/puppeteer/puppeteer/compare/browsers-v3.1.0...browsers-v3.2.0) (2026-08-11)
+
+
+### 🎉 Features
+
+* allow downloading CfT linux-arm64 ([#15325](https://github.com/puppeteer/puppeteer/issues/15325)) ([fc984bd](https://github.com/puppeteer/puppeteer/commit/fc984bd16587832ed8ab8c24397e70f494698a41))
+
+## [3.1.0](https://github.com/puppeteer/puppeteer/compare/browsers-v3.0.6...browsers-v3.1.0) (2026-08-04)
+
+
+### 🎉 Features
+
+* **browsers:** support custom logger ([#15259](https://github.com/puppeteer/puppeteer/issues/15259)) ([02da11a](https://github.com/puppeteer/puppeteer/commit/02da11ade14250fe6d1ed2d7676c6d07b96e1a3e))
+
+
+### 🛠️ Fixes
+
+* disable WebUIOmniboxPopup and WebUIOmniboxAimPopup features ([#15278](https://github.com/puppeteer/puppeteer/issues/15278)) ([5dc2964](https://github.com/puppeteer/puppeteer/commit/5dc2964de9fd5d22ee02d2f5c81284f4d6500431))
+* run hooks even if we try to kill the process ([#15249](https://github.com/puppeteer/puppeteer/issues/15249)) ([49353ca](https://github.com/puppeteer/puppeteer/commit/49353ca922bdd5bf788bf10a67396567776ad9cc))
+
+## [3.0.6](https://github.com/puppeteer/puppeteer/compare/browsers-v3.0.5...browsers-v3.0.6) (2026-07-01)
+
+
+### 📄 Documentation
+
+* fix the typos on documentation ([#15167](https://github.com/puppeteer/puppeteer/issues/15167)) ([ab74e6a](https://github.com/puppeteer/puppeteer/commit/ab74e6a6720ec05768979e3c2d9b26bcb5cd763f))
+
+
+### 🏗️ Refactor
+
+* extract zip archives with yauzl instead of CLI tools ([#15085](https://github.com/puppeteer/puppeteer/issues/15085)) ([04a9587](https://github.com/puppeteer/puppeteer/commit/04a95878db8eec2263d895fed2e98180a158ec76))
+
+## [3.0.5](https://github.com/puppeteer/puppeteer/compare/browsers-v3.0.4...browsers-v3.0.5) (2026-06-22)
+
+
+### 🛠️ Fixes
+
+* **browsers:** add SHA-256 integrity verification for downloaded browser archives ([#15093](https://github.com/puppeteer/puppeteer/issues/15093)) ([65a0a8d](https://github.com/puppeteer/puppeteer/commit/65a0a8d2af4bf0e0acc974df8127ab9f25e84c9f))
+* **browsers:** validate channel in CLI launch for system browsers ([#15098](https://github.com/puppeteer/puppeteer/issues/15098)) ([873b993](https://github.com/puppeteer/puppeteer/commit/873b993eb6b002ddf79b762a3ca1c4f82e7db4b0))
+
+## [3.0.4](https://github.com/puppeteer/puppeteer/compare/browsers-v3.0.3...browsers-v3.0.4) (2026-05-26)
+
+
+### 🛠️ Fixes
+
+* improve progress bar and install ([#15042](https://github.com/puppeteer/puppeteer/issues/15042)) ([51db32a](https://github.com/puppeteer/puppeteer/commit/51db32a5bb48f40cc635ac3eaa2ebb60e6f5bfd5))
+* support concurrency in progress bars ([#15045](https://github.com/puppeteer/puppeteer/issues/15045)) ([ab0171d](https://github.com/puppeteer/puppeteer/commit/ab0171d8f4206bdb9dd4e93c2db8d28530bf3fb9))
+* use powershell as fallback to unzip on Windows ([#15033](https://github.com/puppeteer/puppeteer/issues/15033)) ([05f7b18](https://github.com/puppeteer/puppeteer/commit/05f7b1829b0157d8ef46939fe86e43dbbcbad10e))
+
+
+### 🏗️ Refactor
+
+* drop semver ([#15029](https://github.com/puppeteer/puppeteer/issues/15029)) ([058cd5a](https://github.com/puppeteer/puppeteer/commit/058cd5ab994eb9a291001a9de37c767776e83be4))
+* remove debug dependency ([#15023](https://github.com/puppeteer/puppeteer/issues/15023)) ([94d1e1c](https://github.com/puppeteer/puppeteer/commit/94d1e1c3dc84ed102d2e801a4e6343cd9fd4a9af))
+* remove progress dependency ([#15026](https://github.com/puppeteer/puppeteer/issues/15026)) ([e7d1a14](https://github.com/puppeteer/puppeteer/commit/e7d1a14b6e580567a8c897c2bc5d6bcfc90b26e5))
+* replace tar-fs with modern-tar ([#15028](https://github.com/puppeteer/puppeteer/issues/15028)) ([054afed](https://github.com/puppeteer/puppeteer/commit/054afedbd39a6d4e57420c9edab437fbda706321))
+
+## [3.0.3](https://github.com/puppeteer/puppeteer/compare/browsers-v3.0.2...browsers-v3.0.3) (2026-05-18)
+
+
+### 🛠️ Fixes
+
+* fix tar.exe invocation ([#14997](https://github.com/puppeteer/puppeteer/issues/14997)) ([cce47de](https://github.com/puppeteer/puppeteer/commit/cce47de9040963d4ad8ec249c76569fd4fc8517e))
+
+## [3.0.2](https://github.com/puppeteer/puppeteer/compare/browsers-v3.0.1...browsers-v3.0.2) (2026-05-15)
+
+
+### 🛠️ Fixes
+
+* update docs text ([#14992](https://github.com/puppeteer/puppeteer/issues/14992)) ([36527b8](https://github.com/puppeteer/puppeteer/commit/36527b8b9dd856e11a372b46cba23409e5613573))
+
+## [3.0.1](https://github.com/puppeteer/puppeteer/compare/browsers-v3.0.0...browsers-v3.0.1) (2026-05-13)
+
+
+### 🛠️ Fixes
+
+* update browsers to trigger release ([#14984](https://github.com/puppeteer/puppeteer/issues/14984)) ([bf05fb9](https://github.com/puppeteer/puppeteer/commit/bf05fb9bf5bac997e365eda2e31c6067e5ec1677))
+
+## [3.0.0](https://github.com/puppeteer/puppeteer/compare/browsers-v2.13.2...browsers-v3.0.0) (2026-05-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* bump min NodeJS to 22 ([#14973](https://github.com/puppeteer/puppeteer/issues/14973))
+* update min version - Node v20.19 and Typescript v5.0.1 ([#14364](https://github.com/puppeteer/puppeteer/issues/14364))
+* move packages to ESM only ([#14355](https://github.com/puppeteer/puppeteer/issues/14355))
+* make proxy agent optional peer dependency and update to v8 ([#14894](https://github.com/puppeteer/puppeteer/issues/14894))
+* remove public makeProgressCallback helper ([#13804](https://github.com/puppeteer/puppeteer/issues/13804))
+* replace extract-zip with OS tar.exe or unzip ([#14960](https://github.com/puppeteer/puppeteer/issues/14960))
+
+### 🎉 Features
+
+* **browsers:** add experimental bisect CLI command ([#14746](https://github.com/puppeteer/puppeteer/issues/14746)) ([512d693](https://github.com/puppeteer/puppeteer/commit/512d69375b5d4e61f59ddfa70674cb2f814c61fa))
+* move packages to ESM only ([#14355](https://github.com/puppeteer/puppeteer/issues/14355)) ([4c22177](https://github.com/puppeteer/puppeteer/commit/4c22177a7dcbd5a5fe6922eec75351bb56cd0336))
+
+
+### 🛠️ Fixes
+
+* remove public makeProgressCallback helper ([#13804](https://github.com/puppeteer/puppeteer/issues/13804)) ([0876ee1](https://github.com/puppeteer/puppeteer/commit/0876ee153008a0084839886f52b95e269c46578a))
+* replace extract-zip with OS tar.exe or unzip ([#14960](https://github.com/puppeteer/puppeteer/issues/14960)) ([55df174](https://github.com/puppeteer/puppeteer/commit/55df174d20bb8c3e8cce73d5d7ad8d1cfc9a560f))
+
+
+### 📄 Documentation
+
+* bump min NodeJS to 22 ([#14973](https://github.com/puppeteer/puppeteer/issues/14973)) ([4b6ddc3](https://github.com/puppeteer/puppeteer/commit/4b6ddc3a2631518651187b7795e36fae9a976121))
+* update min version - Node v20.19 and Typescript v5.0.1 ([#14364](https://github.com/puppeteer/puppeteer/issues/14364)) ([96f3780](https://github.com/puppeteer/puppeteer/commit/96f3780289d42557b648a18d806843a28da7e2f5))
+
+
+### ⚡ Performance
+
+* **browsers:** update logger signature ([#14968](https://github.com/puppeteer/puppeteer/issues/14968)) ([0f5a8d8](https://github.com/puppeteer/puppeteer/commit/0f5a8d85a0b531234758bcb8a7ff4371b2e0c960))
+
+
+### 🏗️ Refactor
+
+* make proxy agent optional peer dependency and update to v8 ([#14894](https://github.com/puppeteer/puppeteer/issues/14894)) ([501cccc](https://github.com/puppeteer/puppeteer/commit/501cccc18913f497561a0dbdbd8738c3e72fadbe))
+
+## [2.13.2](https://github.com/puppeteer/puppeteer/compare/browsers-v2.13.1...browsers-v2.13.2) (2026-05-11)
+
+
+### 🛠️ Fixes
+
+* do not use shell for setup.exe ([#14959](https://github.com/puppeteer/puppeteer/issues/14959)) ([d8b5fd9](https://github.com/puppeteer/puppeteer/commit/d8b5fd9f5fe035d5246890872c4c7a1d758fa6cf))
+
+## [2.13.1](https://github.com/puppeteer/puppeteer/compare/browsers-v2.13.0...browsers-v2.13.1) (2026-05-06)
+
+
+### 🛠️ Fixes
+
+* Disable WebUIReloadButton experiment ([#14925](https://github.com/puppeteer/puppeteer/issues/14925)) ([d9639e9](https://github.com/puppeteer/puppeteer/commit/d9639e9dfec81ddd0631bf88c0e673d0056f0632))
+
+## [2.13.0](https://github.com/puppeteer/puppeteer/compare/browsers-v2.12.1...browsers-v2.13.0) (2026-02-18)
+
+
+### 🎉 Features
+
+* allow configuring the output of @puppeteer/browsers install ([#14657](https://github.com/puppeteer/puppeteer/issues/14657)) ([1ce908e](https://github.com/puppeteer/puppeteer/commit/1ce908e424aff2e9a04250c26822ff66dedb636b))
+
+## [2.12.1](https://github.com/puppeteer/puppeteer/compare/browsers-v2.12.0...browsers-v2.12.1) (2026-02-13)
+
+
+### 🛠️ Fixes
+
+* **wsl:** check for linux locations first ([#14681](https://github.com/puppeteer/puppeteer/issues/14681)) ([11f01ef](https://github.com/puppeteer/puppeteer/commit/11f01efebcb1b0febfdeb5fb1a4d52f0155732df))
+
+## [2.12.0](https://github.com/puppeteer/puppeteer/compare/browsers-v2.11.2...browsers-v2.12.0) (2026-02-04)
+
+
+### 🎉 Features
+
+* **core:** support AbortSignal in launch ([#14616](https://github.com/puppeteer/puppeteer/issues/14616)) ([d02459c](https://github.com/puppeteer/puppeteer/commit/d02459c8b9a522ccb142109dda5807790c69becc))
+* pluggable browser providers ([#14552](https://github.com/puppeteer/puppeteer/issues/14552)) ([f4c9fee](https://github.com/puppeteer/puppeteer/commit/f4c9feef9972dc9f93a21e61e2876e4517316d13))
+
+
+### 🛠️ Fixes
+
+* do not write metadata when uninstalling ([#14645](https://github.com/puppeteer/puppeteer/issues/14645)) ([1339379](https://github.com/puppeteer/puppeteer/commit/13393790116a35f8ef3ac3938cba42b98fd3a446))
+
+## [2.11.2](https://github.com/puppeteer/puppeteer/compare/browsers-v2.11.1...browsers-v2.11.2) (2026-01-27)
+
+
+### 🛠️ Fixes
+
+* typo in the config path in getConfigHomeLinux ([#14600](https://github.com/puppeteer/puppeteer/issues/14600)) ([c95d1bf](https://github.com/puppeteer/puppeteer/commit/c95d1bfd4be847d07f81b4a8c819786d3f51534d))
+
 ## [2.11.1](https://github.com/puppeteer/puppeteer/compare/browsers-v2.11.0...browsers-v2.11.1) (2026-01-12)
 
 

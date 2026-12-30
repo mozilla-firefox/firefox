@@ -5,7 +5,9 @@
  */
 
 import mitt, {type Emitter} from '../../third_party/mitt/mitt.js';
-import {disposeSymbol} from '../util/disposable.js';
+import {asyncDisposeSymbol, disposeSymbol} from '../util/disposable.js';
+
+import {DEBUG_PREFIXES, type Logger} from './Debug.js';
 
 /**
  * @public
@@ -41,7 +43,7 @@ export interface CommonEventEmitter<Events extends Record<EventType, unknown>> {
  */
 export type EventsWithWildcard<Events extends Record<EventType, unknown>> =
   Events & {
-    '*': Events[keyof Events];
+    '*': keyof Events;
   };
 
 /**
@@ -60,7 +62,10 @@ export class EventEmitter<
   Events extends Record<EventType, unknown>,
 > implements CommonEventEmitter<EventsWithWildcard<Events>> {
   #emitter: Emitter<EventsWithWildcard<Events>> | EventEmitter<Events>;
-  #handlers = new Map<keyof Events | '*', Array<Handler<any>>>();
+  #handlers = new Map<keyof Events | '*', any[]>();
+  // Maps the handlers registered by `once` to the handlers passed to it.
+  #onceHandlers = new WeakMap<object, unknown>();
+  #logger?: Logger;
 
   /**
    * If you pass an emitter, the returned emitter will wrap the passed emitter.
@@ -71,8 +76,10 @@ export class EventEmitter<
     emitter: Emitter<EventsWithWildcard<Events>> | EventEmitter<Events> = mitt(
       new Map(),
     ),
+    logger?: Logger,
   ) {
     this.#emitter = emitter;
+    this.#logger = logger;
   }
 
   /**
@@ -83,7 +90,10 @@ export class EventEmitter<
    */
   on<Key extends keyof EventsWithWildcard<Events>>(
     type: Key,
-    handler: Handler<EventsWithWildcard<Events>[Key]>,
+    handler: (
+      event: EventsWithWildcard<Events>[Key],
+      eventData: Key extends '*' ? Events[keyof Events] : never,
+    ) => void,
   ): this {
     const handlers = this.#handlers.get(type);
     if (handlers === undefined) {
@@ -92,7 +102,7 @@ export class EventEmitter<
       handlers.push(handler);
     }
 
-    this.#emitter.on(type, handler);
+    this.#emitter.on(type, handler as Handler<EventsWithWildcard<Events>[Key]>);
     return this;
   }
 
@@ -104,7 +114,10 @@ export class EventEmitter<
    */
   off<Key extends keyof EventsWithWildcard<Events>>(
     type: Key,
-    handler?: Handler<EventsWithWildcard<Events>[Key]>,
+    handler?: (
+      event: EventsWithWildcard<Events>[Key],
+      eventData: Key extends '*' ? Events[keyof Events] : never,
+    ) => void,
   ): this {
     const handlers = this.#handlers.get(type) ?? [];
     if (handler === undefined) {
@@ -114,7 +127,14 @@ export class EventEmitter<
       this.#handlers.delete(type);
       return this;
     }
-    const index = handlers.lastIndexOf(handler);
+    let index = handlers.length - 1;
+    while (
+      index > -1 &&
+      handlers[index] !== handler &&
+      this.#onceHandlers.get(handlers[index]) !== handler
+    ) {
+      index--;
+    }
     if (index > -1) {
       this.#emitter.off(type, ...handlers.splice(index, 1));
     }
@@ -125,7 +145,7 @@ export class EventEmitter<
    * Emit an event and call any associated listeners.
    *
    * @param type - the event you'd like to emit
-   * @param eventData - any data you'd like to emit with the event
+   * @param event - any data you'd like to emit with the event
    * @returns `true` if there are any listeners, `false` if there are not.
    */
   emit<Key extends keyof EventsWithWildcard<Events>>(
@@ -144,14 +164,29 @@ export class EventEmitter<
    */
   once<Key extends keyof EventsWithWildcard<Events>>(
     type: Key,
-    handler: Handler<EventsWithWildcard<Events>[Key]>,
+    handler: (
+      event: EventsWithWildcard<Events>[Key],
+      eventData: Key extends '*' ? Events[keyof Events] : never,
+    ) => void,
   ): this {
-    const onceHandler: Handler<EventsWithWildcard<Events>[Key]> = eventData => {
-      handler(eventData);
+    const onceHandler: any = (...args: [any, any]) => {
+      handler(...args);
       this.off(type, onceHandler);
     };
 
-    return this.on(type, onceHandler);
+    // Read the count from `#handlers` directly rather than `listenerCount()`,
+    // which a subclass can override, so both sides of the check below come
+    // from the same source.
+    const handlerCount = this.#handlers.get(type)?.length ?? 0;
+    this.on(type, onceHandler);
+    // Subclasses can register a wrapper of `onceHandler` in `on`, so map the
+    // handler that was registered last. Only do it if `on` added exactly one
+    // handler, otherwise `off(type, handler)` could remove an unrelated one.
+    const handlers = this.#handlers.get(type);
+    if (handlers && handlers.length === handlerCount + 1) {
+      this.#onceHandlers.set(handlers[handlers.length - 1], handler);
+    }
+    return this;
   }
 
   /**
@@ -179,10 +214,13 @@ export class EventEmitter<
     return this;
   }
 
-  /**
-   * @internal
-   */
   [disposeSymbol](): void {
+    return void this[asyncDisposeSymbol]().catch(error => {
+      this.#logger?.(DEBUG_PREFIXES.error)?.(error);
+    });
+  }
+
+  async [asyncDisposeSymbol](): Promise<void> {
     for (const [type, handlers] of this.#handlers) {
       for (const handler of handlers) {
         this.#emitter.off(type, handler);

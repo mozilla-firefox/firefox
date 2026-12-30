@@ -5,30 +5,33 @@
  */
 import * as Bidi from 'webdriver-bidi-protocol';
 
+import {BrowserEvent} from '../api/Browser.js';
+import {BrowserContextEvent} from '../api/BrowserContext.js';
+import type {Extension} from '../api/Extension.js';
 import type {JSHandle} from '../api/JSHandle.js';
+import {PageEvent} from '../api/Page.js';
 import {Realm} from '../api/Realm.js';
+import {WebWorkerEvent} from '../api/WebWorker.js';
 import {ARIAQueryHandler} from '../common/AriaQueryHandler.js';
+import {DEBUG_PREFIXES, type Logger} from '../common/Debug.js';
 import {LazyArg} from '../common/LazyArg.js';
 import {scriptInjector} from '../common/ScriptInjector.js';
 import type {TimeoutSettings} from '../common/TimeoutSettings.js';
 import type {EvaluateFunc, HandleFor} from '../common/types.js';
 import {
-  debugError,
   getSourcePuppeteerURLIfAvailable,
   getSourceUrlComment,
   isString,
   PuppeteerURL,
   SOURCE_URL_REGEX,
 } from '../common/util.js';
+import {UnsupportedOperation} from '../index-browser.js';
 import type {PuppeteerInjectedUtil} from '../injected/injected.js';
 import {AsyncIterableUtil} from '../util/AsyncIterableUtil.js';
 import {stringifyFunction} from '../util/Function.js';
 
-import type {
-  Realm as BidiRealmCore,
-  DedicatedWorkerRealm,
-  SharedWorkerRealm,
-} from './core/Realm.js';
+import {DedicatedWorkerRealm} from './core/Realm.js';
+import type {Realm as BidiRealmCore, SharedWorkerRealm} from './core/Realm.js';
 import type {WindowRealm} from './core/Realm.js';
 import {BidiDeserializer} from './Deserializer.js';
 import {BidiElementHandle} from './ElementHandle.js';
@@ -36,7 +39,15 @@ import {ExposableFunction} from './ExposedFunction.js';
 import type {BidiFrame} from './Frame.js';
 import {BidiJSHandle} from './JSHandle.js';
 import {BidiSerializer} from './Serializer.js';
-import {createEvaluationError} from './util.js';
+import {
+  createEvaluationError,
+  createPageErrorFromLogEntry,
+  createRemoteExceptionFromLogEntry,
+  getConsoleMessage,
+  isConsoleLogEntry,
+  isJavaScriptLogEntry,
+  rewriteEvaluationError,
+} from './util.js';
 import type {BidiWebWorker} from './WebWorker.js';
 
 /**
@@ -44,14 +55,27 @@ import type {BidiWebWorker} from './WebWorker.js';
  */
 export abstract class BidiRealm extends Realm {
   readonly realm: BidiRealmCore;
+  #logger: Logger;
 
-  constructor(realm: BidiRealmCore, timeoutSettings: TimeoutSettings) {
+  constructor(
+    realm: BidiRealmCore,
+    timeoutSettings: TimeoutSettings,
+    logger: Logger,
+  ) {
     super(timeoutSettings);
     this.realm = realm;
+    this.#logger = logger;
+  }
+
+  /**
+   * @internal
+   */
+  get logger(): Logger {
+    return this.#logger;
   }
 
   protected initialize(): void {
-    this.realm.on('destroyed', ({reason}) => {
+    this.realm.on('destroyed', reason => {
       this.taskManager.terminateAll(new Error(reason));
       this.dispose();
     });
@@ -181,7 +205,7 @@ export abstract class BidiRealm extends Realm {
       );
     }
 
-    const result = await responsePromise;
+    const result = await responsePromise.catch(rewriteEvaluationError);
 
     if ('type' in result && result.type === 'exception') {
       throw createEvaluationError(result.exceptionDetails);
@@ -258,10 +282,10 @@ export abstract class BidiRealm extends Realm {
       return;
     }
 
-    await this.realm.disown(handleIds).catch(error => {
+    void this.realm.disown(handleIds).catch(error => {
       // Exceptions might happen in case of a page been navigated or closed.
       // Swallow these since they are harmless and we don't leak anything in this case.
-      debugError(error);
+      this.#logger?.(DEBUG_PREFIXES.error)?.(error);
     });
   }
 
@@ -281,14 +305,26 @@ export abstract class BidiRealm extends Realm {
     await handle.dispose();
     return await transferredHandle;
   }
+
+  extension(): Extension | null {
+    throw new UnsupportedOperation();
+  }
+
+  override get origin(): string {
+    throw new UnsupportedOperation();
+  }
 }
 
 /**
  * @internal
  */
 export class BidiFrameRealm extends BidiRealm {
-  static from(realm: WindowRealm, frame: BidiFrame): BidiFrameRealm {
-    const frameRealm = new BidiFrameRealm(realm, frame);
+  static from(
+    realm: WindowRealm,
+    frame: BidiFrame,
+    logger: Logger,
+  ): BidiFrameRealm {
+    const frameRealm = new BidiFrameRealm(realm, frame, logger);
     frameRealm.#initialize();
     return frameRealm;
   }
@@ -296,8 +332,8 @@ export class BidiFrameRealm extends BidiRealm {
 
   readonly #frame: BidiFrame;
 
-  private constructor(realm: WindowRealm, frame: BidiFrame) {
-    super(realm, frame.timeoutSettings);
+  private constructor(realm: WindowRealm, frame: BidiFrame, logger: Logger) {
+    super(realm, frame.timeoutSettings, logger);
     this.#frame = frame;
   }
 
@@ -321,6 +357,7 @@ export class BidiFrameRealm extends BidiRealm {
           '__ariaQuerySelector',
           ARIAQueryHandler.queryOne,
           !!this.sandbox,
+          this.logger,
         ),
         ExposableFunction.from(
           this.environment,
@@ -338,6 +375,7 @@ export class BidiFrameRealm extends BidiRealm {
             );
           },
           !!this.sandbox,
+          this.logger,
         ),
       ]);
       this.#bindingsInstalled = true;
@@ -383,8 +421,9 @@ export class BidiWorkerRealm extends BidiRealm {
   static from(
     realm: DedicatedWorkerRealm | SharedWorkerRealm,
     worker: BidiWebWorker,
+    logger: Logger,
   ): BidiWorkerRealm {
-    const workerRealm = new BidiWorkerRealm(realm, worker);
+    const workerRealm = new BidiWorkerRealm(realm, worker, logger);
     workerRealm.initialize();
     return workerRealm;
   }
@@ -395,9 +434,56 @@ export class BidiWorkerRealm extends BidiRealm {
   private constructor(
     realm: DedicatedWorkerRealm | SharedWorkerRealm,
     frame: BidiWebWorker,
+    logger: Logger,
   ) {
-    super(realm, frame.timeoutSettings);
+    super(realm, frame.timeoutSettings, logger);
     this.#worker = frame;
+  }
+
+  override initialize(): void {
+    super.initialize();
+    this.realm.on('log', entry => {
+      const page = this.#worker.frame.page();
+      if (isJavaScriptLogEntry(entry)) {
+        const exception = createRemoteExceptionFromLogEntry(entry);
+        this.#worker.emit(WebWorkerEvent.Exception, exception);
+        // Match CDP: exceptions in dedicated workers are also reported on the
+        // page that owns the worker, including the deprecated `pageerror`.
+        if (this.realm instanceof DedicatedWorkerRealm) {
+          page.trustedEmitter.emit(
+            PageEvent.PageError,
+            createPageErrorFromLogEntry(entry),
+          );
+          page.trustedEmitter.emit(PageEvent.Exception, exception);
+        }
+        return;
+      }
+      if (!isConsoleLogEntry(entry)) {
+        return;
+      }
+      const context = page.browserContext();
+      if (
+        !this.#worker.listenerCount(WebWorkerEvent.Console) &&
+        !page.listenerCount(PageEvent.Console) &&
+        !context.listenerCount(BrowserContextEvent.Console) &&
+        !context.browser().listenerCount(BrowserEvent.Console)
+      ) {
+        return;
+      }
+      const args = entry.args.map(arg => {
+        return this.createHandle(arg);
+      });
+
+      const message = getConsoleMessage(
+        entry,
+        args,
+        undefined,
+        this.realm.id,
+        this.#worker,
+      );
+      this.#worker.emit(WebWorkerEvent.Console, message);
+      page.emitConsoleMessage(message);
+    });
   }
 
   override get environment(): BidiWebWorker {

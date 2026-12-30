@@ -8,9 +8,9 @@ import type * as Bidi from 'webdriver-bidi-protocol';
 
 import type {CDPSession} from '../api/CDPSession.js';
 import type {
-  ContinueRequestOverrides,
+  ContinueRequestOverridesInternal,
   InterceptResolutionState,
-  ResponseForRequest,
+  ResponseForRequestInternal,
 } from '../api/HTTPRequest.js';
 import {
   HTTPRequest,
@@ -19,13 +19,20 @@ import {
   handleError,
   InterceptResolutionAction,
 } from '../api/HTTPRequest.js';
-import {PageEvent} from '../api/Page.js';
+import type {WebWorker} from '../api/WebWorker.js';
+import {DEBUG_PREFIXES, type Logger} from '../common/Debug.js';
 import {UnsupportedOperation} from '../common/Errors.js';
 import {stringToBase64} from '../util/encoding.js';
 
 import type {Request} from './core/Request.js';
 import type {BidiFrame} from './Frame.js';
 import {BidiHTTPResponse} from './HTTPResponse.js';
+import {
+  emitRequest,
+  emitRequestFailed,
+  emitRequestFinished,
+} from './NetworkEvents.js';
+import type {BidiPage} from './Page.js';
 
 export const requests = new WeakMap<Request, BidiHTTPRequest>();
 
@@ -37,13 +44,15 @@ export class BidiHTTPRequest extends HTTPRequest {
     bidiRequest: Request,
     frame: BidiFrame,
     isNetworkInterceptionEnabled: boolean,
-    redirect?: BidiHTTPRequest,
+    redirect: BidiHTTPRequest | undefined,
+    logger: Logger,
   ): BidiHTTPRequest {
     const request = new BidiHTTPRequest(
       bidiRequest,
       frame,
       isNetworkInterceptionEnabled,
       redirect,
+      logger,
     );
     request.#initialize();
     return request;
@@ -54,14 +63,17 @@ export class BidiHTTPRequest extends HTTPRequest {
   override readonly id: string;
   readonly #frame: BidiFrame;
   readonly #request: Request;
+  #logger: Logger;
 
   private constructor(
     request: Request,
     frame: BidiFrame,
     isNetworkInterceptionEnabled: boolean,
-    redirect?: BidiHTTPRequest,
+    redirect: BidiHTTPRequest | undefined,
+    logger: Logger,
   ) {
     super();
+    this.#logger = logger;
     requests.set(request, this);
 
     this.interception.enabled = isNetworkInterceptionEnabled;
@@ -83,19 +95,16 @@ export class BidiHTTPRequest extends HTTPRequest {
         this.#frame,
         this.interception.enabled,
         this,
+        this.#logger,
       );
       this.#redirectChain.push(this);
 
       request.once('success', () => {
-        this.#frame
-          .page()
-          .trustedEmitter.emit(PageEvent.RequestFinished, httpRequest);
+        emitRequestFinished(this.#frame.page(), httpRequest);
       });
 
       request.once('error', () => {
-        this.#frame
-          .page()
-          .trustedEmitter.emit(PageEvent.RequestFailed, httpRequest);
+        emitRequestFailed(this.#frame.page(), httpRequest);
       });
       void httpRequest.finalizeInterceptions();
     });
@@ -121,7 +130,7 @@ export class BidiHTTPRequest extends HTTPRequest {
     });
     this.#request.on('authenticate', this.#handleAuthentication);
 
-    this.#frame.page().trustedEmitter.emit(PageEvent.Request, this);
+    emitRequest(this.#frame.page(), this);
   }
 
   protected canBeIntercepted(): boolean {
@@ -129,7 +138,7 @@ export class BidiHTTPRequest extends HTTPRequest {
   }
 
   override interceptResolutionState(): InterceptResolutionState {
-    if (!this.#request.isBlocked) {
+    if (!this.#request.isBlocked && !this.interception.handled) {
       return {action: InterceptResolutionAction.Disabled};
     }
     return super.interceptResolutionState();
@@ -165,6 +174,15 @@ export class BidiHTTPRequest extends HTTPRequest {
 
   override async fetchPostData(): Promise<string | undefined> {
     return await this.#request.fetchPostData();
+  }
+
+  override async content(): Promise<Uint8Array | undefined> {
+    try {
+      return await this.#request.getRequestContent();
+    } catch (err) {
+      this.#logger?.(DEBUG_PREFIXES.error)?.(err);
+      return;
+    }
   }
 
   override headers(): Record<string, string> {
@@ -204,12 +222,20 @@ export class BidiHTTPRequest extends HTTPRequest {
     return this.#redirectChain.slice();
   }
 
+  override worker(): WebWorker | null {
+    throw new UnsupportedOperation('Not available in WebDriver BiDi');
+  }
+
+  override page(): BidiPage {
+    return this.#frame.page();
+  }
+
   override frame(): BidiFrame {
     return this.#frame;
   }
 
   override async _continue(
-    overrides: ContinueRequestOverrides = {},
+    overrides: ContinueRequestOverridesInternal = {},
   ): Promise<void> {
     const headers: Bidi.Network.Header[] = getBidiHeaders(overrides.headers);
     this.interception.handled = true;
@@ -218,17 +244,18 @@ export class BidiHTTPRequest extends HTTPRequest {
       .continueRequest({
         url: overrides.url,
         method: overrides.method,
-        body: overrides.postData
-          ? {
-              type: 'base64',
-              value: stringToBase64(overrides.postData),
-            }
-          : undefined,
+        body:
+          overrides.postData !== undefined
+            ? {
+                type: 'base64',
+                value: stringToBase64(overrides.postData),
+              }
+            : undefined,
         headers: headers.length > 0 ? headers : undefined,
       })
       .catch(error => {
         this.interception.handled = false;
-        return handleError(error);
+        return handleError(error, this.#logger);
       });
   }
 
@@ -236,12 +263,12 @@ export class BidiHTTPRequest extends HTTPRequest {
     this.interception.handled = true;
     return await this.#request.failRequest().catch(error => {
       this.interception.handled = false;
-      throw error;
+      return handleError(error, this.#logger);
     });
   }
 
   override async _respond(
-    response: Partial<ResponseForRequest>,
+    response: Partial<ResponseForRequestInternal>,
     _priority?: number,
   ): Promise<void> {
     this.interception.handled = true;
@@ -256,12 +283,17 @@ export class BidiHTTPRequest extends HTTPRequest {
       parsedBody = HTTPRequest.getResponse(response.body);
     }
 
-    const headers: Bidi.Network.Header[] = getBidiHeaders(response.headers);
+    let headers: Bidi.Network.Header[] = getBidiHeaders(response.headers);
     const hasContentLength = headers.some(header => {
       return header.name === 'content-length';
     });
 
     if (response.contentType) {
+      // Like the CDP implementation, `contentType` replaces a `content-type`
+      // passed in `headers` instead of sending both.
+      headers = headers.filter(header => {
+        return header.name !== 'content-type';
+      });
       headers.push({
         name: 'content-type',
         value: {
@@ -286,7 +318,7 @@ export class BidiHTTPRequest extends HTTPRequest {
       .provideResponse({
         statusCode: status,
         headers: headers.length > 0 ? headers : undefined,
-        reasonPhrase: STATUS_TEXTS[status],
+        reasonPhrase: STATUS_TEXTS[status] ?? 'Unknown',
         body: parsedBody?.base64
           ? {
               type: 'base64',
@@ -296,7 +328,7 @@ export class BidiHTTPRequest extends HTTPRequest {
       })
       .catch(error => {
         this.interception.handled = false;
-        throw error;
+        return handleError(error, this.#logger);
       });
   }
 
@@ -308,18 +340,29 @@ export class BidiHTTPRequest extends HTTPRequest {
     const credentials = this.#frame.page()._credentials;
     if (credentials && !this.#authenticationHandled) {
       this.#authenticationHandled = true;
-      void this.#request.continueWithAuth({
-        action: 'provideCredentials',
-        credentials: {
-          type: 'password',
-          username: credentials.username,
-          password: credentials.password,
-        },
-      });
+      await this.#request
+        .continueWithAuth({
+          action: 'provideCredentials',
+          credentials: {
+            type: 'password',
+            username: credentials.username,
+            password: credentials.password,
+          },
+        })
+        .catch(error => {
+          // The request may have been canceled or the page closed before the
+          // auth challenge could be answered. Tolerate these errors instead of
+          // rejecting, which would surface as an unhandled rejection.
+          this.#logger(DEBUG_PREFIXES.error)?.(error);
+        });
     } else {
-      void this.#request.continueWithAuth({
-        action: 'cancel',
-      });
+      await this.#request
+        .continueWithAuth({
+          action: 'cancel',
+        })
+        .catch(error => {
+          this.#logger(DEBUG_PREFIXES.error)?.(error);
+        });
     }
   };
 

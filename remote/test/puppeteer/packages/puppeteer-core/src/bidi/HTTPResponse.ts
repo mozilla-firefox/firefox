@@ -8,12 +8,12 @@ import type * as Bidi from 'webdriver-bidi-protocol';
 
 import type {Frame} from '../api/Frame.js';
 import {HTTPResponse, type RemoteAddress} from '../api/HTTPResponse.js';
-import {PageEvent} from '../api/Page.js';
 import {UnsupportedOperation} from '../common/Errors.js';
 import {SecurityDetails} from '../common/SecurityDetails.js';
-import {invokeAtMostOnceForArguments} from '../util/decorators.js';
+import {normalizeHeaderValue} from '../util/httpUtils.js';
 
 import type {BidiHTTPRequest} from './HTTPRequest.js';
+import {emitRequestServedFromCache, emitResponse} from './NetworkEvents.js';
 
 /**
  * @internal
@@ -66,15 +66,18 @@ export class BidiHTTPResponse extends HTTPResponse {
   #initialize() {
     if (this.#data.fromCache) {
       this.#request._fromMemoryCache = true;
-      this.#request
-        .frame()
-        ?.page()
-        .trustedEmitter.emit(PageEvent.RequestServedFromCache, this.#request);
     }
-    this.#request.frame()?.page().trustedEmitter.emit(PageEvent.Response, this);
+    // Requests from dedicated workers have no frame and are not reported.
+    const page = this.#request.frame()?.page();
+    if (!page) {
+      return;
+    }
+    if (this.#data.fromCache) {
+      emitRequestServedFromCache(page, this.#request);
+    }
+    emitResponse(page, this);
   }
 
-  @invokeAtMostOnceForArguments
   override remoteAddress(): RemoteAddress {
     return {
       ip: '',
@@ -100,7 +103,12 @@ export class BidiHTTPResponse extends HTTPResponse {
       // TODO: How to handle Binary Headers
       // https://w3c.github.io/webdriver-bidi/#type-network-Header
       if (header.value.type === 'string') {
-        headers[header.name.toLowerCase()] = header.value.value;
+        const headerName = header.name.toLowerCase();
+        const value =
+          headerName in headers
+            ? `${headers[headerName]}\n${header.value.value}`
+            : header.value.value;
+        headers[headerName] = normalizeHeaderValue(headerName, value);
       }
     }
     return headers;
@@ -141,6 +149,11 @@ export class BidiHTTPResponse extends HTTPResponse {
     };
   }
 
+  override encodedDataLength(): number {
+    // Chromium reports -1 when the size is unknown, e.g. for data: URLs.
+    return Math.max(this.#data.bytesReceived, 0);
+  }
+
   override frame(): Frame | null {
     return this.#request.frame();
   }
@@ -158,5 +171,9 @@ export class BidiHTTPResponse extends HTTPResponse {
 
   async content(): Promise<Uint8Array> {
     return await this.#request.getResponseContent();
+  }
+
+  override stream(): never {
+    throw new UnsupportedOperation();
   }
 }

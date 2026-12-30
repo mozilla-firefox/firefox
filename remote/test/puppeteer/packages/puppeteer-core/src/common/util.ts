@@ -6,6 +6,7 @@
 
 import type {OperatorFunction} from '../../third_party/rxjs/rxjs.js';
 import {
+  defer,
   filter,
   from,
   fromEvent,
@@ -13,15 +14,17 @@ import {
   mergeMap,
   NEVER,
   Observable,
+  of,
   timer,
 } from '../../third_party/rxjs/rxjs.js';
+import {URLPattern} from '../../third_party/urlpattern-polyfill/urlpattern-polyfill.js';
 import type {CDPSession} from '../api/CDPSession.js';
 import {environment} from '../environment.js';
 import {assert} from '../util/assert.js';
 import {mergeUint8Arrays, stringToTypedArray} from '../util/encoding.js';
 import {packageVersion} from '../util/version.js';
 
-import {debug} from './Debug.js';
+import {DEBUG_PREFIXES, type Logger} from './Debug.js';
 import {TimeoutError} from './Errors.js';
 import type {EventEmitter, EventType} from './EventEmitter.js';
 import type {
@@ -30,11 +33,6 @@ import type {
   PDFOptions,
 } from './PDFOptions.js';
 import {paperFormats} from './PDFOptions.js';
-
-/**
- * @internal
- */
-export const debugError = debug('puppeteer:error');
 
 /**
  * @internal
@@ -112,8 +110,11 @@ export const withSourcePuppeteerURLIfNone = <T extends NonNullable<unknown>>(
     // which is precisely what we want.
     return stack[2];
   };
-  const site = new Error().stack as unknown as NodeJS.CallSite;
+  const site = new Error().stack as unknown as NodeJS.CallSite | undefined;
   Error.prepareStackTrace = original;
+  if (!site) {
+    return object;
+  }
   return Object.assign(object, {
     [SOURCE_URL]: PuppeteerURL.fromCallSite(functionName, site),
   });
@@ -151,7 +152,12 @@ export const isNumber = (obj: unknown): obj is number => {
  * @internal
  */
 export const isPlainObject = (obj: unknown): obj is Record<any, unknown> => {
-  return typeof obj === 'object' && obj?.constructor === Object;
+  if (typeof obj !== 'object' || obj === null) {
+    return false;
+  }
+  // Objects with a null prototype, such as the ones returned by
+  // `Object.groupBy()`, have no `constructor` but are still plain objects.
+  return obj.constructor === Object || Object.getPrototypeOf(obj) === null;
 };
 
 /**
@@ -185,6 +191,17 @@ export function evaluationString(
     if (Object.is(arg, undefined)) {
       return 'undefined';
     }
+    // `JSON.stringify` turns these into `null` or `0`, or throws for bigint.
+    // Write them as literals, as `Page.evaluate` passes them.
+    if (Object.is(arg, -0)) {
+      return '-0';
+    }
+    if (typeof arg === 'number' && !Number.isFinite(arg)) {
+      return String(arg);
+    }
+    if (typeof arg === 'bigint') {
+      return `${arg}n`;
+    }
     return JSON.stringify(arg);
   }
 
@@ -196,32 +213,40 @@ export function evaluationString(
  */
 export async function getReadableAsTypedArray(
   readable: ReadableStream<Uint8Array>,
-  path?: string,
+  path: string | undefined,
+  logger: Logger,
 ): Promise<Uint8Array | null> {
   const buffers: Uint8Array[] = [];
   const reader = readable.getReader();
-  if (path) {
-    const fileHandle = await environment.value.fs.promises.open(path, 'w+');
-    try {
+  try {
+    if (path) {
+      const fileHandle = await environment.value.openFileForWriting(path);
+      try {
+        while (true) {
+          const {done, value} = await reader.read();
+          if (done) {
+            break;
+          }
+          buffers.push(value);
+          await fileHandle.writeFile(value);
+        }
+      } finally {
+        await fileHandle.close();
+      }
+    } else {
       while (true) {
         const {done, value} = await reader.read();
         if (done) {
           break;
         }
         buffers.push(value);
-        await fileHandle.writeFile(value);
       }
-    } finally {
-      await fileHandle.close();
     }
-  } else {
-    while (true) {
-      const {done, value} = await reader.read();
-      if (done) {
-        break;
-      }
-      buffers.push(value);
-    }
+  } catch (error) {
+    // Release the underlying stream (e.g. the protocol stream handle) if
+    // the stream was not read to the end.
+    await reader.cancel().catch(() => {});
+    throw error;
   }
   try {
     const concat = mergeUint8Arrays(buffers);
@@ -230,7 +255,7 @@ export async function getReadableAsTypedArray(
     }
     return concat;
   } catch (error) {
-    debugError(error);
+    logger?.(DEBUG_PREFIXES.error)?.(error);
     return null;
   }
 }
@@ -254,8 +279,22 @@ export async function getReadableFromProtocolStream(
         controller.close();
       }
     },
+    async cancel() {
+      try {
+        await client.send('IO.close', {handle});
+      } catch {
+        // The stream or the session can be closed already.
+      }
+    },
   });
 }
+
+const VALID_DIALOG_TYPES = new Set([
+  'alert',
+  'confirm',
+  'prompt',
+  'beforeunload',
+]);
 
 /**
  * @internal
@@ -264,14 +303,8 @@ export function validateDialogType(
   type: string,
 ): 'alert' | 'confirm' | 'prompt' | 'beforeunload' {
   let dialogType = null;
-  const validDialogTypes = new Set([
-    'alert',
-    'confirm',
-    'prompt',
-    'beforeunload',
-  ]);
 
-  if (validDialogTypes.has(type)) {
+  if (VALID_DIALOG_TYPES.has(type)) {
     dialogType = type;
   }
   assert(dialogType, `Unknown javascript dialog type: ${type}`);
@@ -336,11 +369,11 @@ export function parsePDFOptions(
     waitForFonts: true,
   };
 
-  let width = 8.5;
-  let height = 11;
+  let width = paperFormats.letter[lengthUnit].width;
+  let height = paperFormats.letter[lengthUnit].height;
   if (options.format) {
     const format =
-      paperFormats[options.format.toLowerCase() as LowerCasePaperFormat][
+      paperFormats[options.format.toLowerCase() as LowerCasePaperFormat]?.[
         lengthUnit
       ];
     assert(format, 'Unknown paper format: ' + options.format);
@@ -361,18 +394,27 @@ export function parsePDFOptions(
       convertPrintParameterToInches(options.margin?.right, lengthUnit) || 0,
   };
 
-  // Quirk https://bugs.chromium.org/p/chromium/issues/detail?id=840455#c44
-  if (options.outline) {
-    options.tagged = true;
-  }
+  // Options that are explicitly set to `undefined` keep their default value.
+  const definedOptions: PDFOptions = Object.fromEntries(
+    Object.entries(options).filter(([, value]) => {
+      return value !== undefined;
+    }),
+  );
 
-  return {
+  const parsed: ParsedPDFOptions = {
     ...defaults,
-    ...options,
+    ...definedOptions,
     width,
     height,
     margin,
   };
+
+  // Quirk https://bugs.chromium.org/p/chromium/issues/detail?id=840455#c44
+  if (options.outline) {
+    parsed.tagged = true;
+  }
+
+  return parsed;
 }
 
 /**
@@ -381,8 +423,10 @@ export function parsePDFOptions(
 export const unitToPixels = {
   px: 1,
   in: 96,
-  cm: 37.8,
-  mm: 3.78,
+  cm: 96 / 2.54,
+  mm: 96 / 25.4,
+  pt: 96 / 72,
+  pc: 16,
 };
 
 function convertPrintParameterToInches(
@@ -445,7 +489,9 @@ export function fromAbortSignal(
   cause?: Error,
 ): Observable<never> {
   return signal
-    ? fromEvent(signal, 'abort').pipe(
+    ? defer(() => {
+        return signal.aborted ? of(undefined) : fromEvent(signal, 'abort');
+      }).pipe(
         map(() => {
           if (signal.reason instanceof Error) {
             signal.reason.cause = cause;
@@ -474,4 +520,35 @@ export function filterAsync<T>(
       }),
     );
   });
+}
+
+/**
+ * @internal
+ */
+export function assertSupportedUrlRestrictions(options: {
+  allowlist?: string[];
+  blocklist?: string[];
+  protocol?: string;
+}): void {
+  if (options.blocklist?.length && options.allowlist?.length) {
+    throw new Error('Cannot specify both blocklist and allowlist');
+  }
+  if (
+    options.protocol === 'webDriverBiDi' &&
+    (options.blocklist || options.allowlist)
+  ) {
+    throw new Error(
+      'blocklist and allowlist are only supported with the CDP protocol',
+    );
+  }
+  if (options.blocklist) {
+    for (const rule of options.blocklist) {
+      new URLPattern(rule);
+    }
+  }
+  if (options.allowlist) {
+    for (const rule of options.allowlist) {
+      new URLPattern(rule);
+    }
+  }
 }

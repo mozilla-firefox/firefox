@@ -8,11 +8,12 @@ import type {Protocol} from 'devtools-protocol';
 
 import type {CDPSession} from '../api/CDPSession.js';
 import {JSHandle} from '../api/JSHandle.js';
-import {debugError} from '../common/util.js';
+import {DEBUG_PREFIXES, type Logger} from '../common/Debug.js';
+import {throwIfDisposed} from '../util/decorators.js';
 
 import type {CdpElementHandle} from './ElementHandle.js';
 import type {IsolatedWorld} from './IsolatedWorld.js';
-import {valueFromRemoteObject} from './utils.js';
+import {valueFromPrimitiveRemoteObject} from './utils.js';
 
 /**
  * @internal
@@ -21,14 +22,17 @@ export class CdpJSHandle<T = unknown> extends JSHandle<T> {
   #disposed = false;
   readonly #remoteObject: Protocol.Runtime.RemoteObject;
   readonly #world: IsolatedWorld;
+  #logger: Logger;
 
   constructor(
     world: IsolatedWorld,
     remoteObject: Protocol.Runtime.RemoteObject,
+    logger: Logger,
   ) {
-    super();
+    super(logger);
     this.#world = world;
     this.#remoteObject = remoteObject;
+    this.#logger = logger;
   }
 
   override get disposed(): boolean {
@@ -45,7 +49,7 @@ export class CdpJSHandle<T = unknown> extends JSHandle<T> {
 
   override async jsonValue(): Promise<T> {
     if (!this.#remoteObject.objectId) {
-      return valueFromRemoteObject(this.#remoteObject) as T;
+      return valueFromPrimitiveRemoteObject(this.#remoteObject) as T;
     }
     const value = await this.evaluate(object => {
       return object;
@@ -69,12 +73,12 @@ export class CdpJSHandle<T = unknown> extends JSHandle<T> {
       return;
     }
     this.#disposed = true;
-    await releaseObject(this.client, this.#remoteObject);
+    await releaseObject(this.client, this.#remoteObject, this.#logger);
   }
 
   override toString(): string {
     if (!this.#remoteObject.objectId) {
-      return 'JSHandle:' + valueFromRemoteObject(this.#remoteObject);
+      return 'JSHandle:' + valueFromPrimitiveRemoteObject(this.#remoteObject);
     }
     const type = this.#remoteObject.subtype || this.#remoteObject.type;
     return 'JSHandle@' + type;
@@ -88,11 +92,15 @@ export class CdpJSHandle<T = unknown> extends JSHandle<T> {
     return this.#remoteObject;
   }
 
+  @throwIfDisposed()
   override async getProperties(): Promise<Map<string, JSHandle<unknown>>> {
+    if (!this.#remoteObject.objectId) {
+      return await super.getProperties();
+    }
     // We use Runtime.getProperties rather than iterative version for
     // improved performance as it allows getting everything at once.
     const response = await this.client.send('Runtime.getProperties', {
-      objectId: this.#remoteObject.objectId!,
+      objectId: this.#remoteObject.objectId,
       ownProperties: true,
     });
     const result = new Map<string, JSHandle>();
@@ -112,6 +120,7 @@ export class CdpJSHandle<T = unknown> extends JSHandle<T> {
 export async function releaseObject(
   client: CDPSession,
   remoteObject: Protocol.Runtime.RemoteObject,
+  logger?: Logger,
 ): Promise<void> {
   if (!remoteObject.objectId) {
     return;
@@ -121,6 +130,6 @@ export async function releaseObject(
     .catch(error => {
       // Exceptions might happen in case of a page been navigated or closed.
       // Swallow these since they are harmless and we don't leak anything in this case.
-      debugError(error);
+      logger?.(DEBUG_PREFIXES.error)?.(error);
     });
 }

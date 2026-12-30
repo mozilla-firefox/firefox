@@ -21,8 +21,8 @@ import type {BidiEvents, Commands, Connection} from './Connection.js';
  * @internal
  */
 export class Session
-  extends EventEmitter<BidiEvents & {ended: {reason: string}}>
-  implements Connection<BidiEvents & {ended: {reason: string}}>
+  extends EventEmitter<BidiEvents & {ended: string}>
+  implements Connection<BidiEvents & {ended: string}>
 {
   static async from(
     connection: Connection,
@@ -52,13 +52,29 @@ export class Session
   }
 
   async #initialize(): Promise<void> {
+    const connectionEmitter = this.#disposables.use(
+      new EventEmitter(this.connection),
+    );
+    connectionEmitter.once('closed', () => {
+      this.dispose(
+        'Session already destroyed, probably because the connection broke.',
+      );
+    });
+
     // SAFETY: We use `any` to allow assignment of the readonly property.
     (this as any).browser = await Browser.from(this);
 
     const browserEmitter = this.#disposables.use(this.browser);
-    browserEmitter.once('closed', ({reason}) => {
+    browserEmitter.once('closed', reason => {
       this.dispose(reason);
     });
+
+    if (this.connection.closed) {
+      this.dispose(
+        'Session already destroyed, probably because the connection broke.',
+      );
+      return;
+    }
 
     // TODO: Currently, some implementations do not emit navigationStarted event
     // for fragment navigations (as per spec) and some do. This could emits a
@@ -154,7 +170,7 @@ export class Session
   override [disposeSymbol](): void {
     this.#reason ??=
       'Session already destroyed, probably because the connection broke.';
-    this.emit('ended', {reason: this.#reason});
+    this.emit('ended', this.#reason);
 
     this.#disposables.dispose();
     super[disposeSymbol]();

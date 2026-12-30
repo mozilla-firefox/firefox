@@ -9,8 +9,10 @@ import type {Protocol} from 'devtools-protocol';
 import {firstValueFrom, map, raceWith} from '../../third_party/rxjs/rxjs.js';
 import type {CDPSession} from '../api/CDPSession.js';
 import type {ElementHandle} from '../api/ElementHandle.js';
+import type {Extension} from '../api/Extension.js';
 import type {JSHandle} from '../api/JSHandle.js';
 import {Realm} from '../api/Realm.js';
+import type {Logger} from '../common/Debug.js';
 import {EventEmitter} from '../common/EventEmitter.js';
 import type {TimeoutSettings} from '../common/TimeoutSettings.js';
 import type {EvaluateFunc, HandleFor} from '../common/types.js';
@@ -21,12 +23,14 @@ import {
 } from '../common/util.js';
 import {disposeSymbol} from '../util/disposable.js';
 
+import type {CdpBrowser} from './Browser.js';
 import {CdpElementHandle} from './ElementHandle.js';
 import type {ExecutionContext} from './ExecutionContext.js';
 import type {CdpFrame} from './Frame.js';
-import type {MAIN_WORLD, PUPPETEER_WORLD} from './IsolatedWorlds.js';
+import type {PUPPETEER_WORLD} from './IsolatedWorlds.js';
+import type {MAIN_WORLD} from './IsolatedWorlds.js';
 import {CdpJSHandle} from './JSHandle.js';
-import type {CdpWebWorker} from './WebWorker.js';
+import {CdpWebWorker} from './WebWorker.js';
 
 /**
  * @internal
@@ -66,15 +70,22 @@ export type IsolatedWorldEmitter = EventEmitter<{
 export class IsolatedWorld extends Realm {
   #context?: ExecutionContext;
   #emitter: IsolatedWorldEmitter = new EventEmitter();
+  #worldId: string | symbol;
+  #origin?: string;
 
   readonly #frameOrWorker: CdpFrame | CdpWebWorker;
+  #logger: Logger;
 
   constructor(
     frameOrWorker: CdpFrame | CdpWebWorker,
     timeoutSettings: TimeoutSettings,
+    worldId: string | symbol,
+    logger: Logger,
   ) {
     super(timeoutSettings);
     this.#frameOrWorker = frameOrWorker;
+    this.#worldId = worldId;
+    this.#logger = logger;
   }
 
   get environment(): CdpFrame | CdpWebWorker {
@@ -252,15 +263,42 @@ export class IsolatedWorld extends Realm {
     remoteObject: Protocol.Runtime.RemoteObject,
   ): JSHandle | ElementHandle<Node> {
     if (remoteObject.subtype === 'node') {
-      return new CdpElementHandle(this, remoteObject);
+      return new CdpElementHandle(this, remoteObject, this.#logger);
     }
-    return new CdpJSHandle(this, remoteObject);
+    return new CdpJSHandle(this, remoteObject, this.#logger);
   }
 
   override [disposeSymbol](): void {
     this.#context?.[disposeSymbol]();
     this.#emitter.emit('disposed', undefined);
-    super[disposeSymbol]();
     this.#emitter.removeAllListeners();
+    super[disposeSymbol]();
+  }
+
+  override get origin(): string | undefined {
+    return this.#origin;
+  }
+
+  set origin(origin: string) {
+    this.#origin = origin;
+  }
+
+  setWorldId(worldId: string | symbol): void {
+    this.#worldId = worldId;
+  }
+
+  extension(): Extension | null {
+    if (this.#frameOrWorker instanceof CdpWebWorker) {
+      throw new Error('Unable to get extension from Realm');
+    }
+
+    if (typeof this.#worldId !== 'string') {
+      return null;
+    }
+
+    const browser = this.#frameOrWorker._frameManager
+      .page()
+      .browser() as CdpBrowser;
+    return browser._extension(this.#worldId) ?? null;
   }
 }

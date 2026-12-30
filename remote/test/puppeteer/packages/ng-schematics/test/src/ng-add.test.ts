@@ -63,6 +63,7 @@ void describe('@puppeteer/ng-schematics: ng-add', () => {
 
       expect(tree.files).toContain('/e2e/jasmine.json');
       expect(devDependencies).toContain('jasmine');
+      expect(devDependencies).toContain('@types/jasmine');
       expect(options['testRunner']).toBe('jasmine');
     });
     void it('should create Jest files and update "package.json"', async () => {
@@ -84,7 +85,7 @@ void describe('@puppeteer/ng-schematics: ng-add', () => {
       const {devDependencies} = getPackageJson(tree);
       const {options} = getAngularJsonScripts(tree);
 
-      expect(tree.files).toContain('/e2e/.mocharc.js');
+      expect(tree.files).toContain('/e2e/.mocharc.cjs');
       expect(devDependencies).toContain('mocha');
       expect(devDependencies).toContain('@types/mocha');
       expect(options['testRunner']).toBe('mocha');
@@ -171,6 +172,7 @@ void describe('@puppeteer/ng-schematics: ng-add', () => {
 
       expect(tree.files).toContain(getMultiApplicationFile('e2e/jasmine.json'));
       expect(devDependencies).toContain('jasmine');
+      expect(devDependencies).toContain('@types/jasmine');
       expect(options['testRunner']).toBe('jasmine');
     });
     void it('should create Jest files and update "package.json"', async () => {
@@ -194,7 +196,7 @@ void describe('@puppeteer/ng-schematics: ng-add', () => {
       const {devDependencies} = getPackageJson(tree);
       const {options} = getAngularJsonScripts(tree);
 
-      expect(tree.files).toContain(getMultiApplicationFile('e2e/.mocharc.js'));
+      expect(tree.files).toContain(getMultiApplicationFile('e2e/.mocharc.cjs'));
       expect(devDependencies).toContain('mocha');
       expect(devDependencies).toContain('@types/mocha');
       expect(options['testRunner']).toBe('mocha');

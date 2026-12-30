@@ -6,14 +6,32 @@
 
 import type {Protocol} from 'devtools-protocol';
 
-import type {Browser} from '../api/Browser.js';
-import type {BrowserContext} from '../api/BrowserContext.js';
+import {
+  defer,
+  filter,
+  firstValueFrom,
+  from,
+  ignoreElements,
+  map,
+  merge,
+  race,
+} from '../../third_party/rxjs/rxjs.js';
+import {BrowserEvent, type Browser} from '../api/Browser.js';
+import {
+  BrowserContextEvent,
+  type BrowserContext,
+} from '../api/BrowserContext.js';
+import type {CDPSession} from '../api/CDPSession.js';
 import {PageEvent, type Page} from '../api/Page.js';
-import {Target, TargetType} from '../api/Target.js';
-import {debugError} from '../common/util.js';
+import {Target, TargetType, type LoadTargetOptions} from '../api/Target.js';
+import {WebWorkerEvent} from '../api/WebWorker.js';
+import {DEBUG_PREFIXES, type Logger} from '../common/Debug.js';
+import {TargetCloseError} from '../common/Errors.js';
+import {fromAbortSignal, fromEmitterEvent, timeout} from '../common/util.js';
 import type {Viewport} from '../common/Viewport.js';
 import {Deferred} from '../util/Deferred.js';
 
+import type {CdpBrowser} from './Browser.js';
 import type {CdpCDPSession} from './CdpSession.js';
 import {CdpPage} from './Page.js';
 import type {TargetManager} from './TargetManager.js';
@@ -36,12 +54,23 @@ export class CdpTarget extends Target {
   #targetInfo: Protocol.Target.TargetInfo;
   #targetManager?: TargetManager;
   #sessionFactory:
-    | ((isAutoAttachEmulated: boolean) => Promise<CdpCDPSession>)
-    | undefined;
+    ((isAutoAttachEmulated: boolean) => Promise<CdpCDPSession>) | undefined;
+  #logger: Logger;
+  #parentTarget?: CdpTarget;
   #childTargets = new Set<CdpTarget>();
+  #closePromise?: Promise<void>;
+  /**
+   * Pages for which this target is the tab target. A page keeps its tab target
+   * for its whole life, but its primary target can change, for example when a
+   * prerendered page activates.
+   */
+  #tabPages = new Set<CdpPage>();
   _initializedDeferred = Deferred.create<InitializationStatus>();
   _isClosedDeferred = Deferred.create<void>();
   _targetId: string;
+  _asPagePromise?: Promise<Page>;
+  /** @internal */
+  pagePromise?: Promise<Page>;
 
   /**
    * To initialize the target for use, call initialize.
@@ -54,45 +83,190 @@ export class CdpTarget extends Target {
     browserContext: BrowserContext | undefined,
     targetManager: TargetManager | undefined,
     sessionFactory:
-      | ((isAutoAttachEmulated: boolean) => Promise<CdpCDPSession>)
-      | undefined,
+      ((isAutoAttachEmulated: boolean) => Promise<CdpCDPSession>) | undefined,
+    logger: Logger,
+    parentTarget?: CdpTarget,
   ) {
-    super();
+    super(logger);
     this.#session = session;
     this.#targetManager = targetManager;
     this.#targetInfo = targetInfo;
     this.#browserContext = browserContext;
     this._targetId = targetInfo.targetId;
     this.#sessionFactory = sessionFactory;
+    this.#logger = logger;
+    this.#parentTarget = parentTarget;
     if (this.#session) {
       this.#session.setTarget(this);
     }
   }
 
+  override async page(): Promise<Page | null> {
+    if (this.type() === TargetType.TAB) {
+      return (await this._primaryChildTarget()?.page()) ?? null;
+    }
+    return null;
+  }
+
   override async asPage(): Promise<Page> {
-    const session = this._session();
-    if (!session) {
-      return await this.createCDPSession().then(client => {
-        return CdpPage._create(client, this, null);
+    if (this.type() === TargetType.TAB) {
+      // Force a page for the content of the tab, like asPage() does for
+      // other targets. The child can be a target that page() ignores.
+      const child = this._primaryChildTarget();
+      if (!child) {
+        throw new Error('The tab target has no page.');
+      }
+      return await child.asPage();
+    }
+    if (this._subtype() === 'prerender') {
+      throw new Error('Cannot create a page for a prerender target.');
+    }
+    this._adoptExistingPage();
+    if (this.pagePromise) {
+      const page = await this.pagePromise;
+      if (page) {
+        return page;
+      }
+    }
+    if (!this._asPagePromise) {
+      const session = this._session();
+      this._asPagePromise = (
+        session
+          ? Promise.resolve(session)
+          : this._sessionFactory()(/* isAutoAttachEmulated=*/ false)
+      ).then(client => {
+        return CdpPage._create(client, this, null, this.#logger);
       });
     }
-    return await CdpPage._create(session, this, null);
+    return (await this._asPagePromise) ?? null;
   }
 
   _subtype(): string | undefined {
     return this.#targetInfo.subtype;
   }
 
+  override subtype(): string | undefined {
+    return this.#targetInfo.subtype;
+  }
+
+  override isUnloaded(): boolean {
+    return this.type() === TargetType.TAB && this._subtype() === 'unloaded';
+  }
+
+  override async load(options: LoadTargetOptions = {}): Promise<Page> {
+    if (this.type() !== TargetType.TAB) {
+      throw new Error('Only tab targets can be loaded.');
+    }
+    const browser = this.browser() as CdpBrowser;
+    if (this._isClosedDeferred.resolved() || !browser.connected) {
+      throw new TargetCloseError('Target closed');
+    }
+    const existingChild = this._primaryChildTarget();
+    if (existingChild) {
+      const page = await existingChild.page();
+      if (!page) {
+        throw new Error('Failed to create a page for the tab target.');
+      }
+      return page;
+    }
+
+    const {timeout: ms = 30_000, signal} = options;
+    const childTarget$ = merge(
+      fromEmitterEvent(browser, BrowserEvent.TargetCreated),
+      fromEmitterEvent(browser, BrowserEvent.TargetChanged),
+    ).pipe(
+      filter(target => {
+        return target.parent() === this && !target.subtype();
+      }),
+    );
+    const closed$ = merge(
+      from(this._isClosedDeferred.valueOrThrow()),
+      fromEmitterEvent(browser, BrowserEvent.Disconnected),
+    ).pipe(
+      map(() => {
+        throw new TargetCloseError('Target closed');
+      }),
+    );
+    const loadCommand$ = defer(() => {
+      return from(browser._loadTarget(this._targetId));
+    }).pipe(ignoreElements());
+
+    const childTarget = await firstValueFrom(
+      race(
+        fromAbortSignal(signal),
+        closed$,
+        timeout(ms),
+        merge(childTarget$, loadCommand$),
+      ),
+    );
+    const page = await childTarget.page();
+    if (!page) {
+      throw new Error('Failed to create a page for the tab target.');
+    }
+    return page;
+  }
+
+  override parent(): CdpTarget | undefined {
+    return this.#parentTarget;
+  }
+
   _session(): CdpCDPSession | undefined {
     return this.#session;
   }
 
+  _setSession(session: CdpCDPSession): void {
+    this.#session = session;
+    this.#session.setTarget(this);
+  }
+
   _addChildTarget(target: CdpTarget): void {
+    target.#parentTarget ??= this;
     this.#childTargets.add(target);
   }
 
   _removeChildTarget(target: CdpTarget): void {
     this.#childTargets.delete(target);
+  }
+
+  _addTabPage(page: CdpPage): void {
+    this.#tabPages.add(page);
+  }
+
+  _removeTabPage(page: CdpPage): void {
+    this.#tabPages.delete(page);
+  }
+
+  /**
+   * For a tab target, returns the child target that shows the content of the
+   * tab: the child without a subtype. Prerendered children have the
+   * `"prerender"` subtype.
+   */
+  _primaryChildTarget(): CdpTarget | undefined {
+    for (const child of this.#childTargets) {
+      if (!child._subtype()) {
+        return child;
+      }
+    }
+    return undefined;
+  }
+
+  /**
+   * If an open page already uses this target as its primary target, sets
+   * `pagePromise` to that page. This happens when a prerendered target
+   * activates: the page stays the same, but its primary target changes to this
+   * target. Chrome detaches the old primary target before it activates the
+   * prerendered target, so the old target cannot give its page to this target.
+   */
+  _adoptExistingPage(): void {
+    if (this.pagePromise || !this.#parentTarget) {
+      return;
+    }
+    for (const page of this.#parentTarget.#tabPages) {
+      if (!page.isClosed() && page.target() === this) {
+        this.pagePromise = Promise.resolve(page);
+        return;
+      }
+    }
   }
 
   _childTargets(): ReadonlySet<CdpTarget> {
@@ -119,6 +293,9 @@ export class CdpTarget extends Target {
   }
 
   override url(): string {
+    if (this.type() === TargetType.TAB) {
+      return this._primaryChildTarget()?.url() || this.#targetInfo.url;
+    }
     return this.#targetInfo.url;
   }
 
@@ -181,6 +358,72 @@ export class CdpTarget extends Target {
       });
   }
 
+  override async close(): Promise<void> {
+    // Chrome closes the whole page when it closes the target of a frame.
+    if (this.#targetInfo.type === 'iframe') {
+      throw new Error('The target of a frame does not support closing');
+    }
+    if (this._isClosedDeferred.resolved()) {
+      return;
+    }
+    // Concurrent calls share one close operation, because a second
+    // `Target.closeTarget` fails if the target is already gone.
+    this.#closePromise ??= this.#close().finally(() => {
+      this.#closePromise = undefined;
+    });
+    await this.#closePromise;
+  }
+
+  async #close(): Promise<void> {
+    await (this.browser() as CdpBrowser)._closeTarget(this._targetId);
+    if (this.#targetInfo.type === 'service_worker') {
+      // Chrome reports a closed service worker as destroyed only after the
+      // sessions attached to it detach.
+      const sessions = await this._attachedSessions();
+      await Promise.all(
+        sessions.map(session => {
+          return this.#detach(session);
+        }),
+      );
+    }
+    await this._isClosedDeferred.valueOrThrow();
+  }
+
+  async #detach(session: CDPSession): Promise<void> {
+    if (session.detached) {
+      return;
+    }
+    // `session.detach()` sends the command on the connection, which fails for
+    // a session attached through a page. `parentSession()` returns the session
+    // itself if it was attached through the connection.
+    const parentSession = session.parentSession();
+    try {
+      await (
+        parentSession === session ? session.connection() : parentSession
+      )?.send('Target.detachFromTarget', {sessionId: session.id()});
+    } catch (error) {
+      // Chrome might have detached the session already, for example because
+      // its page closed.
+      if (!session.detached) {
+        throw error;
+      }
+    }
+  }
+
+  /**
+   * Returns the sessions that Puppeteer keeps attached to the target.
+   */
+  protected async _attachedSessions(): Promise<CDPSession[]> {
+    return this._targetManager().getAttachedSessions(this._targetId);
+  }
+
+  /**
+   * Whether `close()` is closing the target.
+   */
+  protected _isClosing(): boolean {
+    return this.#closePromise !== undefined;
+  }
+
   _targetInfoChanged(targetInfo: Protocol.Target.TargetInfo): void {
     this.#targetInfo = targetInfo;
     this._checkIfInitialized();
@@ -188,10 +431,6 @@ export class CdpTarget extends Target {
 
   _initialize(): void {
     this._initializedDeferred.resolve(InitializationStatus.SUCCESS);
-  }
-
-  _isTargetExposed(): boolean {
-    return this.type() !== TargetType.TAB && !this._subtype();
   }
 
   protected _checkIfInitialized(): void {
@@ -206,7 +445,6 @@ export class CdpTarget extends Target {
  */
 export class PageTarget extends CdpTarget {
   #defaultViewport?: Viewport;
-  protected pagePromise?: Promise<Page>;
 
   constructor(
     targetInfo: Protocol.Target.TargetInfo,
@@ -215,13 +453,23 @@ export class PageTarget extends CdpTarget {
     targetManager: TargetManager,
     sessionFactory: (isAutoAttachEmulated: boolean) => Promise<CdpCDPSession>,
     defaultViewport: Viewport | null,
+    logger: Logger,
+    parentTarget?: CdpTarget,
   ) {
-    super(targetInfo, session, browserContext, targetManager, sessionFactory);
+    super(
+      targetInfo,
+      session,
+      browserContext,
+      targetManager,
+      sessionFactory,
+      logger,
+      parentTarget,
+    );
     this.#defaultViewport = defaultViewport ?? undefined;
   }
 
   override _initialize(): void {
-    this._initializedDeferred
+    void this._initializedDeferred
       .valueOrThrow()
       .then(async result => {
         if (result === InitializationStatus.ABORTED) {
@@ -231,6 +479,7 @@ export class PageTarget extends CdpTarget {
         if (!(opener instanceof PageTarget)) {
           return;
         }
+        opener._adoptExistingPage();
         if (!opener || !opener.pagePromise || this.type() !== 'page') {
           return true;
         }
@@ -239,14 +488,22 @@ export class PageTarget extends CdpTarget {
           return true;
         }
         const popupPage = await this.page();
-        openerPage.emit(PageEvent.Popup, popupPage);
+        if (popupPage) {
+          openerPage.emit(PageEvent.Popup, popupPage);
+        }
         return true;
       })
-      .catch(debugError);
+      .catch(error => {
+        this.logger?.(DEBUG_PREFIXES.error)?.(error);
+      });
     this._checkIfInitialized();
   }
 
   override async page(): Promise<Page | null> {
+    if (this._subtype() === 'prerender') {
+      return null;
+    }
+    this._adoptExistingPage();
     if (!this.pagePromise) {
       const session = this._session();
       this.pagePromise = (
@@ -254,7 +511,12 @@ export class PageTarget extends CdpTarget {
           ? Promise.resolve(session)
           : this._sessionFactory()(/* isAutoAttachEmulated=*/ false)
       ).then(client => {
-        return CdpPage._create(client, this, this.#defaultViewport ?? null);
+        return CdpPage._create(
+          client,
+          this,
+          this.#defaultViewport ?? null,
+          this.logger,
+        );
       });
     }
     return (await this.pagePromise) ?? null;
@@ -283,25 +545,73 @@ export class WorkerTarget extends CdpTarget {
 
   override async worker(): Promise<CdpWebWorker | null> {
     if (!this.#workerPromise) {
+      // `close()` detaches the sessions that are attached when Chrome closes
+      // the target, so a session attached later would keep a closed service
+      // worker alive.
+      if (this._isClosing()) {
+        throw new TargetCloseError('Target closed');
+      }
       const session = this._session();
-      // TODO(einbinder): Make workers send their console logs.
       this.#workerPromise = (
         session
           ? Promise.resolve(session)
           : this._sessionFactory()(/* isAutoAttachEmulated=*/ false)
       ).then(client => {
-        return new CdpWebWorker(
+        // Service and shared workers create their own NetworkManager.
+        const worker = new CdpWebWorker(
           client,
-          this._getTargetInfo().url,
-          this._targetId,
-          this.type(),
-          () => {} /* consoleAPICalled */,
+          this,
           () => {} /* exceptionThrown */,
-          undefined /* networkManager */,
+          this.logger,
         );
+        this.#bubbleConsoleMessages(worker);
+        return worker;
       });
     }
     return await this.#workerPromise;
+  }
+
+  protected override async _attachedSessions(): Promise<CDPSession[]> {
+    const sessions = new Set<CDPSession>(await super._attachedSessions());
+    // Puppeteer detaches from service workers unless network rules are set,
+    // so `worker()` may attach a session of its own. A failed `worker()` call
+    // already rejected for its caller.
+    const worker = await this.#workerPromise?.catch(() => {
+      return undefined;
+    });
+    if (worker) {
+      sessions.add(worker.client);
+    }
+    return [...sessions];
+  }
+
+  /**
+   * Service and shared workers are not owned by a page, so their console
+   * messages are bubbled up to the browser context and the browser here.
+   */
+  #bubbleConsoleMessages(worker: CdpWebWorker): void {
+    worker.internalEmitter.on(WebWorkerEvent.Console, message => {
+      const context = this.browserContext();
+      const browser = this.browser();
+      const hasListeners =
+        worker.listenerCount(WebWorkerEvent.Console) > 0 ||
+        context.listenerCount(BrowserContextEvent.Console) > 0 ||
+        browser.listenerCount(BrowserEvent.Console) > 0;
+
+      if (!hasListeners) {
+        // eslint-disable-next-line max-len -- The comment is long.
+        // eslint-disable-next-line @puppeteer/use-using -- These are not owned by this function.
+        for (const arg of message.args()) {
+          void arg.dispose().catch(error => {
+            this.logger?.(DEBUG_PREFIXES.error)?.(error);
+          });
+        }
+        return;
+      }
+
+      context.emit(BrowserContextEvent.Console, message);
+      browser.emit(BrowserEvent.Console, message);
+    });
   }
 }
 

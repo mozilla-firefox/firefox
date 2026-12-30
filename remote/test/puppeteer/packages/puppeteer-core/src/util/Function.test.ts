@@ -32,12 +32,22 @@ describe('Function', function () {
       );
       expect(test()).toBe(5);
     });
+    it('should not interpret replacement patterns in values', async () => {
+      const test = interpolateFunction(
+        () => {
+          const test = PLACEHOLDER('test') as () => string;
+          return test();
+        },
+        {test: `() => '$$ $& $1'`},
+      );
+      expect(test()).toBe('$$ $& $1');
+    });
   });
 
   describe('stringifyFunction', () => {
     it('should work', async () => {
       // @ts-expect-error no types
-      const {variations} = await import('../../../../function-fixture.mjs');
+      const {variations} = await import('../../../function-fixture.mjs');
       for (const v of variations) {
         const fnStr = stringifyFunction(v);
         try {

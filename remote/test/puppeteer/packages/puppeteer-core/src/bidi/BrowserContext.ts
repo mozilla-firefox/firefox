@@ -6,15 +6,21 @@
 
 import * as Bidi from 'webdriver-bidi-protocol';
 
-import type {CreatePageOptions, Permission} from '../api/Browser.js';
+import type {
+  CreatePageOptions,
+  Permission,
+  PermissionDescriptor,
+  PermissionState,
+} from '../api/Browser.js';
 import {WEB_PERMISSION_TO_PROTOCOL_PERMISSION} from '../api/Browser.js';
 import type {BrowserContextEvents} from '../api/BrowserContext.js';
 import {BrowserContext, BrowserContextEvent} from '../api/BrowserContext.js';
 import {PageEvent, type Page} from '../api/Page.js';
 import type {Target} from '../api/Target.js';
 import type {Cookie, CookieData} from '../common/Cookie.js';
+import {DEBUG_PREFIXES, type Logger} from '../common/Debug.js';
+import {UnsupportedOperation} from '../common/Errors.js';
 import {EventEmitter} from '../common/EventEmitter.js';
-import {debugError} from '../common/util.js';
 import type {Viewport} from '../common/Viewport.js';
 import {assert} from '../util/assert.js';
 import {bubble} from '../util/decorators.js';
@@ -50,8 +56,14 @@ export class BidiBrowserContext extends BrowserContext {
     browser: BidiBrowser,
     userContext: UserContext,
     options: BidiBrowserContextOptions,
+    logger: Logger,
   ): BidiBrowserContext {
-    const context = new BidiBrowserContext(browser, userContext, options);
+    const context = new BidiBrowserContext(
+      browser,
+      userContext,
+      options,
+      logger,
+    );
     context.#initialize();
     return context;
   }
@@ -72,17 +84,20 @@ export class BidiBrowserContext extends BrowserContext {
     ]
   >();
 
-  #overrides: Array<{origin: string; permission: Permission}> = [];
+  #overrides: Array<{origin: string; permission: string}> = [];
+  #logger: Logger;
 
   private constructor(
     browser: BidiBrowser,
     userContext: UserContext,
     options: BidiBrowserContextOptions,
+    logger: Logger,
   ) {
-    super();
+    super(logger);
     this.#browser = browser;
     this.userContext = userContext;
     this.#defaultViewport = options.defaultViewport;
+    this.#logger = logger;
   }
 
   #initialize() {
@@ -91,17 +106,21 @@ export class BidiBrowserContext extends BrowserContext {
       this.#createPage(browsingContext);
     }
 
-    this.userContext.on('browsingcontext', ({browsingContext}) => {
+    this.userContext.on('browsingcontext', browsingContext => {
       const page = this.#createPage(browsingContext);
 
       // We need to wait for the DOMContentLoaded as the
       // browsingContext still may be navigating from the about:blank
       if (browsingContext.originalOpener) {
+        // The opener can be the top-level context or any of its frames.
         for (const context of this.userContext.browsingContexts) {
-          if (context.id === browsingContext.originalOpener) {
-            this.#pages
-              .get(context)!
-              .trustedEmitter.emit(PageEvent.Popup, page);
+          const openerPage = this.#pages.get(context);
+          if (
+            openerPage?.frames().some(frame => {
+              return frame._id === browsingContext.originalOpener;
+            })
+          ) {
+            openerPage.trustedEmitter.emit(PageEvent.Popup, page);
           }
         }
       }
@@ -112,20 +131,20 @@ export class BidiBrowserContext extends BrowserContext {
   }
 
   #createPage(browsingContext: BrowsingContext): BidiPage {
-    const page = BidiPage.from(this, browsingContext);
+    const page = BidiPage.from(this, browsingContext, this.#logger);
     this.#pages.set(browsingContext, page);
     page.trustedEmitter.on(PageEvent.Close, () => {
       this.#pages.delete(browsingContext);
     });
 
     // -- Target stuff starts here --
-    const pageTarget = new BidiPageTarget(page);
+    const pageTarget = new BidiPageTarget(page, this.#logger);
     const pageTargets = new Map();
     this.#targets.set(page, [pageTarget, pageTargets]);
 
     page.trustedEmitter.on(PageEvent.FrameAttached, frame => {
       const bidiFrame = frame as BidiFrame;
-      const target = new BidiFrameTarget(bidiFrame);
+      const target = new BidiFrameTarget(bidiFrame, this.#logger);
       pageTargets.set(bidiFrame, target);
       this.trustedEmitter.emit(BrowserContextEvent.TargetCreated, target);
     });
@@ -151,7 +170,7 @@ export class BidiBrowserContext extends BrowserContext {
 
     page.trustedEmitter.on(PageEvent.WorkerCreated, worker => {
       const bidiWorker = worker as BidiWebWorker;
-      const target = new BidiWorkerTarget(bidiWorker);
+      const target = new BidiWorkerTarget(bidiWorker, this.#logger);
       pageTargets.set(bidiWorker, target);
       this.trustedEmitter.emit(BrowserContextEvent.TargetCreated, target);
     });
@@ -181,6 +200,13 @@ export class BidiBrowserContext extends BrowserContext {
     });
   }
 
+  /**
+   * @internal
+   */
+  getTargetForPage(page: BidiPage): BidiPageTarget | undefined {
+    return this.#targets.get(page)?.[0];
+  }
+
   override async newPage(options?: CreatePageOptions): Promise<Page> {
     using _guard = await this.waitForScreenshotOperations();
 
@@ -199,8 +225,20 @@ export class BidiBrowserContext extends BrowserContext {
     if (this.#defaultViewport) {
       try {
         await page.setViewport(this.#defaultViewport);
-      } catch {
-        // No support for setViewport in Firefox.
+      } catch (error) {
+        // Tolerate not supporting `browsingContext.setViewport`. Only log it.
+        this.#logger?.(DEBUG_PREFIXES.error)?.(error);
+      }
+    }
+    if (options?.type === 'window' && options?.windowBounds !== undefined) {
+      try {
+        await this.browser().setWindowBounds(
+          context.windowId,
+          options.windowBounds,
+        );
+      } catch (error) {
+        // Tolerate not supporting `browser.setClientWindowState`. Only log it.
+        this.#logger?.(DEBUG_PREFIXES.error)?.(error);
       }
     }
 
@@ -216,7 +254,7 @@ export class BidiBrowserContext extends BrowserContext {
     try {
       await this.userContext.remove();
     } catch (error) {
-      debugError(error);
+      this.#logger?.(DEBUG_PREFIXES.error)?.(error);
     }
 
     this.#targets.clear();
@@ -262,11 +300,63 @@ export class BidiBrowserContext extends BrowserContext {
           // TODO: some permissions are outdated and setting them to denied does
           // not work.
           if (!permissionsSet.has(permission)) {
-            return result.catch(debugError);
+            return result.catch(error => {
+              this.#logger?.(DEBUG_PREFIXES.error)?.(error);
+            });
           }
           return result;
         },
       ),
+    );
+  }
+
+  override async setPermission(
+    origin: string | '*',
+    ...permissions: Array<{
+      permission: PermissionDescriptor;
+      state: PermissionState;
+    }>
+  ): Promise<void> {
+    if (origin === '*') {
+      throw new UnsupportedOperation(
+        'Origin (*) is not supported by WebDriver BiDi',
+      );
+    }
+    // Validate all descriptors before sending any commands, so that an
+    // unsupported descriptor does not leave permissions partially applied.
+    for (const {permission} of permissions) {
+      if (permission.allowWithoutSanitization) {
+        throw new UnsupportedOperation(
+          'allowWithoutSanitization is not supported by WebDriver BiDi',
+        );
+      }
+      if (permission.panTiltZoom) {
+        throw new UnsupportedOperation(
+          'panTiltZoom is not supported by WebDriver BiDi',
+        );
+      }
+      if (permission.userVisibleOnly) {
+        throw new UnsupportedOperation(
+          'userVisibleOnly is not supported by WebDriver BiDi',
+        );
+      }
+      if (permission.sysex) {
+        throw new UnsupportedOperation(
+          'sysex is not supported by WebDriver BiDi',
+        );
+      }
+    }
+    await Promise.all(
+      permissions.map(permission => {
+        this.#overrides.push({origin, permission: permission.permission.name});
+        return this.userContext.setPermissions(
+          origin,
+          {
+            name: permission.permission.name,
+          },
+          permission.state as Bidi.Permissions.PermissionState,
+        );
+      }),
     );
   }
 
@@ -280,7 +370,9 @@ export class BidiBrowserContext extends BrowserContext {
           },
           Bidi.Permissions.PermissionState.Prompt,
         )
-        .catch(debugError);
+        .catch(error => {
+          this.#logger?.(DEBUG_PREFIXES.error)?.(error);
+        });
     });
     this.#overrides = [];
     await Promise.all(promises);
@@ -320,7 +412,6 @@ export class BidiBrowserContext extends BrowserContext {
           // Chrome-specific properties.
           ...cdpSpecificCookiePropertiesFromPuppeteerToBidi(
             cookie,
-            'sameParty',
             'sourceScheme',
             'priority',
             'url',

@@ -19,10 +19,9 @@ import {
   resolveSystemExecutablePaths,
 } from './browser-data/browser-data.js';
 import {Cache} from './Cache.js';
-import {debug} from './debug.js';
+import type {LoggerFunction} from './debug.js';
+import {debug, DEBUG_PREFIXES, type Logger} from './debug.js';
 import {detectBrowserPlatform} from './detectPlatform.js';
-
-const debugLaunch = debug('puppeteer:browsers:launcher');
 
 /**
  * @public
@@ -59,16 +58,13 @@ export function computeExecutablePath(
   options: ComputeExecutablePathOptions,
 ): string {
   if (options.cacheDir === null) {
-    options.platform ??= detectBrowserPlatform();
-    if (options.platform === undefined) {
+    const platform = options.platform ?? detectBrowserPlatform();
+    if (platform === undefined) {
       throw new Error(
         `No platform specified. Couldn't auto-detect browser platform.`,
       );
     }
-    return executablePathByBrowser[options.browser](
-      options.platform,
-      options.buildId,
-    );
+    return executablePathByBrowser[options.browser](platform, options.buildId);
   }
 
   return new Cache(options.cacheDir).computeExecutablePath(options);
@@ -102,23 +98,31 @@ export interface SystemOptions {
  *
  * @public
  */
-export function computeSystemExecutablePath(options: SystemOptions): string {
-  options.platform ??= detectBrowserPlatform();
-  if (!options.platform) {
+export function computeSystemExecutablePath(
+  options: SystemOptions,
+  validatePath = true,
+): string {
+  const platform = options.platform ?? detectBrowserPlatform();
+  if (!platform) {
     throw new Error(
       `Cannot download a binary for the provided platform: ${os.platform()} (${os.arch()})`,
     );
   }
   const paths = resolveSystemExecutablePaths(
     options.browser,
-    options.platform,
+    platform,
     options.channel,
   );
+
   for (const path of paths) {
     try {
       accessSync(path);
       return path;
     } catch {}
+  }
+
+  if (!validatePath) {
+    return paths[0];
   }
   throw new Error(
     `Could not find Google Chrome executable for channel '${options.channel}' at:${paths.map(
@@ -186,11 +190,31 @@ export interface LaunchOptions {
    */
   detached?: boolean;
   /**
+   * Whether to spawn process with the {@link https://nodejs.org/api/child_process.html#child_processspawncommand-args-options | windowsHide}
+   * option. It only has an effect on Windows.
+   *
+   * @remarks
+   * Set it to `false` when launching a headful browser. `windowsHide` also
+   * hides the first window that the browser shows, and Chrome cannot show it
+   * again when it is launched with `--window-size` or `--window-position`.
+   *
+   * @defaultValue `true`
+   */
+  windowsHide?: boolean;
+  /**
    * A callback to run after the browser process exits or before the process
    * will be closed via the {@link Process.close} call (including when handling
    * signals). The callback is only run once.
    */
   onExit?: () => Promise<void>;
+  /**
+   * If provided, the process will be killed when the signal is aborted.
+   */
+  signal?: AbortSignal;
+  /**
+   * Replace the default internal logger with a custom one.
+   */
+  logger?: Logger;
 }
 
 /**
@@ -199,7 +223,10 @@ export interface LaunchOptions {
  * @public
  */
 export function launch(opts: LaunchOptions): Process {
-  return new Process(opts);
+  return new Process({
+    ...opts,
+    logger: opts.logger ?? debug,
+  });
 }
 
 /**
@@ -273,6 +300,7 @@ function unsubscribeFromProcessEvent(
 export class Process {
   #executablePath;
   #args: string[];
+  #logger?: LoggerFunction;
   #browserProcess: childProcess.ChildProcess;
   #exited = false;
   // The browser process can be closed externally or from the driver process. We
@@ -284,10 +312,23 @@ export class Process {
   #logs: string[] = [];
   #maxLogLinesSize = 1000;
   #lineEmitter = new EventEmitter();
+  #onAbort = (): void => {
+    this.kill();
+  };
+  #signal?: AbortSignal;
 
   constructor(opts: LaunchOptions) {
     this.#executablePath = opts.executablePath;
     this.#args = opts.args ?? [];
+    this.#logger = opts.logger?.(DEBUG_PREFIXES.launcher);
+
+    this.#signal = opts.signal;
+    if (this.#signal?.aborted) {
+      throw new Error(
+        this.#signal.reason ? this.#signal.reason : 'Launch aborted',
+      );
+    }
+    this.#signal?.addEventListener('abort', this.#onAbort, {once: true});
 
     opts.pipe ??= false;
     opts.dumpio ??= false;
@@ -299,31 +340,37 @@ export class Process {
     // process tree with `.kill(-pid)` command. @see
     // https://nodejs.org/api/child_process.html#child_process_options_detached
     opts.detached ??= process.platform !== 'win32';
+    opts.windowsHide ??= true;
     const stdio = this.#configureStdio({
       pipe: opts.pipe,
     });
 
     const env = opts.env || {};
 
-    debugLaunch(`Launching ${this.#executablePath} ${this.#args.join(' ')}`, {
-      detached: opts.detached,
-      env: Object.keys(env).reduce<Record<string, string | undefined>>(
-        (res, key) => {
-          if (key.toLowerCase().startsWith('puppeteer_')) {
-            res[key] = env[key];
-          }
-          return res;
-        },
-        {},
-      ),
-      stdio,
-    });
+    this.#logger?.(
+      `Launching ${this.#executablePath} ${this.#args.join(' ')}`,
+      {
+        detached: opts.detached,
+        windowsHide: opts.windowsHide,
+        env: Object.keys(env).reduce<Record<string, string | undefined>>(
+          (res, key) => {
+            if (key.toLowerCase().startsWith('puppeteer_')) {
+              res[key] = env[key];
+            }
+            return res;
+          },
+          {},
+        ),
+        stdio,
+      },
+    );
 
     this.#browserProcess = childProcess.spawn(
       this.#executablePath,
       this.#args,
       {
         detached: opts.detached,
+        windowsHide: opts.windowsHide,
         env,
         stdio,
       },
@@ -331,7 +378,7 @@ export class Process {
     this.#recordStream(this.#browserProcess.stderr!);
     this.#recordStream(this.#browserProcess.stdout!);
 
-    debugLaunch(`Launched ${this.#browserProcess.pid}`);
+    this.#logger?.(`Launched ${this.#browserProcess.pid}`);
     if (opts.dumpio) {
       this.#browserProcess.stderr?.pipe(process.stderr);
       this.#browserProcess.stdout?.pipe(process.stdout);
@@ -351,7 +398,7 @@ export class Process {
     }
     this.#browserProcessExiting = new Promise((resolve, reject) => {
       this.#browserProcess.once('exit', async () => {
-        debugLaunch(`Browser process ${this.#browserProcess.pid} onExit`);
+        this.#logger?.(`Browser process ${this.#browserProcess.pid} onExit`);
         this.#clearListeners();
         this.#exited = true;
         try {
@@ -390,6 +437,7 @@ export class Process {
     unsubscribeFromProcessEvent('SIGINT', this.#onDriverProcessSignal);
     unsubscribeFromProcessEvent('SIGTERM', this.#onDriverProcessSignal);
     unsubscribeFromProcessEvent('SIGHUP', this.#onDriverProcessSignal);
+    this.#signal?.removeEventListener('abort', this.#onAbort);
   }
 
   #onDriverProcessExit = (_code: number) => {
@@ -409,7 +457,6 @@ export class Process {
   };
 
   async close(): Promise<void> {
-    await this.#runHooks();
     if (!this.#exited) {
       this.kill();
     }
@@ -421,7 +468,7 @@ export class Process {
   }
 
   kill(): void {
-    debugLaunch(`Trying to kill ${this.#browserProcess.pid}`);
+    this.#logger?.(`Trying to kill ${this.#browserProcess.pid}`);
     // If the process failed to launch (for example if the browser executable path
     // is invalid), then the process does not get a pid assigned. A call to
     // `proc.kill` would error, as the `pid` to-be-killed can not be found.
@@ -431,14 +478,14 @@ export class Process {
       pidExists(this.#browserProcess.pid)
     ) {
       try {
-        debugLaunch(`Browser process ${this.#browserProcess.pid} exists`);
+        this.#logger?.(`Browser process ${this.#browserProcess.pid} exists`);
         if (process.platform === 'win32') {
           try {
             childProcess.execSync(
               `taskkill /pid ${this.#browserProcess.pid} /T /F`,
             );
           } catch (error) {
-            debugLaunch(
+            this.#logger?.(
               `Killing ${this.#browserProcess.pid} using taskkill failed`,
               error,
             );
@@ -455,7 +502,7 @@ export class Process {
           try {
             process.kill(processGroupId, 'SIGKILL');
           } catch (error) {
-            debugLaunch(
+            this.#logger?.(
               `Killing ${this.#browserProcess.pid} using process.kill failed`,
               error,
             );

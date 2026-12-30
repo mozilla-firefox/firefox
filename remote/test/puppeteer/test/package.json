@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "wireit",
-    "clean": "../tools/clean.mjs"
+    "clean": "node ../tools/clean.mjs"
   },
   "wireit": {
     "build": {
@@ -25,13 +25,14 @@
     }
   },
   "dependencies": {
-    "diff": "8.0.2",
+    "diff": "9.0.0",
     "mime": "4.1.0",
     "jpeg-js": "0.4.4",
-    "pixelmatch": "7.1.0",
+    "pixelmatch": "8.0.0",
     "pngjs": "7.0.0"
   },
   "devDependencies": {
-    "@types/pngjs": "6.0.5"
+    "@types/pngjs": "6.0.5",
+    "webmcp-types": "0.2.1"
   }
 }
