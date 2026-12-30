@@ -106,6 +106,15 @@ XPCOMUtils.defineLazyPreferenceGetter(
   Temporal.Duration.from({ seconds: 1 }).total("milliseconds")
 );
 
+XPCOMUtils.defineLazyPreferenceGetter(
+  lazy,
+  "autoStartFeaturePref",
+  "browser.ipProtection.features.autoStart",
+  false
+);
+
+const AUTOSTART_PREF = "browser.ipProtection.autoStartEnabled";
+
 export const ERRORS = Object.freeze({
   GENERIC: "generic-error",
   NETWORK: "network-error",
@@ -270,6 +279,7 @@ class IPPProxyManagerSingleton extends EventTarget {
   /** @type {{ promise: Promise<void>, controller: AbortController } | null} */
   #rotation = null;
   #activatedAt = 0;
+  #startConfirmationHandled = false;
 
   #rotationTimer = 0;
   #usageRefreshAbortController = null;
@@ -285,6 +295,22 @@ class IPPProxyManagerSingleton extends EventTarget {
     this.handleProxyErrorEvent = this.#handleProxyErrorEvent.bind(this);
     this.handleEvent = this.#handleEvent.bind(this);
     this.observeOfflineStatus = this.#observeOfflineStatus.bind(this);
+
+    // This prevents a specific bug: If auto-on is turned on and then
+    // VPN is manually activated for first time since browser launch,
+    // we would mistakenly show a message.
+    XPCOMUtils.defineLazyPreferenceGetter(
+      this,
+      "autoStartPref",
+      AUTOSTART_PREF,
+      false,
+      () => {
+        // Changed mid-session, so any activation from now on isn't a startup one.
+        this.#startConfirmationHandled = true;
+      }
+    );
+    // It doesn't update unless it's been called once, so call it once (and do nothing with it).
+    this.autoStartPref;
   }
 
   init() {
@@ -382,6 +408,23 @@ class IPPProxyManagerSingleton extends EventTarget {
 
   get mode() {
     return this.#connection?.mode ?? null;
+  }
+
+  get showConfirmationForBrowserStartup() {
+    if (this.#startConfirmationHandled) {
+      return false;
+    }
+
+    if (!this.isDefaultModeActive) {
+      return false;
+    }
+
+    // This function is called a couple times while starting up, but VPN is not yet active.
+    // Do not change startConfirmationHandled until after the VPN is activated, otherwise we
+    // prematurely set startConfirmationHandled, and never show the message.
+    this.#startConfirmationHandled = true;
+
+    return this.autoStartPref && lazy.autoStartFeaturePref;
   }
 
   /**
