@@ -236,9 +236,11 @@ async function checkURLInputStopsEditing(menu) {
 
   await rbs.click(emphasizedUrl);
   ok(isEditing(), "clicking on the URL starts editing it again");
+  AccessibilityUtils.setEnv({ mustHaveAccessibleRule: false });
   await rbs.click(
     rbs.mainView.querySelector("#report-broken-site-reason-selector-intro")
   );
+  AccessibilityUtils.resetEnv();
   ok(!isEditing(), "clicking elsewhere in the panel stops editing");
   is(rbs.url, url + "edited", "clicking elsewhere keeps the edited URL");
 
