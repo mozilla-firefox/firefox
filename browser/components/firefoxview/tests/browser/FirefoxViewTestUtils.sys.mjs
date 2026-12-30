@@ -74,7 +74,11 @@ async function openFirefoxViewTab(win) {
     fxviewTab?.linkedBrowser?.contentDocument?.readyState == "complete";
   let enteredPromise = alreadyLoaded
     ? Promise.resolve()
-    : TestUtils.topicObserved("firefoxview-entered");
+    : TestUtils.topicObserved(
+        "firefoxview-entered",
+        subject =>
+          subject == win.FirefoxViewHandler.tab?.linkedBrowser.contentWindow
+      );
 
   if (!fxviewTab?.selected) {
     testScope.info(

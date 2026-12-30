@@ -18,6 +18,16 @@ const tabURL3 = "data:,Tab3";
 const tabURL4 = "data:,Tab4";
 
 add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      // Load every restored tab up front, so selecting one doesn't show
+      // about:blank.
+      ["browser.sessionstore.restore_on_demand", false],
+      // Windows can report a window it just activated as occluded, which stops
+      // its tab switch from finishing.
+      ["widget.windows.window_occlusion_tracking.enabled", false],
+    ],
+  });
   origBrowserState = SessionStore.getBrowserState();
 });
 
@@ -52,58 +62,19 @@ function getAllSelectedTabURLs() {
 
 async function restoreWindow(win) {
   ok(win.document.hidden, "Top level window should be hidden");
-  let promiseSizeModeChange = BrowserTestUtils.waitForEvent(
-    win,
-    "sizemodechange"
-  );
-
-  // Check if we also need to wait for occlusion to be updated.
-  let promiseOcclusion;
-  let willWaitForOcclusion = win.isFullyOccluded;
-  if (willWaitForOcclusion) {
-    // Not only do we need to wait for the occlusionstatechange event,
-    // we also have to wait *one more event loop* to ensure that the
-    // other listeners to the occlusionstatechange events have fired.
-    // Otherwise, our browsing context might not have become active
-    // at the point where we receive the occlusionstatechange event.
-    promiseOcclusion = BrowserTestUtils.waitForEvent(
-      win,
-      "occlusionstatechange"
-    ).then(() => new Promise(resolve => SimpleTest.executeSoon(resolve)));
-  } else {
-    promiseOcclusion = Promise.resolve();
-  }
 
   info("Calling window.restore");
   win.restore();
-  // From browser/base/content/test/browser-general/browser_minimize.js:
-  // On Ubuntu `window.restore` doesn't seem to work, use a timer to make the
-  // test fail faster and more cleanly than with a test timeout.
-  info(
-    `Waiting for sizemodechange ${
-      willWaitForOcclusion ? "and occlusionstatechange " : ""
-    }event`
+  // On macOS, occlusion can keep the window hidden after its sizemodechange
+  // event, so wait for the state rather than the event.
+  await TestUtils.waitForCondition(
+    () => !win.document.hidden,
+    "Waiting for the restored window to be visible"
   );
-  let timer;
-  await Promise.race([
-    Promise.all([promiseSizeModeChange, promiseOcclusion]),
-    new Promise((resolve, reject) => {
-      // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-      timer = setTimeout(() => {
-        reject(
-          `timed out waiting for sizemodechange sizemodechange ${
-            willWaitForOcclusion ? "and occlusionstatechange " : ""
-          }event`
-        );
-      }, 5000);
-    }),
-  ]);
-  clearTimeout(timer);
-  ok(
-    win.gBrowser.selectedTab.linkedBrowser.docShellIsActive,
-    "Docshell should be active again"
+  await TestUtils.waitForCondition(
+    () => win.gBrowser.selectedTab.linkedBrowser.docShellIsActive,
+    "Waiting for the restored window's docshell to be active"
   );
-  ok(!win.document.hidden, "Top level window should be visible");
 }
 
 async function prepareOpenWindowsAndTabs(windowsData) {
@@ -120,11 +91,24 @@ async function prepareOpenWindowsAndTabs(windowsData) {
       };
     }),
   };
+  const stateRestored = TestUtils.topicObserved(
+    "sessionstore-browser-state-restored"
+  );
   await SessionStoreTestUtils.promiseBrowserState(browserState);
+  await stateRestored;
   await NonPrivateTabs.readyWindowsPromise;
   const selectedTabURLOrder = browserState.windows.map(winData => {
     return winData.tabs[winData.selected - 1].entries[0].url;
   });
+  // Session restore ends by focusing the first window, which would compete with
+  // the window switches below if it's still pending.
+  await TestUtils.waitForCondition(() => {
+    const { activeWindow } = Services.focus;
+    return (
+      activeWindow?.gBrowser &&
+      tabUrl(activeWindow.gBrowser.selectedTab) == selectedTabURLOrder[0]
+    );
+  }, "Waiting for session restore to focus the first window").catch(info);
   const windowByTabURL = new Map();
   for (let win of BrowserWindowTracker.orderedWindows) {
     windowByTabURL.set(tabUrl(win.gBrowser.selectedTab), win);
@@ -169,14 +153,14 @@ async function checkRecentTabList(browser, expected) {
   const tabsView = getRecentOpenTabsComponent(browser);
   const [openTabsCard] = getOpenTabsCards(tabsView);
   await openTabsCard.updateComplete;
+  await getTabRowsForCard(openTabsCard);
 
-  const tabListRows = await getTabRowsForCard(openTabsCard);
-  Assert.ok(tabListRows, "Found the tab list element");
-  let actual = Array.from(tabListRows).map(row => row.url);
-  await TestUtils.waitForCondition(
-    () => ObjectUtils.deepEqual(actual, expected),
-    "Waiting for tab list to hvae items with URLs in the expected order"
-  );
+  let actual;
+  await TestUtils.waitForCondition(() => {
+    actual = Array.from(openTabsCard.tabList.rowEls, row => row.url);
+    return ObjectUtils.deepEqual(actual, expected);
+  }, "Waiting for the tab list to have the expected order").catch(info);
+  Assert.deepEqual(actual, expected, "The tab list is in the expected order");
 }
 
 add_task(async function test_single_window_tabs() {
@@ -461,12 +445,16 @@ add_task(async function test_minimize_restore_windows() {
   );
 
   // then minimize the window, focusing the 1st window
-  info("Minimizing win2, leaving tab 3 selected");
   tabChangeRaised = BrowserTestUtils.waitForEvent(
     NonPrivateTabs,
     "TabRecencyChange"
   );
-  await minimizeWindow(win2);
+  if (BrowserTestUtils.canMinimize) {
+    info("Minimizing win2, leaving tab 3 selected");
+    await minimizeWindow(win2);
+  } else {
+    todo(false, "Minimizing a window is observable, bug 2063202");
+  }
   info("Focusing win1, where tab2 is selected - making it most recent");
   await switchToWindow(win1);
   await tabChangeRaised;
@@ -481,16 +469,17 @@ add_task(async function test_minimize_restore_windows() {
   await openFirefoxViewTab(win1).then(async viewTab => {
     const browser = viewTab.linkedBrowser;
     await checkRecentTabList(browser, [tabURL2, tabURL3, tabURL4, tabURL1]);
-    info(
-      "Restoring win2 and focusing it - which should make its selected tab most recent"
-    );
     tabChangeRaised = BrowserTestUtils.waitForEvent(
       NonPrivateTabs,
       "TabRecencyChange",
       false,
       event => event.detail.sourceEvents?.includes("activate")
     );
-    await restoreWindow(win2);
+    if (BrowserTestUtils.canMinimize) {
+      info("Restoring win2");
+      await restoreWindow(win2);
+    }
+    info("Focusing win2, which should make its selected tab most recent");
     await switchToWindow(win2);
     // make sure we wait for the activate event from OpenTabs.
     await tabChangeRaised;
@@ -498,7 +487,7 @@ add_task(async function test_minimize_restore_windows() {
     Assert.deepEqual(
       getAllSelectedTabURLs(),
       [tabURL3, fxViewURL],
-      `Window 2 was restored and has ${tabURL3} selected, window 1 remains at ${fxViewURL}`
+      `Window 2 is focused and has ${tabURL3} selected, window 1 remains at ${fxViewURL}`
     );
 
     info(
