@@ -57,6 +57,8 @@
   <string name="tab_manager_empty_synced_tabs_page_header">خالىغان ئۈسكۈنىدىن بەتكۈچنى ئاجرىتىدۇ</string>
   <!-- The supplementary text displayed on the synced tabs page when the user is not logged into an account. -->
   <string name="tab_manager_empty_synced_tabs_page_description">بارلىق ئۈسكۈنىڭىزدە قەدەمداشلانغان بەتكۈچنى باشقۇرۇش ئۈچۈن تىزىمغا كىرىڭ.</string>
+  <!-- Message displayed on the synced tabs section, displayed when the view is empty because the user is not signed in. Signing in populates the section with the list of tabs open on the user's other devices. -->
+  <string name="tab_manager_empty_synced_tabs_page_description_2">ئۈسكۈنىڭىزدىن ئوچۇق بەتكۈچنى كۆرۈش ئۈچۈن تىزىمغا كىرىڭ.</string>
   <!-- The action text displayed on the synced tabs page when the user is not logged into an account, prompting the user to sign into their account. When clicked, it takes the user to the account sign-in flow. -->
   <string name="tab_manager_empty_synced_tabs_page_sign_in_cta">تىزىمغا كىرىڭ</string>
   <!-- Text for the button used to show all stories -->
@@ -157,6 +159,8 @@
   <string name="recent_tabs_show_all">ھەممىنى كۆرسەت</string>
   <!-- Text for button in synced tab card that opens synced tabs tray -->
   <string name="recent_tabs_see_all_synced_tabs_button_text">قەدەمداشلانغان ھەممە بەتكۈچلەرنى كۆرسەت</string>
+  <!-- Text for the button in Synced tabs banner, displayed on the homepage. Tapping it opens the list of tabs open on the user's other devices. -->
+  <string name="recent_tabs_view_open_tabs_from_other_devices">باشقا ئۈسكۈنىدىكى ئوچۇق بەتكۈچنى كۆرسىتىدۇ</string>
   <!-- Accessibility description for device icon used for recent synced tab -->
   <string name="recent_tabs_synced_device_icon_content_description">قەدەمداشلانغان ئۈسكۈنە</string>
   <!-- Text for the dropdown menu to remove a recent synced tab from the homescreen -->
@@ -190,6 +194,12 @@
   <string name="customize_menu_cannot_hide_section">بۇ ئابزاسنى يوشۇرغىلى بولمايدۇ</string>
   <!-- Title of the screen where the user chooses which items of a menu section are shown in the menu and in which order. -->
   <string name="edit_menu_items">تىزىملىك تۈرى تەھرىر</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to move the Extensions item inside the "More" section, which is not supported. For "Extensions" use the term in browser_menu_extensions and for "More" use the term in browser_menu_more_settings, for consistency. -->
+  <string name="edit_menu_items_extensions_cannot_be_moved_into_more">كېڭەيتىلمىنى «تېخىمۇ كۆپ» كە يۆتكىگىلى بولمايدۇ</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
+  <string name="edit_menu_items_section_cannot_be_empty">دائىرە بوش قالمايدۇ</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide an item of the browser menu which cannot be hidden. -->
+  <string name="edit_menu_items_item_cannot_be_hidden">بۇ تىزىملىك توپچىنى يوشۇرغىلى بولمايدۇ</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">بەت تىزگىنى</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -291,12 +301,20 @@
   <string name="browser_menu_syncing_paused_caption">قەدەمداشلاش ۋاقىتلىق توختىدى</string>
   <!-- Browser menu caption label for an authenticated user -->
   <string name="browser_menu_signed_in_caption">زاپاسلاپ ۋە قەدەمداشلايدىغاننى باشقۇرىدۇ</string>
+  <!-- Browser menu: status label for an authenticated user who has turned on sync on this device -->
+  <string name="browser_menu_sync_on_caption">قەدەمداش ئوچۇق</string>
+  <!-- Browser menu: status label for an authenticated user who has turned off sync on this device -->
+  <string name="browser_menu_sync_off_caption">قەدەمداش تاقاق</string>
   <!-- Browser menu label that navigates to the Password screen -->
   <string name="browser_menu_passwords">ئىم</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
   <string name="browser_close_main_menu_handlebar_content_description">تىزىملىكنى ياپ</string>
   <!-- Content description (not visible, used by screen readers, etc.) for the heading of the menu opened from the customize menu screen to preview pending changes. It is read before the menu items. The items are shown for preview only and do nothing when tapped. -->
   <string name="browser_menu_preview_heading_content_description">تىزىملىكنى ئالدىن كۆزىتىش. بۇ جايدا تۈرنى ئاكتىپلىغىلى بولمايدۇ.</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the custom menu preview panel. -->
+  <string name="browser_close_custom_menu_preview_handlebar_content_description">ئىختىيارىي تىزىملىك ئالدىن كۆزىتىشنى ياپىدۇ</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the browser options panel. This options panel is displayed in simplified versions of the browser only (known as "custom tabs") and is equivalent to the main menu in the regular browser. -->
+  <string name="browser_custom_tab_menu_handlebar_content_description_2">توركۆرگۈ تاللانمىسىنى ياپىدۇ</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">ئىختىيارى بەتكۈچ تىزىملىك جەدۋىلىنى تاقايدۇ</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -337,6 +355,14 @@
   <string name="browser_menu_default_banner_title">%1$s نى كۆڭۈلدىكى توركۆرگۈگە تەڭشەيدۇ</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">تېز، شەخسىي ۋە سىز ئۈچۈن ياسالغان.</string>
+  <!-- Button in the banner prompting the user to set Firefox as their default browser (tapping it sets the app as default browser on the device) -->
+  <string name="browser_menu_default_banner_button">كۆڭۈلدىكىگە تەڭشە</string>
+  <!-- Title text in a banner displayed within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_title">سىزگە خاس تىزىملىك</string>
+  <!-- Subtext in a banner within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_subtitle">تەرتىپنى ئۆزگەرتىدۇ ياكى ئىشلەتمەيدىغاننى يوشۇرىدۇ.</string>
+  <!-- Label of the button in a banner within the menu to promote the customize menu feature. Tapping it opens the screen where the user can customize the menu. -->
+  <string name="browser_menu_customize_banner_button">ئىختىيارىي تىزىملىك</string>
   <!--
     Extensions management fragment
 
@@ -1035,6 +1061,8 @@
   <string name="browser_menu_customize_homepage">باش بەتنى خاسلاشتۇر</string>
   <!-- Title for the customize home screen section with sponsored shortcuts. -->
   <string name="customize_toggle_contile">قوللايدىغان تېزلەتمىلەر</string>
+  <!-- Label for the Customize Home preference toggle that shows or hides the Wrexham widget on the homepage. The widget shows matches and scores for the Wrexham AFC football club, which is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”. -->
+  <string name="customize_toggle_wrexham_widget">Wrexham ئەپچە</string>
   <!--
     Wallpapers
 
@@ -1171,16 +1199,38 @@
   <string name="preferences_manage_account_summary">ئىم ئۆزگەرتىش، سانلىق مەلۇمات توپلىمىنى باشقۇرۇش ياكى ھېسابات ئۆچۈرۈش</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">ھازىر قەدەمداشلا</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails -->
+  <string name="account_sync_error_title">سانلىق مەلۇماتىڭىزنى قەدەمداشلىيالمىدى</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails because the user needs to re-authenticate -->
+  <string name="account_error_title">ھېساب خاتالىقى. قەدەمداشلاشنى داۋاملاشتۇرۇشتا قايتا تىزىمغا كىرىڭ.</string>
+  <!-- Sync preferences - Body of the sync error message. %1$s is the date of the last successful sync. -->
+  <string name="account_error_last_sync">ئاخىرقى قەدەمداش: %1$s</string>
+  <!-- Sync preferences - Body of the sync error message. Displayed after "Last sync:" (account_error_last_sync) instead of a date, when the account has never successfully synced in the past. -->
+  <string name="account_error_never_synced">ھەرگىز</string>
+  <!-- Sync preferences - Link button in the sync error message. Clicking it retries syncing. -->
+  <string name="account_sync_error_retry">قايتا سىنا</string>
   <!-- Preference category for sync -->
   <string name="preferences_sync_category">قەدەمداش تاللىنىدۇ</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">قەدەمداشلانغان سانلىق مەلۇمات</string>
+  <!-- Title of the section in account settings that lists the types of data (bookmarks, history, passwords...) the user can choose to sync. These choices only apply to the current device. -->
+  <string name="preferences_category_sync_2">بۇ ئۈسكۈنىدە نېمىنى قەدەمداشلايدىغانلىقىنى باشقۇرىدۇ</string>
+  <!-- Body of the sync update banner in account settings. Explains that the user's sync preferences affect only the current device. -->
+  <string name="per_device_sync_notice_message">قەدەمداش تاللىشىڭىز ئەمدى پەقەت مۇشۇ ئۈسكۈنىگىلا قوللىنىلىدۇ.</string>
+  <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
+  <string name="per_device_sync_notice_learn_more">تەپسىلاتى</string>
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
   <string name="preferences_enable_sync_title">بۇ ئۈسكۈنىنى قەدەمداشلايدۇ</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
   <string name="preferences_enable_sync_summary_sync_enabled">سانلىق مەلۇماتىڭىز زاپاسلاندى ۋە قەدەمداشلانغان ئۈسكۈنىدە ئىشلەتكىلى بولىدۇ.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">ھېسابىڭىزدىكى ساقلانغان ئۇچۇرنى ئىشلىتىدۇ.</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">بۇ ئۈسكۈنىدە قەدەمداشنى تاقامدۇ؟</string>
+  <!-- Message shown before turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_message">بۇ ئۈسكۈنىدىكى سانلىق مەلۇمات ھېسابىڭىز بىلەن قەدەمداشلاشنى توختىتىدۇ. ھېچقانداق سانلىق مەلۇمات ئۆچۈرۈلمەيدۇ.</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">قەدەمداشلاشنى تاقا</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">باغلانغان بارلىق ئۈسكۈنىلەردە قەدەمداشلىنىدىغاننى باشقۇرىدۇ</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -1596,6 +1646,8 @@
   <string name="create_tab_group_content_description">بەتكۈچ گۇرۇپپىسى قۇر</string>
   <!-- Text for the tab search bar placeholder -->
   <string name="tab_manager_search_bar_placeholder">بەتكۈچ ئىزدەيدۇ</string>
+  <!-- Text for the tab search bar placeholder when searching open private tabs -->
+  <string name="tab_manager_search_bar_placeholder_private">شەخسىي بەتكۈچىڭىزنى ئىزدەيدۇ</string>
   <!-- Text shown in the menu to view recently closed tabs -->
   <string name="tab_tray_menu_recently_closed">يېقىندا تاقالغان بەتكۈچلەر</string>
   <!-- Text shown in the menu to select all tabs. -->
@@ -1690,6 +1742,8 @@
   <string name="create_tab_group_form_default_name">%d-گۇرۇپپا</string>
   <!-- Label for the tab group name field in the bottom sheet to create or edit a tab group. -->
   <string name="create_tab_group_name_label">ئىسمى</string>
+  <!-- Create or edit tab group: Accessibility label for the set of color options that the user can pick from to assign to the tab group. -->
+  <string name="create_tab_group_color_label">رەڭ</string>
   <!-- Title for adding more tabs to a tab group. -->
   <string name="add_to_tab_group_title">قوش</string>
   <!-- Content Description for closing the "Add to Tab Group" panel. -->
@@ -1757,6 +1811,8 @@
     when tapped, tabs are displayed in an expanded grid or list view, taking up the full screen.
   -->
   <string name="tab_groups_strip_expand_group_content_description">بەتكۈچنى پۈتۈن ئېكراندا كۆرسىتىش ئۈچۈن يايىدۇ</string>
+  <!-- Content description (not visible, for screen readers etc.) for a tab's icon in the tab bar (which lists all the open tabs in the group). Tapping it switches to the corresponding tab. %1$s is the page title, or its URL when the page has no title (e.g. for the homepage, it would read "Homepage tab"). -->
+  <string name="tab_groups_strip_tab_content_description">%1$s بەتكۈچ</string>
   <!-- Text shown on the edit button for a tab group on the three dot menu -->
   <string name="tab_group_three_dot_menu_edit">تەھرىر</string>
   <!-- Text shown on the ungroup button for a tab group on the three dot menu -->
@@ -2632,8 +2688,12 @@
   <string name="preference_summary_delete_browsing_data_on_quit_2">باش تىزىملىكتىن «چېكىن» نى تاللىغاندا توركۆرگۈ سانلىق مەلۇماتلىرىنى ئاپتوماتىك ئۆچۈرىدۇ</string>
   <!-- Title text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_title">ئۆچۈرىدىغان ۋاقىت دائىرىسى</string>
+  <!-- Title of the confirmation dialog shown when the user deletes history. The dialog lets users pick a time range to delete. -->
+  <string name="delete_history_prompt_title_2">تارىخنى ئۆچۈرەمدۇ؟</string>
   <!-- Body text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_body_2">تارىخ خاتىرىسى (باشقا ئۈسكۈنىلەردىن قەدەمداشلىغان تارىخ خاتىرىسىنىمۇ ئۆز ئىچىگە ئالىدۇ) نى ئۆچۈرىدۇ</string>
+  <!-- Message of the confirmation dialog shown when the user deletes history. History is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="delete_history_prompt_body_3">بۇ مەشغۇلات %s دىن تارىخ خاتىرىسىنى ئۆچۈرىدۇ، باشقا ئۈسكۈنىدىن قەدەمداشلىغان تارىخ خاتىرىسىنىمۇ ئۆز ئىچىگە ئالىدۇ.</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->
   <string name="delete_history_prompt_button_last_hour">ئاخىرقى سائەت</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for today and yesterday. -->
@@ -2642,6 +2702,8 @@
   <string name="delete_history_prompt_button_everything">ھەممىسى</string>
   <!-- Dialog message to the user asking to delete browsing data. %s is the name of the app (for example "Firefox"). -->
   <string name="delete_browsing_data_prompt_message_3">%s تاللانغان توركۆرگۈ زىيارەت سانلىق مەلۇماتلىرىنى ئۆچۈرۈۋېتىدۇ.</string>
+  <!-- Message of the confirmation dialog shown when the user deletes the browsing data selected in the "Delete browsing data" settings. -->
+  <string name="delete_browsing_data_prompt_message_4">تاللىغان زىيارەت سانلىق مەلۇماتىنى ئۆچۈرەمدۇ؟</string>
   <!-- Text for the cancel button for the data deletion dialog -->
   <string name="delete_browsing_data_prompt_cancel">ۋاز كەچ</string>
   <!-- Text for the allow button for the data deletion dialog -->
@@ -2694,6 +2756,8 @@
   <string name="sign_out_dialog_title">ھېسابىڭىزدىن تىزىمدىن چىقامدۇ؟</string>
   <!-- Body of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_message">قەدەمداشلانغان سانلىق مەلۇمات ھېسابىڭىزدا ساقلىنىدۇ.</string>
+  <!-- Message of the confirmation dialog shown when the user signs out of their account. %s is the name of the app (for example "Firefox"). -->
+  <string name="sign_out_dialog_message_2">%s بۇ ئۈسكۈنىنى ھېساباتىڭىز بىلەن قەدەمداشلاشنى توختىتىدۇ. زىيارەت سانلىق مەلۇماتىڭىز بۇ ئۈسكۈنىدە ساقلىنىدۇ.</string>
   <!-- Text for the primary action button of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_confirm_button">تىزىمدىن چىق</string>
   <!-- Option to continue signing out of account shown in confirmation dialog to sign out of account -->
@@ -2725,6 +2789,8 @@
   </plurals>
   <!-- Text shown on the trackers blocked card when no trackers have been blocked yet -->
   <string name="trackers_blocked_empty">قوغدالدىڭىز</string>
+  <!-- Blocked trackers badge: Option displayed if the user long-presses the badge. Tapping it removes the badge (hides it from view). Screen readers also use it to describe the long press, as in “Double tap and hold to Remove”. -->
+  <string name="trackers_blocked_menu_item_remove">چىقىرىۋەت</string>
   <!-- Text shown below the trackers blocked card with typing animation -->
   <string name="help_catch_trackers">ئىزلىغۇچىنى تۇتۇشقا ياردەم قىلىڭ</string>
   <!-- Preference for enhanced tracking protection for the standard protection settings -->
@@ -3062,6 +3128,8 @@
   <string name="saved_login_hide_password">ئىم يوشۇر</string>
   <!-- Message displayed in biometric prompt displayed for authentication before allowing users to view their passwords -->
   <string name="logins_biometric_prompt_message_2">ساقلانغان پارولىڭىزنى كۆرۈش ئۈچۈن قۇلۇپ ئېچىڭ</string>
+  <!-- Message displayed in the authentication prompt shown, asking the user to unlock the device in order to use autofill with saved passwords. -->
+  <string name="logins_biometric_prompt_autofill_message">ساقلانغان ئىمنى ئىشلىتىشتە قۇلۇپ ئېچىش كېرەك</string>
   <!-- Button for unlocking logins on the biometric lock screen -->
   <string name="logins_biometric_unlock_button">قۇلۇپ ئاچ</string>
   <!-- Button for leaving logins on the biometric lock screen -->
@@ -3088,6 +3156,12 @@
   <string name="saved_logins_menu_dropdown_chevron_icon_content_description_2">ئىم تىزىملىكىنى تەرتىپلە</string>
   <!-- Label for button to import passwords from file. -->
   <string name="passwords_import_menu_button">ھۆججەتتىن ئەكىر</string>
+  <!-- Snackbar message shown when password import finished successfully -->
+  <string name="passwords_import_snackbar_success">مۇۋەپپەقىيەتلىك ئەكىرىلدى</string>
+  <!-- Snackbar message shown when password import fails (general error, no specific reason provided) -->
+  <string name="passwords_import_snackbar_failure_general">ئىم ئەكىرەلمەيدۇ. قايتا سىناڭ.</string>
+  <!-- Snackbar message shown when password import fails when the format of the import file is not supported -->
+  <string name="passwords_import_snackbar_failure_unsupported_type">ئىم ئەكىرەلمىدى. ھۆججەت پىچىمىنى قوللىمايدۇ.</string>
   <!--
     Email Masks
 
@@ -3128,8 +3202,28 @@
   <string name="ip_protection_learn_more">تەپسىلاتى</string>
   <!-- Label for the monthly data allowance section on the browser VPN settings screen -->
   <string name="ip_protection_data_limit_label">ئايلىق سانلىق مەلۇمات چەكلىمىسى</string>
+  <!--
+    Title for the VPN data reset upsell card that is shown when a user is using VPN without a Firefox account and their data gets refreshed.
+    %1$s is the data limit in gigabytes that they are allowed to use without an account (e.g 50)
+  -->
+  <string name="ip_protection_settings_message_gpi_reset_upsell_title">VPN ئېقىمىدىن %1$sGB يېڭىلاندى ۋە ئىشلىتىشكە تەييار</string>
+  <!-- Message for the VPN data reset upsell card that is shown when a user is using VPN without a Firefox account, and their data gets refreshed. -->
+  <string name="ip_protection_settings_message_gpi_reset_upsell_message">قوشۇمچە شەخسىيەت قوغداش ئۈچۈن VPN يەنى مەۋھۇم شەخسىي تورنى ئېچىڭ، ھەر ئايدا ھەقسىز ئېقىم بار.</string>
   <!-- Accessibility description for the button that closes promotional banners or messages on the VPN settings screen (without triggering any effect) -->
   <string name="ip_protection_settings_message_dismiss">بولدىلا</string>
+  <!--
+    Title for the VPN sign-in upsell message.
+    %1$s is the VPN data limit in gigabytes after signing in (for example, 50).
+  -->
+  <string name="ip_protection_settings_message_gpi_upsell_title">VPN سانلىق مەلۇمات چەكلىمىسىنى %1$s GB غا ئۆستۈرىدۇ</string>
+  <!-- Action label for the VPN sign-in upsell message. -->
+  <string name="ip_protection_settings_message_gpi_upsell_action">تىزىمغا كىرىڭ</string>
+  <!--
+    Data usage shown on the browser VPN settings screen.
+    %1$.1f is the data remaining in GB (for example "8.3"). The remaining amount and its unit are shown in bold; keep the <b> and </b> tags around them
+    %2$.1f is the total monthly allowance in GB (for example "50.0").
+  -->
+  <string name="ip_protection_data_limit_value_styled"><![CDATA[<b>%1$.1f GB</b> / %2$.1f GB قالدى]]></string>
   <!--
     Data usage shown on the browser VPN settings screen.
     %1$.1f is the data remaining in GB (for example "8.3").
@@ -3155,6 +3249,8 @@
   <string name="ip_protection_menu_paused">ۋاقىتلىق توختىدى</string>
   <!-- Badge label shown in the menu item when the browser VPN has an error -->
   <string name="ip_protection_menu_error">خاتالىق</string>
+  <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it. Tapping the badge opens the VPN settings screen. -->
+  <string name="ip_protection_menu_try_vpn_cta_2">سىنا</string>
   <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it -->
   <string name="ip_protection_menu_try_vpn_cta">سىناش ھەقسىز</string>
   <!-- Content description for the chevron button that opens the browser VPN settings screen -->
@@ -3311,6 +3407,8 @@
   <string name="credit_cards_delete_card_button">كارتىنى ئۆچۈر</string>
   <!-- The text for the confirmation message of "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_confirmation_2">كارتىنى ئۆچۈرەمدۇ؟</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved payment card. This card is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="credit_cards_delete_dialog_confirmation_3">بۇ كارتىنى بارلىق قەدەمداشلانغان ئۈسكۈنىڭىزدىكى %s دىن چىقىرىۋېتەمدۇ؟</string>
   <!-- The text for the positive button on "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_button">ئۆچۈر</string>
   <!-- The title for the "Save" menu item for saving a credit card -->
@@ -3349,6 +3447,8 @@
   <string name="automotive_authentication_setup_dialog_set_up_now">ھازىر تەڭشە</string>
   <!-- Secondary button of the dialog shown on Android Automotive OS (in cars). Tapping closes the dialogue and cancels the action that triggered the dialogue. -->
   <string name="automotive_authentication_setup_dialog_cancel">ۋاز كەچ</string>
+  <!-- Title of the authentication prompt shown on Android Automotive OS (in cars) before allowing users to sign in to their account, which syncs their saved passwords and payment methods to the car -->
+  <string name="automotive_authentication_sign_in_prompt_title">قۇلۇپ ئېچىلسا تىزىمغا كىرىدۇ</string>
   <!-- Title of PIN verification dialog to direct users to re-enter their device credentials to access their credit cards -->
   <string name="credit_cards_biometric_prompt_message_pin">ئۈسكۈنىڭىزنىڭ قۇلۇپىنى ئېچىڭ</string>
   <!-- Message displayed in biometric prompt for authentication, before allowing users to use their stored payment method information -->
@@ -3423,6 +3523,8 @@
   <string name="addresses_cancel_button">ۋاز كەچ</string>
   <!-- The title for the "Delete address" confirmation dialog -->
   <string name="addressess_confirm_dialog_message_2">بۇ ئادرېسنى ئۆچۈرەمدۇ؟</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved address. The address is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="addresses_confirm_dialog_message_3">بۇ ئادرېسنى بارلىق قەدەمداشلانغان ئۈسكۈنىڭىزدىكى %s دىن چىقىرىۋېتەمدۇ؟</string>
   <!-- The text for the positive button on "Delete address" dialog -->
   <string name="addressess_confirm_dialog_ok_button">ئۆچۈر</string>
   <!-- The text for the negative button on "Delete address" dialog -->
@@ -3491,6 +3593,8 @@
   <string name="browser_menu_remove_from_shortcuts">تېزلەتمىدىن چىقىرىۋەت</string>
   <!-- Message in delete confirmation dialog for password -->
   <string name="login_deletion_confirmation_2">بۇ ئىمنى راستىنلا ئۆچۈرەمسىز؟</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved password. The password is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="login_deletion_confirmation_3">بۇ ئىمنى بارلىق قەدەمداشلانغان ئۈسكۈنىڭىزدىكى %s دىن چىقىرىۋېتەمدۇ؟</string>
   <!-- The page title for editing a saved password. -->
   <string name="edit_2">ئىم تەھرىر</string>
   <!-- The page title for adding new password. -->
@@ -3525,6 +3629,8 @@
   <string name="synced_tabs_reauth">قايتا دەلىللەڭ.</string>
   <!-- Text displayed when user has disabled tab syncing in Firefox Sync Account -->
   <string name="synced_tabs_enable_tab_syncing">بەتكۈچ قەدەمداشنى قوزغىتىڭ.</string>
+  <!-- Message on the synced tabs page of the tabs tray, shown when the user has turned off tab syncing on this device. -->
+  <string name="synced_tabs_tab_syncing_off">بەتكۈچ قەدەمداشلاش تاقاق.</string>
   <!-- Text displayed when user has no tabs that have been synced -->
   <string name="synced_tabs_no_tabs" tools:ignore="BrandUsage">كونا ئۈسكۈنىڭىزدە Firefox دا ھېچقانداق بەتكۈچ ئاچمىغان.</string>
   <!-- Text displayed in the synced tabs screen when a user is not signed in to Firefox Sync describing Synced Tabs -->
@@ -3570,6 +3676,8 @@
   <string name="homepage_shortcuts_popular_sites">ئالقىشلىق تور بېكەت</string>
   <!-- Label for the preference to show the shortcuts for the most visited top sites on the homepage -->
   <string name="top_sites_toggle_top_recent_sites_4">تېزلەتمە</string>
+  <!-- Label for the preference to show frequently visited sites as shortcuts on the browser homepage -->
+  <string name="top_sites_toggle_frequently_visited_sites">كۆپ زىيارەت قىلىنىدىغان تور بېكەت</string>
   <!-- Title text displayed in the rename top site dialog. -->
   <string name="top_sites_rename_dialog_title">ئىسمى</string>
   <!-- Hint for renaming title of a shortcut -->
@@ -4050,6 +4158,66 @@
     <item quantity="one">بۇ ھەپتە %1$d ئىزلىغۇچ توسۇلغان</item>
     <item quantity="other">بۇ ھەپتە %1$d ئىزلىغۇچ توسۇلغان</item>
   </plurals>
+  <plurals name="trackers_blocked_panel_num_trackers_blocked_last_30_days">
+    <!--
+      Text for displaying the number of trackers blocked in the last 30 days in the trackers blocked panel. Tapping it opens the protections dashboard.
+      %1$d is the number of trackers blocked in the last 30 days.
+    -->
+    <item quantity="one">ئۆتكەن 30 كۈندە %1$d ئىزلىغۇچ توسۇلدى</item>
+    <item quantity="other">ئۆتكەن 30 كۈندە %1$d ئىزلىغۇچ توسۇلدى</item>
+  </plurals>
+  <!-- Protections dashboard - Header displayed next to the back arrow button. Only shown in the detailed view for a tracker category. Indicates the user can tap the arrow to go back to the dashboard. -->
+  <string name="protections_dashboard_title">قوغداش باشقۇرۇش تاختىسى</string>
+  <!--
+    Protections dashboard - Category details (empty state). Message displayed no tracker domains have been recorded yet for the category the user selected.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_tracker_category_no_details">ھازىر %1$s ئىزلىغۇچ توسۇلغان دائىرە ئىسمىنى خاتىرىلەيدۇ. تور زىيارىتى جەريانىدا ئۇلارنى بۇ جايدا كۆرەلەيسىز.</string>
+  <!--
+    Protections dashboard - Category details (empty state) for fingerprinters. Message displayed when no domains of known fingerprinters have been recorded. Domains of suspected fingerprinters are never recorded, but they are included in the number of blocked fingerprinters.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_fingerprinters_no_details">%1$s توسقان بىلىدىغان بارماق ئىزى بار ئىزچىنىڭ دائىرى ئىسمىنى بۇ جايدا كۆرسىتىدۇ ئەمما ئۇلارنىڭ دائىرە ئىسمى خاتىرىلەنمەيدۇ.</string>
+  <plurals name="protections_dashboard_blocked_cross_site_cookies">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cross-site tracking cookies.
+      %1$d is the number of blocked cross-site tracking cookies.
+    -->
+    <item quantity="one">%1$d بېكەت ھالقىغان ئىزلاش ساقلانمىسى توسۇلدى</item>
+    <item quantity="other">%1$d بېكەت ھالقىغان ئىزلاش ساقلانمىسى توسۇلدى</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_social_media_trackers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked social media trackers.
+      %1$d is the number of blocked social media trackers.
+    -->
+    <item quantity="one">%1$d ئىجتىمائىي تاراتقۇ ئىزلىغۇچ توسۇلدى</item>
+    <item quantity="other">%1$d ئىجتىمائىي تاراتقۇ ئىزلىغۇچ توسۇلدى</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_fingerprinters">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked fingerprinters.
+      %1$d is the number of blocked fingerprinters.
+    -->
+    <item quantity="one">%1$d بارماق ئىزى توسۇلدى</item>
+    <item quantity="other">%1$d بارماق ئىزى توسۇلدى</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_tracking_content">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked tracking content.
+      %1$d is the number of blocked tracking content items.
+    -->
+    <item quantity="one">%1$d ئىز لاش مەزمۇنى توسۇلدى</item>
+    <item quantity="other">%1$d ئىز لاش مەزمۇنى توسۇلدى</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_cryptominers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cryptominers.
+      %1$d is the number of blocked cryptominers.
+    -->
+    <item quantity="one">%1$d شىفىرلىق پۇل قازغۇچ توسۇلدى</item>
+    <item quantity="other">%1$d شىفىرلىق پۇل قازغۇچ توسۇلدى</item>
+  </plurals>
   <!--
     Description text for a dialog confirming whether the user wants to delete all data for current site.
     %s is a placeholder for the base domain of website.
@@ -4074,6 +4242,8 @@
   <string name="connection_security_panel_verified_by">دەلىللىگۈچى %s</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the protections dashboard to the bottom of the screen and close it. -->
   <string name="tracker_protections_dashboard_close_handlebar_content_description">باشقۇرۇش تاختىسىنى تاقاش</string>
+  <!-- Button in the protections dashboard. Tapping it opens a screen where the user can confirm they want to delete all past cookies and site data. -->
+  <string name="tracker_protections_dashboard_clear_cookies_and_site_data">ساقلانما ۋە تور بېكەت سانلىق مەلۇماتىنى ئۆچۈرىدۇ</string>
   <!--
     Text for the connection security panel when the site uses a QWAC.
     %s is a placeholder for the organization for which the certificate was issued.
@@ -4561,6 +4731,35 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">سىز %1$s ھەققىدە مول بىلىمگە ئېرىشەلەيسىز.</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">بۇ جاي</string>
+  <!--
+    Sports widget
+
+    Name of the football club shown in the Wrexham widget header, the Wrexham wallpapers section title and the title of shared match pages. Wrexham AFC is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”.
+  -->
+  <string name="wrexham_afc_team_name">Wrexham AFC</string>
+  <!--
+    Title of the sports widget, displayed when the user is being onboarded to the wrexham widget.
+    %1$s is the team name (for example, "Wrexham AFC")..
+  -->
+  <string name="wrex_widget_onboarding_title">%1$s كوماندىسىنىڭ ئەھۋالىنى كۆزىتىدۇ</string>
+  <!--
+    Body of the sports widget, displayed when the user is being onboarded to the Wrexham widget.
+    Includes results, live scores for the Wrexham AFC club.
+  -->
+  <string name="wrex_widget_onboarding_description">شۇئان مۇسابىقە يېڭىلانما ئۇچۇرى ۋە باشقىلارغا ئېرىشىدۇ.</string>
+  <!-- Label for the button in the Wrexham sports widget. -->
+  <string name="wrex_widget_get_started">باشلايلى</string>
+  <!--
+    Title of the sports widget, displayed when the current season is over and there are no upcoming matches. Similar to the expression
+    "until next time" used at the end of a show, it uses playful language and the match "kick-off" reference to convey that the widget will be
+    back with matches and standings when the next season starts.
+  -->
+  <string name="wrex_widget_offboarding_title">كېيىنكى مۇسابىقە باشلانغۇچە</string>
+  <!--
+    Body of the sports widget, displayed when the current season is over and there are no upcoming matches. Conveys the user should come back
+    later for match information (when the next season starts).
+  -->
+  <string name="wrex_widget_offboarding_description">سەل تۇرۇپ قايتىپ كېلىپ كېيىنكى مۇسابىقىنى تەكشۈرۈڭ</string>
   <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">شۇئان</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
@@ -4573,6 +4772,8 @@
   <string name="wrex_widget_match_canceled">بىكار قىلىندى</string>
   <!-- Sports widget action label to refresh match data after an error. -->
   <string name="wrex_widget_error_refresh">يېڭىلا</string>
+  <!-- Sports widget menu item that opens the team's matches and results page. -->
+  <string name="wrex_widget_matches_and_results">مۇسابىقە ۋە نەتىجە</string>
   <!-- Sports widget menu item to view the team's match results. -->
   <string name="wrex_widget_results">نەتىجە</string>
   <!-- Sports widget menu item to view the league standings table. -->
@@ -4581,6 +4782,10 @@
   <string name="wrex_widget_wallpapers">تام قەغىزى</string>
   <!-- Sports widget menu item to remove the widget from the homepage. -->
   <string name="wrex_widget_remove_widget">ئەپچىنى چىقىرىۋەت</string>
+  <!-- Label shown on sports widget button to open the full calendar on the league webpage. -->
+  <string name="wrex_widget_full_calendar">تولۇق يىلنامە</string>
+  <!-- Title used when sharing the team's matches page from the sports widget. %1$s is the app name (for example, "Firefox") and %2$s is the team name (for example, "Wrexham AFC"). -->
+  <string name="wrex_widget_share_title">%1$s - %2$s</string>
   <!-- Sports widget match status label shown at full-time (abbreviated) - indicates the match has ended, after regulation and extra time have been played -->
   <string name="wrex_widget_match_full_time_short">ئاخىرقى مۇسابىقە</string>
   <!-- Sports widget match status label shown during half-time of a match. -->
@@ -4704,6 +4909,12 @@
   <string name="lens_opt_out_description">Google Lens دىن نەتىجىگە ئېرىشىش ئۈچۈن بىر سۈرەت تاللاڭ ياكى كامېرايىڭىزنى ئىشلىڭ.</string>
   <!-- Text of the link in the first-run Google Lens bottom sheet that opens the Search settings page -->
   <string name="lens_opt_out_settings_link">Google Lens تەڭشىكى</string>
+  <!-- Button in Google Lens panel (first run). Tapping it confirms the user wants to proceed with Google Lens, which closes the panel and opens the camera app on the device. -->
+  <string name="lens_opt_out_try_google_lens_button">Google Lens نى سىناپ بېقىڭ</string>
+  <!-- Button in the Google Lens panel (first run). Tapping it dismisses the Google Lens panel and opens the QR code scanner instead. -->
+  <string name="lens_opt_out_scan_qr_code_button">QR كودىنى تارا</string>
+  <!-- Button in Google Lens panel (first run). Indicates the user wants to access the QR code scanner as the default option, instead of Google Lens. Tapping it dismisses the panel, turns Google Lens off for the user, and opens the QR code scanner (the QR scanner will open by default in future runs). -->
+  <string name="lens_opt_out_always_use_qr_scanner_button">ھەمىشە QR كود تاراشنى ئىشلەت</string>
   <!-- Button in the first-run Google Lens bottom sheet that dismisses it and starts the camera -->
   <string name="lens_opt_out_try_it_now_button">ھازىر سىنا</string>
   <!-- Button in the first-run Google Lens bottom sheet that leaves Google Lens without using it -->

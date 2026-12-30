@@ -848,7 +848,7 @@
   <!-- Preference for changing where the AddressBar is positioned -->
   <string name="preferences_toolbar_2">Umiestnenie panela s adresou</string>
   <!-- Preference for changing toolbar layout -->
-  <string name="preferences_toolbar_layout">Rozloženie panela nástrojov</string>
+  <string name="preferences_toolbar_layout">Rozloženie panela s nástrojmi</string>
   <!-- Preference for changing default theme to dark or light mode -->
   <string name="preferences_theme">Téma vzhľadu</string>
   <!-- Preference for customizing the home screen -->

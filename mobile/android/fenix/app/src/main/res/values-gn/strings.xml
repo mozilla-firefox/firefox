@@ -143,6 +143,8 @@
   <string name="home_screen_shortcut_open_new_private_tab_2">Tendayke pyahu ñemigua</string>
   <!-- Shortcut action to open Passwords screen -->
   <string name="home_screen_shortcut_passwords">Ñe’ẽñemi</string>
+  <!-- Shortcut action to open the app icon selection screen -->
+  <string name="home_screen_shortcut_app_icon">Tembiporu’i ra’ãnga’i</string>
   <!-- Shortcut action to open uninstall survey -->
   <string name="home_screen_shortcut_uninstall_survey">Eipe’aite, ¿mba’ére?</string>
   <!--
@@ -155,6 +157,8 @@
   <string name="recent_tabs_show_all">Techaukapaite</string>
   <!-- Text for button in synced tab card that opens synced tabs tray -->
   <string name="recent_tabs_see_all_synced_tabs_button_text">Ehechapaite tendayke mbojuehepyre</string>
+  <!-- Text for the button in Synced tabs banner, displayed on the homepage. Tapping it opens the list of tabs open on the user's other devices. -->
+  <string name="recent_tabs_view_open_tabs_from_other_devices">Ehecha tendayke ijurujáva ambue mba’e’okagua</string>
   <!-- Accessibility description for device icon used for recent synced tab -->
   <string name="recent_tabs_synced_device_icon_content_description">Mba’e’oka mbojuehepyre</string>
   <!-- Text for the dropdown menu to remove a recent synced tab from the homescreen -->
@@ -289,6 +293,10 @@
   <string name="browser_menu_syncing_paused_caption">Ñembojuehe mombytapyre</string>
   <!-- Browser menu caption label for an authenticated user -->
   <string name="browser_menu_signed_in_caption">Eñangareko eykeko ha embojuehéva</string>
+  <!-- Browser menu: status label for an authenticated user who has turned on sync on this device -->
+  <string name="browser_menu_sync_on_caption">Ñembojuehe hendýma</string>
+  <!-- Browser menu: status label for an authenticated user who has turned off sync on this device -->
+  <string name="browser_menu_sync_off_caption">Ñembojuehe oguéma</string>
   <!-- Browser menu label that navigates to the Password screen -->
   <string name="browser_menu_passwords">Ñe’ẽñemi</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
@@ -1029,6 +1037,8 @@
   <string name="browser_menu_customize_homepage">Emboava ñepyrũha</string>
   <!-- Title for the customize home screen section with sponsored shortcuts. -->
   <string name="customize_toggle_contile">Jeike pya’eha jehepyme’ẽpyre</string>
+  <!-- Label for the Customize Home preference toggle that shows or hides the Wrexham widget on the homepage. The widget shows matches and scores for the Wrexham AFC football club, which is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”. -->
+  <string name="customize_toggle_wrexham_widget">Widget de Wrexham</string>
   <!--
     Wallpapers
 
@@ -1177,10 +1187,14 @@
   <string name="preferences_sync_category">Eiporavo mba’épa embojuehéta</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">Mba’ekuaarã mbojuehepyre</string>
+  <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
+  <string name="per_device_sync_notice_learn_more">Eikuaave</string>
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
   <string name="preferences_enable_sync_title">Embojuehe ko mba’e’oka</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">Eiporu mba’etépe mba’ekuaarã ñongatupyre.</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">Eipe’a ñembojuehe</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Eñangareko embojuehéva ne mba’e’oka pa’ũmegua rehe</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -1688,6 +1702,8 @@
   <string name="create_tab_group_form_default_name">Aty %d</string>
   <!-- Label for the tab group name field in the bottom sheet to create or edit a tab group. -->
   <string name="create_tab_group_name_label">Téra</string>
+  <!-- Create or edit tab group: Accessibility label for the set of color options that the user can pick from to assign to the tab group. -->
+  <string name="create_tab_group_color_label">Sa’y</string>
   <!-- Title for adding more tabs to a tab group. -->
   <string name="add_to_tab_group_title">Embojuaju</string>
   <!-- Content Description for closing the "Add to Tab Group" panel. -->
@@ -1751,6 +1767,8 @@
     when tapped, tabs are displayed in an expanded grid or list view, taking up the full screen.
   -->
   <string name="tab_groups_strip_expand_group_content_description">Emyasãi ehechauka hag̃ua tendayke mba’erechaha tuichávape</string>
+  <!-- Content description (not visible, for screen readers etc.) for a tab's icon in the tab bar (which lists all the open tabs in the group). Tapping it switches to the corresponding tab. %1$s is the page title, or its URL when the page has no title (e.g. for the homepage, it would read "Homepage tab"). -->
+  <string name="tab_groups_strip_tab_content_description">%1$s tendayke</string>
   <!-- Text shown on the edit button for a tab group on the three dot menu -->
   <string name="tab_group_three_dot_menu_edit">Mbosako’i</string>
   <!-- Text shown on the ungroup button for a tab group on the three dot menu -->
@@ -2626,6 +2644,8 @@
   <string name="preference_summary_delete_browsing_data_on_quit_2">Embogue ijehegui kundahára mba’ekuaarã eiporavóvo \"Ñesẽ\" pe jeporavorã guasúpe</string>
   <!-- Title text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_title">Pa’ũ embogue hag̃ua</string>
+  <!-- Title of the confirmation dialog shown when the user deletes history. The dialog lets users pick a time range to delete. -->
+  <string name="delete_history_prompt_title_2">¿Emboguete tembiasakue?</string>
   <!-- Body text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_body_2">Embogue tembiasakue (oĩhápe tembiasakue ojuehepyre ambue mba’e’okagua)</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->
@@ -2719,6 +2739,8 @@
   </plurals>
   <!-- Text shown on the trackers blocked card when no trackers have been blocked yet -->
   <string name="trackers_blocked_empty">Eime ñemo’ãme</string>
+  <!-- Blocked trackers badge: Option displayed if the user long-presses the badge. Tapping it removes the badge (hides it from view). Screen readers also use it to describe the long press, as in “Double tap and hold to Remove”. -->
+  <string name="trackers_blocked_menu_item_remove">Mboguete</string>
   <!-- Text shown below the trackers blocked card with typing animation -->
   <string name="help_catch_trackers">Eipytyvõ ejagarávo tappykuehohápe</string>
   <!-- Preference for enhanced tracking protection for the standard protection settings -->
@@ -3056,6 +3078,8 @@
   <string name="saved_login_hide_password">Emokañy ñe’ẽñemi</string>
   <!-- Message displayed in biometric prompt displayed for authentication before allowing users to view their passwords -->
   <string name="logins_biometric_prompt_message_2">Embojuruja ehecha hag̃ua ñe’ẽñemi ñongatupyre</string>
+  <!-- Message displayed in the authentication prompt shown, asking the user to unlock the device in order to use autofill with saved passwords. -->
+  <string name="logins_biometric_prompt_autofill_message">Ejora eiporu hag̃ua ñe’ẽñemi ñongatupyre</string>
   <!-- Button for unlocking logins on the biometric lock screen -->
   <string name="logins_biometric_unlock_button">Mbojera</string>
   <!-- Button for leaving logins on the biometric lock screen -->
@@ -3082,6 +3106,8 @@
   <string name="saved_logins_menu_dropdown_chevron_icon_content_description_2">Emoĩporã ñe’ẽñemi poravorã</string>
   <!-- Label for button to import passwords from file. -->
   <string name="passwords_import_menu_button">Egueru marandurendágui</string>
+  <!-- Snackbar message shown when password import finished successfully -->
+  <string name="passwords_import_snackbar_success">Mba’egueru oikoite</string>
   <!--
     Email Masks
 
@@ -3512,6 +3538,8 @@
   <string name="synced_tabs_reauth">Ikatúpiko emoneĩjey.</string>
   <!-- Text displayed when user has disabled tab syncing in Firefox Sync Account -->
   <string name="synced_tabs_enable_tab_syncing">Embojuruja tendayke ñembojuehe.</string>
+  <!-- Message on the synced tabs page of the tabs tray, shown when the user has turned off tab syncing on this device. -->
+  <string name="synced_tabs_tab_syncing_off">Tendayke ñembojuehe ogue.</string>
   <!-- Text displayed when user has no tabs that have been synced -->
   <string name="synced_tabs_no_tabs" tools:ignore="BrandUsage">Ndererekói tendayke ijurujáva Firefox-pe ambue ne mba’e’okápe.</string>
   <!-- Text displayed in the synced tabs screen when a user is not signed in to Firefox Sync describing Synced Tabs -->
@@ -4550,6 +4578,19 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">Eikuaavekuaa %1$s.</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">ko’ápe</string>
+  <!--
+    Sports widget
+
+    Name of the football club shown in the Wrexham widget header, the Wrexham wallpapers section title and the title of shared match pages. Wrexham AFC is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”.
+  -->
+  <string name="wrexham_afc_team_name">Wrexham AFC</string>
+  <!--
+    Title of the sports widget, displayed when the user is being onboarded to the wrexham widget.
+    %1$s is the team name (for example, "Wrexham AFC")..
+  -->
+  <string name="wrex_widget_onboarding_title">Eikuaameme %1$s rehegua</string>
+  <!-- Label for the button in the Wrexham sports widget. -->
+  <string name="wrex_widget_get_started">Eñepyrũ</string>
   <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">HECHAPY</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
@@ -4572,6 +4613,8 @@
   <string name="wrex_widget_wallpapers">Mba’erechaha rugua</string>
   <!-- Sports widget menu item to remove the widget from the homepage. -->
   <string name="wrex_widget_remove_widget">Emboguete Widget</string>
+  <!-- Label shown on sports widget button to open the full calendar on the league webpage. -->
+  <string name="wrex_widget_full_calendar">Arapapaha tuichakue</string>
   <!-- Title used when sharing the team's matches page from the sports widget. %1$s is the app name (for example, "Firefox") and %2$s is the team name (for example, "Wrexham AFC"). -->
   <string name="wrex_widget_share_title">%1$s - %2$s</string>
   <!-- Sports widget match status label shown at full-time (abbreviated) - indicates the match has ended, after regulation and extra time have been played -->

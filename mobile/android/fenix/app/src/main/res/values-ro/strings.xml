@@ -57,6 +57,8 @@
   <string name="tab_manager_empty_synced_tabs_page_header">Preia filele de pe orice dispozitiv</string>
   <!-- The supplementary text displayed on the synced tabs page when the user is not logged into an account. -->
   <string name="tab_manager_empty_synced_tabs_page_description">Intră în cont ca să îți gestionezi filele sincronizate de pe toate dispozitivele.</string>
+  <!-- Message displayed on the synced tabs section, displayed when the view is empty because the user is not signed in. Signing in populates the section with the list of tabs open on the user's other devices. -->
+  <string name="tab_manager_empty_synced_tabs_page_description_2">Intră în cont pentru a vedea filele deschise de pe dispozitivele tale.</string>
   <!-- The action text displayed on the synced tabs page when the user is not logged into an account, prompting the user to sign into their account. When clicked, it takes the user to the account sign-in flow. -->
   <string name="tab_manager_empty_synced_tabs_page_sign_in_cta">Intră în cont</string>
   <!-- Text for the button used to show all stories -->
@@ -143,6 +145,8 @@
   <string name="home_screen_shortcut_open_new_private_tab_2">Filă privată nouă</string>
   <!-- Shortcut action to open Passwords screen -->
   <string name="home_screen_shortcut_passwords">Parole</string>
+  <!-- Shortcut action to open the app icon selection screen -->
+  <string name="home_screen_shortcut_app_icon">Pictogramă aplicație</string>
   <!-- Shortcut action to open uninstall survey -->
   <string name="home_screen_shortcut_uninstall_survey">Dezinstalezi, de ce?</string>
   <!--
@@ -155,6 +159,8 @@
   <string name="recent_tabs_show_all">Afișează toate</string>
   <!-- Text for button in synced tab card that opens synced tabs tray -->
   <string name="recent_tabs_see_all_synced_tabs_button_text">Vezi toate filele sincronizate</string>
+  <!-- Text for the button in Synced tabs banner, displayed on the homepage. Tapping it opens the list of tabs open on the user's other devices. -->
+  <string name="recent_tabs_view_open_tabs_from_other_devices">Vezi filele deschise de pe alte dispozitive</string>
   <!-- Accessibility description for device icon used for recent synced tab -->
   <string name="recent_tabs_synced_device_icon_content_description">Dispozitive sincronizate</string>
   <!-- Text for the dropdown menu to remove a recent synced tab from the homescreen -->
@@ -192,6 +198,8 @@
   <string name="edit_menu_items_extensions_cannot_be_moved_into_more">Extensiile nu pot fi mutate în „Mai multe”</string>
   <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
   <string name="edit_menu_items_section_cannot_be_empty">Secțiunea nu poate fi goală</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide an item of the browser menu which cannot be hidden. -->
+  <string name="edit_menu_items_item_cannot_be_hidden">Acest buton de meniu nu poate fi ascuns</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">Comenzi în pagină</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -293,6 +301,10 @@
   <string name="browser_menu_syncing_paused_caption">Sincronizarea a fost întreruptă</string>
   <!-- Browser menu caption label for an authenticated user -->
   <string name="browser_menu_signed_in_caption">Gestionează fișierele pentru care faci backup și sincronizează</string>
+  <!-- Browser menu: status label for an authenticated user who has turned on sync on this device -->
+  <string name="browser_menu_sync_on_caption">Sincronizarea este activată</string>
+  <!-- Browser menu: status label for an authenticated user who has turned off sync on this device -->
+  <string name="browser_menu_sync_off_caption">Sincronizarea este dezactivată</string>
   <!-- Browser menu label that navigates to the Password screen -->
   <string name="browser_menu_passwords">Parole</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
@@ -1202,12 +1214,24 @@
   <string name="preferences_sync_category">Alege ce să se sincronizeze</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">Date sincronizate</string>
+  <!-- Title of the section in account settings that lists the types of data (bookmarks, history, passwords...) the user can choose to sync. These choices only apply to the current device. -->
+  <string name="preferences_category_sync_2">Gestionează ce se sincronizează pe acest dispozitiv</string>
+  <!-- Body of the sync update banner in account settings. Explains that the user's sync preferences affect only the current device. -->
+  <string name="per_device_sync_notice_message">Alegerile tale de sincronizare se aplică acum doar pe acest dispozitiv.</string>
+  <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
+  <string name="per_device_sync_notice_learn_more">Află mai multe</string>
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
   <string name="preferences_enable_sync_title">Sincronizează acest dispozitiv</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
   <string name="preferences_enable_sync_summary_sync_enabled">Datele tale sunt salvate și disponibile pe dispozitivele sincronizate.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">Se vor folosi datele salvate în cont.</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">Dezactivezi sincronizarea pe acest dispozitiv?</string>
+  <!-- Message shown before turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_message">Datele de pe acest dispozitiv nu se vor mai sincroniza cu contul. Nu se va șterge nicio dată.</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">Dezactivează sincronizarea</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Gestionează ce se sincronizează pe toate dispozitivele tale conectate</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -1269,7 +1293,7 @@
     open on this device from another device that's signed in to the same Mozilla account.
     %1$s is a placeholder for the app name; %2$d is the number of tabs closed.
   -->
-  <string name="fxa_tabs_closed_notification_title">%1$s tab-uri închise: %2$d</string>
+  <string name="fxa_tabs_closed_notification_title">%1$s file închise: %2$d</string>
   <!-- The body for a "closed synced tabs" notification. -->
   <string name="fxa_tabs_closed_text">Vezi filele închise recent</string>
   <!--
@@ -1541,7 +1565,7 @@
   <!-- Summary for homepage preference indicating always opening the last-open tab when re-opening the app -->
   <string name="opening_screen_last_tab_summary">Deschide ultima filă</string>
   <!-- Summary for homepage preference indicating opening the homepage when re-opening the app after four hours of inactivity -->
-  <string name="opening_screen_after_four_hours_of_inactivity_summary">Deschide pe pagina principală după patru ore</string>
+  <string name="opening_screen_after_four_hours_of_inactivity_summary">Deschide pe pagina de start după patru ore</string>
   <!--
     Tab organization
 
@@ -1624,6 +1648,8 @@
   <string name="create_tab_group_content_description">Creează un grup de file</string>
   <!-- Text for the tab search bar placeholder -->
   <string name="tab_manager_search_bar_placeholder">Caută în file</string>
+  <!-- Text for the tab search bar placeholder when searching open private tabs -->
+  <string name="tab_manager_search_bar_placeholder_private">Caută în filele tale private</string>
   <!-- Text shown in the menu to view recently closed tabs -->
   <string name="tab_tray_menu_recently_closed">File închise recent</string>
   <!-- Text shown in the menu to select all tabs. -->
@@ -1718,6 +1744,8 @@
   <string name="create_tab_group_form_default_name">Grup %d</string>
   <!-- Label for the tab group name field in the bottom sheet to create or edit a tab group. -->
   <string name="create_tab_group_name_label">Nume</string>
+  <!-- Create or edit tab group: Accessibility label for the set of color options that the user can pick from to assign to the tab group. -->
+  <string name="create_tab_group_color_label">Culoare</string>
   <!-- Title for adding more tabs to a tab group. -->
   <string name="add_to_tab_group_title">Adaugă în</string>
   <!-- Content Description for closing the "Add to Tab Group" panel. -->
@@ -1788,6 +1816,8 @@
     when tapped, tabs are displayed in an expanded grid or list view, taking up the full screen.
   -->
   <string name="tab_groups_strip_expand_group_content_description">Extinde pentru afișarea filelor în ecran complet</string>
+  <!-- Content description (not visible, for screen readers etc.) for a tab's icon in the tab bar (which lists all the open tabs in the group). Tapping it switches to the corresponding tab. %1$s is the page title, or its URL when the page has no title (e.g. for the homepage, it would read "Homepage tab"). -->
+  <string name="tab_groups_strip_tab_content_description">%1$s filă</string>
   <!-- Text shown on the edit button for a tab group on the three dot menu -->
   <string name="tab_group_three_dot_menu_edit">Editează</string>
   <!-- Text shown on the ungroup button for a tab group on the three dot menu -->
@@ -2258,7 +2288,7 @@
   -->
   <string name="bookmark_navigate_back_button_content_description">Navighează înapoi</string>
   <!-- Content description for the bookmark list new folder navigation bar button -->
-  <string name="bookmark_add_new_folder_button_content_description">Adaugă un folder nou</string>
+  <string name="bookmark_add_new_folder_button_content_description">Adaugă un dosar nou</string>
   <!-- Content description for the bookmark screen delete bookmark navigation bar button -->
   <string name="bookmark_delete_bookmark_content_description">Șterge marcajul</string>
   <!-- Content description for the bookmark screen delete bookmark folder navigation bar button -->
@@ -2589,11 +2619,11 @@
   -->
   <string name="snackbar_tab_closed">Filă închisă</string>
   <!-- Text shown in snackbar when user closes multiple inactive tabs. %1$s will be replaced with the number of tabs closed. -->
-  <string name="snackbar_num_tabs_closed">Taburi închise: %1$s</string>
+  <string name="snackbar_num_tabs_closed">File închise: %1$s</string>
   <!-- Text shown in snackbar when user bookmarks a list of tabs. %s is the name of the folder the bookmark was saved into. -->
   <string name="snackbar_message_bookmarks_saved_in_2">Marcaje salvate în „%s”</string>
   <!-- Text shown in snackbar when user adds a site to shortcuts -->
-  <string name="snackbar_added_to_shortcuts">Adăugat la scurtături!</string>
+  <string name="snackbar_added_to_shortcuts">Adăugat la comenzile rapide!</string>
   <!-- Text shown in snackbar when user closes a private tab -->
   <string name="snackbar_private_tab_closed">Filă privată închisă</string>
   <!-- Text shown in snackbar to undo deleting a tab, top site or collection -->
@@ -2664,8 +2694,12 @@
   <string name="preference_summary_delete_browsing_data_on_quit_2">Șterge automat datele de navigare când selectezi „Închide” în meniul principal</string>
   <!-- Title text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_title">Interval de timp pentru ștergere</string>
+  <!-- Title of the confirmation dialog shown when the user deletes history. The dialog lets users pick a time range to delete. -->
+  <string name="delete_history_prompt_title_2">Ștergi istoricul?</string>
   <!-- Body text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_body_2">Elimină istoricul (inclusiv istoricul sincronizat de pe alte dispozitive)</string>
+  <!-- Message of the confirmation dialog shown when the user deletes history. History is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="delete_history_prompt_body_3">Va șterge istoricul de pe %s, inclusiv istoricul sincronizat cu alte dispozitive.</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->
   <string name="delete_history_prompt_button_last_hour">Ultima oră</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for today and yesterday. -->
@@ -2674,6 +2708,8 @@
   <string name="delete_history_prompt_button_everything">Totul</string>
   <!-- Dialog message to the user asking to delete browsing data. %s is the name of the app (for example "Firefox"). -->
   <string name="delete_browsing_data_prompt_message_3">%s va șterge datele de navigare selectate.</string>
+  <!-- Message of the confirmation dialog shown when the user deletes the browsing data selected in the "Delete browsing data" settings. -->
+  <string name="delete_browsing_data_prompt_message_4">Ștergi datele de navigare selectate?</string>
   <!-- Text for the cancel button for the data deletion dialog -->
   <string name="delete_browsing_data_prompt_cancel">Anulează</string>
   <!-- Text for the allow button for the data deletion dialog -->
@@ -2726,6 +2762,8 @@
   <string name="sign_out_dialog_title">Ieși din cont?</string>
   <!-- Body of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_message">Datele sincronizate rămân salvate în cont.</string>
+  <!-- Message of the confirmation dialog shown when the user signs out of their account. %s is the name of the app (for example "Firefox"). -->
+  <string name="sign_out_dialog_message_2">%s va opri sincronizarea acestui dispozitiv cu contul. Datele tale de navigare vor rămâne pe acest dispozitiv.</string>
   <!-- Text for the primary action button of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_confirm_button">Ieși din cont</string>
   <!-- Option to continue signing out of account shown in confirmation dialog to sign out of account -->
@@ -2758,6 +2796,8 @@
   </plurals>
   <!-- Text shown on the trackers blocked card when no trackers have been blocked yet -->
   <string name="trackers_blocked_empty">Ești protejat(ă)</string>
+  <!-- Blocked trackers badge: Option displayed if the user long-presses the badge. Tapping it removes the badge (hides it from view). Screen readers also use it to describe the long press, as in “Double tap and hold to Remove”. -->
+  <string name="trackers_blocked_menu_item_remove">Elimină</string>
   <!-- Text shown below the trackers blocked card with typing animation -->
   <string name="help_catch_trackers">Ajută-ne să prindem elementele de urmărire</string>
   <!-- Preference for enhanced tracking protection for the standard protection settings -->
@@ -2932,7 +2972,7 @@
   <!-- Title displayed for "Off" option under "DNS over HTTPS" -->
   <string name="preference_doh_off">Dezactivat</string>
   <!-- Summary displayed for "Off" option under "DNS over HTTPS" -->
-  <string name="preference_doh_off_summary">Folosește rezolvitorul DNS implicit</string>
+  <string name="preference_doh_off_summary">Folosește rezolverul DNS implicit</string>
   <!-- Text displayed above provider dropdown under "DNS over HTTPS" -->
   <string name="preference_doh_choose_provider">Alege furnizorul</string>
   <!-- Text displayed for "Default provider" under "DNS over HTTPS" providers -->
@@ -3095,6 +3135,8 @@
   <string name="saved_login_hide_password">Ascunde parola</string>
   <!-- Message displayed in biometric prompt displayed for authentication before allowing users to view their passwords -->
   <string name="logins_biometric_prompt_message_2">Deblochează pentru a vedea parolele salvate</string>
+  <!-- Message displayed in the authentication prompt shown, asking the user to unlock the device in order to use autofill with saved passwords. -->
+  <string name="logins_biometric_prompt_autofill_message">Deblochează pentru a folosi parolele salvate</string>
   <!-- Button for unlocking logins on the biometric lock screen -->
   <string name="logins_biometric_unlock_button">Deblochează</string>
   <!-- Button for leaving logins on the biometric lock screen -->
@@ -3121,6 +3163,12 @@
   <string name="saved_logins_menu_dropdown_chevron_icon_content_description_2">Meniul sortare parole</string>
   <!-- Label for button to import passwords from file. -->
   <string name="passwords_import_menu_button">Importă din fișier</string>
+  <!-- Snackbar message shown when password import finished successfully -->
+  <string name="passwords_import_snackbar_success">Import realizat cu succes</string>
+  <!-- Snackbar message shown when password import fails (general error, no specific reason provided) -->
+  <string name="passwords_import_snackbar_failure_general">Nu s-au putut importa parolele. Încearcă din nou.</string>
+  <!-- Snackbar message shown when password import fails when the format of the import file is not supported -->
+  <string name="passwords_import_snackbar_failure_unsupported_type">Nu s-au putut importa parolele. Formatul fișierului nu este acceptat.</string>
   <!--
     Email Masks
 
@@ -3366,6 +3414,8 @@
   <string name="credit_cards_delete_card_button">Șterge card</string>
   <!-- The text for the confirmation message of "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_confirmation_2">Ștergi cardul?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved payment card. This card is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="credit_cards_delete_dialog_confirmation_3">Ștergi acest card de pe %s pe toate dispozitivele sincronizate?</string>
   <!-- The text for the positive button on "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_button">Șterge</string>
   <!-- The title for the "Save" menu item for saving a credit card -->
@@ -3404,6 +3454,8 @@
   <string name="automotive_authentication_setup_dialog_set_up_now">Configurează acum</string>
   <!-- Secondary button of the dialog shown on Android Automotive OS (in cars). Tapping closes the dialogue and cancels the action that triggered the dialogue. -->
   <string name="automotive_authentication_setup_dialog_cancel">Anulează</string>
+  <!-- Title of the authentication prompt shown on Android Automotive OS (in cars) before allowing users to sign in to their account, which syncs their saved passwords and payment methods to the car -->
+  <string name="automotive_authentication_sign_in_prompt_title">Deblochează pentru autentificare</string>
   <!-- Title of PIN verification dialog to direct users to re-enter their device credentials to access their credit cards -->
   <string name="credit_cards_biometric_prompt_message_pin">Deblochează dispozitivul</string>
   <!-- Message displayed in biometric prompt for authentication, before allowing users to use their stored payment method information -->
@@ -3478,6 +3530,8 @@
   <string name="addresses_cancel_button">Anulează</string>
   <!-- The title for the "Delete address" confirmation dialog -->
   <string name="addressess_confirm_dialog_message_2">Ștergi această adresă?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved address. The address is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="addresses_confirm_dialog_message_3">Ștergi adresa de pe %s pe toate dispozitivele sincronizate?</string>
   <!-- The text for the positive button on "Delete address" dialog -->
   <string name="addressess_confirm_dialog_ok_button">Șterge</string>
   <!-- The text for the negative button on "Delete address" dialog -->
@@ -3546,6 +3600,8 @@
   <string name="browser_menu_remove_from_shortcuts">Elimină din comenzile rapide</string>
   <!-- Message in delete confirmation dialog for password -->
   <string name="login_deletion_confirmation_2">Sigur dorești să ștergi această parolă?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved password. The password is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="login_deletion_confirmation_3">Ștergi parola de pe %s pe toate dispozitivele sincronizate?</string>
   <!-- The page title for editing a saved password. -->
   <string name="edit_2">Editează parola</string>
   <!-- The page title for adding new password. -->
@@ -3580,6 +3636,8 @@
   <string name="synced_tabs_reauth">Te rugăm să te autentifici din nou.</string>
   <!-- Text displayed when user has disabled tab syncing in Firefox Sync Account -->
   <string name="synced_tabs_enable_tab_syncing">Te rugăm să activezi sincronizarea filelor.</string>
+  <!-- Message on the synced tabs page of the tabs tray, shown when the user has turned off tab syncing on this device. -->
+  <string name="synced_tabs_tab_syncing_off">Sincronizarea filelor este dezactivată.</string>
   <!-- Text displayed when user has no tabs that have been synced -->
   <string name="synced_tabs_no_tabs" tools:ignore="BrandUsage">Nu ai nicio filă deschisă în Firefox pe celelalte dispozitive.</string>
   <!-- Text displayed in the synced tabs screen when a user is not signed in to Firefox Sync describing Synced Tabs -->
@@ -4115,6 +4173,72 @@
     <item quantity="few">%1$d elemente de urmărire blocate în această săptămână</item>
     <item quantity="other">%1$d de elemente de urmărire blocate în această săptămână</item>
   </plurals>
+  <plurals name="trackers_blocked_panel_num_trackers_blocked_last_30_days">
+    <!--
+      Text for displaying the number of trackers blocked in the last 30 days in the trackers blocked panel. Tapping it opens the protections dashboard.
+      %1$d is the number of trackers blocked in the last 30 days.
+    -->
+    <item quantity="one">%1$d element de urmărire blocat în ultimele 30 de zile</item>
+    <item quantity="few">%1$d elemente de urmărire blocate în ultimele 30 de zile</item>
+    <item quantity="other">%1$d de elemente de urmărire blocate în ultimele 30 de zile</item>
+  </plurals>
+  <!-- Protections dashboard - Header displayed next to the back arrow button. Only shown in the detailed view for a tracker category. Indicates the user can tap the arrow to go back to the dashboard. -->
+  <string name="protections_dashboard_title">Tablou de bord pentru protecții</string>
+  <!--
+    Protections dashboard - Category details (empty state). Message displayed no tracker domains have been recorded yet for the category the user selected.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_tracker_category_no_details">%1$s înregistrează acum domeniile în care sunt blocate elementele de urmărire. Le vei vedea aici în timp ce navighezi.</string>
+  <!--
+    Protections dashboard - Category details (empty state) for fingerprinters. Message displayed when no domains of known fingerprinters have been recorded. Domains of suspected fingerprinters are never recorded, but they are included in the number of blocked fingerprinters.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_fingerprinters_no_details">%1$s arată aici domeniile detectoarelor de amprente digitale cunoscute pe care le blochează. Detectoarele de amprente digitale suspectate sunt numărate, dar domeniile lor nu sunt înregistrate.</string>
+  <plurals name="protections_dashboard_blocked_cross_site_cookies">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cross-site tracking cookies.
+      %1$d is the number of blocked cross-site tracking cookies.
+    -->
+    <item quantity="one">%1$d cookie de urmărire între site-uri blocat</item>
+    <item quantity="few">%1$d cookie-uri de urmărire între site-uri blocate</item>
+    <item quantity="other">%1$d de cookie-uri de urmărire între site-uri blocate</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_social_media_trackers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked social media trackers.
+      %1$d is the number of blocked social media trackers.
+    -->
+    <item quantity="one">%1$d element de urmărire al rețelelor de socializare blocat</item>
+    <item quantity="few">%1$d elemente de urmărire ale rețelelor de socializare blocate</item>
+    <item quantity="other">%1$d de elemente de urmărire ale rețelelor de socializare blocate</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_fingerprinters">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked fingerprinters.
+      %1$d is the number of blocked fingerprinters.
+    -->
+    <item quantity="one">%1$d detector de amprente digitale blocat</item>
+    <item quantity="few">%1$d detectoare de amprente digitale blocate</item>
+    <item quantity="other">%1$d de detectoare de amprente digitale blocate</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_tracking_content">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked tracking content.
+      %1$d is the number of blocked tracking content items.
+    -->
+    <item quantity="one">%1$d conținut de urmărire blocat</item>
+    <item quantity="few">%1$d conținuturi de urmărire blocate</item>
+    <item quantity="other">%1$d de conținuturi de urmărire blocate</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_cryptominers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cryptominers.
+      %1$d is the number of blocked cryptominers.
+    -->
+    <item quantity="one">%1$d criptominer blocat</item>
+    <item quantity="few">%1$d criptomineri blocați</item>
+    <item quantity="other">%1$d de criptomineri blocați</item>
+  </plurals>
   <!--
     Description text for a dialog confirming whether the user wants to delete all data for current site.
     %s is a placeholder for the base domain of website.
@@ -4139,6 +4263,8 @@
   <string name="connection_security_panel_verified_by">Verificat de %s</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the protections dashboard to the bottom of the screen and close it. -->
   <string name="tracker_protections_dashboard_close_handlebar_content_description">Închide tabloul de bord</string>
+  <!-- Button in the protections dashboard. Tapping it opens a screen where the user can confirm they want to delete all past cookies and site data. -->
+  <string name="tracker_protections_dashboard_clear_cookies_and_site_data">Șterge cookie-urile și datele site-urilor</string>
   <!--
     Text for the connection security panel when the site uses a QWAC.
     %s is a placeholder for the organization for which the certificate was issued.
@@ -4155,7 +4281,7 @@
   <!-- Content description (not visible, for screen readers etc.): Navigate back within the debug drawer. -->
   <string name="debug_drawer_back_button_content_description">Navighează înapoi</string>
   <!-- Content description (not visible, for screen readers etc.): Open debug drawer. -->
-  <string name="debug_drawer_fab_content_description">Deschideți panoul de depanare</string>
+  <string name="debug_drawer_fab_content_description">Deschide panoul de depanare</string>
   <!--
     Debug drawer tabs tools
 
@@ -4632,6 +4758,23 @@
     Name of the football club shown in the Wrexham widget header, the Wrexham wallpapers section title and the title of shared match pages. Wrexham AFC is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”.
   -->
   <string name="wrexham_afc_team_name">Wrexham AFC</string>
+  <!--
+    Title of the sports widget, displayed when the user is being onboarded to the wrexham widget.
+    %1$s is the team name (for example, "Wrexham AFC")..
+  -->
+  <string name="wrex_widget_onboarding_title">Păstrează filele pe %1$s</string>
+  <!--
+    Body of the sports widget, displayed when the user is being onboarded to the Wrexham widget.
+    Includes results, live scores for the Wrexham AFC club.
+  -->
+  <string name="wrex_widget_onboarding_description">Obține actualizări în timp real ale meciurilor și multe altele.</string>
+  <!-- Label for the button in the Wrexham sports widget. -->
+  <string name="wrex_widget_get_started">Începe</string>
+  <!--
+    Body of the sports widget, displayed when the current season is over and there are no upcoming matches. Conveys the user should come back
+    later for match information (when the next season starts).
+  -->
+  <string name="wrex_widget_offboarding_description">Revino pentru următorul meci</string>
   <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">LIVE</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
@@ -4654,6 +4797,8 @@
   <string name="wrex_widget_wallpapers">Imagini de fundal</string>
   <!-- Sports widget menu item to remove the widget from the homepage. -->
   <string name="wrex_widget_remove_widget">Elimină widgetul</string>
+  <!-- Label shown on sports widget button to open the full calendar on the league webpage. -->
+  <string name="wrex_widget_full_calendar">Calendar complet</string>
   <!-- Title used when sharing the team's matches page from the sports widget. %1$s is the app name (for example, "Firefox") and %2$s is the team name (for example, "Wrexham AFC"). -->
   <string name="wrex_widget_share_title">%1$s - %2$s</string>
   <!-- Sports widget match status label shown at full-time (abbreviated) - indicates the match has ended, after regulation and extra time have been played -->
