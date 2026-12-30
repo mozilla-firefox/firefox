@@ -3166,7 +3166,8 @@ already_AddRefed<Range> Range::Constructor(const GlobalObject& aGlobal,
 
 static bool ExcludeIfNextToNonSelectable(nsIContent* aContent) {
   return aContent->IsText() &&
-         aContent->HasFlag(NS_CREATE_FRAME_IF_NON_WHITESPACE);
+         aContent->HasFlag(NS_REFRAME_IF_NON_WHITESPACE) &&
+         !aContent->GetPrimaryFrame();
 }
 
 void Range::ExcludeNonSelectableNodes(nsTArray<RefPtr<Range>>* aOutRanges) {

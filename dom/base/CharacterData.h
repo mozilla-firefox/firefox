@@ -27,9 +27,9 @@ class HTMLSlotElement;
 // Data node specific flags
 enum {
   // This bit is set to indicate that if the text node changes to
-  // non-whitespace, we may need to create a frame for it. This bit must
-  // not be set on nodes that already have a frame.
-  NS_CREATE_FRAME_IF_NON_WHITESPACE = CHARACTER_DATA_FLAG_BIT(0),
+  // non-whitespace, we may need to create a frame for it, or reframe it (or its
+  // ancestors) if it already has one.
+  NS_REFRAME_IF_NON_WHITESPACE = CHARACTER_DATA_FLAG_BIT(0),
 
   // This bit is set to indicate that if the text node changes to
   // whitespace, we may need to reframe it (or its ancestors).

@@ -1403,7 +1403,7 @@ class nsCSSFrameConstructor final : public nsFrameManager {
 
   // If aContent is a text node and doesn't have a frame, try to create a frame
   // for it.
-  void ReframeTextIfNeeded(nsIContent* aContent);
+  void CreateWhitespaceTextFrameIfNeeded(nsIContent* aContent);
 
   void AppendPageBreakItem(nsIContent* aContent,
                            FrameConstructionItemList& aItems);

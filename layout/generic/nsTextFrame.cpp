@@ -4756,8 +4756,13 @@ void nsTextFrame::Init(nsIContent* aContent, nsContainerFrame* aParent,
     aContent->UnsetFlags(NS_HAS_FLOWLENGTH_PROPERTY);
   }
 
-  // Since our content has a frame now, this flag is no longer needed.
-  aContent->UnsetFlags(NS_CREATE_FRAME_IF_NON_WHITESPACE);
+  // Since our content has a frame now, this flag is no longer needed, except
+  // for whitespace between ruby boxes, which is wrapped differently from other
+  // text.
+  if (!RubyUtils::IsRubyPseudo(aParent->Style()->GetPseudoType()) ||
+      !aContent->TextIsOnlyWhitespace()) {
+    aContent->UnsetFlags(NS_REFRAME_IF_NON_WHITESPACE);
+  }
 
   // We're not a continuing frame.
   // mContentOffset = 0; not necessary since we get zeroed out at init
@@ -4783,7 +4788,7 @@ void nsTextFrame::ClearFrameOffsetCache() {
 void nsTextFrame::Destroy(DestroyContext& aContext) {
   ClearFrameOffsetCache();
 
-  // We might want to clear NS_CREATE_FRAME_IF_NON_WHITESPACE or
+  // We might want to clear NS_REFRAME_IF_NON_WHITESPACE or
   // NS_REFRAME_IF_WHITESPACE on mContent here, since our parent frame
   // type might be changing.  Not clear whether it's worth it.
   ClearTextRuns();

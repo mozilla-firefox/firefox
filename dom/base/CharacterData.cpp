@@ -451,7 +451,7 @@ nsresult CharacterData::BindToTree(BindContext& aContext, nsINode& aParent) {
 
 void CharacterData::UnbindFromTree(UnbindContext& aContext) {
   // Unset frame flags; if we need them again later, they'll get set again.
-  UnsetFlags(NS_CREATE_FRAME_IF_NON_WHITESPACE | NS_REFRAME_IF_WHITESPACE);
+  UnsetFlags(NS_REFRAME_IF_NON_WHITESPACE | NS_REFRAME_IF_WHITESPACE);
 
   const bool nullParent = aContext.IsUnbindRoot(this);
   HandleShadowDOMRelatedRemovalSteps(nullParent);
