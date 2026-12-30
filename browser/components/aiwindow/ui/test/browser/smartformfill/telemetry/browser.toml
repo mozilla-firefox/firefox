@@ -18,5 +18,3 @@ support-files = [
 ["browser_smartwindow_smartformfill_telemetry_review.js"]
 
 ["browser_smartwindow_smartformfill_telemetry_tab_selection.js"]
-
-["browser_smartwindow_smartformfill_telemetry_window_mode.js"]

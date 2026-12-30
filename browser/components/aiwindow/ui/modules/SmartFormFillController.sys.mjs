@@ -21,7 +21,6 @@ const lazy = XPCOMUtils.declareLazy({
 });
 
 /** @typedef {import("moz-src:///browser/components/aiwindow/models/TabUtils.sys.mjs").TabInfo} TabInfo */
-/** @typedef {import("moz-src:///browser/components/aiwindow/models/TabUtils.sys.mjs").WindowMode} WindowMode */
 /** @typedef {import("moz-src:///browser/components/aiwindow/models/SmartFormFillModel.sys.mjs").Candidate} Candidate */
 /** @typedef {import("moz-src:///browser/components/aiwindow/models/SmartFormFillModel.sys.mjs").ClassificationResponse} ClassificationResponse */
 /** @typedef {import("moz-src:///browser/components/aiwindow/models/SmartFormFillModel.sys.mjs").ClassifyFieldsRequestBody} ClassifyFieldsRequestBody */
@@ -176,27 +175,16 @@ export class SmartFormFillController {
   #requestObserver;
 
   /**
-   * Gets the kind of window the form is in, checked on each read so a window
-   * that switches mode reads from windows of its new kind.
-   *
-   * @type {() => WindowMode}
-   */
-  #getWindowMode;
-
-  /**
    * Creates a controller for Smart Form Fill
    *
    * @param {PageInfo} pageInfo The page info for the tab
    * @param {RequestObserver} observer Notified of the requests this controller
    * dispatches
-   * @param {() => WindowMode} getWindowMode Gets the kind of window the form
-   * is in right now
    */
-  constructor(pageInfo, observer, getWindowMode) {
+  constructor(pageInfo, observer) {
     this.#pageInfo = pageInfo;
     this.#formDataById = new Map();
     this.#requestObserver = observer;
-    this.#getWindowMode = getWindowMode;
     this.#tabCounter = 0;
     this.#tabsById = new Map();
     this.#relevantTabsByFormId = new Map();
@@ -348,7 +336,7 @@ export class SmartFormFillController {
       return true;
     }
 
-    const tabs = this.#getSourceTabs();
+    const tabs = lazy.getTabList(lazy.maxTabs);
     if (tabs.length !== this.#tabList.length) {
       return false;
     }
@@ -812,16 +800,7 @@ export class SmartFormFillController {
 
     this.#tabCounter = 0;
     this.#tabsById.clear();
-    this.#tabList = this.#getTabData(this.#getSourceTabs());
-  }
-
-  /**
-   * @returns {Array<TabInfo>} The tabs the form can use as sources.
-   */
-  #getSourceTabs() {
-    return lazy.getTabList(lazy.maxTabs, {
-      windowMode: this.#getWindowMode(),
-    });
+    this.#tabList = this.#getTabData(lazy.getTabList(lazy.maxTabs));
   }
 
   /**

@@ -31,50 +31,22 @@ export const MAX_TABS = 30;
 export const MAX_TAB_GROUP_MEMBERS = MAX_TABS;
 
 /**
- * The kind of browser window: a Smart Window or a Classic Window.
- *
- * @typedef {"smart" | "classic"} WindowMode
- */
-
-/**
- * Gets the open non-private windows of one kind, most recently used first,
- * leaving out pop-ups and taskbar tab windows. Smart Form Fill and chat read
- * their source tabs from these.
- *
- * @param {object} [options]
- * @param {WindowMode} [options.windowMode] The kind of window to get
- * @returns {Array<Window>}
- */
-export function getTabSourceWindows({ windowMode = "smart" } = {}) {
-  if (windowMode !== "smart" && windowMode !== "classic") {
-    throw new Error(`Unknown window mode: ${windowMode}`);
-  }
-  const wantsSmartWindows = windowMode === "smart";
-  return lazy.BrowserWindowTracker.getOrderedWindows({ private: false }).filter(
-    win =>
-      !win.closed &&
-      win.toolbar.visible &&
-      !win.document.documentElement.hasAttribute("taskbartab") &&
-      lazy.AIWindow.isAIWindowActive(win) === wantsSmartWindows
-  );
-}
-
-/**
  * Gets N amount of most recently opened tabs
  *
  * @param {number} [amount=MAX_TABS] How many tabs to get
- * @param {object} [options]
- * @param {WindowMode} [options.windowMode] The kind of window to read tabs
- *   from
  *
  * @returns {Array<TabInfo>}
  */
-export function getTabList(amount = MAX_TABS, { windowMode } = {}) {
+export function getTabList(amount = MAX_TABS) {
   /** @type {Array<TabInfo>} */
   const tabs = [];
 
-  for (const win of getTabSourceWindows({ windowMode })) {
-    if (win.gBrowser) {
+  for (const win of lazy.BrowserWindowTracker.orderedWindows) {
+    if (!lazy.AIWindow.isAIWindowActive(win)) {
+      continue;
+    }
+
+    if (!win.closed && win.gBrowser) {
       const windowId = lazy.SessionStore.getWindowId(win);
       for (const tab of win.gBrowser.tabs) {
         const browser = tab.linkedBrowser;

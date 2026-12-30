@@ -14,7 +14,6 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 /** @typedef {import("moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillDocument.sys.mjs").FocusedForm} FocusedForm */
 /** @typedef {import("moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillTelemetry.sys.mjs").SourceEditorResult} SourceEditorResult */
 /** @typedef {import("moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillAutocomplete.sys.mjs").SmartFormFillAutocompleteSource} SmartFormFillAutocompleteSource */
-/** @typedef {import("moz-src:///browser/components/aiwindow/models/TabUtils.sys.mjs").WindowMode} WindowMode */
 
 const lazy = XPCOMUtils.declareLazy({
   AutofillDataTypes:
@@ -23,7 +22,7 @@ const lazy = XPCOMUtils.declareLazy({
   formAutofillStorage: "resource://autofill/FormAutofillStorage.sys.mjs",
   FormAutofillUtils:
     "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs",
-  getTabSourceWindows:
+  getTabWithURL:
     "moz-src:///browser/components/aiwindow/models/TabUtils.sys.mjs",
   MAX_SELECTED_TABS:
     "chrome://browser/content/aiwindow/modules/SmartFormFillConstants.mjs",
@@ -315,11 +314,9 @@ export class SmartFormFillTabSelector {
  *
  * @param {WindowGlobalParent} windowGlobal The page being filled.
  * @param {Array<TabData>} tabs The source tabs.
- * @param {WindowMode} windowMode The kind of window the source tabs are read
- *   from.
  * @returns {Promise<{pageText: string, tabContentById: Map<string, string>}>}
  */
-export async function getSourceTexts(windowGlobal, tabs, windowMode) {
+export async function getSourceTexts(windowGlobal, tabs) {
   const textCharLimit = Math.ceil(
     lazy.maxPageContentLength / (tabs.length + 1)
   );
@@ -327,7 +324,7 @@ export async function getSourceTexts(windowGlobal, tabs, windowMode) {
   const [pageText] = await Promise.all([
     getPageText(windowGlobal, textCharLimit),
     ...tabs.map(async ({ id, url }) => {
-      const tab = findSourceTab(url, windowMode);
+      const tab = lazy.getTabWithURL(url);
       const tabWindowGlobal =
         tab?.linkedBrowser.browsingContext?.currentWindowGlobal;
       if (tabWindowGlobal) {
@@ -339,25 +336,6 @@ export async function getSourceTexts(windowGlobal, tabs, windowMode) {
     }),
   ]);
   return { pageText, tabContentById };
-}
-
-/**
- * TODO: Bug 2111962, share one lookup with getTabWithURL in TabUtils if
- * the source window rules end up the same.
- *
- * @param {string} url
- * @param {WindowMode} windowMode
- * @returns {MozTabbrowserTab | null} The first tab on url in a source window.
- */
-function findSourceTab(url, windowMode) {
-  for (const win of lazy.getTabSourceWindows({ windowMode })) {
-    for (const tab of win.gBrowser?.tabs ?? []) {
-      if (tab.linkedBrowser?.currentURI?.spec === url) {
-        return tab;
-      }
-    }
-  }
-  return null;
 }
 
 /**

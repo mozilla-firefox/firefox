@@ -135,6 +135,16 @@ async function generateEveryValue(request, { onDispatch } = {}) {
 
 /**
  * @param {string} name Glean metric name on smartWindow.
+ * @returns {Array<object>} The extras of every recorded event.
+ */
+function recordedExtras(name) {
+  return (Glean.smartWindow[name].testGetValue() ?? []).map(
+    event => event.extra
+  );
+}
+
+/**
+ * @param {string} name Glean metric name on smartWindow.
  * @param {number} count Number of events to wait for.
  * @returns {Promise<Array<object>>} The extras, once count events landed.
  */

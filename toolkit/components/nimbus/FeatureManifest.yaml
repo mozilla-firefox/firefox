@@ -6567,14 +6567,6 @@ smartWindow:
         Enables Smart Page creation entries in the page, tab, and tab group
         context menus. Existing Smart Window and AI Tab eligibility checks
         still apply.
-    smartFormFillEnableInClassic:
-      type: boolean
-      setPref:
-        branch: user
-        pref: browser.smartwindow.smartformfill.enableInClassic
-      description: >-
-        Offers Smart Form Fill in Classic Windows when true. Existing Smart
-        Form Fill eligibility checks still apply.
     authImpl:
       type: string
       enum:
