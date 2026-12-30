@@ -8,6 +8,9 @@ interface nsIStandaloneNativeMenu;
 interface nsISVGPaintContext;
 interface imgIContainer;
 interface nsIFile;
+interface nsIBaseWindow;
+
+webidl Element;
 
 /**
  * Allow applications to interface with the Mac OS X Dock.
@@ -46,6 +49,28 @@ interface nsIMacDockSupport : nsISupports
    * set the stroke and fill properties.
    */
   void setBadgeImage(in imgIContainer aBadgeImage, [optional] in nsISVGPaintContext aPaintContext);
+
+  /**
+   * Sets the image the Dock shows for a window while it is minimized, in place
+   * of the snapshot taken when the window got minimized. Takes effect even if
+   * the window is already minimized.
+   *
+   * @param aWindow The window.
+   * @param aCanvas A canvas element with the image, or null to go back to the
+   *                snapshot.
+   */
+  void setMinimizedWindowImage(in nsIBaseWindow aWindow, in Element aCanvas);
+
+  /**
+   * Sets whether a window paints while it is minimized. App Exposé shows what
+   * a minimized window last painted, so this lets it show current content. The
+   * window also only paints while it is active, see
+   * BrowsingContext.forceAppWindowActive.
+   *
+   * @param aWindow The window.
+   * @param aPaint Whether the window paints while minimized.
+   */
+  void setPaintWhileMinimized(in nsIBaseWindow aWindow, in boolean aPaint);
 
   /**
    * True if this app is in the list of apps that are persisted to the macOS

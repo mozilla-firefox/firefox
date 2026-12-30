@@ -6891,6 +6891,18 @@ void nsCocoaWindow::SuppressAnimation(bool aSuppress) {
   }
 }
 
+bool nsCocoaWindow::NeedsPaint() {
+  NS_OBJC_BEGIN_TRY_BLOCK_RETURN;
+
+  // A minimized window isn't visible, so it doesn't paint unless it is allowed
+  // to.
+  return nsIWidget::NeedsPaint() ||
+         (mPaintWhileMinimized && mWindow.isMiniaturized &&
+          !GetBounds().IsEmpty());
+
+  NS_OBJC_END_TRY_BLOCK_RETURN(false);
+}
+
 // This has to preserve the window's frame bounds.
 // This method requires (as does the Windows impl.) that you call Resize shortly
 // after calling HideWindowChrome. See bug 498835 for fixing this.

@@ -10,10 +10,13 @@
 #include "imgLoader.h"
 #include "mozilla/MacStringHelpers.h"
 #include "mozilla/SVGImageContext.h"
+#include "mozilla/dom/HTMLCanvasElement.h"
 #include "nsCocoaUtils.h"
 #include "nsComponentManagerUtils.h"
+#include "nsIBaseWindow.h"
 #include "nsIFile.h"
 #include "nsISVGPaintContext.h"
+#include "nsIWidget.h"
 #include "nsMacDockSupport.h"
 #include "nsNativeThemeColors.h"
 #include "nsObjCExceptions.h"
@@ -216,6 +219,69 @@ nsMacDockSupport::SetBadgeImage(imgIContainer* aImage,
   return UpdateDockTile();
 
   NS_OBJC_END_TRY_BLOCK_RETURN(NS_ERROR_FAILURE)
+}
+
+NS_IMETHODIMP
+nsMacDockSupport::SetMinimizedWindowImage(nsIBaseWindow* aWindow,
+                                          mozilla::dom::Element* aCanvas) {
+  NS_ENSURE_ARG(aWindow);
+
+  NS_OBJC_BEGIN_TRY_BLOCK_RETURN
+
+  nsCOMPtr<nsIWidget> widget = aWindow->GetMainWidget();
+  // Headless widgets have no NSWindow.
+  if (widget && !widget->IsNativeWidget()) {
+    return NS_OK;
+  }
+  NSWindow* window =
+      widget ? (NSWindow*)widget->GetNativeData(NS_NATIVE_WINDOW) : nil;
+  if (!window) {
+    return NS_ERROR_FAILURE;
+  }
+
+  NSImageView* view = nil;
+  if (aCanvas) {
+    auto* canvas = mozilla::dom::HTMLCanvasElement::FromNode(aCanvas);
+    if (!canvas) {
+      return NS_ERROR_INVALID_ARG;
+    }
+    RefPtr<mozilla::gfx::SourceSurface> surface = canvas->GetSurfaceSnapshot();
+    if (!surface) {
+      return NS_ERROR_FAILURE;
+    }
+    CGImageRef cgImage = nullptr;
+    nsresult rv = nsCocoaUtils::CreateCGImageFromSurface(surface, &cgImage);
+    NS_ENSURE_SUCCESS(rv, rv);
+    NSImage* image = nil;
+    rv = nsCocoaUtils::CreateNSImageFromCGImage(cgImage, &image);
+    ::CGImageRelease(cgImage);
+    NS_ENSURE_SUCCESS(rv, rv);
+
+    NSSize size = window.dockTile.size;
+    view = [[[NSImageView alloc]
+        initWithFrame:NSMakeRect(0, 0, size.width, size.height)] autorelease];
+    view.image = image;
+    view.imageScaling = NSImageScaleProportionallyUpOrDown;
+    [image release];
+  }
+  // The Dock shows the canvas instead of the automatically created snapshot of
+  // the window. This also works if the window is already minimized.
+  window.dockTile.contentView = view;
+  [window.dockTile display];
+  return NS_OK;
+
+  NS_OBJC_END_TRY_BLOCK_RETURN(NS_ERROR_FAILURE)
+}
+
+NS_IMETHODIMP
+nsMacDockSupport::SetPaintWhileMinimized(nsIBaseWindow* aWindow, bool aPaint) {
+  NS_ENSURE_ARG(aWindow);
+  nsCOMPtr<nsIWidget> widget = aWindow->GetMainWidget();
+  if (!widget) {
+    return NS_ERROR_FAILURE;
+  }
+  widget->SetPaintWhileMinimized(aPaint);
+  return NS_OK;
 }
 
 NS_IMETHODIMP

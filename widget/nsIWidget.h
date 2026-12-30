@@ -855,6 +855,12 @@ class nsIWidget : public nsSupportsWeakReference {
    */
   virtual void SuppressAnimation(bool aSuppress) {}
 
+  /**
+   * Lets the window paint while minimized, see
+   * nsIMacDockSupport::SetPaintWhileMinimized.
+   */
+  virtual void SetPaintWhileMinimized(bool aPaint) {}
+
   /** Sets windows-specific mica backdrop on this widget. */
   virtual void SetMicaBackdrop(bool) {}
 

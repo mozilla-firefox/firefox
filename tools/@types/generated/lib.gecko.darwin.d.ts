@@ -126,6 +126,10 @@ interface nsIMacDockSupport extends nsISupports {
   badgeText: string;
   /** <!-- binding_to(idl, method, XPIDL_nsIMacDockSupport_setBadgeImage) --> */
   setBadgeImage(aBadgeImage: imgIContainer, aPaintContext?: nsISVGPaintContext): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIMacDockSupport_setMinimizedWindowImage) --> */
+  setMinimizedWindowImage(aWindow: nsIBaseWindow, aCanvas: Element): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIMacDockSupport_setPaintWhileMinimized) --> */
+  setPaintWhileMinimized(aWindow: nsIBaseWindow, aPaint: boolean): void;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIMacDockSupport_isAppInDock) --> */
   readonly isAppInDock: boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIMacDockSupport_ensureAppIsPinnedToDock) --> */

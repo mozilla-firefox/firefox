@@ -8,6 +8,10 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 const lazy = XPCOMUtils.declareLazy({
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+  MacDockSupport: {
+    service: "@mozilla.org/widget/macdocksupport;1",
+    iid: Ci.nsIMacDockSupport,
+  },
   lockPrivateWindows: {
     pref: "browser.privatebrowsing.lockOnScreenLock.enabled",
     default: false,
@@ -30,6 +34,10 @@ const OS_AUTH_MESSAGE =
   AppConstants.platform == "win"
     ? "window-lock-private-os-auth-dialog-message-win"
     : "window-lock-private-os-auth-dialog-message-macosx";
+// Size of the longer side of the image shown in the macOS Dock for a
+// minimized locked window, in device pixels. It covers the largest Dock tile,
+// 128 points, on a 2x display.
+const DOCK_TILE_IMAGE_SIZE = 256;
 // How long to wait for the lock screen to paint before giving up on it.
 const PAINT_TIMEOUT_MS = 250;
 // Window commands that stay available on the lock screen's titlebar.
@@ -477,26 +485,34 @@ export const WindowLock = {
     }
     window.gBrowser.updateTitlebar();
     window.UpdatePopupNotificationsVisibility();
-    this._drawTaskbarPreview(window);
+    this._drawTaskbarPreview(window).catch(console.error);
     this._presentLockScreen(window).catch(console.error);
   },
 
   /**
    * Paints the lock screen so that the OS shows it in place of the page
-   * content. When a minimized window is restored on Windows, the OS shows what
-   * the window last painted, so the page content would otherwise briefly flash
-   * before the lock screen is painted.
+   * content. The OS keeps showing what a window last painted: in App Exposé on
+   * macOS, and when a minimized window is restored on Windows, where the page
+   * content would otherwise briefly flash before the lock screen is painted.
+   * Minimized and occluded windows don't paint, so the window is forced active,
+   * and on macOS allowed to paint while minimized, until the lock screen is
+   * painted.
    *
    * @param {Window} window
    */
   async _presentLockScreen(window) {
     let { browsingContext } = window;
+    let isMac = AppConstants.platform == "macosx";
+    let baseWindow = window.docShell.treeOwner.QueryInterface(Ci.nsIBaseWindow);
     let shouldForceActive = !browsingContext.forceAppWindowActive;
     if (shouldForceActive) {
       browsingContext.forceAppWindowActive = true;
     }
     let timer;
     try {
+      if (isMac) {
+        lazy.MacDockSupport.setPaintWhileMinimized(baseWindow, true);
+      }
       await this._waitForLockScreenContent(window);
       if (window.closed || !this.isWindowLocked(window)) {
         return;
@@ -518,16 +534,37 @@ export const WindowLock = {
         if (shouldForceActive) {
           browsingContext.forceAppWindowActive = false;
         }
+        if (isMac) {
+          lazy.MacDockSupport.setPaintWhileMinimized(baseWindow, false);
+        }
       }
     }
   },
 
   /**
-   * Makes the Windows taskbar previews of the window show the lock screen.
+   * Makes the Windows taskbar previews and the macOS Dock image of the window
+   * show the lock screen.
    *
    * @param {Window} window
    */
-  _drawTaskbarPreview(window) {
+  async _drawTaskbarPreview(window) {
+    if (AppConstants.platform == "macosx") {
+      await this._waitForLockScreenContent(window);
+      if (window.closed || !this.isWindowLocked(window)) {
+        return;
+      }
+      let { innerWidth, innerHeight } = window;
+      let scale = DOCK_TILE_IMAGE_SIZE / Math.max(innerWidth, innerHeight);
+      lazy.MacDockSupport.setMinimizedWindowImage(
+        window.docShell.treeOwner.QueryInterface(Ci.nsIBaseWindow),
+        drawLockScreen(
+          window,
+          Math.round(innerWidth * scale),
+          Math.round(innerHeight * scale)
+        )
+      );
+      return;
+    }
     if (AppConstants.platform != "win" || this._taskbarPreviews.has(window)) {
       return;
     }
@@ -550,11 +587,22 @@ export const WindowLock = {
   },
 
   /**
-   * Restores the Windows taskbar previews changed by _drawTaskbarPreview().
+   * Restores the Windows taskbar previews and the macOS Dock image changed by
+   * _drawTaskbarPreview().
    *
    * @param {Window} window
    */
   _restoreTaskbarPreview(window) {
+    if (AppConstants.platform == "macosx") {
+      try {
+        lazy.MacDockSupport.setMinimizedWindowImage(
+          window.docShell.treeOwner.QueryInterface(Ci.nsIBaseWindow),
+          null
+        );
+      } catch (ex) {
+        console.error(ex);
+      }
+    }
     let state = this._taskbarPreviews.get(window);
     if (!state) {
       return;
