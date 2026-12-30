@@ -34,12 +34,6 @@ class TrackerBuckets {
         }
     }
 
-    /** Returns true if there are no trackers being blocked. */
-    fun blockedIsEmpty() = buckets.blockedBucketMap.isEmpty()
-
-    /** Returns true if there are no trackers loaded. */
-    fun loadedIsEmpty() = buckets.loadedBucketMap.isEmpty()
-
     /** Returns the number of trackers being blocked. */
     fun numberOfTrackersBlocked(): Int = TrackingProtectionCategory.entries.sumOf { get(it, true).size }
 
