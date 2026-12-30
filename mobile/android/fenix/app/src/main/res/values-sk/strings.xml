@@ -2691,7 +2691,7 @@
   <!-- Title for the Delete browsing data on quit preference -->
   <string name="preferences_delete_browsing_data_on_quit">Odstraňovať údaje o prehliadaní pri ukončení aplikácie</string>
   <!-- Summary for the Delete browsing data on quit preference. "Quit" translation should match delete_browsing_data_on_quit_action translation. -->
-  <string name="preference_summary_delete_browsing_data_on_quit_2">Automaticky odstráni údaje o prehliadaní po stlačení tlačidla „Ukončiť“ v hlavnej ponuke</string>
+  <string name="preference_summary_delete_browsing_data_on_quit_2">Automaticky odstráni údaje o prehliadaní po stlačení tlačidla “Ukončiť” v hlavnej ponuke</string>
   <!-- Title text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_title">Obdobie, za ktoré vymazať údaje</string>
   <!-- Title of the confirmation dialog shown when the user deletes history. The dialog lets users pick a time range to delete. -->
@@ -3922,7 +3922,7 @@
   -->
   <string name="automatic_translation_toolbar_title_preference">Automatický preklad</string>
   <!-- Screen header presenting the automatic translation preference feature. It will appear under the toolbar. -->
-  <string name="automatic_translation_header_preference">Vyberte jazyk, pre ktorý chcete spravovať predvoľby „Vždy prekladať“ a „Nikdy neprekladať“.</string>
+  <string name="automatic_translation_header_preference">Vyberte jazyk, pre ktorý chcete spravovať predvoľby ”Vždy prekladať“ a ”Nikdy neprekladať“.</string>
   <!-- The title of the warning card informs the user that the system could not load languages for translation settings. -->
   <string name="automatic_translation_error_warning_text">Nepodarilo sa načítať jazyky. Skúste to neskôr.</string>
   <!--
@@ -3948,7 +3948,7 @@
   -->
   <string name="never_translate_site_toolbar_title_preference">Nikdy neprekladať tieto stránky</string>
   <!-- Screen header presenting the never translate site preference feature. It will appear under the toolbar. -->
-  <string name="never_translate_site_header_preference">Ak chcete pridať novú stránku: navštívte ju a v ponuke prekladov vyberte možnosť „Nikdy neprekladať túto stránku“.</string>
+  <string name="never_translate_site_header_preference">Ak chcete pridať novú stránku: navštívte ju a v ponuke prekladov vyberte možnosť “Nikdy neprekladať túto stránku”.</string>
   <!--
     Content description (not visible, for screen readers etc.): For a never-translated site list item that is selected.
     %1$s is web site url (for example:"wikipedia.com")
@@ -4173,6 +4173,15 @@
     <item quantity="few">Tento týždeň boli zablokované %1$d sledovacie prvky</item>
     <item quantity="other">Tento týždeň bolo zablokovaných %1$d sledovacích prvkov</item>
   </plurals>
+  <plurals name="trackers_blocked_panel_num_trackers_blocked_last_30_days">
+    <!--
+      Text for displaying the number of trackers blocked in the last 30 days in the trackers blocked panel. Tapping it opens the protections dashboard.
+      %1$d is the number of trackers blocked in the last 30 days.
+    -->
+    <item quantity="one">%1$d sledovací prvok zablokovaný za posledných 30\u00a0dní</item>
+    <item quantity="few">%1$d sledovacie prvky zablokované za posledných 30\u00a0dní</item>
+    <item quantity="other">%1$d sledovacích prvkov zablokovaných za posledných 30\u00a0dní</item>
+  </plurals>
   <!-- Protections dashboard - Header displayed next to the back arrow button. Only shown in the detailed view for a tracker category. Indicates the user can tap the arrow to go back to the dashboard. -->
   <string name="protections_dashboard_title">Nástenka ochrany súkromia</string>
   <!--
@@ -4184,7 +4193,52 @@
     Protections dashboard - Category details (empty state) for fingerprinters. Message displayed when no domains of known fingerprinters have been recorded. Domains of suspected fingerprinters are never recorded, but they are included in the number of blocked fingerprinters.
     %1$s is the app name (for example, "Firefox").
   -->
-  <string name="protections_dashboard_fingerprinters_no_details">%1$s tu zobrazuje domény známych odtlačkov prehliadača, ktoré blokuje. Podozrivé odtlačky prehliadača sa započítavajú, no ich domény sa nezaznamenávajú.</string>
+  <string name="protections_dashboard_fingerprinters_no_details">%1$s tu zobrazuje domény známych zberačov odtlačkov prehliadača, ktoré blokuje. Podozrivé zberače odtlačkov prehliadača sa započítavajú, no ich domény sa nezaznamenávajú.</string>
+  <plurals name="protections_dashboard_blocked_cross_site_cookies">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cross-site tracking cookies.
+      %1$d is the number of blocked cross-site tracking cookies.
+    -->
+    <item quantity="one">Zablokované %1$d sledovacie cookie tretích strán</item>
+    <item quantity="few">Zablokované %1$d sledovacie cookies tretích strán</item>
+    <item quantity="other">Zablokovaných %1$d sledovacích cookies tretích strán</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_social_media_trackers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked social media trackers.
+      %1$d is the number of blocked social media trackers.
+    -->
+    <item quantity="one">Zablokovaný %1$d sledovací prvok sociálnych médií</item>
+    <item quantity="few">Zablokované %1$d sledovacie prvky sociálnych médií</item>
+    <item quantity="other">Zablokovaných %1$d sledovacích prvkov sociálnych médií</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_fingerprinters">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked fingerprinters.
+      %1$d is the number of blocked fingerprinters.
+    -->
+    <item quantity="one">Zablokovaný %1$d snímač odtlačkov prehliadača</item>
+    <item quantity="few">Zablokované %1$d snímače odtlačkov prehliadača</item>
+    <item quantity="other">Zablokovaných %1$d snímačov odtlačkov prehliadača</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_tracking_content">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked tracking content.
+      %1$d is the number of blocked tracking content items.
+    -->
+    <item quantity="one">Zablokovaný %1$d sledovací obsah</item>
+    <item quantity="few">Zablokované %1$d sledovacie obsahy</item>
+    <item quantity="other">Zablokovaných %1$d sledovacích obsahov</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_cryptominers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cryptominers.
+      %1$d is the number of blocked cryptominers.
+    -->
+    <item quantity="one">Zablokovaný %1$d ťažiar kryptomien</item>
+    <item quantity="few">Zablokovaní %1$d ťažiari kryptomien</item>
+    <item quantity="other">Zablokovaných %1$d ťažiarov kryptomien</item>
+  </plurals>
   <!--
     Description text for a dialog confirming whether the user wants to delete all data for current site.
     %s is a placeholder for the base domain of website.

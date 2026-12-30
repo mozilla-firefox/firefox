@@ -14,6 +14,7 @@
     secret settings. Since that's not localized, keep the name unchanged.
   -->
   <string name="longfox">LONGFOX</string>
+  <string name="tap_to_play">pouezit evit c’hoari!</string>
   <!-- Back button -->
   <string name="back">distreiñ</string>
 </resources>

@@ -110,7 +110,7 @@
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_unknown_host_title">Nie odnaleziono adresu</string>
   <!-- In the example, the two URLs in markup do not need to be translated. -->
-  <string name="mozac_browser_errorpages_unknown_host_message"><![CDATA[<p>Przeglądarka nie mogła odnaleźć adresu serwera dla podanego adresu.</p>\n<ul>\n<li>Upewnij się, że wprowadzony adres nie zawiera takich literówek, jak <strong>ww</strong>.example.com zamiast <strong>www</strong>.example.com.</li>\n<li>Jeśli nie możesz otworzyć żadnej strony, sprawdź połączenie sieciowe.</li>\n</ul>]]></string>
+  <string name="mozac_browser_errorpages_unknown_host_message"><![CDATA[<p>Przeglądarka nie mogła odnaleźć serwera dla podanego adresu.</p>\n<ul>\n<li>Upewnij się, że wprowadzony adres nie zawiera takich literówek, jak <strong>ww</strong>.example.com zamiast <strong>www</strong>.example.com.</li>\n<li>Jeśli nie możesz otworzyć żadnej strony, sprawdź połączenie sieciowe.</li>\n</ul>]]></string>
   <!-- The document title and heading of an error page. -->
   <string name="mozac_browser_errorpages_no_internet_title_2">Wystąpił problem z\u00a0połączeniem z\u00a0Internetem</string>
   <!-- The main body text of this error page. It will be shown beneath the title -->

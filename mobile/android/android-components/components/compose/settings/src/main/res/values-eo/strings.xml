@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<resources>
+  <!-- Sample text for accessibility font size -->
+  <string name="accessibility_text_size_sample_text_1">Tiu ĉi estas ekzempla teksto. Ĝi estas ĉi tie por montri kiel teksto aperos kiam vi etigas aŭ grandigas la tiparon per tiu ĉi agordo.</string>
+  <!-- Summary for Accessibility Text Size Scaling Preference -->
+  <string name="preference_accessibility_text_size_summary">Grandigi aŭ etigi tekston en retejoj</string>
+  <!-- Title for Accessibility Text Size Scaling Preference -->
+  <string name="preference_accessibility_font_size_title">Tipara grando</string>
+  <!-- Title for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size">Automata tipara grando</string>
+  <!-- Summary for the preference that makes the font size of websites follow the Android settings. -->
+  <string name="preference_accessibility_auto_size_summary">La tipara grando kongruos kun tiu de viaj agordoj de Android. Malaktivigu tion ĉi por ŝanĝi la grandon ĉi tie.</string>
+  <!-- Title for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom">Pligrandigo en ĉiuj retejoj</string>
+  <!-- Summary for Accessibility Force Enable Zoom Preference -->
+  <string name="preference_accessibility_force_enable_zoom_summary">Aktivigi pinĉon kaj pligrandigon, eĉ en retejoj kiuj malpermesas tiun geston.</string>
+</resources>

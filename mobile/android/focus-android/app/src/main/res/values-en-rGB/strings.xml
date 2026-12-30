@@ -203,6 +203,14 @@
   <string name="preference_autocomplete_add_example2" tools:ignore="BrandUsage">Example: mozilla.org</string>
   <!-- Confirmation "snackbar" shown after a new custom autocomplete URL has been added. -->
   <string name="preference_autocomplete_add_confirmation">New custom URL added.</string>
+  <!-- Content description of the button removing a URL from the list of custom autocomplete URLs. %1$s is the URL, for example "mozilla.org". -->
+  <string name="preference_autocomplete_remove_content_description">Remove %1$s</string>
+  <!-- Accessibility action (for screen readers etc.) moving a URL one position up in the list of custom autocomplete URLs. -->
+  <string name="preference_autocomplete_move_up">Move up</string>
+  <!-- Accessibility action (for screen readers etc.) moving a URL one position down in the list of custom autocomplete URLs. -->
+  <string name="preference_autocomplete_move_down">Move down</string>
+  <!-- Announcement (for screen readers etc.) after a URL was moved with the "Move up" or "Move down" action in the list of custom autocomplete URLs. %1$d is the new position of the URL, starting at 1, and %2$d is the number of URLs in the list. -->
+  <string name="preference_autocomplete_moved_to_position">Moved to position %1$d of %2$d</string>
   <!-- Menu item to remove existing autocomplete URLs. -->
   <string name="preference_autocomplete_menu_remove">Remove</string>
   <!-- Content description (not visible, for screen readers etc.): Button that will delete all selected custom autocomplete URLs. -->
@@ -535,6 +543,8 @@
   <string name="preference_exceptions">Exceptions</string>
   <!-- Description for the exceptions preference screen -->
   <string name="preference_exceptions_description">You have disabled content blocking for these web sites.</string>
+  <!-- Content description of the button removing a website from the exception list. %1$s is the domain of the website, for example "mozilla.org". -->
+  <string name="preference_exceptions_remove_content_description">Remove %1$s</string>
   <!-- Menu item to remove existing exceptions. -->
   <string name="preference_exceptions_menu_remove">Remove</string>
   <!-- Button to remove all websites from the exception list -->

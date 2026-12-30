@@ -4199,8 +4199,8 @@
       Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked fingerprinters.
       %1$d is the number of blocked fingerprinters.
     -->
-    <item quantity="one">%1$d detector de huellas digitales bloqueado</item>
-    <item quantity="other">%1$d detectores de huellas digitales bloqueados</item>
+    <item quantity="one">%1$d sistema identificador bloqueado</item>
+    <item quantity="other">%1$d sistemas identificadores bloqueados</item>
   </plurals>
   <plurals name="protections_dashboard_blocked_tracking_content">
     <!--

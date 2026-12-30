@@ -314,6 +314,8 @@
     Content description for the translate page toolbar button that opens the translations dialog when no translation has occurred.
   -->
   <string name="browser_toolbar_translate">Treiñ ar bajenn</string>
+  <!-- Accessibility description for the toolbar button displayed when the page the user is on has a video that can be opened in a picture-in-picture window -->
+  <string name="browser_toolbar_picture_in_picture">Skeudenn-ouzh-skeudenn</string>
   <!-- Accessibility description for the toolbar button displayed while the current page's video is playing in a picture-in-picture window. Tapping the button closes that window. -->
   <string name="browser_toolbar_picture_in_picture_close">Serriñ ar skeudenn-ouzh-skeudenn</string>
   <!--
@@ -324,6 +326,8 @@
     %2$s is the name of the language which the page was translated to. (For example: French)
   -->
   <string name="translation_toolbar_translated_from_and_to" tools:ignore="UnusedResources">Troet diwar ar %1$s e %2$s</string>
+  <!-- Content description for the translate toolbar action that closes the translations toolbar. -->
+  <string name="translation_toolbar_close_action">Argas ar gemennadenn</string>
   <!--
     Page summaries
 
@@ -405,6 +409,8 @@
   <string name="onboarding_preferences_dialog_crash_reporting_description">Gant an danevelloù sac\'hañ e c’hallomp kempenn ar c’hudennoù er merdeer. An danevelloù a c’hall kaout roadennoù personel pe kizidik eno.</string>
   <!-- Learn more link for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
   <string name="onboarding_preferences_dialog_crash_reporting_learn_more_2">Gouzout hiroc\'h</string>
+  <!-- Title for the startup crash page. %s is the name of the app (for example "Firefox") -->
+  <string name="startup_crash_title">Ret eo adloc’hañ %s</string>
   <!-- Button text to continue and not send a startup crash report -->
   <string name="startup_crash_negative">Ket, trugarez</string>
   <!-- Button text to reopen firefox after the crash is processed %s is the name of the app (for example "Firefox") -->
