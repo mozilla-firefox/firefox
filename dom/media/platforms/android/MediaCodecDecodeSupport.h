@@ -29,12 +29,26 @@ struct MediaCodecDecoderInfo {
 Maybe<nsTArray<MediaCodecDecoderInfo>> EnumerateMediaCodecDecoders(
     const VideoInfo& aInfo, float aFramerate);
 
-// Queries the platform for whether the decoder MediaCodec would create for
-// aInfo supports it, and whether it is hardware accelerated, without creating
-// a decoder. Returns Nothing if the platform cannot be queried in this process.
+// Returns the first of aDecoders that supports the format and is hardware
+// accelerated if aPreferHardware, or software otherwise. If there is none,
+// returns the first that supports the format if aAllowFallback, or nullptr.
+const MediaCodecDecoderInfo* SelectMediaCodecDecoder(
+    const nsTArray<MediaCodecDecoderInfo>& aDecoders, bool aPreferHardware,
+    bool aAllowFallback);
+
+enum class MediaCodecDecoderChoice {
+  // MediaCodec creates the first decoder listed for the MIME type.
+  Default,
+  // The decoder is created by name with SelectMediaCodecDecoder().
+  Selected,
+};
+
+// Queries the platform for whether a decoder MediaCodec would create for aInfo
+// supports it, and whether it is hardware accelerated, without creating a
+// decoder. Returns Nothing if the platform cannot be queried in this process.
 // May block on the media server, so must not be called on the main thread.
-Maybe<DecodeSupportSet> QueryMediaCodecDecodeSupport(const VideoInfo& aInfo,
-                                                     float aFramerate);
+Maybe<DecodeSupportSet> QueryMediaCodecDecodeSupport(
+    const VideoInfo& aInfo, float aFramerate, MediaCodecDecoderChoice aChoice);
 
 }  // namespace media
 }  // namespace mozilla

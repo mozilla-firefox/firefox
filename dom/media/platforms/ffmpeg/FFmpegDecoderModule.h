@@ -357,8 +357,9 @@ class FFmpegDecoderModule : public PlatformDecoderModule {
     if (support.contains(media::DecodeSupport::HardwareDecode) ||
         (softwareUsesMediaCodec && !support.isEmpty())) {
       if (Maybe<media::DecodeSupportSet> platform =
-              media::QueryMediaCodecDecodeSupport(*videoInfo,
-                                                  aParams.mRate.mValue)) {
+              media::QueryMediaCodecDecodeSupport(
+                  *videoInfo, aParams.mRate.mValue,
+                  media::MediaCodecDecoderChoice::Selected)) {
         if (!platform->contains(media::DecodeSupport::HardwareDecode)) {
           support -= media::DecodeSupport::HardwareDecode;
         }
