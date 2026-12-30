@@ -292,6 +292,11 @@ add_task(async function test_vertical_tabs_setting() {
 
   await BrowserTestUtils.closeWindow(newWin);
 
+  info("Switch back to horizontal tabs.");
+  panel.verticalTabsInput.click();
+  await SidebarTestUtils.waitForTabstripOrientation(window, "horizontal");
+  ok(!panel.verticalTabsInput.checked, "Vertical tabs is disabled.");
+
   Services.prefs.clearUserPref(VERTICAL_TABS_PREF);
 });
 

@@ -154,6 +154,8 @@ skip-if = [
 
 ["browser_vertical_tabs.js"]
 
+["browser_vertical_tabs_context_menu.js"]
+
 ["browser_vertical_tabs_cui_reset.js"]
 
 ["browser_vertical_tabs_fitts.js"]
