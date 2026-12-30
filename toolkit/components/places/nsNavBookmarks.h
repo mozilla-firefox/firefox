@@ -32,7 +32,6 @@ struct BookmarkData {
   int64_t grandParentId = -1;
   int32_t type = 0;
   int32_t syncStatus = nsINavBookmarksService::SYNC_STATUS_UNKNOWN;
-  nsCString serviceCID;
   PRTime dateAdded = 0;
   PRTime lastModified = 0;
   nsCString guid;

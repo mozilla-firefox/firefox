@@ -58,7 +58,6 @@
 class mozIStorageValueArray;
 class nsIAutoCompleteController;
 class nsIEffectiveTLDService;
-class nsIIDNService;
 class nsNavHistory;
 class PlacesSQLQueryBuilder;
 
@@ -338,7 +337,6 @@ class nsNavHistory final : public nsSupportsWeakReference,
 
   // effective tld service
   nsCOMPtr<nsIEffectiveTLDService> mTLDService;
-  nsCOMPtr<nsIIDNService> mIDNService;
 
   // localization
   RefPtr<mozilla::intl::Localization> mLocalization;
