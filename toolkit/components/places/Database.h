@@ -339,6 +339,7 @@ class Database final : public nsIObserver, public nsSupportsWeakReference {
   nsresult MigrateV87Up();
   nsresult MigrateV88Up();
   nsresult MigrateV89Up();
+  nsresult MigrateV90Up();
 
   nsresult UpdateBookmarkRootTitles();
 

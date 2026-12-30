@@ -13,6 +13,13 @@ const { PlacesTestUtils } = ChromeUtils.importESModule(
 );
 
 add_task(async function test() {
+  // Copying a favicon only notifies if it changes something, so don't leave the
+  // relations around for the next run in the same profile.
+  registerCleanupFunction(async () => {
+    await PlacesTestUtils.clearFavicons();
+    await PlacesUtils.history.clear();
+  });
+
   const testDir = "http://mochi.test:8888/browser/docshell/test/browser/";
   const origURL = testDir + "file_bug655270.html";
   const newURL = origURL + "?new_page";

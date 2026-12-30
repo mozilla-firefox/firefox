@@ -20,11 +20,14 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  DeferredTask: "resource://gre/modules/DeferredTask.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
 });
 
 // Last expiration step should run before the final sync.
 const TOPIC_DEBUG_START_EXPIRATION = "places-debug-start-expiration";
+const TOPIC_DEBUG_REMOVE_SHADOWED_FAVICON_RELATIONS =
+  "places-debug-remove-shadowed-favicon-relations";
 const TOPIC_IDLE_BEGIN = "idle";
 const TOPIC_IDLE_END = "active";
 const TOPIC_IDLE_DAILY = "idle-daily";
@@ -41,6 +44,47 @@ const DATABASE_MAX_SIZE = 78643200; // 75 MiB
 const EXPIRE_LIMIT_PER_STEP = 6;
 // When we run a large expiration step, the above limit is multiplied by this.
 const EXPIRE_LIMIT_PER_LARGE_STEP_MULTIPLIER = 10;
+
+// moz_meta key set by a database migration to remove shadowed favicon relations
+// in the background, in steps separated by this delay, until none is left.
+const META_KEY_REMOVE_SHADOWED_FAVICON_RELATIONS =
+  "favicons/remove_shadowed_relations";
+const REMOVE_SHADOWED_FAVICON_RELATIONS_DELAY_MS = 5000;
+// Maximum time to wait for an idle before a step is executed anyway.
+const REMOVE_SHADOWED_FAVICON_RELATIONS_MAX_IDLE_WAIT_MS = 2 * 60000;
+
+// Removes the relations to icons that can't be returned, because the page has
+// a more recent icon of the same width and richness. Older versions used to
+// accumulate them for sites using versioned icon urls. Pages are processed in
+// batches, in page id order, starting after :cursor, the last page cleaned by
+// the previous batch.
+const REMOVE_SHADOWED_FAVICON_RELATIONS_SQL = `
+  /* do not warn (bug no): sorts the relations of a batch of pages */
+  DELETE FROM moz_icons_to_pages
+  WHERE (page_id, icon_id) IN (
+    SELECT page_id, icon_id FROM (
+      SELECT ip.page_id, ip.icon_id, row_number() OVER (
+        PARTITION BY ip.page_id, i.width,
+                     i.flags & ${Ci.nsIFaviconService.ICONDATA_FLAGS_RICH}
+        ORDER BY i.root ASC, i.id DESC
+      ) AS slot_rank
+      FROM moz_icons_to_pages ip
+      JOIN moz_icons i ON i.id = ip.icon_id
+      WHERE ip.page_id IN (
+        SELECT ip.page_id
+        FROM moz_icons_to_pages ip
+        JOIN moz_icons i ON i.id = ip.icon_id
+        WHERE ip.page_id > :cursor
+        GROUP BY ip.page_id
+        HAVING count(*) > count(DISTINCT i.width * 2 +
+          (i.flags & ${Ci.nsIFaviconService.ICONDATA_FLAGS_RICH}))
+        ORDER BY ip.page_id
+        LIMIT ${EXPIRE_LIMIT_PER_STEP * EXPIRE_LIMIT_PER_LARGE_STEP_MULTIPLIER}
+      )
+    )
+    WHERE slot_rank > 1
+  )
+  RETURNING page_id, icon_id`;
 
 // When history is clean or dirty enough we will adapt the expiration algorithm
 // to be more lazy or more aggressive.
@@ -521,6 +565,7 @@ export function nsPlacesExpiration() {
       this._newTimer();
       // Expire daily on idle.
       Services.obs.addObserver(this, TOPIC_IDLE_DAILY, true);
+      return this._resumeShadowedFaviconRelationsRemoval();
     })
     .catch(console.error);
 
@@ -537,6 +582,7 @@ export function nsPlacesExpiration() {
       this._timer.cancel();
       this._timer = null;
     }
+    this._removeShadowedFaviconRelationsTask?.disarm();
     // If the database is dirty, we want to expire some entries, to speed up
     // the expiration process.
     if (this.status == STATUS.DIRTY) {
@@ -573,6 +619,15 @@ nsPlacesExpiration.prototype = {
         this._debugLimit = -1;
         this._expire(ACTION.DEBUG, LIMIT.DEBUG).catch(console.error);
       }
+    } else if (aTopic == TOPIC_DEBUG_REMOVE_SHADOWED_FAVICON_RELATIONS) {
+      // Complete the removal now, without waiting between steps.
+      this._removeShadowedFaviconRelationsTask?.disarm();
+      (async () => {
+        let needsAnotherStep = true;
+        while (needsAnotherStep) {
+          needsAnotherStep = await this._removeShadowedFaviconRelations();
+        }
+      })().catch(console.error);
     } else if (aTopic == TOPIC_IDLE_BEGIN) {
       // Stop the expiration timer.  We don't want to keep up expiring on idle
       // to preserve batteries on mobile devices and avoid killing stand-by.
@@ -625,6 +680,97 @@ nsPlacesExpiration.prototype = {
         overLimitPages > OVERLIMIT_PAGES_THRESHOLD ? LIMIT.LARGE : LIMIT.SMALL;
       this._expire(action, limit).catch(console.error);
     }, 300000);
+  },
+
+  /**
+   * Starts the removal of shadowed favicon relations requested by a database
+   * migration, if it's still pending.
+   */
+  async _resumeShadowedFaviconRelationsRemoval() {
+    if (
+      await lazy.PlacesUtils.metadata.get(
+        META_KEY_REMOVE_SHADOWED_FAVICON_RELATIONS,
+        0
+      )
+    ) {
+      this._scheduleRemoveShadowedFaviconRelations();
+    }
+  },
+
+  /**
+   * Schedules a step of the removal of shadowed favicon relations.
+   */
+  _scheduleRemoveShadowedFaviconRelations() {
+    if (this._shuttingDown) {
+      return;
+    }
+    this._removeShadowedFaviconRelationsTask ??= new lazy.DeferredTask(
+      async () => {
+        try {
+          if (await this._removeShadowedFaviconRelations()) {
+            this._scheduleRemoveShadowedFaviconRelations();
+          }
+        } catch (ex) {
+          console.error(ex);
+        }
+      },
+      REMOVE_SHADOWED_FAVICON_RELATIONS_DELAY_MS,
+      REMOVE_SHADOWED_FAVICON_RELATIONS_MAX_IDLE_WAIT_MS
+    );
+    this._removeShadowedFaviconRelationsTask.arm();
+  },
+
+  /**
+   * Removes the shadowed favicon relations of a batch of pages, and the icons
+   * left orphan, or clears the request once nothing is left. Steps run one at a
+   * time, as they share the cursor.
+   *
+   * @returns {Promise<boolean>} Whether another step is needed.
+   */
+  _removeShadowedFaviconRelations() {
+    let step = this._removeShadowedFaviconRelationsQueue.then(() =>
+      this._removeShadowedFaviconRelationsStep()
+    );
+    this._removeShadowedFaviconRelationsQueue = step.catch(() => {});
+    return step;
+  },
+
+  async _removeShadowedFaviconRelationsStep() {
+    if (this._shuttingDown) {
+      return false;
+    }
+    let iconIds = new Set();
+    let cursor = this._removeShadowedFaviconRelationsCursor;
+    await lazy.PlacesUtils.withConnectionWrapper(
+      "PlacesExpiration.sys.mjs: removeShadowedFaviconRelations",
+      async db => {
+        await db.executeTransaction(async () => {
+          await db.executeCached(
+            REMOVE_SHADOWED_FAVICON_RELATIONS_SQL,
+            { cursor },
+            row => {
+              iconIds.add(row.getResultByName("icon_id"));
+              cursor = Math.max(cursor, row.getResultByName("page_id"));
+            }
+          );
+          if (iconIds.size) {
+            await db.executeCached(
+              `DELETE FROM moz_icons WHERE id IN (
+                 SELECT id FROM moz_orphan_icons WHERE id IN carray(:iconIds)
+               )`,
+              { iconIds: [...iconIds] }
+            );
+          } else {
+            await lazy.PlacesUtils.metadata.deleteWithConnection(
+              db,
+              META_KEY_REMOVE_SHADOWED_FAVICON_RELATIONS
+            );
+          }
+        });
+      }
+    );
+    this._removeShadowedFaviconRelationsCursor = iconIds.size ? cursor : 0;
+    return iconIds.size > 0;
   },
 
   _handleQueryResultAndAddNotification(row, notifications) {
@@ -682,6 +828,19 @@ nsPlacesExpiration.prototype = {
   },
 
   _shuttingDown: false,
+
+  /** @type {?import("resource://gre/modules/DeferredTask.sys.mjs").DeferredTask} */
+  _removeShadowedFaviconRelationsTask: null,
+
+  // Last page id cleaned by the removal of shadowed favicon relations.
+  _removeShadowedFaviconRelationsCursor: 0,
+
+  /**
+   * Settles once the last queued removal step is done.
+   *
+   * @type {Promise<unknown>}
+   */
+  _removeShadowedFaviconRelationsQueue: Promise.resolve(),
 
   _status: STATUS.UNKNOWN,
 

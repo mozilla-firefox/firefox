@@ -33,6 +33,7 @@ support-files = [
   "places_v87.sqlite",
   "places_v88.sqlite",
   "places_v89.sqlite",
+  "places_v90.sqlite",
 ]
 
 ["test_current_from_downgraded.js"]
@@ -74,3 +75,5 @@ support-files = [
 ["test_current_from_v87.js"]
 
 ["test_current_from_v88.js"]
+
+["test_current_from_v89.js"]
