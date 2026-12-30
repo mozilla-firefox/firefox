@@ -13,29 +13,29 @@
     visible: true
   });
 
-  var pc1 = new RTCPeerConnection();
-  var pc2 = new RTCPeerConnection();
-
-  var add = (pc, can, failed) => can && pc.addIceCandidate(can).catch(failed);
-  pc1.onicecandidate = e => add(pc2, e.candidate, generateErrorCallback());
-  pc2.onicecandidate = e => add(pc1, e.candidate, generateErrorCallback());
-
-  var v1, v2;
-  var delivered = new Promise(resolve => pc2.ontrack = e => {
-    // Test RTCTrackEvent here.
-    ok(e.streams.length, "has streams");
-    ok(e.streams[0].getTrackById(e.track.id), "has track");
-    ok(pc2.getReceivers().some(receiver => receiver == e.receiver), "has receiver");
-    if (e.streams[0].getTracks().length == 1) {
-      // Test RTCTrackEvent required args here.
-      mustThrowWith("RTCTrackEvent wo/required args",
-                    "TypeError", () => new RTCTrackEvent("track", {}));
-      v2.srcObject = e.streams[0];
-      resolve();
-    }
-  });
-
   runNetworkTest(async () => {
+    var pc1 = new RTCPeerConnection();
+    var pc2 = new RTCPeerConnection();
+
+    var add = (pc, can, failed) => can && pc.addIceCandidate(can).catch(failed);
+    pc1.onicecandidate = e => add(pc2, e.candidate, generateErrorCallback());
+    pc2.onicecandidate = e => add(pc1, e.candidate, generateErrorCallback());
+
+    var v1, v2;
+    var delivered = new Promise(resolve => pc2.ontrack = e => {
+      // Test RTCTrackEvent here.
+      ok(e.streams.length, "has streams");
+      ok(e.streams[0].getTrackById(e.track.id), "has track");
+      ok(pc2.getReceivers().some(receiver => receiver == e.receiver), "has receiver");
+      if (e.streams[0].getTracks().length == 1) {
+        // Test RTCTrackEvent required args here.
+        mustThrowWith("RTCTrackEvent wo/required args",
+                      "TypeError", () => new RTCTrackEvent("track", {}));
+        v2.srcObject = e.streams[0];
+        resolve();
+      }
+    });
+
     // [TODO] re-enable HW decoder after bug 1526207 is fixed.
     if (navigator.userAgent.includes("Android")) {
       await pushPrefs(["media.navigator.mediadatadecoder_vpx_enabled", false]);

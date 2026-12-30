@@ -27,30 +27,30 @@ function pcall(o, f, beforeArg) {
   });
 }
 
-var pc1 = new RTCPeerConnection();
-var pc2 = new RTCPeerConnection();
-
-var pc2_haveRemoteOffer = new Promise(resolve => {
-  pc2.onsignalingstatechange =
-    e => (e.target.signalingState == "have-remote-offer") && resolve();
-});
-var pc1_stable = new Promise(resolve => {
-  pc1.onsignalingstatechange =
-    e => (e.target.signalingState == "stable") && resolve();
-});
-
-pc1.onicecandidate = e => {
-  pc2_haveRemoteOffer
-    .then(() => !e.candidate || pcall(pc2, pc2.addIceCandidate, e.candidate))
-    .catch(generateErrorCallback());
-};
-pc2.onicecandidate = e => {
-  pc1_stable
-    .then(() => !e.candidate || pcall(pc1, pc1.addIceCandidate, e.candidate))
-    .catch(generateErrorCallback());
-};
-
 runNetworkTest(async function() {
+  var pc1 = new RTCPeerConnection();
+  var pc2 = new RTCPeerConnection();
+
+  var pc2_haveRemoteOffer = new Promise(resolve => {
+    pc2.onsignalingstatechange =
+      e => (e.target.signalingState == "have-remote-offer") && resolve();
+  });
+  var pc1_stable = new Promise(resolve => {
+    pc1.onsignalingstatechange =
+      e => (e.target.signalingState == "stable") && resolve();
+  });
+
+  pc1.onicecandidate = e => {
+    pc2_haveRemoteOffer
+      .then(() => !e.candidate || pcall(pc2, pc2.addIceCandidate, e.candidate))
+      .catch(generateErrorCallback());
+  };
+  pc2.onicecandidate = e => {
+    pc1_stable
+      .then(() => !e.candidate || pcall(pc1, pc1.addIceCandidate, e.candidate))
+      .catch(generateErrorCallback());
+  };
+
   // Tests trigger warnings
   await SpecialPowers.pushPrefEnv({
     set: [['media.peerconnection.treat_warnings_as_errors', false]]

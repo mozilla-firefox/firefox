@@ -14,45 +14,6 @@
 
   const fakeFingerPrint = "a=fingerprint:sha-256 11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11";
 
-  const pc1 = new RTCPeerConnection();
-  const pc2 = new RTCPeerConnection();
-  const pc3 = new RTCPeerConnection();
-
-  const add = (pc, can, failed) => can && pc.addIceCandidate(can).catch(failed);
-  pc1.onicecandidate = e => {
-    if (e.candidate) {
-      if (e.candidate.sdpMid === "1") {
-        add(pc2, e.candidate, generateErrorCallback())
-      } else {
-        add(pc3, e.candidate, generateErrorCallback())
-      }
-    }
-  };
-  pc2.onicecandidate = e => add(pc1, e.candidate, generateErrorCallback());
-  pc3.onicecandidate = e => add(pc1, e.candidate, generateErrorCallback());
-
-  let ice1Finished, ice2Finished, ice3Finished;
-  const ice1Done = new Promise(r => ice1Finished = r);
-  const ice2Done = new Promise(r => ice2Finished = r);
-  const ice3Done = new Promise(r => ice3Finished = r);
-
-  const icsc = (pc, str, resolve) => {
-    const state = pc.iceConnectionState;
-    info(str + " ICE connection state is: " + state);
-    if (state == "connected") {
-      ok(true, str + " ICE connected");
-      resolve();
-    } else if (state == "failed") {
-      ok(false, str + " ICE failed")
-      resolve();
-    }
-  };
-
-  pc1.oniceconnectionstatechange = e => icsc(pc1, "PC1", ice1Finished);
-  pc2.oniceconnectionstatechange = e => icsc(pc2, "PC2", ice2Finished);
-  pc3.oniceconnectionstatechange = e => icsc(pc3, "PC3", ice3Finished);
-
-
   function combineAnswer(origAnswer, answer) {
     const sdplines = origAnswer.sdp.split('\r\n');
     const fpIndex = sdplines.findIndex(l => l.match('^a=fingerprint'));
@@ -79,6 +40,44 @@
   }
 
 runNetworkTest(async () => {
+    const pc1 = new RTCPeerConnection();
+    const pc2 = new RTCPeerConnection();
+    const pc3 = new RTCPeerConnection();
+
+    const add = (pc, can, failed) => can && pc.addIceCandidate(can).catch(failed);
+    pc1.onicecandidate = e => {
+      if (e.candidate) {
+        if (e.candidate.sdpMid === "1") {
+          add(pc2, e.candidate, generateErrorCallback())
+        } else {
+          add(pc3, e.candidate, generateErrorCallback())
+        }
+      }
+    };
+    pc2.onicecandidate = e => add(pc1, e.candidate, generateErrorCallback());
+    pc3.onicecandidate = e => add(pc1, e.candidate, generateErrorCallback());
+
+    let ice1Finished, ice2Finished, ice3Finished;
+    const ice1Done = new Promise(r => ice1Finished = r);
+    const ice2Done = new Promise(r => ice2Finished = r);
+    const ice3Done = new Promise(r => ice3Finished = r);
+
+    const icsc = (pc, str, resolve) => {
+      const state = pc.iceConnectionState;
+      info(str + " ICE connection state is: " + state);
+      if (state == "connected") {
+        ok(true, str + " ICE connected");
+        resolve();
+      } else if (state == "failed") {
+        ok(false, str + " ICE failed")
+        resolve();
+      }
+    };
+
+    pc1.oniceconnectionstatechange = e => icsc(pc1, "PC1", ice1Finished);
+    pc2.oniceconnectionstatechange = e => icsc(pc2, "PC2", ice2Finished);
+    pc3.oniceconnectionstatechange = e => icsc(pc3, "PC3", ice3Finished);
+
     const v1 = createMediaElement('video', 'v1');
     const v2 = createMediaElement('video', 'v2');
     const v3 = createMediaElement('video', 'v3');
