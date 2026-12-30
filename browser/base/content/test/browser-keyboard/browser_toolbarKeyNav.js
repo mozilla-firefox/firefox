@@ -821,6 +821,19 @@ add_task(async function testFirefoxViewButtonNavigation() {
       await expectFocusAfterKey("Tab", "new-tab-button");
       await expectFocusAfterKey("Shift+Tab", selectedTab);
 
+      selectedTab.toggleMuteAudio();
+      // ToolbarKeyboardNavigator skips zero-width buttons without flushing layout.
+      await TestUtils.waitForCondition(
+        () =>
+          window.windowUtils.getBoundsWithoutFlushing(selectedTab.audioButton)
+            .width > 0,
+        "Wait for the tab audio button to be laid out"
+      );
+      ok(
+        BrowserTestUtils.isVisible(selectedTab.audioButton),
+        "The muted tab shows its audio button"
+      );
+
       // Moving from toolbar back into content
       EventUtils.synthesizeKey("KEY_Tab", { shiftKey: true });
       await SpecialPowers.spawn(aBrowser, [], async () => {

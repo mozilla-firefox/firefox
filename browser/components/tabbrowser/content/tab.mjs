@@ -39,7 +39,7 @@ export class MozTabbrowserTab extends MozElements.MozTab {
           <image class="tab-icon-overlay" role="presentation"/>
           <image class="tab-note-icon-overlay" role="presentation"/>
         </stack>
-        <html:moz-button type="icon ghost" size="small" class="tab-audio-button" tabindex="-1"></html:moz-button>
+        <html:moz-button type="icon ghost" size="small" class="tab-audio-button" tabindex="-1" keyNav="false"></html:moz-button>
         <vbox class="tab-label-container"
               align="start"
               pack="center"
