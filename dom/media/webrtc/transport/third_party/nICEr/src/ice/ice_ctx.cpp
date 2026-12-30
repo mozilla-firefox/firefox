@@ -54,6 +54,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "nr_socket_local.h"
 #include "mozilla/Casting.h"
 
+#include <initializer_list>
+
 #define ICE_UFRAG_LEN 8
 #define ICE_PWD_LEN 32
 
@@ -575,6 +577,48 @@ static int nr_ice_ctx_pair_new_trickle_candidates(nr_ice_ctx *ctx, nr_ice_candid
     return(_status);
   }
 
+static int nr_ice_get_routing_table_lookup_addr(int ip_version, uint16_t port, nr_transport_addr* addrp)
+  {
+    switch(ip_version) {
+      case NR_IPV4:
+        return nr_str_port_to_transport_addr("8.8.8.8", nullptr, port, IPPROTO_UDP, addrp);
+      case NR_IPV6:
+        return nr_str_port_to_transport_addr("2001:4860:4860::8888", nullptr, port, IPPROTO_UDP, addrp);
+      default:
+        assert(0);
+        return R_INTERNAL;
+    }
+  }
+
+static int nr_ice_try_routing_table_lookup(nr_ice_ctx *ctx, nr_transport_addr* local_addr, nr_transport_addr* remote_addr, nr_transport_addr* addrp) {
+    int r,_status;
+    nr_socket *sock=0;
+
+    if ((r=nr_socket_factory_create_socket(ctx->socket_factory, local_addr, &sock))) {
+      ABORT(r);
+    }
+
+    if ((r=nr_socket_connect(sock, remote_addr))) {
+      ABORT(r);
+    }
+
+    if ((r=nr_socket_getaddr(sock, addrp))) {
+      ABORT(r);
+    }
+
+    if (nr_transport_addr_is_loopback(addrp) && !(ctx->flags & NR_ICE_CTX_FLAGS_ALLOW_LOOPBACK)) {
+      ABORT(R_NOT_PERMITTED);
+    }
+
+    _status=0;
+  abort:
+    nr_socket_destroy(&sock);
+    if (_status) {
+      r_log(LOG_GENERIC, LOG_WARNING, "Routing table lookup failed for addr %s! r=%d", remote_addr->as_string, _status);
+    }
+    return(_status);
+}
+
 /* Get the default address by creating a UDP socket, binding it to a wildcard
    address, and connecting it to the remote IP. Because this is UDP, no packets
    are sent. This lets us query the local address assigned to the socket by the
@@ -586,51 +630,72 @@ static int nr_ice_ctx_pair_new_trickle_candidates(nr_ice_ctx *ctx, nr_ice_candid
 
    IPv4: 8.8.8.8
    IPv6: 2001:4860:4860::8888
+
+   We try multiple ports for this fallback: DNS, STUN, TURN-TLS, HTTPS
 */
 static int nr_ice_get_default_address(nr_ice_ctx *ctx, int ip_version, nr_transport_addr* addrp)
   {
-    int r,_status;
-    nr_transport_addr addr, known_remote_addr;
     nr_transport_addr *remote_addr=ctx->target_for_default_local_address_lookup;
-    nr_socket *sock=0;
+    nr_transport_addr addr_any;
 
-    switch(ip_version) {
+    if (remote_addr && (ip_version != remote_addr->ip_version)) {
+      // Nothing to do.
+      return R_BAD_ARGS;
+    }
+
+    int r;
+    switch (ip_version) {
       case NR_IPV4:
-        if ((r=nr_str_port_to_transport_addr("0.0.0.0", nullptr, 0, IPPROTO_UDP, &addr)))
-          ABORT(r);
-        if (!remote_addr || nr_transport_addr_is_loopback(remote_addr)) {
-          if ((r=nr_str_port_to_transport_addr("8.8.8.8", nullptr, 53, IPPROTO_UDP, &known_remote_addr)))
-            ABORT(r);
-          remote_addr=&known_remote_addr;
-        }
+        r=nr_str_port_to_transport_addr("0.0.0.0", nullptr, 0, IPPROTO_UDP, &addr_any);
         break;
       case NR_IPV6:
-        if ((r=nr_str_port_to_transport_addr("::0", nullptr, 0, IPPROTO_UDP, &addr)))
-          ABORT(r);
-        if (!remote_addr || nr_transport_addr_is_loopback(remote_addr)) {
-          if ((r=nr_str_port_to_transport_addr("2001:4860:4860::8888", nullptr, 53, IPPROTO_UDP, &known_remote_addr)))
-            ABORT(r);
-          remote_addr=&known_remote_addr;
-        }
+        r=nr_str_port_to_transport_addr("::0", nullptr, 0, IPPROTO_UDP, &addr_any);
         break;
       default:
         assert(0);
-        ABORT(R_INTERNAL);
+        r = R_INTERNAL;
     }
 
-    if ((r=nr_socket_factory_create_socket(ctx->socket_factory, &addr, &sock)))
-      ABORT(r);
-    if ((r=nr_socket_connect(sock, remote_addr)))
-      ABORT(r);
-    if ((r=nr_socket_getaddr(sock, addrp)))
-      ABORT(r);
+    if (r) {
+      r_log(LOG_GENERIC, LOG_ERR, "Default address lookup failed, failed to create addr_any! This should never happen... r=%d", r);
+      return r;
+    }
 
-    r_log(LOG_GENERIC, LOG_DEBUG, "Default address: %s", addrp->as_string);
+    r = R_BAD_ARGS;
+    if (!remote_addr) {
+      r_log(LOG_GENERIC, LOG_INFO, "Default routing table lookup addr is unset. Trying some fallback options.");
+    } else if (!nr_transport_addr_is_loopback(remote_addr) || ctx->flags & NR_ICE_CTX_FLAGS_ALLOW_LOOPBACK) {
+      r = nr_ice_try_routing_table_lookup(ctx, &addr_any, remote_addr, addrp);
+      if (r) {
+        r_log(LOG_GENERIC, LOG_INFO, "Default routing table lookup failed. Trying some fallback options. r=%d", r);
+      }
+    } else {
+      r_log(LOG_GENERIC, LOG_INFO, "Default routing table lookup addr is unsuitable (loopback). Trying some fallback options.");
+    }
 
-    _status=0;
-  abort:
-    nr_socket_destroy(&sock);
-    return(_status);
+    if (r) {
+      for (uint16_t port : {53, 3478, 5349, 443}) {
+        nr_transport_addr fallback_lookup_addr;
+        if ((r = nr_ice_get_routing_table_lookup_addr(ip_version, port, &fallback_lookup_addr))) {
+          r_log(LOG_GENERIC, LOG_ERR, "Default address lookup failed, failed to create lookup addr! This should never happen... r=%d", r);
+          return r;
+        }
+
+        r = nr_ice_try_routing_table_lookup(ctx, &addr_any, &fallback_lookup_addr, addrp);
+        if (!r) {
+          // Success!
+          break;
+        }
+      }
+    }
+
+    if (!r) {
+      r_log(LOG_GENERIC, LOG_DEBUG, "Default address: %s", addrp->as_string);
+    } else {
+      r_log(LOG_GENERIC, LOG_ERR, "Default address lookup failed! %d", r);
+    }
+
+    return r;
   }
 
 static int nr_ice_get_default_local_address(nr_ice_ctx *ctx, int ip_version, nr_local_addr* addrs, int addr_ct, nr_local_addr *addrp)
