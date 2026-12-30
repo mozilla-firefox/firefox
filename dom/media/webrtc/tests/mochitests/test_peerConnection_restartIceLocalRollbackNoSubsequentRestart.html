@@ -17,15 +17,22 @@
 
     addRenegotiation(test.chain,
       [
-        // causes a full, normal ice restart
+        // Since we're restarting ICE, wait for the previous gathering
+        // phase to finish to avoid confusion.
+        async function PC_LOCAL_AWAIT_END_OF_GATHERING(test) {
+          await test.pcLocal.endOfTrickleIce;
+        },
+
+        async function PC_REMOTE_AWAIT_END_OF_GATHERING(test) {
+          await test.pcRemote.endOfTrickleIce;
+        },
+
+        // The following steps cause an ice restart and then roll it back
+        // (does not result in sending an offer)
         function PC_LOCAL_SET_OFFER_OPTION(test) {
           test.setOfferOptions({ iceRestart: true });
         },
-        // causes an ice restart and then rolls it back
-        // (does not result in sending an offer)
-        function PC_LOCAL_SETUP_ICE_HANDLER(test) {
-          test.pcLocal.setupIceCandidateHandler(test, () => {});
-        },
+
         function PC_LOCAL_CREATE_AND_SET_OFFER(test) {
           return test.createOffer(test.pcLocal).then(offer => {
             return test.setLocalDescription(test.pcLocal,

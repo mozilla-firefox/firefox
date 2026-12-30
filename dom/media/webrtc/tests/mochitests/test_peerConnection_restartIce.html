@@ -17,17 +17,19 @@
 
     addRenegotiation(test.chain,
       [
+        // Since we're restarting ICE, wait for the previous gathering
+        // phase to finish to avoid confusion.
+        async function PC_LOCAL_AWAIT_END_OF_GATHERING(test) {
+          await test.pcLocal.endOfTrickleIce;
+        },
+
+        async function PC_REMOTE_AWAIT_END_OF_GATHERING(test) {
+          await test.pcRemote.endOfTrickleIce;
+        },
+
         // causes a full, normal ice restart
         function PC_LOCAL_SET_OFFER_OPTION(test) {
           test.setOfferOptions({ iceRestart: true });
-        },
-        // Make sure we don't get the end of gathering racing against the
-        // setting of the new offer
-        function PC_LOCAL_WAIT_FOR_END_OF_TRICKLE(test) {
-          return test.pcLocal.endOfTrickleIce;
-        },
-        function PC_LOCAL_SETUP_ICE_HANDLER(test) {
-          test.pcLocal.setupIceCandidateHandler(test);
         },
       ]
     );
