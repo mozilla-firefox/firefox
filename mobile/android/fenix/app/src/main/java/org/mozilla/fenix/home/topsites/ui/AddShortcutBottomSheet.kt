@@ -29,8 +29,8 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.components.menu.compose.MenuGroup
 import org.mozilla.fenix.components.menu.compose.MenuItem
 import org.mozilla.fenix.compose.rememberModalSheetState
+import org.mozilla.fenix.home.topsites.PopularSite
 import org.mozilla.fenix.home.topsites.TopSitesTestTag
-import org.mozilla.fenix.home.topsites.store.PopularSite
 import org.mozilla.fenix.theme.FirefoxTheme
 
 private const val PREVIEW_POPULAR_SITE_COUNT = 8

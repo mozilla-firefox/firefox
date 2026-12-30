@@ -209,14 +209,14 @@ class HomeTelemetryMiddlewareTest {
             ShortcutAction.ShortcutAdded(
                 url = "https://www.mozilla.org",
                 source = AddShortcutSource.POPULAR,
-                entryPoint = AddShortcutEntryPoint.SHORTCUTS_LIBRARY,
+                entryPoint = AddShortcutEntryPoint.HOMEPAGE,
             )
         )
 
         val event = TopSites.add.testGetValue()!!
         assertEquals(1, event.size)
         assertEquals(AddShortcutSource.POPULAR.value, event.single().extra!!["source"])
-        assertEquals(AddShortcutEntryPoint.SHORTCUTS_LIBRARY.value, event.single().extra!!["entry_point"])
+        assertEquals(AddShortcutEntryPoint.HOMEPAGE.value, event.single().extra!!["entry_point"])
     }
 
     @Test

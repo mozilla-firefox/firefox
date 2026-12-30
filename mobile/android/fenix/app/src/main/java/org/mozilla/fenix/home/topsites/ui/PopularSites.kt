@@ -45,11 +45,11 @@ import mozilla.components.compose.base.annotation.FlexibleWindowLightDarkPreview
 import mozilla.components.compose.base.favicon.Favicon
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
+import org.mozilla.fenix.home.topsites.PopularSite
 import org.mozilla.fenix.home.topsites.TOP_SITES_FAVICON_CARD_SIZE
 import org.mozilla.fenix.home.topsites.TOP_SITES_FAVICON_SIZE
 import org.mozilla.fenix.home.topsites.TOP_SITES_ITEM_SIZE
 import org.mozilla.fenix.home.topsites.TOP_SITES_PER_ROW
-import org.mozilla.fenix.home.topsites.store.PopularSite
 import org.mozilla.fenix.theme.FirefoxTheme
 
 private const val BADGE_SIZE = 16

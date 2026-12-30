@@ -11118,8 +11118,8 @@ top_sites:
       entry_point:
         type: string
         description: |
-          Where the add flow was started from. Options are: "homepage",
-          "shortcuts_library", or "page_menu".
+          Where the add flow was started from. Options are: "homepage" or
+          "page_menu".
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2050288
     data_reviews:
@@ -11140,8 +11140,7 @@ top_sites:
       entry_point:
         type: string
         description: |
-          Where the add shortcut bottom sheet was opened from. Options are: "homepage" or
-          "shortcuts_library".
+          Where the add shortcut bottom sheet was opened from. Always "homepage".
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2050288
     data_reviews:

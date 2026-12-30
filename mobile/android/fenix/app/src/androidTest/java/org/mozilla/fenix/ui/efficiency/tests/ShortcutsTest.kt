@@ -8,7 +8,7 @@ import org.junit.Test
 import org.mozilla.fenix.customannotations.Critical
 import org.mozilla.fenix.customannotations.SmokeTest
 import org.mozilla.fenix.helpers.TestAssetHelper.getGenericAsset
-import org.mozilla.fenix.home.topsites.middleware.POPULAR_SITES_LIMIT
+import org.mozilla.fenix.home.ui.POPULAR_SITES_TO_SHOW
 import org.mozilla.fenix.ui.efficiency.helpers.BaseTest
 import org.mozilla.fenix.ui.efficiency.selectors.BrowserPageSelectors
 import org.mozilla.fenix.ui.efficiency.selectors.HomeSelectors
@@ -47,7 +47,7 @@ class ShortcutsTest : BaseTest() {
             .mozVerifyElementsByGroup(HomeSelectors.Group.ADD_TO_HOMEPAGE_BOTTOM_SHEET)
             .mozVerifyElementCount(
                 HomeSelectors.ADD_TO_HOMEPAGE_BOTTOM_SHEET_POPULAR_SITES,
-                count = POPULAR_SITES_LIMIT,
+                count = POPULAR_SITES_TO_SHOW,
             )
 
         // The suggestions are data-driven, so read the first one's title instead of hardcoding it. Tapping
