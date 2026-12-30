@@ -56,7 +56,6 @@
   // tells us what these are in the JSON it spits out when we start it.
   let turnPortSuffix;
   let turnRedirectPort;
-  let turnsRedirectPort;
 
   // These are the addresses that we will configure the NAT simulator to
   // redirect to. We do DNS lookups of the host in iceServersArray (provided
@@ -241,7 +240,6 @@
     credential = turnServer.credential;
     // Special props, non-standard
     turnRedirectPort = turnServer.turn_redirect_port;
-    turnsRedirectPort = turnServer.turns_redirect_port;
     // Just use the first url. It might make sense to look for TURNS first,
     // since that will always use a hostname, but on CI we don't have TURNS
     // support anyway (see bug 1323439).

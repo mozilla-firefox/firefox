@@ -64,7 +64,6 @@ STUN_PORT = 3478
 STUNS_PORT = 5349
 
 TURN_REDIRECT_PORT = 3479
-TURNS_REDIRECT_PORT = 5350
 TURN_WRONG_RELAYED_ADDR_PORT = 3480
 
 
@@ -1083,7 +1082,6 @@ if __name__ == "__main__":
             TcpStunWrongRelayedAddrHandlerFactory,
         ),
     )
-    turns_redirect_port = TURNS_REDIRECT_PORT
 
     try:
         from twisted.internet import ssl
@@ -1098,16 +1096,6 @@ if __name__ == "__main__":
             STUNS_PORT,
             tls_listeners(interfaces, TcpStunHandlerFactory, tls_context_factory),
         )
-
-        if interface_6 in interfaces:
-            turns_redirect_port = listen_all(
-                TURNS_REDIRECT_PORT,
-                tls_listeners(
-                    [interface_6],
-                    lambda: TcpStunRedirectHandlerFactory(stuns_port),
-                    tls_context_factory,
-                ),
-            )
 
         f = open(CERT_FILE, "r")
         lines = f.readlines()
@@ -1135,7 +1123,7 @@ if __name__ == "__main__":
 {"urls":["stun:$hostname$stun_port"]}, \
 {"username":"$user","credential":"$pwd", \
 "urls": ["turn:$hostname$stun_port", "turn:$hostname$stun_port?transport=tcp" $turns_url], \
-"turn_redirect_port":"$TURN_REDIRECT_PORT","turns_redirect_port":"$TURNS_REDIRECT_PORT", \
+"turn_redirect_port":"$TURN_REDIRECT_PORT", \
 "turn_wrong_relayed_addr_port":"$TURN_WRONG_RELAYED_ADDR_PORT" \
 $cert_prop}]'  # Hack to make it easier to override cert checks
     )
@@ -1149,7 +1137,6 @@ $cert_prop}]'  # Hack to make it easier to override cert checks
             cert_prop=cert_prop,
             stun_port=url_port(stun_port, STUN_PORT),
             TURN_REDIRECT_PORT=turn_redirect_port,
-            TURNS_REDIRECT_PORT=turns_redirect_port,
             TURN_WRONG_RELAYED_ADDR_PORT=turn_wrong_relayed_addr_port,
         )
     )
