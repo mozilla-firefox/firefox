@@ -53,7 +53,6 @@ describe("ASRTargeting docs", () => {
     const allow = [
       "browserIsSelected",
       "isAIWindow",
-      "isActiveWindow",
       "isFirstStartup",
       "isNonStubFirstRun",
     ];
