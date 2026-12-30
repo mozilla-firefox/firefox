@@ -57,11 +57,7 @@
   let turnPortSuffix;
   let turnRedirectPort;
 
-  // These are the addresses that we will configure the NAT simulator to
-  // redirect to. We do DNS lookups of the host in iceServersArray (provided
-  // by the test TURN server), and put the results here. On some platforms this
-  // will be 127.0.0.1 and ::1, but on others we may use a real address.
-  let redirectTargetV6;
+  let redirectTargetV6 = '::1';
 
   // Test TURN server tells us these in the JSON it spits out when we start it
   let username;
@@ -254,21 +250,10 @@
         ['media.getusermedia.insecure.enabled', true]);
 
     if (await ipv6Supported()) {
-      redirectTargetV6 = await dnsLookupV6(turnHostname);
-      if (redirectTargetV6 == '' && turnHostname == 'localhost') {
-        // Our testers don't seem to have IPv6 DNS resolution for localhost
-        // set up...
-        redirectTargetV6 = '::1';
-      }
-
-      if (redirectTargetV6 != '') {
-        for (const test of tests) {
-          info(`Running test: ${test.name}`);
-          await test();
-          info(`Done running test: ${test.name}`);
-        }
-      } else {
-        ok(false, `This machine has an IPv6 address, but ${turnHostname} does not resolve to an IPv6 address`);
+      for (const test of tests) {
+        info(`Running test: ${test.name}`);
+        await test();
+        info(`Done running test: ${test.name}`);
       }
     } else {
       ok(false, 'This machine appears to not have an IPv6 address');

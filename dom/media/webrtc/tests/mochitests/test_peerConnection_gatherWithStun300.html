@@ -57,11 +57,7 @@
   let turnPortSuffix;
   let turnRedirectPort;
 
-  // These are the addresses that we will configure the NAT simulator to
-  // redirect to. We do DNS lookups of the host in iceServersArray (provided
-  // by the test TURN server), and put the results here. On some platforms this
-  // will be 127.0.0.1 and ::1, but on others we may use a real address.
-  let redirectTargetV4;
+  let redirectTargetV4 = "127.0.0.1";
 
   // Test TURN server tells us these in the JSON it spits out when we start it
   let username;
@@ -240,12 +236,7 @@
     credential = turnServer.credential;
     // Special props, non-standard
     turnRedirectPort = turnServer.turn_redirect_port;
-    // Just use the first url. It might make sense to look for TURNS first,
-    // since that will always use a hostname, but on CI we don't have TURNS
-    // support anyway (see bug 1323439).
-    const turnHostname = getTurnHostname(turnServer.urls[0]);
     turnPortSuffix = getTurnPortSuffix(turnServer.urls[0]);
-    redirectTargetV4 = await dnsLookupV4(turnHostname);
 
     await pushPrefs(
         ['media.peerconnection.ice.obfuscate_host_addresses', false],

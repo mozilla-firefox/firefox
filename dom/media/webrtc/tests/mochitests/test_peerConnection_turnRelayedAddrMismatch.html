@@ -34,8 +34,7 @@
   async function makePcWithBadRelayedAddress() {
     const turnServer = iceServersArray.find(server => "username" in server);
     const { username, credential } = turnServer;
-    const turnHostname = getTurnHostname(turnServer.urls[0]);
-    const target = await dnsLookupV4(turnHostname);
+    const target = turnServer.real_addr_v4;
     const wrongPort = turnServer.turn_wrong_relayed_addr_port;
 
     return new RTCPeerConnection({

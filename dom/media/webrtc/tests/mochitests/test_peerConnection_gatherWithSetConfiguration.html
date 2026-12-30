@@ -12,7 +12,7 @@
     title: "Test ICE gathering when setConfiguration is used to change the ICE config"
   });
 
-  let turnAddressV4;
+  let turnAddressV4 = "127.0.0.1";
   let turnHostname;
   let turnPortSuffix;
 
@@ -485,7 +485,6 @@
     // support anyway (see bug 1323439).
     turnHostname = getTurnHostname(turnServer.urls[0]);
     turnPortSuffix = getTurnPortSuffix(turnServer.urls[0]);
-    turnAddressV4 = await dnsLookupV4(turnHostname);
 
     await pushPrefs(
         ['media.peerconnection.ice.obfuscate_host_addresses', false],
