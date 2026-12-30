@@ -6,6 +6,19 @@ package org.mozilla.fenix.settings.advanced
 
 import java.util.Locale
 
+/** Interface for the language settings screen to notify about user interactions. */
+interface LocaleSettingsViewInteractor {
+
+    /** Called when the user selects [locale] from the list. */
+    fun onLocaleSelected(locale: Locale)
+
+    /** Called when the user selects the "Follow device language" entry. */
+    fun onDefaultLocaleSelected()
+
+    /** Called when the user changes the search [query]. */
+    fun onSearchQueryTyped(query: String)
+}
+
 class LocaleSettingsInteractor(private val controller: LocaleSettingsController) : LocaleSettingsViewInteractor {
 
     override fun onLocaleSelected(locale: Locale) {

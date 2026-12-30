@@ -381,8 +381,6 @@
     <string name="ai_controls_block_dialog_block">Block</string>
 
     <!-- Locale Settings Fragment -->
-    <!-- Content description for tick mark on selected language -->
-    <string name="a11y_selected_locale_content_description">Selected language</string>
     <!-- Text for default locale item -->
     <string name="default_locale_text">Follow device language</string>
     <!-- Placeholder text shown in the search bar before a user enters text -->
