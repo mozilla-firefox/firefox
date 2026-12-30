@@ -1328,5 +1328,11 @@ void SessionAccessibility::RegisterExistingTopLevelDocs() {
     }
   }
 
-  SendWindowContentChangedEvent();
+  // Like SendFocusEvent and SendWindowStateChangedEvent, don't send an event
+  // for documents without children, such as the initial about:blank.
+  if (std::any_of(docs.begin(), docs.end(), [](DocAccessibleParent* aDoc) {
+        return aDoc->HasChildren();
+      })) {
+    SendWindowContentChangedEvent();
+  }
 }
