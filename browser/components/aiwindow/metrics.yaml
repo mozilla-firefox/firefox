@@ -3903,8 +3903,10 @@ smart_window:
       invocation record.
     bugs: &smart_form_fill_bugs
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2055066
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2107719
     data_reviews: &smart_form_fill_data_reviews
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2055066
+      - https://phabricator.services.mozilla.com/D317197
+      - https://phabricator.services.mozilla.com/D354258
     data_sensitivity:
       - interaction
     notification_emails: *emails
@@ -3914,6 +3916,12 @@ smart_window:
         type: string
         description: >
           Unique id for this fill invocation; correlates all of its events.
+      window_mode: &smart_form_fill_window_mode
+        type: string
+        description: >
+          Kind of window the form was in: smart (Smart Window) or classic
+          (Classic Window). Response events report the mode their request was
+          sent in, and field events the mode their values were generated in.
       trigger:
         type: string
         description: >
@@ -3944,6 +3952,7 @@ smart_window:
     expires: never
     extra_keys:
       flow_id: *smart_form_fill_flow_id
+      window_mode: *smart_form_fill_window_mode
       page_type:
         type: string
         description: >
@@ -3996,6 +4005,7 @@ smart_window:
     expires: never
     extra_keys:
       flow_id: *smart_form_fill_flow_id
+      window_mode: *smart_form_fill_window_mode
       tokens_available:
         type: quantity
         unit: tokens
@@ -4056,6 +4066,7 @@ smart_window:
     expires: never
     extra_keys:
       flow_id: *smart_form_fill_flow_id
+      window_mode: *smart_form_fill_window_mode
       fields_filled:
         type: quantity
         unit: fields
@@ -4137,6 +4148,7 @@ smart_window:
     expires: never
     extra_keys:
       flow_id: *smart_form_fill_flow_id
+      window_mode: *smart_form_fill_window_mode
       field_seq:
         type: quantity
         unit: count
@@ -4209,6 +4221,7 @@ smart_window:
     expires: never
     extra_keys:
       flow_id: *smart_form_fill_flow_id
+      window_mode: *smart_form_fill_window_mode
       field_seq:
         type: quantity
         unit: count
@@ -4245,6 +4258,7 @@ smart_window:
     expires: never
     extra_keys:
       flow_id: *smart_form_fill_flow_id
+      window_mode: *smart_form_fill_window_mode
       field_seq:
         type: quantity
         unit: count
@@ -4300,6 +4314,7 @@ smart_window:
     expires: never
     extra_keys:
       flow_id: *smart_form_fill_flow_id
+      window_mode: *smart_form_fill_window_mode
       model:
         type: string
         description: >
@@ -4331,6 +4346,7 @@ smart_window:
     expires: never
     extra_keys:
       flow_id: *smart_form_fill_flow_id
+      window_mode: *smart_form_fill_window_mode
       latency_ms:
         type: quantity
         unit: ms
@@ -4396,6 +4412,7 @@ smart_window:
     expires: never
     extra_keys:
       flow_id: *smart_form_fill_flow_id
+      window_mode: *smart_form_fill_window_mode
       tabs_final:
         type: quantity
         unit: tabs

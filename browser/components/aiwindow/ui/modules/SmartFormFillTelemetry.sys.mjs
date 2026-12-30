@@ -11,6 +11,7 @@
 /** @typedef {import("moz-src:///browser/components/aiwindow/models/SmartFormFillModel.sys.mjs").FieldClassification} FieldClassification */
 /** @typedef {import("moz-src:///browser/components/aiwindow/models/SmartFormFillModel.sys.mjs").FieldData} FieldData */
 /** @typedef {import("moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillController.sys.mjs").SelectedTab} SelectedTab */
+/** @typedef {import("moz-src:///browser/components/aiwindow/models/TabUtils.sys.mjs").WindowMode} WindowMode */
 
 /**
  * A request in flight, returned when it is dispatched so its response can be
@@ -21,6 +22,7 @@
  * @typedef {{
  *   flowId: string,
  *   startTime: number,
+ *   windowMode: WindowMode,
  * }} RequestFlow
  */
 
@@ -109,6 +111,7 @@ export const SOURCE_EDITOR_RESULT = Object.freeze({
  *   suggestedTabs: Array<SelectedTab>,
  *   finalTabs: Array<SelectedTab>,
  *   editor: SourceEditorState | undefined,
+ *   windowMode: WindowMode,
  * }} TabSelectionOutcome
  */
 
@@ -184,6 +187,13 @@ const UNTYPED_FIELD_KINDS = new Set(["other", "unknown"]);
  */
 export class SmartFormFillTelemetry {
   /**
+   * Gets the kind of window the actor's form is in right now.
+   *
+   * @type {() => WindowMode}
+   */
+  #getWindowMode;
+
+  /**
    * Flow id correlating every event of a form's current round. Minted with the
    * form's metadata and replaced whenever that metadata is invalidated, so one
    * flow is one attempt at filling one form.
@@ -200,6 +210,7 @@ export class SmartFormFillTelemetry {
    *
    * @type {Map<string, {
    *   flowId: string,
+   *   windowMode: WindowMode,
    *   decisions: Array<FieldDecision>,
    *   reviewValues: Map<string, string> | null,
    * }>}
@@ -213,6 +224,14 @@ export class SmartFormFillTelemetry {
    * @type {Map<string, SourceEditorState>}
    */
   #sourceEditorByFormId = new Map();
+
+  /**
+   * @param {() => WindowMode} getWindowMode Gets the kind of window the
+   * actor's form is in right now
+   */
+  constructor(getWindowMode) {
+    this.#getWindowMode = getWindowMode;
+  }
 
   /**
    * Starts a new flow for a form, superseding the round it was on so its events
@@ -282,6 +301,7 @@ export class SmartFormFillTelemetry {
       suggestedTabs,
       finalTabs,
       editor: this.#sourceEditorByFormId.get(formId),
+      windowMode: this.#getWindowMode(),
     });
   }
 
@@ -319,10 +339,15 @@ export class SmartFormFillTelemetry {
 
     round.reviewValues = null;
 
-    this.sendFillFieldReviewOutcomeTelemetry(round.flowId, round.decisions, {
-      generated: reviewValues,
-      submitted: fields,
-    });
+    this.sendFillFieldReviewOutcomeTelemetry(
+      round.flowId,
+      round.decisions,
+      {
+        generated: reviewValues,
+        submitted: fields,
+      },
+      round.windowMode
+    );
   }
 
   /**
@@ -338,7 +363,12 @@ export class SmartFormFillTelemetry {
       return;
     }
 
-    this.sendFillFieldTelemetry(round.flowId, round.decisions, filledFieldIds);
+    this.sendFillFieldTelemetry(
+      round.flowId,
+      round.decisions,
+      filledFieldIds,
+      round.windowMode
+    );
   }
 
   /**
@@ -360,7 +390,12 @@ export class SmartFormFillTelemetry {
       return;
     }
 
-    this.sendFillFieldOutcomeTelemetry(round.flowId, round.decisions, fields);
+    this.sendFillFieldOutcomeTelemetry(
+      round.flowId,
+      round.decisions,
+      fields,
+      round.windowMode
+    );
   }
 
   /**
@@ -418,6 +453,7 @@ export class SmartFormFillTelemetry {
 
         this.#fieldDecisionsByFormId.set(formId, {
           flowId: flow.flowId,
+          windowMode: flow.windowMode,
           decisions: this.resolveFieldDecisions({
             fields,
             formFields,
@@ -537,15 +573,17 @@ export class SmartFormFillTelemetry {
    * @returns {RequestFlow}
    */
   startClassifyRequest(flowId, request, modelInfo) {
+    const windowMode = this.#getWindowMode();
     Glean.smartWindow.formFillClassifyRequest.record({
       flow_id: flowId,
+      window_mode: windowMode,
       trigger: "autofill_menu", // only available option for v0
       fields_total: request.fields.length,
       model: modelInfo.model,
       prompt_version: modelInfo.promptVersion,
     });
 
-    return { flowId, startTime: ChromeUtils.now() };
+    return { flowId, startTime: ChromeUtils.now(), windowMode };
   }
 
   /**
@@ -559,6 +597,7 @@ export class SmartFormFillTelemetry {
 
     Glean.smartWindow.formFillClassifyResponse.record({
       flow_id: flow.flowId,
+      window_mode: flow.windowMode,
       page_type: response.pageType, // TODO: the model doesn't classify the page yet
       fields_typed: this.#getTypedFieldCount(fields),
       fields_unknown: this.#getUnknownFieldCount(fields),
@@ -576,6 +615,7 @@ export class SmartFormFillTelemetry {
   sendClassifyErrorTelemetry(flow, error) {
     Glean.smartWindow.formFillClassifyResponse.record({
       flow_id: flow.flowId,
+      window_mode: flow.windowMode,
       latency_ms: this.#getLatency(flow),
       error: true,
       error_message: this.#getErrorName(error),
@@ -593,15 +633,17 @@ export class SmartFormFillTelemetry {
    * @returns {RequestFlow}
    */
   startRelevantTabsRequest(flowId, request, modelInfo, threshold) {
+    const windowMode = this.#getWindowMode();
     Glean.smartWindow.formRelevantTabsRequest.record({
       flow_id: flowId,
+      window_mode: windowMode,
       model: modelInfo.model,
       prompt_version: modelInfo.promptVersion,
       tabs_sent: request.tabs.length,
       threshold,
     });
 
-    return { flowId, startTime: ChromeUtils.now() };
+    return { flowId, startTime: ChromeUtils.now(), windowMode };
   }
 
   /**
@@ -619,6 +661,7 @@ export class SmartFormFillTelemetry {
 
     Glean.smartWindow.formRelevantTabsResponse.record({
       flow_id: flow.flowId,
+      window_mode: flow.windowMode,
       tabs_selected: response?.selectedTabs?.length,
       tabs_used: tabsUsed,
       tabs_high: rated("high"),
@@ -640,6 +683,7 @@ export class SmartFormFillTelemetry {
     // so neither is known, and 0 is a count the model can legitimately return.
     Glean.smartWindow.formRelevantTabsResponse.record({
       flow_id: flow.flowId,
+      window_mode: flow.windowMode,
       latency_ms: this.#getLatency(flow),
       error: true,
       error_message: this.#getErrorName(error),
@@ -654,13 +698,14 @@ export class SmartFormFillTelemetry {
    */
   sendRelevantTabsOutcomeTelemetry(
     flowId,
-    { suggestedTabs, finalTabs, editor }
+    { suggestedTabs, finalTabs, editor, windowMode }
   ) {
     const suggested = new Set(suggestedTabs.map(({ id }) => id));
     const final = new Set(finalTabs.map(({ id }) => id));
 
     Glean.smartWindow.formRelevantTabsOutcome.record({
       flow_id: flowId,
+      window_mode: windowMode,
       tabs_final: final.size,
       tabs_kept: [...suggested].filter(id => final.has(id)).length,
       tabs_removed: [...suggested].filter(id => !final.has(id)).length,
@@ -686,8 +731,10 @@ export class SmartFormFillTelemetry {
       ...similarityByMemory.values(),
     ]);
 
+    const windowMode = this.#getWindowMode();
     Glean.smartWindow.formFillGenerateRequest.record({
       flow_id: flowId,
+      window_mode: windowMode,
       tokens_available: valuesByToken.size,
       tabs: request.context.relevantTabs.length,
       memories: request.context.memories.length,
@@ -699,7 +746,7 @@ export class SmartFormFillTelemetry {
       threshold,
     });
 
-    return { flowId, startTime: ChromeUtils.now() };
+    return { flowId, startTime: ChromeUtils.now(), windowMode };
   }
 
   /**
@@ -725,6 +772,7 @@ export class SmartFormFillTelemetry {
 
     Glean.smartWindow.formFillGenerateResponse.record({
       flow_id: flow.flowId,
+      window_mode: flow.windowMode,
       fields_filled: fieldsFilled,
       memories_used: response.memories_used?.length,
       memories_used_similarity_min: similarity?.min,
@@ -747,6 +795,7 @@ export class SmartFormFillTelemetry {
   sendGenerateErrorTelemetry(flow, error) {
     Glean.smartWindow.formFillGenerateResponse.record({
       flow_id: flow.flowId,
+      window_mode: flow.windowMode,
       // Zero fields were filled, but the batch counts are left out: they do not
       // survive the error raised for them, so neither is known.
       fields_filled: 0,
@@ -798,11 +847,14 @@ export class SmartFormFillTelemetry {
    * @param {string} flowId
    * @param {Array<FieldDecision>} decisions
    * @param {Array<string>} filledFieldIds
+   * @param {WindowMode} windowMode The kind of window the round's values were
+   * generated in
    */
-  sendFillFieldTelemetry(flowId, decisions, filledFieldIds) {
+  sendFillFieldTelemetry(flowId, decisions, filledFieldIds, windowMode) {
     for (const decision of decisions) {
       Glean.smartWindow.formFillField.record({
         flow_id: flowId,
+        window_mode: windowMode,
         field_seq: decision.fieldSeq,
         input_type: decision.inputType,
         field_kind: decision.fieldKind,
@@ -848,8 +900,10 @@ export class SmartFormFillTelemetry {
    *   filledLength: number,
    *   finalLength: number,
    * }>} fields The state the page reported, one entry per filled field.
+   * @param {WindowMode} windowMode The kind of window the round's values were
+   * generated in
    */
-  sendFillFieldOutcomeTelemetry(flowId, decisions, fields) {
+  sendFillFieldOutcomeTelemetry(flowId, decisions, fields, windowMode) {
     for (const field of fields) {
       const decision = decisions.find(({ fieldId }) => fieldId === field.id);
       if (!decision) {
@@ -861,6 +915,7 @@ export class SmartFormFillTelemetry {
 
       Glean.smartWindow.formFillFieldOutcome.record({
         flow_id: flowId,
+        window_mode: windowMode,
         field_seq: decision.fieldSeq,
         field_kind: decision.fieldKind,
         source: decision.source,
@@ -884,11 +939,14 @@ export class SmartFormFillTelemetry {
    *   submitted: Array<{ id: string, value: string }>,
    * }} values The values the dialog presented, keyed by field id, against the
    * ones it was submitted with.
+   * @param {WindowMode} windowMode The kind of window the round's values were
+   * generated in
    */
   sendFillFieldReviewOutcomeTelemetry(
     flowId,
     decisions,
-    { generated, submitted }
+    { generated, submitted },
+    windowMode
   ) {
     for (const { id, value } of submitted) {
       const generatedValue = generated.get(id);
@@ -909,6 +967,7 @@ export class SmartFormFillTelemetry {
 
       Glean.smartWindow.formFillFieldReviewOutcome.record({
         flow_id: flowId,
+        window_mode: windowMode,
         field_seq: decision.fieldSeq,
         outcome,
         generated_length: edited ? generatedValue.length : undefined,
