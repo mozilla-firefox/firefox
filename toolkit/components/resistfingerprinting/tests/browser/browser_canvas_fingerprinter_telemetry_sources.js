@@ -110,3 +110,49 @@ add_task(async function test_video_frame() {
     "A VideoFrame of a 2D OffscreenCanvas is reported the same way"
   );
 });
+
+add_task(async function test_webgpu_copy_external_image() {
+  const hasAdapter = await BrowserTestUtils.withNewTab(EMPTY_PAGE, browser =>
+    SpecialPowers.spawn(browser, [], async () => {
+      const gpu = content.navigator.gpu;
+      return !!gpu && !!(await gpu.requestAdapter());
+    })
+  );
+  if (!hasAdapter) {
+    ok(true, "WebGPU has no adapter here");
+    return;
+  }
+  const copyFrom = source => `(async () => {
+    const adapter = await navigator.gpu.requestAdapter();
+    const device = await adapter.requestDevice();
+    const texture = device.createTexture({
+      size: [200, 200],
+      format: "rgba8unorm",
+      usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
+    });
+    device.queue.copyExternalImageToTexture({ source: ${source} }, { texture }, [
+      200, 200,
+    ]);
+    await device.queue.onSubmittedWorkDone();
+  })()`;
+  const source = String(2 ** 45);
+  is(
+    await knownTextSourceCount(copyFrom("knownTextCanvas()"), source),
+    1,
+    "copyExternalImageToTexture() of a 2D canvas is reported as AnyThread_AnyCanvas_2D_WebGPUCopyExternalImage"
+  );
+  is(
+    await knownTextSourceCount(
+      copyFrom(`(() => {
+        const offscreen = new OffscreenCanvas(200, 200);
+        const ctx = offscreen.getContext("2d");
+        ctx.font = "16pt Arial";
+        ctx.fillText("<@nv45. F1n63r,Pr1n71n6!", 20, 40);
+        return offscreen;
+      })()`),
+      source
+    ),
+    1,
+    "copyExternalImageToTexture() of a 2D OffscreenCanvas is reported the same way"
+  );
+});

@@ -249,6 +249,7 @@ enum CanvasExtractionAPI : uint8_t {
   ReadPixels = 3,
   CaptureStream = 4,
   VideoFrameFromCanvas = 5,
+  WebGPUCopyExternalImage = 6,
 };
 
 enum CanvasUsageSource : uint64_t {
@@ -318,6 +319,10 @@ enum CanvasUsageSource : uint64_t {
   AnyThread_AnyCanvas_WebGL_VideoFrame = 1llu << 42,
   AnyThread_AnyCanvas_WebGPU_VideoFrame = 1llu << 43,
   AnyThread_AnyCanvas_ImageBitmap_VideoFrame = 1llu << 44,
+  AnyThread_AnyCanvas_2D_WebGPUCopyExternalImage = 1llu << 45,
+  AnyThread_AnyCanvas_WebGL_WebGPUCopyExternalImage = 1llu << 46,
+  AnyThread_AnyCanvas_WebGPU_WebGPUCopyExternalImage = 1llu << 47,
+  AnyThread_AnyCanvas_ImageBitmap_WebGPUCopyExternalImage = 1llu << 48,
 
   // Each new bit needs a label in both source metrics in metrics.yaml.
 

@@ -42,3 +42,12 @@ TEST(ResistFingerprinting, CanvasUsageSourceVideoFrame)
                       AnyThread_AnyCanvas_WebGPU_VideoFrame,
                       AnyThread_AnyCanvas_ImageBitmap_VideoFrame);
 }
+
+TEST(ResistFingerprinting, CanvasUsageSourceWebGPUCopyExternalImage)
+{
+  ExpectByContextType(CanvasExtractionAPI::WebGPUCopyExternalImage,
+                      AnyThread_AnyCanvas_2D_WebGPUCopyExternalImage,
+                      AnyThread_AnyCanvas_WebGL_WebGPUCopyExternalImage,
+                      AnyThread_AnyCanvas_WebGPU_WebGPUCopyExternalImage,
+                      AnyThread_AnyCanvas_ImageBitmap_WebGPUCopyExternalImage);
+}

@@ -2170,6 +2170,14 @@ nsCString CanvasUsageSourceToString(CanvasUsageSource aSource) {
                 "AnyThread_AnyCanvas_WebGPU_VideoFrame");
   APPEND_IF_SET(AnyThread_AnyCanvas_ImageBitmap_VideoFrame,
                 "AnyThread_AnyCanvas_ImageBitmap_VideoFrame");
+  APPEND_IF_SET(AnyThread_AnyCanvas_2D_WebGPUCopyExternalImage,
+                "AnyThread_AnyCanvas_2D_WebGPUCopyExternalImage");
+  APPEND_IF_SET(AnyThread_AnyCanvas_WebGL_WebGPUCopyExternalImage,
+                "AnyThread_AnyCanvas_WebGL_WebGPUCopyExternalImage");
+  APPEND_IF_SET(AnyThread_AnyCanvas_WebGPU_WebGPUCopyExternalImage,
+                "AnyThread_AnyCanvas_WebGPU_WebGPUCopyExternalImage");
+  APPEND_IF_SET(AnyThread_AnyCanvas_ImageBitmap_WebGPUCopyExternalImage,
+                "AnyThread_AnyCanvas_ImageBitmap_WebGPUCopyExternalImage");
 
 #undef APPEND_IF_SET
 
@@ -2248,6 +2256,12 @@ CanvasUsageSource CanvasUsage::GetCanvasUsageSource(
                            AnyThread_AnyCanvas_WebGL_VideoFrame,
                            AnyThread_AnyCanvas_WebGPU_VideoFrame,
                            AnyThread_AnyCanvas_ImageBitmap_VideoFrame);
+    case CanvasExtractionAPI::WebGPUCopyExternalImage:
+      return byContextType(
+          AnyThread_AnyCanvas_2D_WebGPUCopyExternalImage,
+          AnyThread_AnyCanvas_WebGL_WebGPUCopyExternalImage,
+          AnyThread_AnyCanvas_WebGPU_WebGPUCopyExternalImage,
+          AnyThread_AnyCanvas_ImageBitmap_WebGPUCopyExternalImage);
     default:
       break;
   }

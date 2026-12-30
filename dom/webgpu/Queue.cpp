@@ -15,6 +15,7 @@
 #include "mozilla/ErrorResult.h"
 #include "mozilla/dom/BufferSourceBinding.h"
 #include "mozilla/dom/CanvasUtils.h"
+#include "mozilla/dom/Document.h"
 #include "mozilla/dom/HTMLCanvasElement.h"
 #include "mozilla/dom/HTMLImageElement.h"
 #include "mozilla/dom/ImageBitmap.h"
@@ -28,7 +29,9 @@
 #include "mozilla/ipc/SharedMemoryHandle.h"
 #include "mozilla/ipc/SharedMemoryMapping.h"
 #include "nsContentUtils.h"
+#include "nsICanvasRenderingContextInternal.h"
 #include "nsLayoutUtils.h"
+#include "nsRFPService.h"
 
 namespace mozilla::webgpu {
 
@@ -428,6 +431,8 @@ void Queue::CopyExternalImageToTexture(
       global ? global->PrincipalOrNull() : nullptr);
   Maybe<CanvasUtils::ImageExtraction> extraction;
 
+  dom::HTMLCanvasElement* sourceCanvas = nullptr;
+  dom::OffscreenCanvas* sourceOffscreenCanvas = nullptr;
   switch (aSource.mSource.GetType()) {
     case decltype(aSource.mSource)::Type::eImageBitmap: {
       const auto& bitmap = aSource.mSource.GetAsImageBitmap();
@@ -464,6 +469,7 @@ void Queue::CopyExternalImageToTexture(
 
       sfeResult = nsLayoutUtils::SurfaceFromElement(canvas, surfaceFlags);
       extraction = Some(CanvasUtils::ImageExtractionResult(canvas, cx, caller));
+      sourceCanvas = canvas;
       break;
     }
     case decltype(aSource.mSource)::Type::eOffscreenCanvas: {
@@ -476,6 +482,7 @@ void Queue::CopyExternalImageToTexture(
       sfeResult =
           nsLayoutUtils::SurfaceFromOffscreenCanvas(canvas, surfaceFlags);
       extraction = Some(CanvasUtils::ImageExtractionResult(canvas, cx, caller));
+      sourceOffscreenCanvas = canvas;
       break;
     }
   }
@@ -499,6 +506,22 @@ void Queue::CopyExternalImageToTexture(
   if (!surface) {
     aRv.ThrowInvalidStateError("No surface available from source");
     return;
+  }
+
+  if (sourceCanvas) {
+    auto usage = CanvasUsage::CreateUsage(
+        false, sourceCanvas->GetCurrentContextType(),
+        CanvasExtractionAPI::WebGPUCopyExternalImage,
+        CSSIntSize(sourceCanvas->Width(), sourceCanvas->Height()),
+        sourceCanvas->GetCurrentContext());
+    sourceCanvas->OwnerDoc()->RecordCanvasUsage(usage);
+  } else if (sourceOffscreenCanvas) {
+    if (nsICanvasRenderingContextInternal* context =
+            sourceOffscreenCanvas->GetContext()) {
+      context->RecordCanvasUsage(CanvasExtractionAPI::WebGPUCopyExternalImage,
+                                 CSSIntSize(sourceOffscreenCanvas->Width(),
+                                            sourceOffscreenCanvas->Height()));
+    }
   }
 
   RefPtr<gfx::DataSourceSurface> dataSurface = surface->GetDataSurface();
