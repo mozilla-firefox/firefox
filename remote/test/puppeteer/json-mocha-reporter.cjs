@@ -1,5 +1,4 @@
 const mocha = require('mocha');
-module.exports = JSONExtra;
 
 const constants = mocha.Runner.constants;
 
@@ -13,37 +12,37 @@ to the project.
 
 */
 
-function JSONExtra(runner, options) {
-  mocha.reporters.Base.call(this, runner, options);
-  mocha.reporters.JSON.call(this, runner, options);
-  const self = this;
+class JSONExtra extends mocha.reporters.JSON {
+  constructor(runner, options) {
+    super(runner, options);
 
-  runner.once(constants.EVENT_RUN_BEGIN, function () {
-    writeEvent(['start', {total: runner.total}]);
-  });
+    runner.once(constants.EVENT_RUN_BEGIN, () => {
+      writeEvent(['start', {total: runner.total}]);
+    });
 
-  runner.on(constants.EVENT_TEST_PASS, function (test) {
-    writeEvent(['pass', clean(test)]);
-  });
+    runner.on(constants.EVENT_TEST_PASS, test => {
+      writeEvent(['pass', clean(test)]);
+    });
 
-  runner.on(constants.EVENT_TEST_FAIL, function (test, err) {
-    test = clean(test);
-    test.err = err.message;
-    test.stack = err.stack || null;
-    writeEvent(['fail', test]);
-  });
+    runner.on(constants.EVENT_TEST_FAIL, (test, err) => {
+      test = clean(test);
+      test.err = err.message;
+      test.stack = err.stack || null;
+      writeEvent(['fail', test]);
+    });
 
-  runner.once(constants.EVENT_RUN_END, function () {
-    writeEvent(['end', self.stats]);
-  });
+    runner.once(constants.EVENT_RUN_END, () => {
+      writeEvent(['end', this.stats]);
+    });
 
-  runner.on(constants.EVENT_TEST_BEGIN, function (test) {
-    writeEvent(['test-start', clean(test)]);
-  });
+    runner.on(constants.EVENT_TEST_BEGIN, test => {
+      writeEvent(['test-start', clean(test)]);
+    });
 
-  runner.on(constants.EVENT_TEST_PENDING, function (test) {
-    writeEvent(['pending', clean(test)]);
-  });
+    runner.on(constants.EVENT_TEST_PENDING, test => {
+      writeEvent(['pending', clean(test)]);
+    });
+  }
 }
 
 function writeEvent(event) {
@@ -67,3 +66,5 @@ function clean(test) {
     currentRetry: test.currentRetry(),
   };
 }
+
+module.exports = JSONExtra;
