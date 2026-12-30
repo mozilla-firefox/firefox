@@ -44,6 +44,10 @@ async function knownTextSourceCount(aPageScript, aSourceBit) {
         await content.eval(src);
       }
     );
+    // The detection is sent to the parent after a main thread runnable, and
+    // is only counted for the tab if it arrives before the tab closes. Another
+    // round trip over the same channel makes sure it has arrived.
+    await SpecialPowers.spawn(browser, [], () => {});
   });
   await windowDestroyed;
 
@@ -64,5 +68,45 @@ add_task(async function test_capture_stream() {
     ),
     1,
     "captureStream() is reported as MainThread_Canvas_captureStream"
+  );
+});
+
+async function pageHas(aGlobalName) {
+  return BrowserTestUtils.withNewTab(EMPTY_PAGE, browser =>
+    SpecialPowers.spawn(
+      browser,
+      [aGlobalName],
+      name => typeof content.wrappedJSObject[name] != "undefined"
+    )
+  );
+}
+
+add_task(async function test_video_frame() {
+  if (!(await pageHas("VideoFrame"))) {
+    ok(true, "WebCodecs is unavailable");
+    return;
+  }
+  const source = String(2 ** 41);
+  is(
+    await knownTextSourceCount(
+      `new VideoFrame(knownTextCanvas(), { timestamp: 0 }).close();`,
+      source
+    ),
+    1,
+    "A VideoFrame of a 2D canvas is reported as AnyThread_AnyCanvas_2D_VideoFrame"
+  );
+  is(
+    await knownTextSourceCount(
+      `(() => {
+        const offscreen = new OffscreenCanvas(200, 200);
+        const ctx = offscreen.getContext("2d");
+        ctx.font = "16pt Arial";
+        ctx.fillText("<@nv45. F1n63r,Pr1n71n6!", 20, 40);
+        new VideoFrame(offscreen, { timestamp: 0 }).close();
+      })()`,
+      source
+    ),
+    1,
+    "A VideoFrame of a 2D OffscreenCanvas is reported the same way"
   );
 });

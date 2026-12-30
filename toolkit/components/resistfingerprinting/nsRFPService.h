@@ -248,6 +248,7 @@ enum CanvasExtractionAPI : uint8_t {
   GetImageData = 2,
   ReadPixels = 3,
   CaptureStream = 4,
+  VideoFrameFromCanvas = 5,
 };
 
 enum CanvasUsageSource : uint64_t {
@@ -311,7 +312,14 @@ enum CanvasUsageSource : uint64_t {
   // Readback through other APIs, whatever the context type.
   MainThread_Canvas_captureStream = 1llu << 40,
 
-  // After you go past 40 - metrics.yaml will need to be updated
+  // Readback through other APIs, by context type, whatever the canvas or
+  // thread.
+  AnyThread_AnyCanvas_2D_VideoFrame = 1llu << 41,
+  AnyThread_AnyCanvas_WebGL_VideoFrame = 1llu << 42,
+  AnyThread_AnyCanvas_WebGPU_VideoFrame = 1llu << 43,
+  AnyThread_AnyCanvas_ImageBitmap_VideoFrame = 1llu << 44,
+
+  // Each new bit needs a label in both source metrics in metrics.yaml.
 
 };
 MOZ_MAKE_ENUM_CLASS_BITWISE_OPERATORS(CanvasUsageSource);
