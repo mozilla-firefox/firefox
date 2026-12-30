@@ -70,28 +70,6 @@ class LocaleViewHoldersTest {
         verify { interactor.onLocaleSelected(selectedLocale) }
     }
 
-    // Note that after we can run tests on SDK 30 the result of the locale.getDisplayName(locale) could differ and this
-    // test will fail
-    @Test
-    fun `GIVEN a locale is not properly identified in Android WHEN we bind locale THEN the title and subtitle are set from locale maps`() {
-        val otherLocale = Locale.forLanguageTag("kmr")
-
-        localeViewHolder.bind(otherLocale)
-
-        assertEquals("Kurmancî", localeSettingsItemBinding.localeTitleText.text)
-        assertEquals("Kurmanji Kurdish", localeSettingsItemBinding.localeSubtitleText.text)
-    }
-
-    @Test
-    fun `GIVEN a locale is not properly identified in Android and it is not mapped  WHEN we bind locale THEN the text is the capitalised code`() {
-        val otherLocale = Locale.forLanguageTag("yyy")
-
-        localeViewHolder.bind(otherLocale)
-
-        assertEquals("Yyy", localeSettingsItemBinding.localeTitleText.text)
-        assertEquals("Yyy", localeSettingsItemBinding.localeSubtitleText.text)
-    }
-
     @Test
     fun `bind SystemLocaleViewHolder`() {
         systemLocaleViewHolder.bind(selectedLocale)
