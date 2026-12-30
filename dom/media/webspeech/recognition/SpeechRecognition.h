@@ -43,7 +43,6 @@ class SpeechRecognitionPhrase;
 class GlobalObject;
 class AudioStreamTrack;
 class MediaStreamTrack;
-class SpeechTrackListener;
 
 class SpeechRecognitionInstallTransaction final {
  public:
@@ -279,7 +278,6 @@ class SpeechRecognition final
   RefPtr<DOMMediaStream> mStream;
   RefPtr<AudioStreamTrack> mTrack;
   bool mTrackIsOwned = false;
-  RefPtr<SpeechTrackListener> mSpeechListener;
 
   // Tracks if recognition has been started (spec's [[started]] internal slot)
   bool mStarted;
