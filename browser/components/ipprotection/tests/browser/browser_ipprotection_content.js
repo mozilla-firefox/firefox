@@ -527,7 +527,7 @@ add_task(async function test_auto_start_prompt() {
   prompt = content.autoStartPromptEl;
   Assert.equal(
     prompt.getAttribute("data-l10n-id"),
-    "ip-protection-auto-on-promo-success",
+    "ip-protection-auto-on-promo-success-1",
     "Prompt should switch to the success message"
   );
   Assert.ok(prompt.dismissable, "Success message should be dismissable");
@@ -546,7 +546,7 @@ add_task(async function test_auto_start_prompt() {
   prompt = content.autoStartPromptEl;
   Assert.equal(
     prompt.getAttribute("data-l10n-id"),
-    "ip-protection-auto-on-promo-success",
+    "ip-protection-auto-on-promo-success-1",
     "Success message should still be shown when the panel is reopened"
   );
 
@@ -703,7 +703,7 @@ add_task(async function test_auto_start_success_hidden_when_disabled() {
   );
   Assert.equal(
     content.autoStartPromptEl.getAttribute("data-l10n-id"),
-    "ip-protection-auto-on-promo-success",
+    "ip-protection-auto-on-promo-success-1",
     "Prompt should switch to the success message"
   );
 
@@ -825,7 +825,7 @@ add_task(async function test_auto_start_accept_with_other_window() {
   );
   Assert.equal(
     otherContent.autoStartPromptEl.getAttribute("data-l10n-id"),
-    "ip-protection-auto-on-promo-success",
+    "ip-protection-auto-on-promo-success-1",
     "Other window should show the success message"
   );
 

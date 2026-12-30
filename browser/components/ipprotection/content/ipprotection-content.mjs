@@ -641,7 +641,7 @@ export default class IPProtectionContentElement extends MozLitElement {
       return html`<moz-message-bar
         id="auto-start-prompt"
         type="success"
-        data-l10n-id="ip-protection-auto-on-promo-success"
+        data-l10n-id="ip-protection-auto-on-promo-success-1"
         dismissable
         @message-bar:user-dismissed=${this.handleDismissAutoStartPrompt}
       ></moz-message-bar>`;
