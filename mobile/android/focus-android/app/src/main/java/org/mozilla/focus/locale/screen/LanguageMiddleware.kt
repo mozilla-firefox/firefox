@@ -12,7 +12,6 @@ import mozilla.components.lib.state.Store
 import mozilla.components.support.locale.LocaleManager
 import mozilla.components.support.locale.LocaleUseCases
 import org.mozilla.focus.locale.Locales
-import org.mozilla.focus.settings.InstalledSearchEnginesSettingsFragment
 import org.mozilla.gecko.util.ThreadUtils.runOnUiThread
 
 /**
@@ -27,12 +26,15 @@ import org.mozilla.gecko.util.ThreadUtils.runOnUiThread
  * @param activity The current activity. Used for accessing resources and triggering activity recreation.
  * @param localeUseCase Use cases for interacting with locales, provided by [LocaleUseCases].
  * @param storage The storage for managing language preferences, provided by [LanguageStorage].
+ * @param refreshSearchEngines Loads the default search engines again for the new language, keeping the custom and
+ *   removed ones.
  * @param getSystemDefault A lambda that returns the system's default locale.
  */
 class LanguageMiddleware(
     private val activity: Activity,
     private val localeUseCase: LocaleUseCases,
     private val storage: LanguageStorage,
+    private val refreshSearchEngines: () -> Unit,
     private val getSystemDefault: () -> Locale,
 ) : Middleware<LanguageScreenState, LanguageScreenAction> {
 
@@ -69,7 +71,6 @@ class LanguageMiddleware(
      * @param languageTag selected Language Tag that comes from Language object
      */
     internal fun setCurrentLanguage(languageTag: String) {
-        InstalledSearchEnginesSettingsFragment.languageChanged = true
         val locale: Locale?
 
         if (languageTag == LanguageStorage.LOCALE_SYSTEM_DEFAULT) {
@@ -86,6 +87,7 @@ class LanguageMiddleware(
             @Suppress("DEPRECATION") updateConfiguration(configuration, displayMetrics)
         }
 
+        refreshSearchEngines()
         recreateActivity()
     }
 

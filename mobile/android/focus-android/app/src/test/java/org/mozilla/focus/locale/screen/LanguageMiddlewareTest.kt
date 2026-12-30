@@ -16,17 +16,16 @@ import mozilla.components.support.locale.LocaleUseCases
 import mozilla.components.support.test.any
 import mozilla.components.support.test.argumentCaptor
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.Mock
 import org.mockito.Mockito.doNothing
+import org.mockito.Mockito.inOrder
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.spy
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations.openMocks
-import org.mozilla.focus.settings.InstalledSearchEnginesSettingsFragment
 
 class LanguageMiddlewareTest {
 
@@ -44,6 +43,8 @@ class LanguageMiddlewareTest {
 
     @Mock private lateinit var mockStore: Store<LanguageScreenState, LanguageScreenAction>
 
+    @Mock private lateinit var mockRefreshSearchEngines: () -> Unit
+
     private lateinit var middleware: LanguageMiddleware
 
     private val context: Context = mock()
@@ -52,14 +53,18 @@ class LanguageMiddlewareTest {
     @Before
     fun setup() {
         openMocks(this)
-        middleware = spy(LanguageMiddleware(mockActivity, mockLocaleUseCases, mockStorage) { mockLocale })
+        middleware =
+            spy(
+                LanguageMiddleware(mockActivity, mockLocaleUseCases, mockStorage, mockRefreshSearchEngines) {
+                    mockLocale
+                }
+            )
 
         `when`(mockActivity.applicationContext).thenReturn(context)
         `when`(context.resources).thenReturn(resources)
         `when`(resources.configuration).thenReturn(configuration)
         @Suppress("DEPRECATION") doNothing().`when`(resources).updateConfiguration(any(), any())
 
-        InstalledSearchEnginesSettingsFragment.languageChanged = false
         doNothing().`when`(middleware).setNewLocale(any())
         doNothing().`when`(middleware).resetToSystemDefault()
         doNothing().`when`(middleware).recreateActivity()
@@ -75,7 +80,7 @@ class LanguageMiddlewareTest {
         verify(mockStorage).saveCurrentLanguageInSharePref(selectedLanguage.tag)
         @Suppress("DEPRECATION") verify(resources).updateConfiguration(any(), any())
         verify(mockNext).invoke(action)
-        assertTrue(InstalledSearchEnginesSettingsFragment.languageChanged)
+        verify(mockRefreshSearchEngines).invoke()
     }
 
     @Test
@@ -88,7 +93,7 @@ class LanguageMiddlewareTest {
         verify(mockStorage).saveCurrentLanguageInSharePref(LanguageStorage.LOCALE_SYSTEM_DEFAULT)
         @Suppress("DEPRECATION") verify(resources).updateConfiguration(any(), any())
         verify(mockNext).invoke(action)
-        assertTrue(InstalledSearchEnginesSettingsFragment.languageChanged)
+        verify(mockRefreshSearchEngines).invoke()
     }
 
     @Test
@@ -119,27 +124,31 @@ class LanguageMiddlewareTest {
     }
 
     @Test
-    fun `GIVEN non-system default language tag WHEN setCurrentLanguage THEN sets new locale and recreates activity`() =
+    fun `GIVEN non-system default language tag WHEN setCurrentLanguage THEN sets new locale, refreshes the search engines and recreates activity`() =
         runTest {
             val languageTag = "es-ES"
             val locale = Locale.forLanguageTag(languageTag)
 
             middleware.setCurrentLanguage(languageTag)
 
-            verify(middleware).setNewLocale(locale)
+            val order = inOrder(middleware, mockRefreshSearchEngines)
+            order.verify(middleware).setNewLocale(locale)
+            order.verify(mockRefreshSearchEngines).invoke()
+            order.verify(middleware).recreateActivity()
             @Suppress("DEPRECATION") verify(resources).updateConfiguration(any(), any())
-            verify(middleware).recreateActivity()
         }
 
     @Test
-    fun `GIVEN system default language tag WHEN setCurrentLanguage THEN resets to system default and recreates activity`() =
+    fun `GIVEN system default language tag WHEN setCurrentLanguage THEN resets to system default, refreshes the search engines and recreates activity`() =
         runTest {
             val languageTag = LanguageStorage.LOCALE_SYSTEM_DEFAULT
 
             middleware.setCurrentLanguage(languageTag)
 
-            verify(middleware).resetToSystemDefault()
+            val order = inOrder(middleware, mockRefreshSearchEngines)
+            order.verify(middleware).resetToSystemDefault()
+            order.verify(mockRefreshSearchEngines).invoke()
+            order.verify(middleware).recreateActivity()
             @Suppress("DEPRECATION") verify(resources).updateConfiguration(any(), any())
-            verify(middleware).recreateActivity()
         }
 }

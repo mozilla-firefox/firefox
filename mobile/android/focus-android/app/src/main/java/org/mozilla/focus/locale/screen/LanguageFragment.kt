@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
+import mozilla.components.browser.state.action.SearchAction
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.lib.state.ext.observeAsComposableState
 import mozilla.components.support.locale.LocaleManager
@@ -41,6 +42,7 @@ class LanguageFragment : BaseComposeFragment() {
                         activity = requireActivity(),
                         localeUseCase = localeUseCases,
                         storage = LanguageStorage(requireContext()),
+                        refreshSearchEngines = { browserStore.dispatch(SearchAction.RefreshSearchEnginesAction) },
                         getSystemDefault = { LocaleManager.getSystemDefault() },
                     )
                 ),

@@ -31,18 +31,6 @@ private const val ENGINE_TYPE_BUNDLED = "bundled"
 class InstalledSearchEnginesSettingsFragment : BaseComposeFragment() {
     override val titleRes: Int = R.string.preference_choose_search_engine
 
-    companion object {
-        var languageChanged: Boolean = false
-    }
-
-    override fun onResume() {
-        super.onResume()
-
-        if (languageChanged) {
-            restoreSearchEngines()
-        }
-    }
-
     @Composable
     override fun Content() {
         val searchState by requireComponents.store.observeAsComposableState { it.search }
@@ -102,13 +90,8 @@ class InstalledSearchEnginesSettingsFragment : BaseComposeFragment() {
 
     private fun onRestoreDefaultsClick() {
         val currentEnginesCount = requireComponents.store.state.search.searchEngines.size
-        restoreSearchEngines()
-        SearchEngines.restoreDefaultEngines.record(SearchEngines.RestoreDefaultEnginesExtra(currentEnginesCount))
-    }
-
-    private fun restoreSearchEngines() {
         restoreSearchDefaults(requireComponents.store, requireComponents.searchUseCases)
-        languageChanged = false
+        SearchEngines.restoreDefaultEngines.record(SearchEngines.RestoreDefaultEnginesExtra(currentEnginesCount))
     }
 }
 
