@@ -921,6 +921,9 @@ export class CreditCardSaveDoorhanger extends AutofillDoorhanger {
 
   constructor(browser, oldRecord, newRecord, flowId) {
     super(browser, oldRecord, newRecord, flowId);
+    if (FormAutofill.isCreditCardLabelAvailable) {
+      this.newRecord["cc-label"] ??= this.oldRecord["cc-label"] ?? "";
+    }
   }
 
   /**
@@ -1164,6 +1167,26 @@ export class CreditCardSaveDoorhanger extends AutofillDoorhanger {
     this.content.appendChild(toggle);
   }
 
+  appendLabelField() {
+    const field = this.doc.createElement("moz-input-text");
+    field.className = "credit-card-capture-label";
+    this.doc.l10n.setAttributes(
+      field,
+      this.oldRecord["cc-label"]
+        ? "credit-card-doorhanger-edit-label"
+        : "credit-card-doorhanger-add-label"
+    );
+    field.value = this.newRecord["cc-label"];
+    field.addEventListener("input", () => {
+      this.newRecord["cc-label"] = field.value;
+    });
+
+    const container = this.doc.createElement("div");
+    container.className = "credit-card-capture-label-container";
+    container.append(field);
+    this.content.querySelector(".desc-message-box").appendChild(container);
+  }
+
   onSecurityCodeToggled() {
     this.updateDescription(
       this.content.querySelector(".payments-doorhanger-message")
@@ -1218,6 +1241,10 @@ export class CreditCardSaveDoorhanger extends AutofillDoorhanger {
 
     this.appendDescription();
 
+    if (FormAutofill.isCreditCardLabelAvailable) {
+      this.appendLabelField();
+    }
+
     // Only offered while saving security codes is on. Once it's off, only
     // Settings turns it back on. A null securityCodeToggleSource means this
     // doorhanger has no toggle.
@@ -1249,13 +1276,17 @@ export class CreditCardSaveDoorhanger extends AutofillDoorhanger {
 
   // The record to be saved by this doorhanger. The security code is left out
   // when the user turns saving security codes off, so that an update keeps the
+  // stored one. The label is whatever the field holds, so emptying it clears a
+  // stored one; without the field it is left out and an update keeps the
   // stored one.
   recordToSave() {
-    if (FormAutofill.isAutofillCreditCardCVVEnabled) {
-      return this.newRecord;
-    }
     const record = { ...this.newRecord };
-    delete record["cc-csc"];
+    if (!FormAutofill.isAutofillCreditCardCVVEnabled) {
+      delete record["cc-csc"];
+    }
+    if ("cc-label" in record) {
+      record["cc-label"] = record["cc-label"].trim();
+    }
     return record;
   }
 }
@@ -2005,7 +2036,10 @@ const SAVE_PROMPT_CONFIG = {
     saveDoorhanger: CreditCardSaveDoorhanger,
     updateDoorhanger: CreditCardUpdateDoorhanger,
     securityCodeUpdateDoorhanger: CreditCardSecurityCodeUpdateDoorhanger,
-    ftls: ["toolkit/formautofill/formAutofill.ftl"],
+    ftls: [
+      "toolkit/formautofill/formAutofill.ftl",
+      "locales-preview/formAutofillCardLabel.ftl",
+    ],
     requiresAuth: true,
     confirmationHint: {
       created: "confirmation-hint-payment-method-saved",

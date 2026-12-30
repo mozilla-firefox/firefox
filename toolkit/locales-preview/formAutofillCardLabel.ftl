@@ -17,3 +17,14 @@ autofill-card-network-and-number = { $network } { $number }
 #   $label (string) - The nickname the user gave the card (for example: Travel card)
 #   $details (string) - What else identifies the card, such as its obscured number or the name on it (for example: ••••2423)
 autofill-card-label-and-details = { $label } · { $details }
+
+## The save and update card doorhangers
+
+# The field is empty. “Personal” is an example of a nickname.
+credit-card-doorhanger-add-label =
+    .label = Add a nickname to this card (optional)
+    .placeholder = Personal
+
+# The field holds the nickname the card already has.
+credit-card-doorhanger-edit-label =
+    .label = Nickname for this card (optional)

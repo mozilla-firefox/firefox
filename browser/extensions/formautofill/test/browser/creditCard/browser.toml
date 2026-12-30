@@ -46,6 +46,8 @@ skip-if = [
 
 ["browser_creditCard_doorhanger_iframe.js"]
 
+["browser_creditCard_doorhanger_label.js"]
+
 ["browser_creditCard_doorhanger_logo.js"]
 
 ["browser_creditCard_doorhanger_not_shown.js"]
