@@ -66,7 +66,10 @@ int nr_stun_client_ctx_create(const char* label, nr_socket* sock,
 
     ctx->sock=sock;
 
-    nr_socket_getaddr(sock,&ctx->my_addr);
+    if (r = nr_socket_getaddr(sock,&ctx->my_addr)) {
+      r_log(NR_LOG_STUN,LOG_WARNING,"STUN-CLIENT(%s): Could not get local address",ctx->label);
+      ABORT(r);
+    }
     nr_transport_addr_copy(&ctx->peer_addr,peer);
     assert(ctx->my_addr.protocol==ctx->peer_addr.protocol);
 
