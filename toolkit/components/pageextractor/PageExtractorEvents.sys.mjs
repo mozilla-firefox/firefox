@@ -183,9 +183,9 @@ function bucketToPowerOfTwo(count) {
 
 /**
  * Accumulates data for one PageExtractor instrumentation event. `finish()`
- * always records a `page_extractor.phase` Glean event, and a profiler
- * marker only while profiling; both are keyed by a `TraceId` so parent- and
- * content-process records describe the same request.
+ * records a `page_extractor.phase` Glean event, unless `recordTelemetry` is
+ * false, and a profiler marker only while profiling; both are keyed by a
+ * `TraceId` so parent- and content-process records describe the same request.
  *
  * `PageExtractorEvent.trace()` is the entry point for the common case of
  * measuring one task from start to finish. The constructor and `finish()`
@@ -250,6 +250,7 @@ export class PageExtractorEvent {
   #innerWindowId;
   #startTime;
   #options;
+  #recordTelemetry;
   #traceId;
   #finished = false;
 
@@ -269,6 +270,8 @@ export class PageExtractorEvent {
   /**
    * @param {PageExtractorPhase} phase - A `PageExtractorEvent.Phase` member.
    * @param {object} data
+   * @param {boolean} [data.recordTelemetry] - Whether to record a
+   *   `page_extractor.phase` event. Defaults to true.
    * @param {TraceId} [data.traceId] - The trace to record this phase under.
    *   Starts a trace of its own when omitted.
    * @param {string} [data.process]
@@ -290,6 +293,7 @@ export class PageExtractorEvent {
     this.#startTime = ChromeUtils.now();
     this.#innerWindowId = data.innerWindowId;
     this.#options = data.options;
+    this.#recordTelemetry = data.recordTelemetry ?? true;
     this.#traceId = data.traceId ?? PageExtractorEvent.nextTraceId();
     this.#data = {
       type: "PageExtractor",
@@ -347,8 +351,10 @@ export class PageExtractorEvent {
 
     // Recorded before the profiler-active check: Glean is the permanent
     // record, the profiler marker isn't.
-    Glean.pageExtractor.phase.record(gleanPayload);
-    scheduleSubmission();
+    if (this.#recordTelemetry) {
+      Glean.pageExtractor.phase.record(gleanPayload);
+      scheduleSubmission();
+    }
 
     if (!Services.profiler.IsActive()) {
       return;

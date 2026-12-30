@@ -225,25 +225,33 @@ export class PageExtractorChild extends JSWindowActorChild {
         return this.getText(options, traceId);
       }
       case "PageExtractorParent:WaitForPageReady":
-        return this.waitForPageReady(
-          data?.traceId,
-          data?.refreshWithinMs,
-          data?.settleDelayMs
-        );
+        return this.waitForPageReady(data?.traceId, {
+          refreshWithinMs: data?.refreshWithinMs,
+          settleDelayMs: data?.settleDelayMs,
+        });
       case "PageExtractorParent:GetPageMetadata":
         return this.#getPageMetadata(data?.traceId);
-      case "PageExtractorParent:GetStructuredMetadata":
-        await this.#waitForPageReadyOnce(data?.traceId);
-        return this.#getStructuredMetadata(data?.traceId);
+      case "PageExtractorParent:GetStructuredMetadata": {
+        const { recordTelemetry, traceId } = data;
+        await this.#waitForPageReadyOnce(traceId, recordTelemetry);
+        return this.#getStructuredMetadata(traceId, recordTelemetry);
+      }
     }
     return Promise.reject(new Error("Unknown message: " + name));
   }
 
   /**
    * @param {TraceId} [traceId]
+   * @param {boolean} [recordTelemetry]
    */
-  async #waitForPageReadyOnce(traceId) {
+  async #waitForPageReadyOnce(traceId, recordTelemetry = true) {
     if (this.#isPageReady) {
+      return;
+    }
+    if (!recordTelemetry) {
+      // Not shared, or a read that records telemetry could join it and lose its
+      // own wait.
+      await this.waitForPageReady(traceId, { recordTelemetry });
       return;
     }
     this.#pendingPageReady ??= this.waitForPageReady(traceId).finally(() => {
@@ -258,17 +266,24 @@ export class PageExtractorChild extends JSWindowActorChild {
    * extraction reads page geometry.
    *
    * @param {TraceId} [traceId]
-   * @param {number} [refreshWithinMs] - A refresh only counts as a pending
-   *   navigation when it fires within this many milliseconds.
-   * @param {number} [settleDelayMs] - Extra wait after the page is ready.
+   * @param {object} [options]
+   * @param {boolean} [options.recordTelemetry]
+   * @param {number} [options.refreshWithinMs] - A refresh only counts as a
+   *   pending navigation when it fires within this many milliseconds.
+   * @param {number} [options.settleDelayMs] - Extra wait after the page is
+   *   ready.
    * @returns {Promise<{hasPendingNavigation: boolean}>} hasPendingNavigation
    *   is true when the document is about to be replaced by a refresh or a
    *   load that has started but not yet committed.
    */
-  async waitForPageReady(traceId, refreshWithinMs = Infinity, settleDelayMs) {
+  async waitForPageReady(
+    traceId,
+    { recordTelemetry, refreshWithinMs = Infinity, settleDelayMs } = {}
+  ) {
     const doc = this.document;
     const win = doc.documentGlobal;
-    return this.#trace(lazy.Phase.waitForReady, { traceId }, async event => {
+    const data = { recordTelemetry, traceId };
+    return this.#trace(lazy.Phase.waitForReady, data, async event => {
       if (doc.readyState == "loading") {
         await new Promise(resolve => {
           doc.addEventListener("DOMContentLoaded", resolve, { once: true });
@@ -450,10 +465,12 @@ export class PageExtractorChild extends JSWindowActorChild {
    * @see PageExtractorParent#getStructuredMetadata for docs
    *
    * @param {TraceId} [traceId]
+   * @param {boolean} [recordTelemetry]
    * @returns {Promise<StructuredMetadata>}
    */
-  #getStructuredMetadata(traceId) {
-    return this.#trace(lazy.Phase.getStructuredMetadata, { traceId }, () => {
+  #getStructuredMetadata(traceId, recordTelemetry) {
+    const data = { recordTelemetry, traceId };
+    return this.#trace(lazy.Phase.getStructuredMetadata, data, () => {
       const document = this.browsingContext?.window?.document;
       // about:reader replaced the page, and the page's metadata with it.
       if (!document || this.isAboutReader()) {

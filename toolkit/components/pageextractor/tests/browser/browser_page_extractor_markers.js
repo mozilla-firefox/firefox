@@ -431,8 +431,58 @@ add_task(async function test_page_extractor_structured_metadata_markers() {
 });
 
 /**
+ * A read that doesn't record telemetry still records its markers in both
+ * processes.
+ */
+add_task(async function test_structured_metadata_without_telemetry() {
+  Services.fog.testResetFOG();
+  const { html } = await MLTestUtils.serveHTMLInTab({ browser: gBrowser });
+  const { getPageExtractor, cleanup } = await html`
+    <meta name="description" content="No telemetry" />
+  `;
+
+  await ProfilerTestUtils.startProfilerForMarkerTests();
+  let profile;
+  try {
+    await getPageExtractor().getStructuredMetadata(undefined, {
+      recordTelemetry: false,
+    });
+    profile = await ProfilerTestUtils.stopNowAndGetProfile();
+    await Services.fog.testFlushAllChildren();
+  } finally {
+    if (Services.profiler.IsActive()) {
+      await Services.profiler.StopProfiler();
+    }
+    await cleanup();
+  }
+
+  const markers = ProfilerTestUtils.getPayloadsOfTypeFromAllThreads(
+    profile,
+    "PageExtractor"
+  );
+  Assert.deepEqual(
+    markers
+      .filter(marker => marker.traceId === markers[0].traceId)
+      .map(marker => `${marker.process} ${marker.phase}`)
+      .sort(),
+    [
+      "content get-structured-metadata",
+      "content wait-for-ready",
+      "parent get-structured-metadata",
+    ],
+    "Every phase recorded a marker."
+  );
+  Assert.deepEqual(
+    Glean.pageExtractor.phase.testGetValue("page-extractor") ?? [],
+    [],
+    "No phase recorded an event."
+  );
+});
+
+/**
  * A getText and a getStructuredMetadata sent together, as Smart Window's
- * get_page_content sends them, share one content-side page-ready wait.
+ * get_page_content sends them, share one content-side page-ready wait. It's
+ * recorded even when a read that records no telemetry was waiting first.
  */
 add_task(async function test_concurrent_reads_share_one_page_ready_wait() {
   Services.fog.testResetFOG();
@@ -444,6 +494,9 @@ add_task(async function test_concurrent_reads_share_one_page_ready_wait() {
   try {
     const pageExtractor = getPageExtractor();
     await Promise.all([
+      pageExtractor.getStructuredMetadata(undefined, {
+        recordTelemetry: false,
+      }),
       pageExtractor.getStructuredMetadata(),
       pageExtractor.getText(),
     ]);

@@ -36,6 +36,10 @@ information such as outcome, duration, strategy, and coarse size counts. It
 holds no page text, URLs, image data, or error messages. The ping has no client
 identifier and uses OHTTP.
 
+A caller that reads every page someone visits, rather than the ones a feature is
+used on, passes `{ recordTelemetry: false }` to `getStructuredMetadata` to record
+only profiler markers.
+
 When you analyze the events, pick the stage that represents the behavior you
 are measuring. Counting every nested stage counts one failure more than once.
 Group records by flow identifier to follow a request across processes.
