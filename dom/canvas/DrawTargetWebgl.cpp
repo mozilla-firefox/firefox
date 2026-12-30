@@ -1319,6 +1319,11 @@ bool SharedContextWebgl::ReadInto(uint8_t* aDstData, int32_t aDstStride,
              aFormat == SurfaceFormat::B8G8R8X8 ||
              aFormat == SurfaceFormat::A8);
 
+  (void)mWebgl->GetError();
+  if (IsContextLost()) {
+    return false;
+  }
+
   // If reading into a new texture, we have to bind it to a scratch framebuffer
   // for reading.
   if (aHandle) {
@@ -1353,11 +1358,19 @@ bool SharedContextWebgl::ReadInto(uint8_t* aDstData, int32_t aDstStride,
     RestoreCurrentTarget();
   }
 
+  if (mWebgl->GetError()) {
+    return false;
+  }
+
   return success;
 }
 
 already_AddRefed<DataSourceSurface> SharedContextWebgl::ReadSnapshot(
     TextureHandle* aHandle, uint8_t* aData, int32_t aStride) {
+  if (IsContextLost()) {
+    return nullptr;
+  }
+
   // Allocate a data surface, map it, and read from the WebGL context into the
   // surface.
   SurfaceFormat format = SurfaceFormat::UNKNOWN;
@@ -1375,7 +1388,8 @@ already_AddRefed<DataSourceSurface> SharedContextWebgl::ReadSnapshot(
   RefPtr<DataSourceSurface> surface =
       aData ? Factory::CreateWrappingDataSourceSurface(aData, aStride,
                                                        bounds.Size(), format)
-            : Factory::CreateDataSourceSurface(bounds.Size(), format);
+            : Factory::CreateDataSourceSurface(bounds.Size(), format,
+                                               !mWebgl->SupportsRobustness());
   if (!surface) {
     return nullptr;
   }
@@ -1394,6 +1408,10 @@ static inline Maybe<int32_t> GetPBOStride(int32_t aWidth,
 
 already_AddRefed<WebGLBuffer> SharedContextWebgl::ReadSnapshotIntoPBO(
     SourceSurfaceWebgl* aOwner, TextureHandle* aHandle) {
+  if (IsContextLost()) {
+    return nullptr;
+  }
+
   // Allocate a PBO, and read from the WebGL context into it.
   SurfaceFormat format = SurfaceFormat::UNKNOWN;
   IntRect bounds;
