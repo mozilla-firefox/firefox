@@ -184,6 +184,8 @@ Finally, apply the patches:
 - mediacodec_max_size.patch to add max_width and max_height options to the
   Android MediaCodec video decoders, which set the maximum resolution for
   adaptive playback.
+- mediacodec_codec_name.patch to add a codec_name option to the Android
+  MediaCodec video decoders, which creates the decoder with that name.
 - bug1603271-videodsp-pointer-overflow.patch to avoid a UBSan pointer-overflow
   by combining a two-step pointer adjustment into a single positive-offset step.
 - vp9-get-format-rollback.patch to fix a VP9 decoder error handling issue.

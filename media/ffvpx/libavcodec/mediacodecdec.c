@@ -75,6 +75,7 @@ typedef struct MediaCodecH264DecContext {
     // Ref. MediaFormat KEY_MAX_WIDTH and KEY_MAX_HEIGHT
     int max_width;
     int max_height;
+    char *codec_name;
 } MediaCodecH264DecContext;
 
 static av_cold int mediacodec_decode_close(AVCodecContext *avctx)
@@ -586,6 +587,11 @@ static av_cold int mediacodec_decode_init(AVCodecContext *avctx)
 
     s->ctx->delay_flush = s->delay_flush;
     s->ctx->use_ndk_codec = s->use_ndk_codec;
+    if (s->codec_name && !(s->ctx->codec_name = av_strdup(s->codec_name))) {
+        av_freep(&s->ctx);
+        ret = AVERROR(ENOMEM);
+        goto done;
+    }
 
 #if CONFIG_OPUS_MEDIACODEC_DECODER || CONFIG_VORBIS_MEDIACODEC_DECODER
     /* Android outputs Vorbis and Opus channel mapping family 1 in the Vorbis
@@ -759,6 +765,8 @@ static const AVOption ff_mediacodec_vdec_options[] = {
             OFFSET(max_width), AV_OPT_TYPE_INT, {.i64 = 0}, 0, INT_MAX, VD },
     { "max_height", "The maximum height for adaptive playback, zero for unspecified",
             OFFSET(max_height), AV_OPT_TYPE_INT, {.i64 = 0}, 0, INT_MAX, VD },
+    { "codec_name", "Select codec by name",
+            OFFSET(codec_name), AV_OPT_TYPE_STRING, {0}, 0, 0, VD },
     { NULL }
 };
 
