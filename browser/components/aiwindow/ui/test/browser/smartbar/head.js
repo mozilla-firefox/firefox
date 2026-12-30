@@ -399,6 +399,34 @@ function useWatchCommand() {
 }
 
 /**
+ * Offers the /research command in the enclosing describe's tests. Starting a
+ * report is stubbed, so a submitted topic doesn't leave a report running past
+ * the test that holds on to its window.
+ */
+function useResearchCommand() {
+  usePrefs([["browser.smartwindow.research.enabled", true]]);
+  let sandbox;
+
+  beforeEach(() => {
+    const { ResearchAgent } = ChromeUtils.importESModule(
+      "moz-src:///browser/components/aiwindow/models/agents/ResearchAgent.sys.mjs"
+    );
+    const { ResearchNotifications } = ChromeUtils.importESModule(
+      "moz-src:///browser/components/aiwindow/ui/modules/ResearchNotifications.sys.mjs"
+    );
+    sandbox = sinon.createSandbox();
+    sandbox
+      .stub(ResearchAgent, "startReport")
+      .resolves({ reportId: "report-1", id: "report-1" });
+    sandbox.stub(ResearchNotifications, "track");
+  });
+
+  afterEach(() => {
+    sandbox.restore();
+  });
+}
+
+/**
  * Reads the command panel's groups
  *
  * @param {MozBrowser} browser
