@@ -4,7 +4,6 @@
 
 package org.mozilla.focus.locale.screen
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,12 +14,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +31,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CollectionItemInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collectionItemInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -88,10 +94,11 @@ fun LanguagesList(
 ) {
     FocusTheme {
         LazyColumn(
+            modifier = Modifier.selectableGroup(),
             state = listState,
             contentPadding = PaddingValues(horizontal = focusDimensions.paddingListHorizontal),
         ) {
-            items(languages, key = { it.tag }) { language ->
+            itemsIndexed(languages, key = { _, language -> language.tag }) { index, language ->
                 // By performing this logic here, inside the `items` block, we ensure
                 // that the work is only done for visible items, making the list fast.
                 val languageForDisplay =
@@ -103,6 +110,7 @@ fun LanguagesList(
 
                 LanguageNameAndTagItem(
                     language = languageForDisplay,
+                    index = index,
                     isSelected = selectedTag == language.tag,
                     onClick = { onLanguageSelected(language) },
                 )
@@ -114,57 +122,51 @@ fun LanguagesList(
 @Composable
 private fun LanguageNameAndTagItem(
     language: Language,
+    index: Int,
     isSelected: Boolean,
-    onClick: (Language) -> Unit,
+    onClick: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().wrapContentHeight().clickable { onClick(language) },
+        Modifier.fillMaxWidth()
+            .wrapContentHeight()
+            .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
+            .semantics {
+                collectionItemInfo = CollectionItemInfo(rowIndex = index, rowSpan = 1, columnIndex = 0, columnSpan = 1)
+            },
         horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LanguageRadioButton(
-            isSelected = isSelected,
-            onClick = { onClick(language) },
-        )
+        LanguageRadioButton(isSelected = isSelected)
         Spacer(modifier = Modifier.width(18.dp))
-        language.displayName?.let {
-            LanguageDisplayName(
-                language = language,
-                onClick = onClick,
-            )
-        }
+        language.displayName?.let { LanguageDisplayName(displayName = it) }
     }
 }
 
 /**
- * Displays a single language radiobutton
+ * Displays a single language radiobutton. The row it is in handles the clicks.
  *
  * @param isSelected check or uncheck the radioButton if the language is selected or not
- * @param onClick Callback when the user taps on Language
  */
 @Composable
-private fun LanguageRadioButton(
-    isSelected: Boolean,
-    onClick: () -> Unit,
-) {
+private fun LanguageRadioButton(isSelected: Boolean) {
     RadioButton(
         selected = isSelected,
+        onClick = null,
+        modifier = Modifier.minimumInteractiveComponentSize(),
         colors = RadioButtonDefaults.colors(selectedColor = focusColors.radioButtonSelected),
-        onClick = onClick,
     )
 }
 
 /**
  * Displays a single language Text
  *
- * @param language of the item to be display in the textView
- * @param onClick Callback when the user taps on Language text , the same like on the radioButton
+ * @param displayName The name of the language to display.
  */
 @Composable
-private fun LanguageDisplayName(language: Language, onClick: (Language) -> Unit) {
+private fun LanguageDisplayName(displayName: String) {
     Text(
-        text = AnnotatedString(language.displayName!!),
+        text = AnnotatedString(displayName),
         style = MaterialTheme.typography.bodyLarge,
-        modifier = Modifier.padding(focusDimensions.paddingText).clickable { onClick(language) },
+        modifier = Modifier.padding(focusDimensions.paddingText),
     )
 }

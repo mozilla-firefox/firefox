@@ -7,10 +7,12 @@ package org.mozilla.focus.activity.robots
 import android.os.Build
 import androidx.test.espresso.intent.Intents.intended
 import androidx.test.espresso.intent.matcher.IntentMatchers
+import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiObject
 import androidx.test.uiautomator.UiObjectNotFoundException
 import androidx.test.uiautomator.UiScrollable
 import androidx.test.uiautomator.UiSelector
+import androidx.test.uiautomator.Until
 import junit.framework.TestCase.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -66,12 +68,9 @@ class SettingsGeneralMenuRobot {
     }
 
     fun verifySystemLocaleSelected(localizedText: String = "System default") {
-        assertTrue(
-            languageMenu
-                .getChild(UiSelector().text(localizedText).index(1))
-                .getFromParent(UiSelector().index(0))
-                .isChecked
-        )
+        val languageRow = mDevice.wait(Until.findObject(By.hasChild(By.text(localizedText))), waitingTime)
+        assertTrue("Language row '$localizedText' not found", languageRow != null)
+        assertTrue("Language '$localizedText' is not selected", languageRow.isChecked)
     }
 
     fun selectLanguage(language: String) {
