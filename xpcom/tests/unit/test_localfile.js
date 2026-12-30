@@ -98,6 +98,17 @@ add_task(async function test_file_modification_time() {
     now,
     "Setting lastModifiedTime to 0 should set it to current date and time"
   );
+  diff = Math.abs(file.lastModifiedTime - Date.now());
+  Assert.less(
+    diff,
+    MAX_TIME_DIFFERENCE,
+    "Setting lastModifiedTime to 0 should be close to current date and time"
+  );
+  Assert.equal(
+    file.lastAccessedTime,
+    atime,
+    "Setting lastModifiedTime to 0 should not change lastAccessedTime"
+  );
 
   file.remove(true);
 });
@@ -152,6 +163,19 @@ add_task(async function test_lastAccessedTime() {
     now,
     "Setting lastAccessedTime to 0 should set it to the current date and time"
   );
+  diff = Math.abs(file.lastAccessedTime - Date.now());
+  Assert.less(
+    diff,
+    MAX_TIME_DIFFERENCE,
+    "Setting lastAccessedTime to 0 should be close to current date and time"
+  );
+  Assert.equal(
+    file.lastModifiedTime,
+    mtime,
+    "Setting lastAccessedTime to 0 should not change lastModifiedTime"
+  );
+
+  file.remove(true);
 });
 
 // Tests that changing a directory's modification time is possible

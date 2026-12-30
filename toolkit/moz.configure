@@ -1625,7 +1625,6 @@ with only_when(compile_environment & depends(target.os)(lambda os: os != "WINNT"
     set_define("HAVE_STATVFS", check_symbol("statvfs"))
     set_define("HAVE_STATFS64", check_symbol("statfs64"))
     set_define("HAVE_STATFS", check_symbol("statfs"))
-    set_define("HAVE_LUTIMES", check_symbol("lutimes"))
     set_define("HAVE_POSIX_FADVISE", check_symbol("posix_fadvise"))
     set_define("HAVE_POSIX_FALLOCATE", check_symbol("posix_fallocate"))
     set_define("HAVE_EVENTFD", check_symbol("eventfd"))

@@ -10,6 +10,7 @@
 #include "nsString.h"
 #include "prio.h"
 #include "prsystem.h"
+#include "prtime.h"
 
 #ifdef XP_WIN
 #  include <aclapi.h>
@@ -20,6 +21,7 @@
 #  include "nsWindowsHelpers.h"
 #else
 #  include <limits.h>
+#  include <unistd.h>
 #endif
 
 #ifdef XP_MACOSX
@@ -30,6 +32,7 @@
 
 #include "gtest/gtest.h"
 #include "mozilla/Debug.h"
+#include "mozilla/ScopeExit.h"
 #include "mozilla/TimeStamp.h"
 #include "mozilla/gtest/MozAssertions.h"
 
@@ -1313,6 +1316,129 @@ TEST(TestFile, CreateUnique_TruncatesLongPath)
   }
 
   base->Remove(true);
+}
+
+TEST(TestFile, SetTimes)
+{
+  nsCOMPtr<nsIFile> base;
+  ASSERT_NS_SUCCEEDED(
+      NS_GetSpecialDirectory(NS_OS_TEMP_DIR, getter_AddRefs(base)));
+  ASSERT_NS_SUCCEEDED(base->AppendNative("set_times_test"_ns));
+  base->Remove(true);
+  ASSERT_NS_SUCCEEDED(base->Create(nsIFile::DIRECTORY_TYPE, 0700));
+  auto cleanup = mozilla::MakeScopeExit([&] { base->Remove(true); });
+
+  constexpr PRTime kMaxTimeDiffMs = 5000;
+  auto ExpectNearNow = [&](PRTime aActual) {
+    PRTime nowMs = PR_Now() / PR_USEC_PER_MSEC;
+    PRTime diff = aActual > nowMs ? aActual - nowMs : nowMs - aActual;
+    EXPECT_LT(diff, kMaxTimeDiffMs)
+        << "actual=" << aActual << " nowMs=" << nowMs;
+  };
+
+  nsCOMPtr<nsIFile> file = NewFile(base);
+  ASSERT_TRUE(file);
+  ASSERT_NS_SUCCEEDED(file->AppendNative("file.txt"_ns));
+  ASSERT_NS_SUCCEEDED(file->Create(nsIFile::NORMAL_FILE_TYPE, 0600));
+
+  constexpr PRTime kAtime = 1500000000123;
+  constexpr PRTime kMtime = 1600000000456;
+  ASSERT_NS_SUCCEEDED(file->SetLastAccessedTime(kAtime));
+  ASSERT_NS_SUCCEEDED(file->SetLastModifiedTime(kMtime));
+
+  PRTime actualAtime = 0;
+  PRTime actualMtime = 0;
+  ASSERT_NS_SUCCEEDED(file->GetLastAccessedTime(&actualAtime));
+  ASSERT_NS_SUCCEEDED(file->GetLastModifiedTime(&actualMtime));
+  EXPECT_EQ(actualAtime, kAtime);
+  EXPECT_EQ(actualMtime, kMtime);
+
+  ASSERT_NS_SUCCEEDED(file->SetLastModifiedTime(0));
+  ASSERT_NS_SUCCEEDED(file->GetLastAccessedTime(&actualAtime));
+  ASSERT_NS_SUCCEEDED(file->GetLastModifiedTime(&actualMtime));
+  ExpectNearNow(actualMtime);
+  EXPECT_EQ(actualAtime, kAtime);
+
+  ASSERT_NS_SUCCEEDED(file->SetLastModifiedTime(kMtime));
+  ASSERT_NS_SUCCEEDED(file->SetLastAccessedTime(0));
+  ASSERT_NS_SUCCEEDED(file->GetLastAccessedTime(&actualAtime));
+  ASSERT_NS_SUCCEEDED(file->GetLastModifiedTime(&actualMtime));
+  ExpectNearNow(actualAtime);
+  EXPECT_EQ(actualMtime, kMtime);
+
+  for (PRTime negTime :
+       {PRTime(-1), PRTime(-500), PRTime(-1000), PRTime(-86400500)}) {
+    ASSERT_NS_SUCCEEDED(file->SetLastModifiedTime(negTime));
+    ASSERT_NS_SUCCEEDED(file->GetLastModifiedTime(&actualMtime));
+    EXPECT_EQ(actualMtime, negTime);
+
+    ASSERT_NS_SUCCEEDED(file->SetLastAccessedTime(negTime));
+    ASSERT_NS_SUCCEEDED(file->GetLastAccessedTime(&actualAtime));
+    EXPECT_EQ(actualAtime, negTime);
+  }
+
+#ifdef XP_UNIX
+  nsCOMPtr<nsIFile> link = NewFile(base);
+  ASSERT_TRUE(link);
+  ASSERT_NS_SUCCEEDED(link->AppendNative("link.txt"_ns));
+
+  nsAutoCString filePath, linkPath;
+  ASSERT_NS_SUCCEEDED(file->GetNativePath(filePath));
+  ASSERT_NS_SUCCEEDED(link->GetNativePath(linkPath));
+  ASSERT_EQ(symlink(filePath.get(), linkPath.get()), 0);
+
+  constexpr PRTime kTargetAtime = 1510000000100;
+  constexpr PRTime kTargetMtime = 1520000000200;
+  constexpr PRTime kLinkAtime = 1530000000300;
+  constexpr PRTime kLinkMtime = 1540000000400;
+  constexpr PRTime kLinkMtime2 = 1550000000500;
+  constexpr PRTime kLinkAtime2 = 1560000000600;
+
+  ASSERT_NS_SUCCEEDED(file->SetLastAccessedTime(kTargetAtime));
+  ASSERT_NS_SUCCEEDED(file->SetLastModifiedTime(kTargetMtime));
+  ASSERT_NS_SUCCEEDED(link->SetLastAccessedTimeOfLink(kLinkAtime));
+  ASSERT_NS_SUCCEEDED(link->SetLastModifiedTimeOfLink(kLinkMtime));
+
+  ASSERT_NS_SUCCEEDED(link->SetLastModifiedTimeOfLink(kLinkMtime2));
+  ASSERT_NS_SUCCEEDED(link->GetLastAccessedTimeOfLink(&actualAtime));
+  ASSERT_NS_SUCCEEDED(link->GetLastModifiedTimeOfLink(&actualMtime));
+  EXPECT_EQ(actualAtime, kLinkAtime);
+  EXPECT_EQ(actualMtime, kLinkMtime2);
+
+  ASSERT_NS_SUCCEEDED(file->GetLastAccessedTime(&actualAtime));
+  ASSERT_NS_SUCCEEDED(file->GetLastModifiedTime(&actualMtime));
+  EXPECT_EQ(actualAtime, kTargetAtime);
+  EXPECT_EQ(actualMtime, kTargetMtime);
+
+  ASSERT_NS_SUCCEEDED(link->SetLastAccessedTimeOfLink(kLinkAtime2));
+  ASSERT_NS_SUCCEEDED(link->GetLastAccessedTimeOfLink(&actualAtime));
+  ASSERT_NS_SUCCEEDED(link->GetLastModifiedTimeOfLink(&actualMtime));
+  EXPECT_EQ(actualAtime, kLinkAtime2);
+  EXPECT_EQ(actualMtime, kLinkMtime2);
+
+  ASSERT_NS_SUCCEEDED(link->SetLastModifiedTimeOfLink(0));
+  ASSERT_NS_SUCCEEDED(link->GetLastAccessedTimeOfLink(&actualAtime));
+  ASSERT_NS_SUCCEEDED(link->GetLastModifiedTimeOfLink(&actualMtime));
+  ExpectNearNow(actualMtime);
+  EXPECT_EQ(actualAtime, kLinkAtime2);
+
+  ASSERT_NS_SUCCEEDED(file->GetLastAccessedTime(&actualAtime));
+  ASSERT_NS_SUCCEEDED(file->GetLastModifiedTime(&actualMtime));
+  EXPECT_EQ(actualAtime, kTargetAtime);
+  EXPECT_EQ(actualMtime, kTargetMtime);
+
+  nsCOMPtr<nsIFile> dangling = NewFile(base);
+  ASSERT_TRUE(dangling);
+  ASSERT_NS_SUCCEEDED(dangling->AppendNative("dangling.txt"_ns));
+  nsAutoCString danglingPath;
+  ASSERT_NS_SUCCEEDED(dangling->GetNativePath(danglingPath));
+  ASSERT_EQ(symlink("does_not_exist", danglingPath.get()), 0);
+
+  ASSERT_NS_SUCCEEDED(dangling->SetLastModifiedTimeOfLink(kLinkMtime));
+  ASSERT_NS_SUCCEEDED(dangling->GetLastModifiedTimeOfLink(&actualMtime));
+  EXPECT_EQ(actualMtime, kLinkMtime);
+  EXPECT_EQ(dangling->SetLastModifiedTime(kLinkMtime), NS_ERROR_FILE_NOT_FOUND);
+#endif
 }
 
 // The following test was made to quickly assess the performance improvements

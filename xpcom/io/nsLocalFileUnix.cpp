@@ -11,7 +11,6 @@
 #include <fcntl.h>
 #include <sys/select.h>
 #include <sys/stat.h>
-#include <sys/time.h>
 #include <sys/types.h>
 #include <unistd.h>
 
@@ -1429,56 +1428,36 @@ nsresult nsLocalFile::SetTimeImpl(PRTime aTime,
                                   bool aFollowLinks) {
   CHECK_mPath();
 
-  using UtimesFn = int (*)(const char*, const timeval*);
-  UtimesFn utimesFn = &utimes;
-
-#if HAVE_LUTIMES
-  if (!aFollowLinks) {
-    utimesFn = &lutimes;
-  }
-#endif
-
-  if (aTime == 0) {
-    aTime = PR_Now();
-  }
-
-  // We only want to write to a single field (accessed time or modified time),
-  // but utimes() doesn't let you omit one. If you do, it will set that field to
-  // the current time, which is not what we want.
-  //
-  // So what we do is write to both fields, but copy one of the fields from our
-  // cached stat structure.
-  //
-  // If we are writing to the accessed time field, then we want to copy the
-  // modified time and vice versa.
-
-  timeval times[2];
+  struct timespec times[2];
 
   const size_t writeIndex = aTimeField == TimeField::AccessedTime ? 0 : 1;
-  const size_t copyIndex = aTimeField == TimeField::AccessedTime ? 1 : 0;
+  const size_t omitIndex = aTimeField == TimeField::AccessedTime ? 1 : 0;
 
-  struct STAT statInfo {};
-  nsresult rv = StatFile(&statInfo);
-  if (NS_FAILED(rv)) {
-    return rv;
+  times[omitIndex].tv_sec = 0;
+  times[omitIndex].tv_nsec = UTIME_OMIT;
+
+  if (aTime == 0) {
+    times[writeIndex].tv_sec = 0;
+    times[writeIndex].tv_nsec = UTIME_NOW;
+  } else {
+    int64_t sec = aTime / PR_MSEC_PER_SEC;
+    int64_t msec = aTime % PR_MSEC_PER_SEC;
+    if (msec < 0) {
+      sec -= 1;
+      msec += PR_MSEC_PER_SEC;
+    }
+
+    CheckedInt<time_t> checkedSec(sec);
+    if (!checkedSec.isValid()) {
+      return NS_ERROR_INVALID_ARG;
+    }
+
+    times[writeIndex].tv_sec = checkedSec.value();
+    times[writeIndex].tv_nsec = static_cast<long>(msec) * PR_NSEC_PER_MSEC;
   }
 
-#if (defined(__APPLE__) && defined(__MACH__))
-  auto* copyFrom = aTimeField == TimeField::AccessedTime
-                       ? &statInfo.st_mtimespec
-                       : &statInfo.st_atimespec;
-#else
-  auto* copyFrom = aTimeField == TimeField::AccessedTime ? &statInfo.st_mtim
-                                                         : &statInfo.st_atim;
-#endif
-
-  times[copyIndex].tv_sec = copyFrom->tv_sec;
-  times[copyIndex].tv_usec = copyFrom->tv_nsec / 1000;
-
-  times[writeIndex].tv_sec = aTime / PR_MSEC_PER_SEC;
-  times[writeIndex].tv_usec = (aTime % PR_MSEC_PER_SEC) * PR_USEC_PER_MSEC;
-
-  int result = utimesFn(mPath.get(), times);
+  int flags = aFollowLinks ? 0 : AT_SYMLINK_NOFOLLOW;
+  int result = utimensat(AT_FDCWD, mPath.get(), times, flags);
   return NSRESULT_FOR_RETURN(result);
 }
 
