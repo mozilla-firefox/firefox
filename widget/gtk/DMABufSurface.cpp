@@ -346,7 +346,7 @@ bool DMABufSurface::ReleaseDMABuf() {
 }
 
 DMABufSurface::DMABufSurface(SurfaceType aSurfaceType)
-    : mSurfaceLock("DMABufSurface") {
+    : mBufferModifier(DRM_FORMAT_MOD_INVALID), mSurfaceLock("DMABufSurface") {
   mUID = gNewSurfaceUID++;
   MOZ_COUNT_CTOR(DMABufSurface);
 }
@@ -650,8 +650,47 @@ already_AddRefed<gfx::DataSourceSurface> DMABufSurface::GetAsSourceSurface() {
   return source.forget();
 }
 
-DMABufSurfaceRGBA::DMABufSurfaceRGBA()
-    : DMABufSurface(SURFACE_RGBA), mBufferModifier(DRM_FORMAT_MOD_INVALID) {}
+#ifdef MOZ_WAYLAND
+wl_buffer* DMABufSurface::CreateWlBuffer() {
+  nsWaylandDisplay* waylandDisplay = widget::WaylandDisplayGet();
+  auto* dmabuf = waylandDisplay->GetDmabuf();
+  if (!dmabuf) {
+    gfxCriticalNoteOnce
+        << "DMABufSurface::CreateWlBuffer(): Missing DMABuf support!";
+    return nullptr;
+  }
+
+  LOGDMABUF("DMABufSurface::CreateWlBuffer() UID %d type %s", mUID,
+            GetSurfaceTypeName());
+
+  struct zwp_linux_buffer_params_v1* params =
+      zwp_linux_dmabuf_v1_create_params(dmabuf);
+  for (int i = 0; i < mBufferPlaneCount; i++) {
+    zwp_linux_buffer_params_v1_add(
+        params, mDmabufFds[i]->GetHandle(), i, mOffsets[i], mStrides[i],
+        mBufferModifier >> 32, mBufferModifier & 0xffffffff);
+  }
+
+  LOGDMABUF(
+      "  zwp_linux_buffer_params_v1_create_immed() [%d x %d], fourcc/modifier "
+      "[%x:%" PRIx64 "]",
+      GetWidth(), GetHeight(), GetFOURCCFormat(), mBufferModifier);
+  wl_buffer* buffer = zwp_linux_buffer_params_v1_create_immed(
+      params, GetWidth(), GetHeight(), GetFOURCCFormat(), 0);
+  if (!buffer) {
+    LOGDMABUF(
+        "  zwp_linux_buffer_params_v1_create_immed(): failed to create "
+        "wl_buffer!");
+  } else {
+    LOGDMABUF("  created wl_buffer [%p]", buffer);
+  }
+  zwp_linux_buffer_params_v1_destroy(params);
+
+  return buffer;
+}
+#endif
+
+DMABufSurfaceRGBA::DMABufSurfaceRGBA() : DMABufSurface(SURFACE_RGBA) {}
 
 DMABufSurfaceRGBA::~DMABufSurfaceRGBA() {
   LOGDMABUF("DMABufSurfaceRGBA::~DMABufSurfaceRGBA() UID %d", mUID);
@@ -1189,48 +1228,6 @@ void DMABufSurfaceRGBA::ReleaseSurface() {
   }
 }
 
-#ifdef MOZ_WAYLAND
-wl_buffer* DMABufSurfaceRGBA::CreateWlBuffer() {
-  nsWaylandDisplay* waylandDisplay = widget::WaylandDisplayGet();
-  auto* dmabuf = waylandDisplay->GetDmabuf();
-  if (!dmabuf) {
-    gfxCriticalNoteOnce
-        << "DMABufSurfaceRGBA::CreateWlBuffer(): Missing DMABuf support!";
-    return nullptr;
-  }
-
-  LOGDMABUF(
-      "DMABufSurfaceRGBA::CreateWlBuffer() UID %d format %s size [%d x %d]",
-      mUID, GetSurfaceTypeName(), GetWidth(), GetHeight());
-
-  struct zwp_linux_buffer_params_v1* params =
-      zwp_linux_dmabuf_v1_create_params(dmabuf);
-
-  LOGDMABUF("  layer [0] modifier %" PRIx64, mBufferModifier);
-  for (int i = 0; i < mBufferPlaneCount; i++) {
-    zwp_linux_buffer_params_v1_add(
-        params, mDmabufFds[i]->GetHandle(), i, mOffsets[i], mStrides[i],
-        mBufferModifier >> 32, mBufferModifier & 0xffffffff);
-  }
-
-  LOGDMABUF(
-      "  zwp_linux_buffer_params_v1_create_immed() [%d x %d], fourcc [%x]",
-      GetWidth(), GetHeight(), GetFOURCCFormat());
-  wl_buffer* buffer = zwp_linux_buffer_params_v1_create_immed(
-      params, GetWidth(), GetHeight(), GetFOURCCFormat(), 0);
-  if (!buffer) {
-    LOGDMABUF(
-        "  zwp_linux_buffer_params_v1_create_immed(): failed to create "
-        "wl_buffer!");
-  } else {
-    LOGDMABUF("  created wl_buffer [%p]", buffer);
-  }
-  zwp_linux_buffer_params_v1_destroy(params);
-
-  return buffer;
-}
-#endif
-
 // We should synchronize DMA Buffer object access from CPU to avoid potential
 // cache incoherency and data loss.
 // See
@@ -1464,10 +1461,7 @@ DMABufSurfaceYUV::DMABufSurfaceYUV()
     : DMABufSurface(SURFACE_YUV),
       mWidthAligned(),
       mHeightAligned(),
-      mDrmFormats() {
-  std::fill(std::begin(mBufferModifiers), std::end(mBufferModifiers),
-            DRM_FORMAT_MOD_INVALID);
-}
+      mDrmFormats() {}
 
 DMABufSurfaceYUV::~DMABufSurfaceYUV() {
   LOGDMABUF("DMABufSurfaceYUV::~DMABufSurfaceYUV() UID %d", mUID);
@@ -1529,7 +1523,7 @@ bool DMABufSurfaceYUV::ImportPRIMESurfaceDescriptor(
     if (object >= aDesc.num_objects) {
       return false;
     }
-    mBufferModifiers[i] = aDesc.objects[object].drm_format_modifier;
+    mBufferModifier = aDesc.objects[object].drm_format_modifier;
     mDrmFormats[i] = aDesc.layers[i].drm_format;
     mOffsets[i] = aDesc.layers[i].offset[0];
     mStrides[i] = aDesc.layers[i].pitch[0];
@@ -1582,29 +1576,29 @@ bool DMABufSurfaceYUV::CreateYUVPlaneGBM(int aPlane, DRMFormat* aFormat) {
 
   MOZ_DIAGNOSTIC_ASSERT(mGbmBufferObject[aPlane] == nullptr);
 
-  if (aFormat && aFormat->UseModifiers()) {
+  if (aPlane == 0 && aFormat && aFormat->UseModifiers()) {
     LOGDMABUF("    Creating with modifiers from DRMFormat");
     uint32_t modifiersNum = 0;
     const uint64_t* modifiers = aFormat->GetModifiers(modifiersNum);
-    mGbmBufferObject[aPlane] = GbmLib::CreateWithModifiers2(
-        device, mWidth[aPlane], mHeight[aPlane], mDrmFormats[aPlane], modifiers,
-        modifiersNum, mGbmBufferFlags);
-    if (mGbmBufferObject[aPlane]) {
-      mBufferModifiers[aPlane] = GbmLib::GetModifier(mGbmBufferObject[aPlane]);
+    mGbmBufferObject[0] = GbmLib::CreateWithModifiers2(
+        device, mWidth[0], mHeight[0], mDrmFormats[0], modifiers, modifiersNum,
+        mGbmBufferFlags);
+    if (mGbmBufferObject[0]) {
+      mBufferModifier = GbmLib::GetModifier(mGbmBufferObject[0]);
     }
-  } else if (mBufferModifiers[aPlane] != DRM_FORMAT_MOD_INVALID) {
-    LOGDMABUF(
-        "    Creating with modifiers from DMABufSurface mBufferModifiers");
+  } else if (mBufferModifier != DRM_FORMAT_MOD_INVALID) {
+    LOGDMABUF("    Creating with modifiers from DMABufSurface mBufferModifier");
     mGbmBufferObject[aPlane] = GbmLib::CreateWithModifiers2(
         device, mWidth[aPlane], mHeight[aPlane], mDrmFormats[aPlane],
-        mBufferModifiers + aPlane, 1, mGbmBufferFlags);
+        &mBufferModifier, 1, mGbmBufferFlags);
   }
-  if (!mGbmBufferObject[aPlane]) {
+  if (!mGbmBufferObject[aPlane] &&
+      (aPlane == 0 || mBufferModifier == DRM_FORMAT_MOD_INVALID)) {
     LOGDMABUF("    Creating without modifiers");
     mGbmBufferObject[aPlane] =
         GbmLib::Create(device, mWidth[aPlane], mHeight[aPlane],
                        mDrmFormats[aPlane], GBM_BO_USE_RENDERING);
-    mBufferModifiers[aPlane] = DRM_FORMAT_MOD_INVALID;
+    mBufferModifier = DRM_FORMAT_MOD_INVALID;
   }
   if (!mGbmBufferObject[aPlane]) {
     LOGDMABUF("    Failed to create GbmBufferObject: %s", strerror(errno));
@@ -1703,8 +1697,7 @@ bool DMABufSurfaceYUV::CreateYUVPlaneExport(GLContext* aGLContext, int aPlane) {
 
   int bufferPlaneCount = 0;
   if (!egl->fExportDMABUFImageQuery(mEGLImage[aPlane], mDrmFormats + aPlane,
-                                    &bufferPlaneCount,
-                                    mBufferModifiers + aPlane)) {
+                                    &bufferPlaneCount, &mBufferModifier)) {
     LOGDMABUF("  ExportDMABUFImageQueryMESA failed, quit\n");
     return false;
   }
@@ -1728,7 +1721,7 @@ bool DMABufSurfaceYUV::CreateYUVPlaneExport(GLContext* aGLContext, int aPlane) {
 
   LOGDMABUF("  imported size %d x %d format %x planes %d modifier %" PRIx64,
             mWidth[aPlane], mHeight[aPlane], mFOURCCFormat, mBufferPlaneCount,
-            mBufferModifiers[aPlane]);
+            mBufferModifier);
 
   releaseTextures.release();
   return true;
@@ -1876,6 +1869,7 @@ bool DMABufSurfaceYUV::ImportSurfaceDescriptor(
   }
 
   mFOURCCFormat = aDesc.fourccFormat();
+  mBufferModifier = aDesc.modifier()[0];
   mColorSpace = aDesc.yUVColorSpace();
   mColorRange = aDesc.colorRange();
   mColorPrimaries = aDesc.colorPrimaries();
@@ -1897,10 +1891,10 @@ bool DMABufSurfaceYUV::ImportSurfaceDescriptor(
     mDrmFormats[i] = aDesc.format()[i];
     mStrides[i] = aDesc.strides()[i];
     mOffsets[i] = aDesc.offsets()[i];
-    mBufferModifiers[i] = aDesc.modifier()[i];
+
     LOGDMABUF("    plane %d fd %d size %d x %d format %x modifier %" PRIx64, i,
               mDmabufFds[i]->GetHandle(), mWidth[i], mHeight[i], mDrmFormats[i],
-              mBufferModifiers[i]);
+              mBufferModifier);
   }
 
   if (aDesc.fence().Length() > 0) {
@@ -1946,7 +1940,7 @@ bool DMABufSurfaceYUV::Serialize(
     fds.AppendElement(WrapNotNull(mDmabufFds[i]));
     strides.AppendElement(mStrides[i]);
     offsets.AppendElement(mOffsets[i]);
-    modifiers.AppendElement(mBufferModifiers[i]);
+    modifiers.AppendElement(mBufferModifier);
   }
 
   if (mSyncFd) {
@@ -2043,13 +2037,13 @@ bool DMABufSurfaceYUV::CreateTexture(GLContext* aGLContext, int aPlane) {
   attribs.AppendElement((int)mOffsets[aPlane]);                           \
   attribs.AppendElement(LOCAL_EGL_DMA_BUF_PLANE##plane_idx##_PITCH_EXT);  \
   attribs.AppendElement((int)mStrides[aPlane]);                           \
-  if (mBufferModifiers[aPlane] != DRM_FORMAT_MOD_INVALID) {               \
+  if (mBufferModifier != DRM_FORMAT_MOD_INVALID) {                        \
     attribs.AppendElement(                                                \
         LOCAL_EGL_DMA_BUF_PLANE##plane_idx##_MODIFIER_LO_EXT);            \
-    attribs.AppendElement(mBufferModifiers[aPlane] & 0xFFFFFFFF);         \
+    attribs.AppendElement(mBufferModifier & 0xFFFFFFFF);                  \
     attribs.AppendElement(                                                \
         LOCAL_EGL_DMA_BUF_PLANE##plane_idx##_MODIFIER_HI_EXT);            \
-    attribs.AppendElement(mBufferModifiers[aPlane] >> 32);                \
+    attribs.AppendElement(mBufferModifier >> 32);                         \
   }
   ADD_PLANE_ATTRIBS_NV12(0);
 #undef ADD_PLANE_ATTRIBS_NV12
@@ -2059,7 +2053,7 @@ bool DMABufSurfaceYUV::CreateTexture(GLContext* aGLContext, int aPlane) {
       "Plane %d: attributes: "
       "fd=%d, offset=%u, pitch=%u, modifier=0x%llx, format=0x%x, size=%dx%d",
       aPlane, mDmabufFds[aPlane]->GetHandle(), mOffsets[aPlane],
-      mStrides[aPlane], (unsigned long long)mBufferModifiers[aPlane],
+      mStrides[aPlane], (unsigned long long)mBufferModifier,
       mDrmFormats[aPlane], mWidthAligned[aPlane], mHeightAligned[aPlane]);
 
   mEGLImage[aPlane] =
@@ -2087,7 +2081,7 @@ bool DMABufSurfaceYUV::CreateTexture(GLContext* aGLContext, int aPlane) {
   }
 
   const bool canUseCopyImageFallback =
-      mBufferModifiers[aPlane] == DRM_FORMAT_MOD_LINEAR &&
+      mBufferModifier == DRM_FORMAT_MOD_LINEAR &&
       aGLContext->IsSupported(GLFeature::copy_image) &&
       aGLContext->IsSupported(GLFeature::texture_storage);
   if (canUseCopyImageFallback && GetFOURCCFormat() == DRM_FORMAT_NV12 &&
@@ -2258,47 +2252,6 @@ void DMABufSurfaceYUV::CopyPlane(int aPlane, char* aData) {
   }
 
   Unmap(aPlane);
-}
-#endif
-
-#ifdef MOZ_WAYLAND
-wl_buffer* DMABufSurfaceYUV::CreateWlBuffer() {
-  nsWaylandDisplay* waylandDisplay = widget::WaylandDisplayGet();
-  auto* dmabuf = waylandDisplay->GetDmabuf();
-  if (!dmabuf) {
-    gfxCriticalNoteOnce
-        << "DMABufSurfaceYUV::CreateWlBuffer(): Missing DMABuf support!";
-    return nullptr;
-  }
-
-  LOGDMABUF(
-      "DMABufSurfaceYUV::CreateWlBuffer() UID %d format %s size [%d x %d]",
-      mUID, GetSurfaceTypeName(), GetWidth(), GetHeight());
-
-  struct zwp_linux_buffer_params_v1* params =
-      zwp_linux_dmabuf_v1_create_params(dmabuf);
-  for (int i = 0; i < GetTextureCount(); i++) {
-    LOGDMABUF("  layer [%d] modifier %" PRIx64, i, mBufferModifiers[i]);
-    zwp_linux_buffer_params_v1_add(
-        params, mDmabufFds[i]->GetHandle(), i, mOffsets[i], mStrides[i],
-        mBufferModifiers[i] >> 32, mBufferModifiers[i] & 0xffffffff);
-  }
-
-  LOGDMABUF(
-      "  zwp_linux_buffer_params_v1_create_immed() [%d x %d], fourcc [%x]",
-      GetWidth(), GetHeight(), GetFOURCCFormat());
-  wl_buffer* buffer = zwp_linux_buffer_params_v1_create_immed(
-      params, GetWidth(), GetHeight(), GetFOURCCFormat(), 0);
-  if (!buffer) {
-    LOGDMABUF(
-        "  zwp_linux_buffer_params_v1_create_immed(): failed to create "
-        "wl_buffer!");
-  } else {
-    LOGDMABUF("  created wl_buffer [%p]", buffer);
-  }
-  zwp_linux_buffer_params_v1_destroy(params);
-
-  return buffer;
 }
 #endif
 

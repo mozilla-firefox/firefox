@@ -95,6 +95,10 @@ class DMABufSurface : public BufferSurface {
   already_AddRefed<mozilla::gfx::DataSourceSurface> GetAsSourceSurface()
       override;
 
+#ifdef MOZ_WAYLAND
+  wl_buffer* CreateWlBuffer() override;
+#endif
+
   virtual nsresult BuildSurfaceDescriptorBuffer(
       mozilla::layers::SurfaceDescriptorBuffer& aSdBuffer,
       mozilla::layers::Image::BuildSdbFlags aFlags,
@@ -151,6 +155,7 @@ class DMABufSurface : public BufferSurface {
   virtual ~DMABufSurface();
 
   RefPtr<mozilla::gfx::FileHandleWrapper> mDmabufFds[BUFFER_SURFACE_PLANES];
+  uint64_t mBufferModifier;
 
   struct gbm_bo* mGbmBufferObject[BUFFER_SURFACE_PLANES]{};
   uint32_t mGbmBufferFlags = 0;
@@ -215,10 +220,6 @@ class DMABufSurfaceRGBA final : public DMABufSurface {
   virtual void Clear(unsigned int aValue) override;
 #endif
 
-#ifdef MOZ_WAYLAND
-  wl_buffer* CreateWlBuffer() override;
-#endif
-
   DMABufSurfaceRGBA();
   DMABufSurfaceRGBA(const DMABufSurfaceRGBA&) = delete;
   DMABufSurfaceRGBA& operator=(const DMABufSurfaceRGBA&) = delete;
@@ -247,9 +248,6 @@ class DMABufSurfaceRGBA final : public DMABufSurface {
   bool ImportSurfaceDescriptor(const mozilla::layers::SurfaceDescriptor& aDesc);
   bool OpenFileDescriptorForPlane(
       mozilla::widget::DMABufDeviceLock* aDeviceLock, int aPlane) override;
-
- private:
-  uint64_t mBufferModifier;
 };
 
 class DMABufSurfaceYUV final : public DMABufSurface {
@@ -302,10 +300,6 @@ class DMABufSurfaceYUV final : public DMABufSurface {
 
   bool VerifyTextureCreation();
 
-#ifdef MOZ_WAYLAND
-  wl_buffer* CreateWlBuffer() override;
-#endif
-
  private:
   ~DMABufSurfaceYUV();
 
@@ -338,7 +332,6 @@ class DMABufSurfaceYUV final : public DMABufSurface {
   int mHeightAligned[BUFFER_SURFACE_PLANES];
   // DRM (fourcc) formats for each plane.
   int32_t mDrmFormats[BUFFER_SURFACE_PLANES];
-  uint64_t mBufferModifiers[BUFFER_SURFACE_PLANES];
 };
 
 #endif
