@@ -10,6 +10,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.mozilla.fenix.R
+import org.mozilla.fenix.customannotations.Converted
 import org.mozilla.fenix.customannotations.SmokeTest
 import org.mozilla.fenix.helpers.AppAndSystemHelper.isDefaultPinnedShortcutsOnHomepage
 import org.mozilla.fenix.helpers.Constants.RETRY_COUNT
@@ -236,6 +237,11 @@ class TopSitesTest {
     }
 
     // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1050642
+    @Converted(
+        replacedBy = ["org.mozilla.fenix.ui.efficiency.tests.ShortcutsTest#addAndRemoveMostViewedTopSiteTest"],
+        bug = 2112178,
+        since = "2026-12",
+    )
     @SmokeTest
     @Test
     fun addAndRemoveMostViewedTopSiteTest() {

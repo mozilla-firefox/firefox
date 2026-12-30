@@ -11,6 +11,7 @@ import org.mozilla.fenix.helpers.TestAssetHelper.getGenericAsset
 import org.mozilla.fenix.home.ui.POPULAR_SITES_TO_SHOW
 import org.mozilla.fenix.ui.efficiency.helpers.BaseTest
 import org.mozilla.fenix.ui.efficiency.selectors.BrowserPageSelectors
+import org.mozilla.fenix.ui.efficiency.selectors.HistorySelectors
 import org.mozilla.fenix.ui.efficiency.selectors.HomeSelectors
 import org.mozilla.fenix.ui.efficiency.selectors.MainMenuSelectors
 
@@ -58,5 +59,29 @@ class ShortcutsTest : BaseTest() {
             .mozClick(HomeSelectors.ADD_TO_HOMEPAGE_BOTTOM_SHEET_POPULAR_SITE_ITEM(firstPopularSiteTitle))
             .mozVerify(HomeSelectors.ADDED_TO_SHORTCUTS_SNACKBAR_TEXT)
             .mozVerify(HomeSelectors.TOP_SITE_ITEM(firstPopularSiteTitle))
+    }
+
+    // TestRail link: https://mozilla.testrail.io/index.php?/cases/view/1050642
+    @SmokeTest
+    @Test
+    fun addAndRemoveMostViewedTopSiteTest() {
+        val defaultWebPage = mockWebServer.getGenericAsset(1)
+
+        // A site only becomes a "most viewed" top site after more than one visit.
+        repeat(2) {
+            on.browserPage
+                .navigateToPage(defaultWebPage.url.toString(), forceNavigation = true)
+                .verifyPageContent(defaultWebPage.content)
+        }
+
+        on.home
+            .navigateToPage()
+            .mozVerifyElementsByGroup(HomeSelectors.Group.TOP_SITES_COMPOSE)
+            .mozVerify(HomeSelectors.TOP_SITE_ITEM(defaultWebPage.title))
+            .mozLongClick(HomeSelectors.TOP_SITE_ITEM(defaultWebPage.title))
+            .mozClick(HomeSelectors.TOP_SITE_CONTEXT_MENU_REMOVE)
+            .mozWaitUntilAbsent(HomeSelectors.TOP_SITE_CONTEXT_MENU_REMOVE)
+
+        on.history.navigateToPage().mozVerifyElementsByGroup(HistorySelectors.Group.EMPTY_HISTORY_MENU_VIEW)
     }
 }

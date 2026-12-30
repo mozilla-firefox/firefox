@@ -182,6 +182,13 @@ object HomeSelectors : SelectorContainer {
             groups = setOf(Group.TOP_SITE_ITEM),
         )
 
+    val TOP_SITE_CONTEXT_MENU_REMOVE =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TAG,
+            value = "top_sites_list.top_site_contextual_menu.remove",
+            description = "Top site context menu 'Remove' item",
+        )
+
     val ADD_SHORTCUT_BUTTON =
         Selector(
             strategy = SelectorStrategy.COMPOSE_BY_TAG,
