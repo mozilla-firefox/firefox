@@ -6,107 +6,99 @@ Subject: [PATCH] Bug 1998377 - [puppeteer] Update test expectations for
 
 Differential Revision: https://phabricator.services.mozilla.com/D279201
 ---
- .../test/puppeteer/test/TestExpectations.json | 36 +++++++++----------
- 1 file changed, 18 insertions(+), 18 deletions(-)
-
 diff --git a/remote/test/puppeteer/test/TestExpectations.json b/remote/test/puppeteer/test/TestExpectations.json
-index 8637def22128..3f91026a2da0 100644
+index 2a62809aa71f..712c7f854ab0 100644
 --- a/remote/test/puppeteer/test/TestExpectations.json
 +++ b/remote/test/puppeteer/test/TestExpectations.json
-@@ -804,23 +804,16 @@
+@@ -1288,16 +1288,44 @@
    },
    {
-     "testIdPattern": "[requestinterception.spec] request interception Page.setRequestInterception should work with keep alive redirects",
+     "testIdPattern": "[browser.test] Browser specs Browser.process should not return child_process for remote browser",
      "platforms": ["darwin", "linux", "win32"],
-     "parameters": ["chrome"],
-     "expectations": ["FAIL"],
-     "comment": "crbug.com/469591372"
-   },
--  {
--    "testIdPattern": "[requestinterception.spec] request interception Page.setRequestInterception should work with keep alive redirects",
--    "platforms": ["darwin", "linux", "win32"],
--    "parameters": ["firefox"],
--    "expectations": ["FAIL"],
--    "comment": "Missing events for keep alive requests?"
--  },
-   {
-     "testIdPattern": "[requestinterception.spec] request interception Page.setRequestInterception should work with worker",
-     "platforms": ["darwin", "linux", "win32"],
-     "parameters": ["firefox"],
+     "parameters": ["chrome", "pipe"],
      "expectations": ["SKIP"],
-     "comment": "Workers do not work in Firefox yet"
+     "comment": "We can't connect to a browser started with pipe:true"
+   },
++  {
++    "testIdPattern": "[browsercontext-cookies.test] BrowserContext cookies BrowserContext.deleteMatchingCookies should delete cookies matching {\"name\":\"cookie1\",\"partitionKey\":{\"sourceOrigin\":\"https://example.test\"}}",
++    "platforms": ["darwin", "linux", "win32"],
++    "parameters": ["firefox", "webDriverBiDi"],
++    "expectations": ["SKIP"],
++    "comment": "Skipped by the test itself in Firefox: WebDriver BiDi does not report the storage partition of a cookie (https://github.com/w3c/webdriver-bidi/issues/1257)"
++  },
++  {
++    "testIdPattern": "[browsercontext-cookies.test] BrowserContext cookies BrowserContext.deleteMatchingCookies should match hasCrossSiteAncestor in partitionKey",
++    "platforms": ["darwin", "linux", "win32"],
++    "parameters": ["firefox", "webDriverBiDi"],
++    "expectations": ["SKIP"],
++    "comment": "Skipped by the test itself in Firefox: WebDriver BiDi does not report the storage partition of a cookie (https://github.com/w3c/webdriver-bidi/issues/1257)"
++  },
++  {
++    "testIdPattern": "[browsercontext-cookies.test] BrowserContext cookies BrowserContext.deleteMatchingCookies should not delete unpartitioned cookies when partitionKey is given",
++    "platforms": ["darwin", "linux", "win32"],
++    "parameters": ["firefox", "webDriverBiDi"],
++    "expectations": ["SKIP"],
++    "comment": "Skipped by the test itself in Firefox: WebDriver BiDi does not report the storage partition of a cookie (https://github.com/w3c/webdriver-bidi/issues/1257)"
++  },
++  {
++    "testIdPattern": "[browsercontext-cookies.test] BrowserContext cookies BrowserContext.deleteMatchingCookies should only delete cookies in the matching partition",
++    "platforms": ["darwin", "linux", "win32"],
++    "parameters": ["firefox", "webDriverBiDi"],
++    "expectations": ["SKIP"],
++    "comment": "Skipped by the test itself in Firefox: WebDriver BiDi does not report the storage partition of a cookie (https://github.com/w3c/webdriver-bidi/issues/1257)"
++  },
+   {
+     "testIdPattern": "[browsercontext.test] BrowserContext BrowserContext.on(\"console\") should only report console messages from workers of its own pages",
+     "platforms": ["darwin", "linux", "win32"],
+     "parameters": ["firefox", "webDriverBiDi"],
+     "expectations": ["SKIP"],
+     "comment": "Firefox does not support web worker targets in Puppeteer, see [worker.test] *"
    },
    {
-@@ -1293,27 +1286,41 @@
+@@ -1762,27 +1790,41 @@
    },
    {
-     "testIdPattern": "[launcher.spec] Launcher specs Puppeteer Puppeteer.connect should support targetFilter option in puppeteer.launch",
+     "testIdPattern": "[launcher.test] Launcher specs Puppeteer Puppeteer.connect should support targetFilter option in puppeteer.launch",
      "platforms": ["darwin", "linux", "win32"],
      "parameters": ["chrome", "webDriverBiDi"],
      "expectations": ["FAIL"],
-     "comment": "TODO: add a comment explaining why this expectation is required (include links to issues)"
+     "comment": "targetFilter is not supported with WebDriver BiDi"
    },
 +  {
-+    "testIdPattern": "[launcher.spec] Launcher specs Puppeteer Puppeteer.executablePath returns executablePath for channel",
++    "testIdPattern": "[launcher.test] Launcher specs Puppeteer Puppeteer.executablePath returns executablePath for channel",
 +    "platforms": ["darwin", "linux", "win32"],
 +    "parameters": ["firefox"],
 +    "expectations": ["SKIP"],
 +    "comment": "Cannot run on Mozilla CI"
 +  },
 +  {
-+    "testIdPattern": "[launcher.spec] Launcher specs Puppeteer Puppeteer.executablePath should work",
++    "testIdPattern": "[launcher.test] Launcher specs Puppeteer Puppeteer.executablePath should work",
 +    "platforms": ["darwin", "linux", "win32"],
 +    "parameters": ["firefox"],
 +    "expectations": ["SKIP"],
 +    "comment": "Cannot run on Mozilla CI"
 +  },
    {
-     "testIdPattern": "[launcher.spec] Launcher specs Puppeteer Puppeteer.launch should filter out ignored default argument in Firefox",
+     "testIdPattern": "[launcher.test] Launcher specs Puppeteer Puppeteer.launch should filter out ignored default argument in Firefox",
      "platforms": ["linux"],
 -    "parameters": ["firefox", "headful"],
 -    "expectations": ["FAIL"],
--    "comment": "TODO: add a comment explaining why this expectation is required (include links to issues)"
+-    "comment": "On Linux, puppeteer.defaultArgs() returns headless args, so the first arg is '--headless'. A headful Firefox launch does not use '--headless', so the check fails. Added in https://github.com/puppeteer/puppeteer/pull/9004."
 +    "parameters": ["firefox"],
 +    "expectations": ["SKIP"],
 +    "comment": "Cannot run on Mozilla CI"
    },
    {
-     "testIdPattern": "[launcher.spec] Launcher specs Puppeteer Puppeteer.launch should filter out ignored default arguments in Chrome",
-     "platforms": ["darwin", "linux", "win32"],
+     "testIdPattern": "[launcher.test] Launcher specs Puppeteer Puppeteer.launch should filter out ignored default arguments in Chrome",
+-    "platforms": ["darwin", "win32"],
 -    "parameters": ["firefox", "headful"],
++    "platforms": ["darwin", "linux", "win32"],
 +    "parameters": ["firefox"],
      "expectations": ["SKIP"],
      "comment": "Test is testing chrome specific ignore and fails"
    },
    {
-     "testIdPattern": "[launcher.spec] Launcher specs Puppeteer Puppeteer.launch should have custom URL when launching browser",
-     "platforms": ["darwin"],
-     "parameters": ["chrome", "webDriverBiDi"],
+     "testIdPattern": "[launcher.test] Launcher specs Puppeteer Puppeteer.launch should pass the timeout parameter to browser.waitForTarget",
+     "platforms": ["darwin", "linux", "win32"],
+     "parameters": ["chrome", "pipe"],
      "expectations": ["SKIP"],
-@@ -1790,23 +1797,16 @@
-   },
-   {
-     "testIdPattern": "[touchscreen.spec] Touchscreen Touchscreen.prototype.touchMove should work with two touches",
-     "platforms": ["darwin", "linux", "win32"],
-     "parameters": ["firefox", "webDriverBiDi"],
-     "expectations": ["FAIL"],
-     "comment": "TODO: add a comment explaining why this expectation is required (include links to issues)"
-   },
--  {
--    "testIdPattern": "[waittask.spec] waittask specs Frame.waitForFunction should work with strict CSP policy",
--    "platforms": ["darwin", "linux", "win32"],
--    "parameters": ["firefox", "webDriverBiDi"],
--    "expectations": ["FAIL"],
--    "comment": "TODO: add a comment explaining why this expectation is required (include links to issues)"
--  },
-   {
-     "testIdPattern": "[worker.spec] Workers can be closed",
-     "platforms": ["darwin", "linux", "win32"],
-     "parameters": ["chrome", "webDriverBiDi"],
-     "expectations": ["FAIL"],
-     "comment": "TODO: add a comment explaining why this expectation is required (include links to issues)"
-   },
-   {
--- 
-2.52.0
-
