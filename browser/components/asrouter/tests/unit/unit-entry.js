@@ -407,6 +407,7 @@ const TEST_GLOBAL = {
       },
     },
     console: { logStringMessage: () => {} },
+    focus: { activeWindow: null },
     prefs: new FakensIPrefService(),
     tm: {
       dispatchToMainThread: cb => cb(),

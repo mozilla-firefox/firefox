@@ -2686,6 +2686,8 @@ export class _ASRouter {
         trigger.context.browserIsSelected =
           trigger.context.browserIsSelected ||
           browser === browser.documentGlobal.gBrowser?.selectedBrowser;
+        trigger.context.isActiveWindow =
+          Services.focus.activeWindow === browser.documentGlobal;
       }
     }
 

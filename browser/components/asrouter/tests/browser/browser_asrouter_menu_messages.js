@@ -470,6 +470,7 @@ add_task(async function test_trigger() {
       context: {
         source: MenuMessage.SOURCES.APP_MENU,
         browserIsSelected: true,
+        isActiveWindow: true,
         isAIWindow: false,
         onThirdPartyPage: false,
       },
@@ -487,6 +488,7 @@ add_task(async function test_trigger() {
       context: {
         source: MenuMessage.SOURCES.PXI_MENU,
         browserIsSelected: true,
+        isActiveWindow: true,
         isAIWindow: false,
         onThirdPartyPage: false,
       },
