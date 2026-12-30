@@ -658,6 +658,7 @@ class SettingsRobot {
         }
 
         fun openLanguageSubMenu(
+            composeTestRule: ComposeTestRule,
             localizedText: String = getStringResource(R.string.preferences_language),
             interact: SettingsSubMenuLanguageRobot.() -> Unit,
         ): SettingsSubMenuLanguageRobot.Transition {
@@ -672,7 +673,7 @@ class SettingsRobot {
                 )
             Log.i(TAG, "openLanguageSubMenu: Clicked the $localizedText button")
 
-            SettingsSubMenuLanguageRobot().interact()
+            SettingsSubMenuLanguageRobot(composeTestRule).interact()
             return SettingsSubMenuLanguageRobot.Transition()
         }
 

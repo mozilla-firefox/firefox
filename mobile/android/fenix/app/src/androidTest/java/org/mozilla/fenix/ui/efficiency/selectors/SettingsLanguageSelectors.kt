@@ -6,10 +6,12 @@ package org.mozilla.fenix.ui.efficiency.selectors
 
 import org.mozilla.fenix.R
 import org.mozilla.fenix.helpers.DataGenerationHelper.getStringResource
+import org.mozilla.fenix.settings.advanced.LOCALE_LIST_TEST_TAG
 import org.mozilla.fenix.ui.efficiency.helpers.PageReadinessProfiles
 import org.mozilla.fenix.ui.efficiency.helpers.Selector
 import org.mozilla.fenix.ui.efficiency.helpers.SelectorContainer
 import org.mozilla.fenix.ui.efficiency.helpers.SelectorStrategy
+import org.mozilla.fenix.ui.efficiency.helpers.SwipeDirection
 
 object SettingsLanguageSelectors : SelectorContainer {
 
@@ -25,5 +27,16 @@ object SettingsLanguageSelectors : SelectorContainer {
             value = "search",
             description = "Language toolbar search button",
             readiness = PageReadinessProfiles.READY_CONTENT,
+        )
+
+    @Suppress("FunctionName")
+    fun LANGUAGE_OPTION(language: String = "") =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT_UNDER_TAG,
+            value = language,
+            secondaryValue = LOCALE_LIST_TEST_TAG,
+            description = "Select language '$language'",
+            scrollDirection = SwipeDirection.UP,
+            bidirectional = true,
         )
 }

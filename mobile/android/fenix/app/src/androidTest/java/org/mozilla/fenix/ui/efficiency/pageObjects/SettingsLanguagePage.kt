@@ -5,10 +5,7 @@
 package org.mozilla.fenix.ui.efficiency.pageObjects
 
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
-import androidx.test.uiautomator.UiScrollable
-import androidx.test.uiautomator.UiSelector
 import org.mozilla.fenix.helpers.HomeActivityIntentTestRule
-import org.mozilla.fenix.helpers.TestHelper.packageName
 import org.mozilla.fenix.ui.efficiency.helpers.BasePage
 import org.mozilla.fenix.ui.efficiency.helpers.Selector
 import org.mozilla.fenix.ui.efficiency.helpers.SelectorStrategy
@@ -39,8 +36,7 @@ class SettingsLanguagePage(composeRule: AndroidComposeTestRule<HomeActivityInten
     override val selectorCatalog = SettingsLanguageSelectors
 
     fun selectLanguage(language: String): SettingsLanguagePage {
-        languagesList().getChildByText(UiSelector().text(language), language).click()
-
+        mozClick(SettingsLanguageSelectors.LANGUAGE_OPTION(language))
         return this
     }
 
@@ -54,6 +50,4 @@ class SettingsLanguagePage(composeRule: AndroidComposeTestRule<HomeActivityInten
         )
         return this
     }
-
-    private fun languagesList() = UiScrollable(UiSelector().resourceId("$packageName:id/locale_list").scrollable(true))
 }

@@ -13,48 +13,42 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import androidx.appcompat.widget.SearchView
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.MenuProvider
 import androidx.fragment.app.Fragment
+import androidx.fragment.compose.content
 import androidx.lifecycle.Lifecycle
-import mozilla.components.lib.state.ext.consumeFrom
-import mozilla.components.lib.state.helpers.StoreProvider.Companion.storeProvider
+import mozilla.components.lib.state.ext.observeAsComposableState
+import mozilla.components.lib.state.helpers.StoreProvider.Companion.fragmentStore
 import mozilla.components.support.ktx.android.view.hideKeyboard
 import mozilla.components.support.locale.LocaleUseCases
 import org.mozilla.fenix.R
-import org.mozilla.fenix.databinding.FragmentLocaleSettingsBinding
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.showToolbar
+import org.mozilla.fenix.theme.FirefoxTheme
 
 /** Settings screen allowing users to change the locale used inside the application. */
 class LocaleSettingsFragment : Fragment(), MenuProvider, SystemInsetsPaddedFragment {
 
     private lateinit var localeSettingsStore: LocaleSettingsStore
     private lateinit var interactor: LocaleSettingsInteractor
-    private lateinit var localeView: LocaleSettingsView
-
-    private var _binding: FragmentLocaleSettingsBinding? = null
-    private val binding
-        get() = _binding!!
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-    }
+    private val localeSelectionChecker: LocaleSelectionChecker = DefaultLocaleSelectionChecker()
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?,
     ): View {
-        _binding = FragmentLocaleSettingsBinding.inflate(inflater, container, false)
-        val view = binding.root
-
         val browserStore = requireContext().components.core.store
         val localeUseCase = LocaleUseCases(browserStore)
 
-        localeSettingsStore = storeProvider.get { restoredState ->
-            LocaleSettingsStore(restoredState ?: createInitialLocaleSettingsState(requireContext()))
-        }
+        localeSettingsStore =
+            fragmentStore(createInitialLocaleSettingsState(requireContext())) {
+                    LocaleSettingsStore(it)
+                }
+                .value
         interactor =
             LocaleSettingsInteractor(
                 controller =
@@ -65,8 +59,18 @@ class LocaleSettingsFragment : Fragment(), MenuProvider, SystemInsetsPaddedFragm
                         localeUseCase = localeUseCase,
                     )
             )
-        localeView = LocaleSettingsView(binding.root, interactor)
-        return view
+
+        return content {
+            val state by localeSettingsStore.observeAsComposableState { it }
+
+            FirefoxTheme {
+                LocaleSettingsScreen(
+                    state = state,
+                    isSystemDefaultSelected = localeSelectionChecker.isDefaultLocaleSelected(LocalContext.current),
+                    interactor = interactor,
+                )
+            }
+        }
     }
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
@@ -95,7 +99,6 @@ class LocaleSettingsFragment : Fragment(), MenuProvider, SystemInsetsPaddedFragm
 
     override fun onResume() {
         super.onResume()
-        localeView.onResume()
         showToolbar(getString(R.string.preferences_language))
     }
 
@@ -107,15 +110,5 @@ class LocaleSettingsFragment : Fragment(), MenuProvider, SystemInsetsPaddedFragm
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         requireActivity().addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.RESUMED)
-
-        consumeFrom(localeSettingsStore) {
-            localeView.update(it)
-        }
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-
-        _binding = null
     }
 }

@@ -59,21 +59,14 @@ class SettingsGeneralTest {
             .clickSettingsButton {
                 waitForAppWindowToBeUpdated()
             }
-            .openLanguageSubMenu {
+            .openLanguageSubMenu(composeTestRule) {
                 waitForAppWindowToBeUpdated()
-                registerAndCleanupIdlingResources(
-                    RecyclerViewIdlingResource(
-                        composeTestRule.activity.findViewById(R.id.locale_list),
-                        2,
-                    )
-                ) {
-                    selectLanguage("Romanian")
-                    verifyLanguageHeaderIsTranslated(ROMANIAN_LANGUAGE_HEADER)
-                    selectLanguage("Français")
-                    verifyLanguageHeaderIsTranslated(FRENCH_LANGUAGE_HEADER)
-                    selectLanguage(FRENCH_FOLLOW_DEVICE_LANGUAGE_OPTION)
-                    verifyLanguageHeaderIsTranslated(enLanguageHeaderText)
-                }
+                selectLanguage("Romanian")
+                verifyLanguageHeaderIsTranslated(ROMANIAN_LANGUAGE_HEADER)
+                selectLanguage("Français")
+                verifyLanguageHeaderIsTranslated(FRENCH_LANGUAGE_HEADER)
+                selectLanguage(FRENCH_FOLLOW_DEVICE_LANGUAGE_OPTION)
+                verifyLanguageHeaderIsTranslated(enLanguageHeaderText)
             }
     }
 
@@ -92,7 +85,7 @@ class SettingsGeneralTest {
                     verifyLanguageButton()
                 }
             }
-            .openLanguageSubMenu {
+            .openLanguageSubMenu(composeTestRule) {
                 verifyLanguageListIsDisplayed()
                 openSearchBar()
                 typeInSearchBar("French")
@@ -124,7 +117,7 @@ class SettingsGeneralTest {
                         verifyLanguageButton(localizedText = FRENCH_LANGUAGE_HEADER)
                     }
                 }
-                .openLanguageSubMenu(localizedText = FRENCH_LANGUAGE_HEADER) {
+                .openLanguageSubMenu(composeTestRule, localizedText = FRENCH_LANGUAGE_HEADER) {
                     verifyLanguageHeaderIsTranslated(FRENCH_LANGUAGE_HEADER)
                     verifySelectedLanguage(FRENCH_FOLLOW_DEVICE_LANGUAGE_OPTION)
                 }

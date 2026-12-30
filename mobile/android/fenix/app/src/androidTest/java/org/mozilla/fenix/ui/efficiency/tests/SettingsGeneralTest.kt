@@ -13,9 +13,9 @@ import org.mozilla.fenix.helpers.TestAssetHelper.loremIpsumAsset
 import org.mozilla.fenix.helpers.TestHelper.mDevice
 import org.mozilla.fenix.ui.efficiency.helpers.BaseTest
 import org.mozilla.fenix.ui.efficiency.selectors.SettingsSelectors
+import org.mozilla.fenix.ui.util.DANISH_LANGUAGE_HEADER
 import org.mozilla.fenix.ui.util.FRENCH_FOLLOW_DEVICE_LANGUAGE_OPTION
 import org.mozilla.fenix.ui.util.FRENCH_LANGUAGE_HEADER
-import org.mozilla.fenix.ui.util.ROMANIAN_LANGUAGE_HEADER
 
 class SettingsGeneralTest : BaseTest() {
 
@@ -77,7 +77,7 @@ class SettingsGeneralTest : BaseTest() {
         val enLanguageHeaderText = getStringResource(R.string.preferences_language)
 
         on.settingsLanguage.navigateToPage()
-        on.settingsLanguage.selectLanguage("Romanian").verifyLanguageSettingHeaderIsTranslated(ROMANIAN_LANGUAGE_HEADER)
+        on.settingsLanguage.selectLanguage("Dansk").verifyLanguageSettingHeaderIsTranslated(DANISH_LANGUAGE_HEADER)
         on.settingsLanguage.selectLanguage("Français").verifyLanguageSettingHeaderIsTranslated(FRENCH_LANGUAGE_HEADER)
         on.settingsLanguage
             .selectLanguage(FRENCH_FOLLOW_DEVICE_LANGUAGE_OPTION)
