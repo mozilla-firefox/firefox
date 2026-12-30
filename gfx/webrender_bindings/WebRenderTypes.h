@@ -865,7 +865,7 @@ static inline wr::WrColorRange ToWrColorRange(gfx::ColorRange aColorRange) {
       return wr::WrColorRange::Full;
     default:
       MOZ_ASSERT_UNREACHABLE("Tried to convert invalid color range value.");
-      return wr ::WrColorRange::Limited;
+      return wr::WrColorRange::Limited;
   }
 }
 
