@@ -130,6 +130,8 @@ run-if = [
 
 ["browser_usercharacteristics_voices.js"]
 
+["browser_webcodecs_granular_overrides.js"]
+
 ["browser_worker_granular_overrides.js"]
 
 ["browser_worker_overrides.js"]
