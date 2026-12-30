@@ -7,11 +7,15 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 const lazy = XPCOMUtils.declareLazy({
   AIWindow:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
-  BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
+  AuthProvider:
+    "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs",
   FORM_REVIEW_ERRORS:
     "chrome://browser/content/aiwindow/modules/SmartFormFillConstants.mjs",
   Region: "resource://gre/modules/Region.sys.mjs",
   NonPrivateTabs: "resource:///modules/OpenTabs.sys.mjs",
+  SFF_ENABLE_IN_CLASSIC: {
+    pref: "browser.smartwindow.smartformfill.enableInClassic",
+  },
   SmartFormFillController:
     "moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillController.sys.mjs",
   SmartFormFillReviewSession:
@@ -30,6 +34,8 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillSources.sys.mjs",
   SmartWindowAvailability:
     "moz-src:///browser/components/aiwindow/ui/modules/SmartWindowAvailability.sys.mjs",
+  getTabSourceWindows:
+    "moz-src:///browser/components/aiwindow/models/TabUtils.sys.mjs",
   console() {
     return console.createInstance({
       logModule: "SmartFormFillParent",
@@ -52,6 +58,7 @@ const lazy = XPCOMUtils.declareLazy({
 /** @typedef {import("moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillReviewSession.sys.mjs").SmartFormFillReviewSession} SmartFormFillReviewSession */
 /** @typedef {import("moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillSources.sys.mjs").SmartFormFillTabSelector} SmartFormFillTabSelector */
 /** @typedef {import("moz-src:///browser/components/aiwindow/ui/modules/SmartFormFillTelemetry.sys.mjs").SmartFormFillTelemetry} SmartFormFillTelemetry */
+/** @typedef {import("moz-src:///browser/components/aiwindow/models/TabUtils.sys.mjs").WindowMode} WindowMode */
 
 /**
  * @typedef {"idle" | "loading" | "ready" | "failed"} MetadataStatus
@@ -133,11 +140,20 @@ export class SmartFormFillParent extends JSWindowActorParent {
   #formReviewSession;
 
   /**
-   * IDs of the Smart Windows known during the previous tab event.
+   * IDs of the windows this form read source tabs from at the previous tab
+   * event or mode switch.
    *
    * @type {Set<number>}
    */
-  #smartWindowIds;
+  #sourceWindowIds;
+
+  /**
+   * Observes windows switching between Smart Window and Classic Window.
+   *
+   * @type {(subject: nsISupports, topic: string, data: string) => void}
+   */
+  #windowStateObserver = (_subject, _topic, data) =>
+    this.#onWindowStateChanged(data);
 
   /**
    * Generation of the latest autofill request
@@ -179,18 +195,23 @@ export class SmartFormFillParent extends JSWindowActorParent {
     this.#tabsChangedDuringValueGeneration = false;
     this.#tabSelector = new lazy.SmartFormFillTabSelector();
     this.#formReviewSession = null;
-    this.#smartWindowIds = new Set();
+    this.#sourceWindowIds = new Set();
     this.#autofillGeneration = 0;
     this.#formMetadataById = new Map();
     this.#telemetry = new lazy.SmartFormFillTelemetry();
   }
 
   /**
-   * Starts listening for browser tab lifecycle changes.
+   * Starts listening for browser tab lifecycle changes and window mode
+   * switches.
    */
   actorCreated() {
-    this.#smartWindowIds = this.#getSmartWindowIds();
+    this.#sourceWindowIds = this.#getSourceWindowIds();
     lazy.NonPrivateTabs.addEventListener("TabChange", this);
+    Services.obs.addObserver(
+      this.#windowStateObserver,
+      "ai-window-state-changed"
+    );
   }
 
   /**
@@ -208,13 +229,13 @@ export class SmartFormFillParent extends JSWindowActorParent {
       return;
     }
 
-    const currentSmartWindowIds = this.#getSmartWindowIds();
-    const smartWindowTabChanged = event.detail.windowIds.some(
-      id => currentSmartWindowIds.has(id) || this.#smartWindowIds.has(id)
+    const currentSourceWindowIds = this.#getSourceWindowIds();
+    const sourceWindowTabChanged = event.detail.windowIds.some(
+      id => currentSourceWindowIds.has(id) || this.#sourceWindowIds.has(id)
     );
-    this.#smartWindowIds = currentSmartWindowIds;
+    this.#sourceWindowIds = currentSourceWindowIds;
 
-    if (!smartWindowTabChanged) {
+    if (!sourceWindowTabChanged) {
       return;
     }
 
@@ -225,6 +246,37 @@ export class SmartFormFillParent extends JSWindowActorParent {
       return;
     }
 
+    this.#onSourceTabsChanged();
+  }
+
+  /**
+   * Handles a window switching between Smart Window and Classic Window, which
+   * can change the windows this form reads source tabs from.
+   *
+   * @param {string} data "smart" or "classic" for a mode switch
+   */
+  #onWindowStateChanged(data) {
+    const isModeSwitch = data === "smart" || data === "classic";
+    if (!isModeSwitch) {
+      return;
+    }
+
+    const currentSourceWindowIds = this.#getSourceWindowIds();
+    const sourceWindowsChanged =
+      currentSourceWindowIds.symmetricDifference(this.#sourceWindowIds).size >
+      0;
+    this.#sourceWindowIds = currentSourceWindowIds;
+
+    if (sourceWindowsChanged) {
+      this.#onSourceTabsChanged();
+    }
+  }
+
+  /**
+   * Drops source tab choices and tab-dependent metadata after the source tabs
+   * changed.
+   */
+  #onSourceTabsChanged() {
     this.#tabSelector.reset({ preserveAddressSelection: true });
     if (this.#formReviewSession?.generationPending) {
       this.#tabsChangedDuringValueGeneration = true;
@@ -243,7 +295,7 @@ export class SmartFormFillParent extends JSWindowActorParent {
     await lazy.Region.init().catch(error =>
       lazy.console.error("Could not initialize Region", error)
     );
-    if (!this.#onIsSmartWindow()) {
+    if (!(await this.#canStartInWindow())) {
       return;
     }
 
@@ -266,6 +318,7 @@ export class SmartFormFillParent extends JSWindowActorParent {
     if (
       metadata.relevantTabsStatus !== METADATA_STATUS.READY ||
       metadata.classificationStatus !== METADATA_STATUS.READY ||
+      !(await this.#canStartInWindow()) ||
       this.#cannotAutofill()
     ) {
       return;
@@ -284,6 +337,10 @@ export class SmartFormFillParent extends JSWindowActorParent {
    * @returns {Promise<void>}
    */
   async #editSources() {
+    if (!(await this.#canStartInWindow())) {
+      return;
+    }
+
     const focusedForm = await this.#getFocusedForm();
     if (this.#destroyed || !focusedForm) {
       return;
@@ -295,6 +352,7 @@ export class SmartFormFillParent extends JSWindowActorParent {
 
     if (
       metadata.relevantTabsStatus !== METADATA_STATUS.READY ||
+      !(await this.#canStartInWindow()) ||
       this.#cannotAutofill()
     ) {
       return;
@@ -362,17 +420,17 @@ export class SmartFormFillParent extends JSWindowActorParent {
    * @returns {Promise<boolean> | null | undefined}
    */
   receiveMessage({ data, name }) {
-    if (!this.#onIsSmartWindow()) {
+    if (!this.#isAllowedInWindow()) {
       return null;
     }
 
     switch (name) {
-      case "SmartFormFill:IsSmartWindow":
+      case "SmartFormFill:IsAllowed":
         return lazy.Region.init()
           .catch(error =>
             lazy.console.error("Could not initialize Region", error)
           )
-          .then(() => this.#onIsSmartWindow());
+          .then(() => this.#canStartInWindow());
 
       case "SmartFormFill:FormUpdate":
         return this.#onFormUpdate(data);
@@ -392,12 +450,16 @@ export class SmartFormFillParent extends JSWindowActorParent {
    */
   didDestroy() {
     lazy.NonPrivateTabs.removeEventListener("TabChange", this);
+    Services.obs.removeObserver(
+      this.#windowStateObserver,
+      "ai-window-state-changed"
+    );
     this.#clearAutocompleteAddressLookup();
     this.#tabSelector.reset();
     this.#formReviewSession?.abort();
     this.#formReviewSession = null;
     this.#tabsChangedDuringValueGeneration = false;
-    this.#smartWindowIds.clear();
+    this.#sourceWindowIds.clear();
     this.#destroyed = true;
     this.#formMetadataById.clear();
     this.#telemetry.clear();
@@ -414,7 +476,8 @@ export class SmartFormFillParent extends JSWindowActorParent {
     if (!this.#controller) {
       this.#controller = new lazy.SmartFormFillController(
         this.#getPageInfo(),
-        this.#telemetry.requestObserver
+        this.#telemetry.requestObserver,
+        () => this.#getWindowMode()
       );
     }
 
@@ -651,12 +714,19 @@ export class SmartFormFillParent extends JSWindowActorParent {
         this.manager,
         selectedTabs
           .map(({ id }) => this.#controller.getTabData(id))
-          .filter(Boolean)
+          .filter(Boolean),
+        this.#getWindowMode()
       ),
       lazy.getSavedAddresses(),
     ]);
 
+    const canStillStart = await this.#canStartInWindow();
     if (this.#cannotApplyAutofill(generation)) {
+      return;
+    }
+
+    if (!canStillStart) {
+      this.#formReviewSession?.abort();
       return;
     }
 
@@ -939,16 +1009,25 @@ export class SmartFormFillParent extends JSWindowActorParent {
   }
 
   /**
-   * Gets the IDs of active Smart Windows.
+   * Gets the IDs of the windows this form reads source tabs from.
    *
    * @returns {Set<number>}
    */
-  #getSmartWindowIds() {
+  #getSourceWindowIds() {
     return new Set(
-      lazy.BrowserWindowTracker.orderedWindows
-        .filter(window => lazy.AIWindow.isAIWindowActive(window))
+      lazy
+        .getTabSourceWindows({ windowMode: this.#getWindowMode() })
         .map(window => window.windowGlobalChild.innerWindowId)
     );
+  }
+
+  /**
+   * @returns {WindowMode} The kind of window this browser is in.
+   */
+  #getWindowMode() {
+    return lazy.AIWindow.isAIWindowActive(this.browsingContext.topChromeWindow)
+      ? "smart"
+      : "classic";
   }
 
   /**
@@ -975,7 +1054,7 @@ export class SmartFormFillParent extends JSWindowActorParent {
    * @returns {boolean}
    */
   #cannotAutofill() {
-    if (!this.#onIsSmartWindow()) {
+    if (!this.#isAllowedInWindow()) {
       return true;
     }
 
@@ -994,19 +1073,46 @@ export class SmartFormFillParent extends JSWindowActorParent {
   }
 
   /**
-   * Checks whether this is an active Smart Window in a supported region.
+   * Checks whether Smart Form Fill is allowed in this browser's window, a Smart
+   * Window, or a Classic Window for users who accepted the Terms of Use.
    *
    * @returns {boolean}
    */
-  #onIsSmartWindow() {
-    if (
-      this.#destroyed ||
-      !lazy.AIWindow.isAIWindowActive(this.browsingContext.topChromeWindow)
-    ) {
+  #isAllowedInWindow() {
+    if (this.#destroyed || !this.manager) {
+      return false;
+    }
+
+    const inSmartWindow = lazy.AIWindow.isAIWindowActive(
+      this.browsingContext.topChromeWindow
+    );
+    const allowedInClassicWindow =
+      lazy.SFF_ENABLE_IN_CLASSIC &&
+      lazy.AIWindow.isEnabled &&
+      !this.browsingContext.usePrivateBrowsing;
+    if (!inSmartWindow && !allowedInClassicWindow) {
       return false;
     }
 
     return lazy.SmartWindowAvailability.isAvailable("smartformfill");
+  }
+
+  /**
+   * Checks whether Smart Form Fill can start here. A Classic Window also needs
+   * usable auth, since nothing there prompts the user to sign in.
+   *
+   * @returns {Promise<boolean>}
+   */
+  async #canStartInWindow() {
+    if (!this.#isAllowedInWindow()) {
+      return false;
+    }
+    if (this.#getWindowMode() === "smart") {
+      return true;
+    }
+
+    const hasAccess = await lazy.AuthProvider.hasAccess();
+    return hasAccess && this.#isAllowedInWindow();
   }
 
   /**
@@ -1062,7 +1168,7 @@ export class SmartFormFillParent extends JSWindowActorParent {
    *   should not be shown.
    */
   async searchAutoCompleteEntries(_searchString, options) {
-    if (this.#destroyed) {
+    if (!(await this.#canStartInWindow())) {
       return null;
     }
 

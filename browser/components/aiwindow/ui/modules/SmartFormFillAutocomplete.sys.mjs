@@ -13,6 +13,9 @@ const lazy = XPCOMUtils.declareLazy({
   AIWindow:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
   SFF_ENABLED: { pref: "browser.smartwindow.smartformfill.enabled" },
+  SFF_ENABLE_IN_CLASSIC: {
+    pref: "browser.smartwindow.smartformfill.enableInClassic",
+  },
 });
 
 const AUTOFILL_ICON = "chrome://browser/skin/smart-window-simplified.svg";
@@ -152,8 +155,16 @@ export const SmartFormFillAutocomplete = {
     const smartWindowActive = lazy.AIWindow.isAIWindowActive(
       browsingContext?.topChromeWindow
     );
+    const mayOfferInClassicWindow =
+      lazy.SFF_ENABLE_IN_CLASSIC &&
+      lazy.AIWindow.isEnabled &&
+      !browsingContext?.usePrivateBrowsing;
 
-    if (!isSupportedInput || !lazy.SFF_ENABLED || !smartWindowActive) {
+    if (
+      !isSupportedInput ||
+      !lazy.SFF_ENABLED ||
+      (!smartWindowActive && !mayOfferInClassicWindow)
+    ) {
       return [];
     }
 

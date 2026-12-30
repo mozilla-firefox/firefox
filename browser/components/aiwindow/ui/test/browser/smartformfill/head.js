@@ -110,7 +110,7 @@ function useSmartFormFillAutocompleteTest() {
  * Saves a login for the test form, then opens the form in a new tab and waits
  * until the password manager has processed it.
  *
- * @param {Window} win AI Window to open the form in.
+ * @param {Window} win Window to open the form in.
  */
 async function openFormWithSavedLogin(win) {
   const { LoginTestUtils } = ChromeUtils.importESModule(
@@ -152,7 +152,10 @@ async function openFormWithSavedLogin(win) {
   });
   onTestFinished(() => LoginManagerParent.setListenerForTests(null));
 
-  const tabUpdated = waitForTabChange("TabAttrModified");
+  // Private tabs send no tab change.
+  const tabUpdated = PrivateBrowsingUtils.isWindowPrivate(win)
+    ? null
+    : waitForTabChange("TabAttrModified");
   await BrowserTestUtils.openNewForegroundTab(win.gBrowser, FORM_URL);
   await Promise.all([tabUpdated, processed.promise]);
 }
@@ -545,9 +548,11 @@ async function waitForFocusedForm(browser, selector, check, message) {
  * @param {MozBrowser} browser Browser containing the form.
  */
 async function focusFormBrowser(browser) {
-  await getAichatBrowser(
-    browser.documentGlobal.document.getElementById("ai-window-browser")
-  );
+  if (AIWindow.isAIWindowActive(browser.documentGlobal)) {
+    await getAichatBrowser(
+      browser.documentGlobal.document.getElementById("ai-window-browser")
+    );
+  }
   await SimpleTest.promiseFocus(browser);
 }
 
@@ -618,7 +623,7 @@ async function getContentSmartFormFillMetadata(browser, selector) {
 /**
  * Opens Smart Form Fill autocomplete without settling its metadata requests.
  *
- * @param {Window} win AI Window containing the form.
+ * @param {Window} win Window containing the form.
  * @param {string} selector Selector for the field to focus.
  *
  * @returns {Promise<{
@@ -663,7 +668,7 @@ async function openLoadingAutocomplete(win, selector) {
 /**
  * Opens Smart Form Fill autocomplete and resolves its metadata requests.
  *
- * @param {Window} win AI Window containing the form.
+ * @param {Window} win Window containing the form.
  * @param {string} selector Selector for the field to focus.
  * @param {MockEngineManager} engine Mock model manager.
  * @param {object} [options] Metadata response options.

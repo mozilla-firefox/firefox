@@ -2589,6 +2589,10 @@ pref("browser.smartwindow.smartformfill.enabled", true);
 // Markets Smart Form Fill is offered in, as RegionLocaleMap JSON
 pref("browser.smartwindow.smartformfill.supportedRegions", '[["*",["*"]],["!FR",["*"]]]');
 
+// Offer Smart Form Fill in Classic Windows to users who accepted the Terms of
+// Use.
+pref("browser.smartwindow.smartformfill.enableInClassic", false);
+
 // How many fields a form needs before Smart Form Fill offers itself for it,
 // which keeps the feature away from the stray inputs a page uses for
 // something other than a form the user fills in.

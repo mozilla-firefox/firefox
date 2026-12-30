@@ -30,4 +30,6 @@ support-files = [
 
 ["browser_smartwindow_smartformfill_autocomplete_reclassification.js"]
 
+["browser_smartwindow_smartformfill_classic_window.js"]
+
 ["browser_smartwindow_smartformfill_metadata_lifecycle.js"]
