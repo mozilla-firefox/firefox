@@ -7016,6 +7016,14 @@ export const FeatureManifest: {
                 };
                 description: string;
             };
+            smartFormFillEnableInClassic: {
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+                description: string;
+            };
             authImpl: {
                 type: string;
                 enum: string[];

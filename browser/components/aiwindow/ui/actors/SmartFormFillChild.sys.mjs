@@ -154,17 +154,20 @@ export class SmartFormFillChild extends JSWindowActorChild {
       return;
     }
 
-    const isSmartWindow = await this.sendQuery(
-      "SmartFormFill:IsSmartWindow"
-    ).catch(error => {
-      if (!this.#destroyed) {
-        lazy.console.error("Could not determine if in Smart Window", error);
+    const isAllowed = await this.sendQuery("SmartFormFill:IsAllowed").catch(
+      error => {
+        if (!this.#destroyed) {
+          lazy.console.error(
+            "Could not determine if Smart Form Fill is allowed",
+            error
+          );
+        }
+
+        return false;
       }
+    );
 
-      return false;
-    });
-
-    if (!isSmartWindow || this.#destroyed) {
+    if (!isAllowed || this.#destroyed) {
       return;
     }
 
