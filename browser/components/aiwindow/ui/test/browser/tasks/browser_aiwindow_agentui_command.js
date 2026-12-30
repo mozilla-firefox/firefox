@@ -777,8 +777,12 @@ describe("the /research command", () => {
   const { ChatStore } = ChromeUtils.importESModule(
     "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs"
   );
+  const { ResearchNotifications } = ChromeUtils.importESModule(
+    "moz-src:///browser/components/aiwindow/ui/modules/ResearchNotifications.sys.mjs"
+  );
   let startReport;
   let updateConversation;
+  let trackNotifications;
 
   /**
    * Stands in for the conversation the research command adds its reply and
@@ -868,20 +872,25 @@ describe("the /research command", () => {
       .stub(ResearchAgent, "startReport")
       .resolves({ reportId: "report-1", id: "report-1" });
     updateConversation = sinon.stub(ChatStore, "updateConversation").resolves();
+    trackNotifications = sinon.stub(ResearchNotifications, "track");
   });
 
   afterEach(() => {
     startReport.restore();
     updateConversation.restore();
+    trackNotifications.restore();
   });
 
   it("should start a report on the typed topic with the current tab", async () => {
-    const { handled, conversation } = await submitResearchCommand({
-      window: windowShowing(PRODUCT_PAGE, "Camping stove"),
-    });
+    const window = windowShowing(PRODUCT_PAGE, "Camping stove");
+    const { handled, conversation } = await submitResearchCommand({ window });
 
     Assert.ok(handled, "The /research command is handled");
     Assert.ok(startReport.calledOnce, "startReport is called once");
+    Assert.ok(
+      trackNotifications.calledOnceWith(window, "report-1"),
+      "The window shows a bar for the report"
+    );
     const {
       topic,
       tabs,

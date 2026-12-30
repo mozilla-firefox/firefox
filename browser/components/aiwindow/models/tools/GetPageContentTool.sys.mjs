@@ -94,14 +94,15 @@ class GetPageContentToolImpl extends Tool {
    * @param {object} params
    * @param {string[]} params.url_list
    * @param {ToolInvocation} invocation
-   * @returns {Promise<{ result: Array<string> }>} One text per requested URL:
-   *   the page content, or the sentence explaining why it could not be read.
+   * @returns {Promise<ToolOutcome>} One text per requested URL: the page
+   *   content, or the sentence explaining why it could not be read. Has an
+   *   `error` only when no page could be read.
    */
-  async run(params, { conversation, mode }) {
-    const startTime = new Date();
+  async run(params, { conversation, mode, signal }) {
     const pages = await lazy.GetPageContent.getPageContent(
       {
         ...params,
+        stopSignal: signal,
         includeMetadata: Services.prefs.getBoolPref(
           "browser.smartwindow.pageMetadata.enabled",
           false
@@ -113,14 +114,28 @@ class GetPageContentToolImpl extends Tool {
       const described = metadata && describePageMetadata(metadata);
       return described ? `${content}\n\n${described}` : content;
     });
-    Glean.smartWindow.getPageContent.record({
-      location: mode,
-      chat_id: conversation.id,
-      message_seq: conversation.messageCount,
-      length: result.reduce((acc, curr) => acc + (curr?.length || 0), 0),
-      time: new Date() - startTime,
-    });
-    return { result };
+    // A failure after the user pressed Stop is not the page's fault.
+    const wasStopped = ({ errorType }) => errorType === "aborted";
+    for (const [index, page] of pages.entries()) {
+      const failedOutcome = wasStopped(page) ? "aborted" : "error";
+      const outcome = page.ok ? "success" : failedOutcome;
+      Glean.smartWindow.getPageContent.record({
+        location: mode,
+        chat_id: conversation.id,
+        message_seq: conversation.messageCount,
+        length: page.ok ? result[index].length : 0,
+        time: page.durationMs,
+        outcome,
+        error_type: outcome === "error" ? page.errorType : undefined,
+      });
+    }
+    if (pages.some(({ ok }) => ok)) {
+      return { result };
+    }
+    return {
+      result,
+      error: pages.some(wasStopped) ? "aborted" : "execution_failed",
+    };
   }
 
   actionLog = {

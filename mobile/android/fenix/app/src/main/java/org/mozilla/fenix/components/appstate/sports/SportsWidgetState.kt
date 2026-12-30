@@ -11,7 +11,7 @@ import org.mozilla.fenix.home.sports.SportCardErrorState
  * State of the Wrexham widget on the homepage.
  *
  * @property isVisible Whether the user has chosen to show the widget on the homepage.
- * @property matchCards The [MatchCard]s to render or empty when no match data is available.
+ * @property matchCards The [MatchCard]s to render or null when match data is still loading.
  * @property errorState The [SportCardErrorState] if the last fetch failed, null otherwise.
  * @property shouldShowOnboarding Whether to show the sports widget onboarding.
  * @property isHomepageInForeground Whether the homepage is displayed and in the foreground.
@@ -19,16 +19,16 @@ import org.mozilla.fenix.home.sports.SportCardErrorState
  */
 data class SportsWidgetState(
     val isVisible: Boolean = false,
-    val matchCards: List<MatchCard> = emptyList(),
+    val matchCards: List<MatchCard>? = null,
     val errorState: SportCardErrorState? = null,
     val shouldShowOnboarding: Boolean = false,
     val isHomepageInForeground: Boolean = false,
     val isDebugToolVisible: Boolean = false,
 ) {
     /**
-     * Whether the widget should be rendered on the homepage: the user has not hidden the widget, and there is match
-     * data or an error to display.
+     * Whether the widget should be rendered on the homepage: the user has not hidden the widget, and match data has
+     * loaded or there is an error to display.
      */
     val isShown: Boolean
-        get() = isVisible && (matchCards.isNotEmpty() || errorState != null)
+        get() = isVisible && (matchCards != null || errorState != null)
 }

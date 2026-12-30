@@ -203,6 +203,14 @@
   <string name="preference_autocomplete_add_example2" tools:ignore="BrandUsage">Primer: mozilla.org</string>
   <!-- Confirmation "snackbar" shown after a new custom autocomplete URL has been added. -->
   <string name="preference_autocomplete_add_confirmation">Nov URL po meri dodan.</string>
+  <!-- Content description of the button removing a URL from the list of custom autocomplete URLs. %1$s is the URL, for example "mozilla.org". -->
+  <string name="preference_autocomplete_remove_content_description">Odstrani %1$s</string>
+  <!-- Accessibility action (for screen readers etc.) moving a URL one position up in the list of custom autocomplete URLs. -->
+  <string name="preference_autocomplete_move_up">Premakni gor</string>
+  <!-- Accessibility action (for screen readers etc.) moving a URL one position down in the list of custom autocomplete URLs. -->
+  <string name="preference_autocomplete_move_down">Premakni dol</string>
+  <!-- Announcement (for screen readers etc.) after a URL was moved with the "Move up" or "Move down" action in the list of custom autocomplete URLs. %1$d is the new position of the URL, starting at 1, and %2$d is the number of URLs in the list. -->
+  <string name="preference_autocomplete_moved_to_position">Prestavljeno na položaj %1$d od %2$d</string>
   <!-- Menu item to remove existing autocomplete URLs. -->
   <string name="preference_autocomplete_menu_remove">Odstrani</string>
   <!-- Content description (not visible, for screen readers etc.): Button that will delete all selected custom autocomplete URLs. -->
@@ -535,6 +543,8 @@
   <string name="preference_exceptions">Izjeme</string>
   <!-- Description for the exceptions preference screen -->
   <string name="preference_exceptions_description">Za ta spletna mesta ste onemogočili zavračanje vsebine.</string>
+  <!-- Content description of the button removing a website from the exception list. %1$s is the domain of the website, for example "mozilla.org". -->
+  <string name="preference_exceptions_remove_content_description">Odstrani %1$s</string>
   <!-- Menu item to remove existing exceptions. -->
   <string name="preference_exceptions_menu_remove">Odstrani</string>
   <!-- Button to remove all websites from the exception list -->

@@ -4189,6 +4189,20 @@
     %1$s is the app name (for example, "Firefox").
   -->
   <string name="protections_dashboard_tracker_category_no_details">%1$s sada bilježi domene na kojima su blokirani programi za praćenje. Vidjet ćeš ih ovdje dok pregledavaš.</string>
+  <!--
+    Protections dashboard - Category details (empty state) for fingerprinters. Message displayed when no domains of known fingerprinters have been recorded. Domains of suspected fingerprinters are never recorded, but they are included in the number of blocked fingerprinters.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_fingerprinters_no_details">%1$s prikazuje domene poznatih prikupljača digitalnih otisaka koje ovdje blokira. Sumnjivi prikupljači digitalnih otisaka se broje, ali se njihove domene ne bilježe.</string>
+  <plurals name="protections_dashboard_blocked_cross_site_cookies">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cross-site tracking cookies.
+      %1$d is the number of blocked cross-site tracking cookies.
+    -->
+    <item quantity="one">Blokiran je %1$d međustranični kolačić za praćenje</item>
+    <item quantity="few">Blokirana su %1$d međustranična kolačića za praćenje</item>
+    <item quantity="other">Blokirano je %1$d međustraničnih kolačića za praćenje</item>
+  </plurals>
   <plurals name="protections_dashboard_blocked_social_media_trackers">
     <!--
       Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked social media trackers.
@@ -4197,6 +4211,33 @@
     <item quantity="one">Blokiran je %1$d program za praćenje od društvenih mreža</item>
     <item quantity="few">Blokirana su %1$d programa za praćenje od društvenih mreža</item>
     <item quantity="other">Blokirano je %1$d programa za praćenje od društvenih mreža</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_fingerprinters">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked fingerprinters.
+      %1$d is the number of blocked fingerprinters.
+    -->
+    <item quantity="one">Blokiran je %1$d prikupljač digitalnih otisaka</item>
+    <item quantity="few">Blokirana su %1$d prikupljača digitalnih otisaka</item>
+    <item quantity="other">Blokirano je %1$d prikupljača digitalnih otisaka</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_tracking_content">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked tracking content.
+      %1$d is the number of blocked tracking content items.
+    -->
+    <item quantity="one">Blokiran je %1$d sadržaj za praćenje</item>
+    <item quantity="few">Blokirana su %1$d sadržaja za praćenje</item>
+    <item quantity="other">Blokirano je %1$d sadržaja za praćenje</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_cryptominers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cryptominers.
+      %1$d is the number of blocked cryptominers.
+    -->
+    <item quantity="one">Blokiran je %1$d kriptorudar</item>
+    <item quantity="few">Blokirana su %1$d kriptorudara</item>
+    <item quantity="other">Blokirano je %1$d kriptorudara</item>
   </plurals>
   <!--
     Description text for a dialog confirming whether the user wants to delete all data for current site.

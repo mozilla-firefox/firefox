@@ -28,9 +28,10 @@ add_task(async function test_escape_collapses_hover_expanded_sidebar() {
   // Disable non-test mouse events
   window.windowUtils.disableNonTestMouseEvents(true);
 
-  EventUtils.synthesizeMouse(SidebarController.sidebarContainer, 1, 150, {
-    type: "mousemove",
-  });
+  EventUtils.synthesizeMouseAtCenter(
+    document.getElementById("tabs-newtab-button"),
+    { type: "mousemove" }
+  );
 
   await TestUtils.waitForCondition(async () => {
     await SidebarController.waitUntilStable();
@@ -73,4 +74,52 @@ add_task(async function test_escape_collapses_hover_expanded_sidebar() {
   ok(SidebarController._mouseLeftSinceEscape, "Mouse left the launcher.");
 
   window.windowUtils.disableNonTestMouseEvents(false);
+});
+
+add_task(async function test_escape_cancels_pending_hover_collapse() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["sidebar.animation.expand-on-hover.collapse.delay-duration-ms", 60_000],
+    ],
+  });
+  const { contentArea, _state: state } = SidebarController;
+  const moveInside = () =>
+    EventUtils.synthesizeMouseAtCenter(
+      document.getElementById("tabs-newtab-button"),
+      { type: "mousemove" }
+    );
+  const moveOutside = () =>
+    EventUtils.synthesizeMouseAtCenter(contentArea, { type: "mousemove" });
+  const waitForExpanded = (expanded, message) =>
+    TestUtils.waitForCondition(async () => {
+      await SidebarController.waitUntilStable();
+      return state.launcherExpanded === expanded;
+    }, message);
+
+  window.windowUtils.disableNonTestMouseEvents(true);
+  try {
+    moveInside();
+    await waitForExpanded(true, "The launcher expands");
+    moveOutside();
+    Assert.ok(
+      SidebarController._hoverCollapseTask?.isArmed,
+      "Pointer exit scheduled a collapse"
+    );
+
+    EventUtils.synthesizeKey("KEY_Escape", {}, window);
+    await waitForExpanded(false, "Escape collapses the launcher immediately");
+    Assert.ok(
+      !SidebarController._hoverCollapseTask?.isArmed,
+      "Escape canceled the pending hover collapse"
+    );
+
+    moveInside();
+    await waitForExpanded(true, "The next pointer entry expands the launcher");
+    EventUtils.synthesizeKey("KEY_Escape", {}, window);
+    await waitForExpanded(false, "Escape still collapses while hovered");
+    moveOutside();
+  } finally {
+    window.windowUtils.disableNonTestMouseEvents(false);
+    await SpecialPowers.popPrefEnv();
+  }
 });

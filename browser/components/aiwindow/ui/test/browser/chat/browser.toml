@@ -82,6 +82,8 @@ support-files = [
 
 ["browser_smartwindow_footer.js"]
 
+["browser_smartwindow_guest_chat_errors.js"]
+
 ["browser_smartwindow_jump_to_bottom.js"]
 
 ["browser_smartwindow_retry_context.js"]

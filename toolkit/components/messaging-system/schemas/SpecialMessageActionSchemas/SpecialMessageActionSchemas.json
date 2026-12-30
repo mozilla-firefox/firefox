@@ -1256,6 +1256,50 @@
         {
           "type": "object",
           "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "messageId": {
+                  "type": "string",
+                  "description": "The ID of the message that toggled backups."
+                }
+              },
+              "additionalProperties": false
+            },
+            "type": {
+              "type": "string",
+              "enum": ["ENABLE_SCHEDULED_BACKUPS"]
+            }
+          },
+          "required": ["data", "type"],
+          "additionalProperties": false,
+          "description": "Turns scheduled backups on."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "messageId": {
+                  "type": "string",
+                  "description": "The ID of the message that toggled backups."
+                }
+              },
+              "additionalProperties": false
+            },
+            "type": {
+              "type": "string",
+              "enum": ["DISABLE_SCHEDULED_BACKUPS"]
+            }
+          },
+          "required": ["data", "type"],
+          "additionalProperties": false,
+          "description": "Turns scheduled backups off."
+        },
+        {
+          "type": "object",
+          "properties": {
             "type": {
               "type": "string",
               "enum": ["GET_REFERRAL_CODE"]

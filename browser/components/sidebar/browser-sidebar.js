@@ -1425,7 +1425,10 @@ var SidebarController = {
       return;
     }
 
-    const initialExpandedValue = this._state.launcherExpanded;
+    // A pending hover collapse counts as collapsed for an explicit toggle.
+    const pendingCollapse = this._hoverCollapseTask?.isArmed;
+    const initialExpandedValue =
+      this._state.launcherExpanded && !pendingCollapse;
 
     // What toggle means depends on the sidebar.visibility pref: where the
     // launcher always shows there is nothing to toggle but its expanded state.
@@ -1433,6 +1436,9 @@ var SidebarController = {
 
     // when the launcher is toggled open by the user, we disable expand-on-hover interactions.
     if (this.sidebarRevampVisibility === "expand-on-hover") {
+      if (pendingCollapse) {
+        this._clearLauncherHover();
+      }
       await this.toggleExpandOnHover(initialExpandedValue);
     }
 
@@ -1525,9 +1531,10 @@ var SidebarController = {
           // Vertical tabs: the toolbar button controls the expanded state.
           const isExpanded = this.sidebarMain.expanded;
           toolbarButton.checked = isExpanded;
-          toolbarButton.dataset.l10nId = isExpanded
-            ? "sidebar-widget-collapse-sidebar2"
-            : "sidebar-widget-expand-sidebar2";
+          toolbarButton.dataset.l10nId =
+            isExpanded && !this._hoverCollapseTask?.isArmed
+              ? "sidebar-widget-collapse-sidebar2"
+              : "sidebar-widget-expand-sidebar2";
           break;
         }
         case "hide-sidebar": {
@@ -1645,10 +1652,10 @@ var SidebarController = {
       return;
     }
     let isHovered = this._checkIsHoveredOverLauncher();
-    if (isHovered && !this._state.launcherExpanded) {
+    if (isHovered) {
       this.onMouseEnter();
-    } else if (!isHovered && this._state.launcherExpanded) {
-      this._collapseLauncher();
+    } else if (this._state.launcherExpanded) {
+      this._scheduleHoverCollapse();
     }
   },
 
@@ -2677,14 +2684,18 @@ var SidebarController = {
     this._mouseEnterDeferred.resolve();
   },
 
+  _clearLauncherHover() {
+    this._box.removeAttribute("sidebar-launcher-hovered");
+    this.contentArea.removeAttribute("sidebar-launcher-hovered");
+    this._state.launcherHoverActive = false;
+  },
+
   _collapseLauncher() {
+    this._hoverCollapseTask?.disarm();
     this.mouseEnterTask?.disarm();
     this._mouseEnterDeferred?.resolve();
-    const contentArea = document.getElementById("tabbrowser-tabbox");
-    this._box.toggleAttribute("sidebar-launcher-hovered", false);
-    contentArea.toggleAttribute("sidebar-launcher-hovered", false);
+    this._clearLauncherHover();
     this._maybeAnimate(() => {
-      this._state.launcherHoverActive = false;
       this._state.launcherExpanded = false;
     }, ["expand-on-hover"]);
   },
@@ -2696,9 +2707,48 @@ var SidebarController = {
     ) {
       return;
     }
-    this._escapedWhileHovered = true;
+    // A pending hover collapse means the pointer has already left.
+    this._escapedWhileHovered = !this._hoverCollapseTask?.isArmed;
     this._mouseLeftSinceEscape = false;
     this._collapseLauncher();
+  },
+
+  _cancelHoverCollapse() {
+    if (this._hoverCollapseTask?.isArmed) {
+      this._hoverCollapseTask.disarm();
+      this.updateToolbarButton();
+    }
+  },
+
+  _scheduleHoverCollapse() {
+    const delay = this._animationExpandOnHoverCollapseDelayDurationMs;
+    if (delay <= 0) {
+      this._collapseLauncher();
+      return;
+    }
+    if (this._hoverCollapseTask?.isArmed) {
+      return;
+    }
+
+    this._hoverCollapseTask = new DeferredTask(
+      () => {
+        // _reconcileHoverState can reschedule a collapse skipped here.
+        if (
+          !this._activeViewTransition &&
+          !this._isMenuPopupOpen() &&
+          this._state.launcherExpanded &&
+          !this._checkIsHoveredOverLauncher()
+        ) {
+          this._collapseLauncher();
+        } else {
+          this.updateToolbarButton();
+        }
+      },
+      delay,
+      0
+    );
+    this._hoverCollapseTask.arm();
+    this.updateToolbarButton();
   },
 
   onMouseLeave() {
@@ -2714,10 +2764,11 @@ var SidebarController = {
     if (!this._state.launcherExpanded) {
       return;
     }
-    this._collapseLauncher();
+    this._scheduleHoverCollapse();
   },
 
   onMouseEnter() {
+    this._cancelHoverCollapse();
     if (this._state.launcherExpanded) {
       return;
     }
@@ -2895,6 +2946,7 @@ var SidebarController = {
         ? ""
         : "0";
     } else {
+      this._cancelHoverCollapse();
       this._openPopups.clear();
       MousePosTracker.removeListener(this);
       if (!this.mouseOverTask?.isFinalized) {
@@ -2997,6 +3049,12 @@ XPCOMUtils.defineLazyPreferenceGetter(
   "_animationExpandOnHoverDelayDurationMs",
   "sidebar.animation.expand-on-hover.delay-duration-ms",
   200
+);
+XPCOMUtils.defineLazyPreferenceGetter(
+  SidebarController,
+  "_animationExpandOnHoverCollapseDelayDurationMs",
+  "sidebar.animation.expand-on-hover.collapse.delay-duration-ms",
+  0
 );
 XPCOMUtils.defineLazyPreferenceGetter(
   SidebarController,

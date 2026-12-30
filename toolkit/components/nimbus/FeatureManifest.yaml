@@ -6234,6 +6234,13 @@ ipProtection:
         pref: browser.ipProtection.upgradeNotAvailable
       description: >-
         Hides Mozilla VPN promotions for users in regions where it is unavailable
+    promo:
+      type: boolean
+      setPref:
+        branch: default
+        pref: browser.ipProtection.features.promo
+      description: >-
+        Enables the IP Protection promo.
 
 webApps:
   description: Enables or disables web apps.

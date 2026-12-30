@@ -19,7 +19,7 @@ know what you are doing.
 : Tracks whether the toolbar button was auto-placed next to the FxA button.
   Once true, the widget is not reinserted automatically after manual removal.
 
-`browser.ipProtection.features.autoStart` (boolean, default: `false`)
+`browser.ipProtection.features.autoStart` (boolean, default: `true`)
 
 : Feature flag enabling the auto-start capability.
 
@@ -30,6 +30,11 @@ know what you are doing.
 `browser.ipProtection.features.siteInclusions` (boolean, default: `true`)
 
 : Feature flag enabling the site inclusions capability.
+
+`browser.ipProtection.features.promo` (boolean, default: `false`)
+
+: Feature flag enabling the IP Protection promo. Controlled by the `promo`
+  variable of the `ipProtection` Nimbus feature.
 
 `browser.ipProtection.optedOut` (boolean, default: `false`)
 
@@ -137,9 +142,9 @@ know what you are doing.
 
 : Stores the bandwidth quota reset date.
 
-`browser.ipProtection.bandwidthWarningDismissedThreshold` (integer)
+`browser.ipProtection.bandwidthWarningDismissedThreshold` (string, default: `""`)
 
-: Bandwidth threshold percentage at which the user last dismissed the low-bandwidth warning.
+: JSON object (`{ infobar: <number> }`) storing the highest bandwidth warning threshold (75 or 90) at which the user dismissed the low-bandwidth infobar.
 
 `browser.ipProtection.egressLocation` (string, default: `""`)
 

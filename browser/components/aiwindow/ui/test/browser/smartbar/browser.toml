@@ -9,6 +9,8 @@ support-files = [
 
 ["browser_aiwindow_smartbar.js"]
 
+["browser_aiwindow_smartbar_a11y.js"]
+
 ["browser_aiwindow_smartbar_ask.js"]
 
 ["browser_aiwindow_smartbar_chat_active_navigate.js"]

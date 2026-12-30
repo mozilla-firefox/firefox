@@ -18,7 +18,8 @@ there is nothing to update here when a bug needs an extra field. Examples:
 
 Beyond the core fields (product, component, bug_type, short_desc, comment), any
 ``enter_bug.cgi`` field works -- e.g. ``blocked`` (blocks), ``dependson`` (depends
-on), ``see_also``. The same key may repeat to pass multiple values.
+on), ``see_also``. A key that takes a list may repeat to pass multiple values: they
+are joined with commas, since Bugzilla reads only the first of a repeated field.
 
 A prefilled form carries the whole description percent-encoded in its query
 string, which puts the URL past the length at which a terminal stops linkifying
@@ -51,6 +52,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 BUGZILLA = os.environ.get("BUGZILLA_URL", "https://bugzilla.mozilla.org").rstrip("/")
 CALLBACK_PATH = "/bug-filed"
+LIST_FIELDS = {"blocked", "cc", "dependson", "keywords", "regressed_by", "see_also"}
 TIMEOUT = int(os.environ.get("FILE_BUG_TIMEOUT", "3600"))
 NO_CALLBACK = "Not waiting for the bug to be filed; ask the user for its number."
 
@@ -77,16 +79,20 @@ class CallbackHandler(BaseHTTPRequestHandler):
 
 
 def build_url(pairs, callback=None):
-    fields = []
+    fields = {}
     for arg in pairs:
         key, sep, value = arg.partition("=")
         if not sep:
             sys.exit(f"argument is not a field=value pair: {arg!r}")
-        fields.append((key, value))
-    if not any(key == "format" for key, _ in fields):
-        fields.append(("format", "__default__"))
+        if key not in fields:
+            fields[key] = value
+        elif key in LIST_FIELDS:
+            fields[key] += f",{value}"
+        else:
+            sys.exit(f"{key} takes a single value but was given more than once")
+    fields.setdefault("format", "__default__")
     if callback:
-        fields.append(("creation_callback", callback))
+        fields["creation_callback"] = callback
     query = urllib.parse.urlencode(fields, quote_via=urllib.parse.quote)
     return f"{BUGZILLA}/enter_bug.cgi?{query}"
 

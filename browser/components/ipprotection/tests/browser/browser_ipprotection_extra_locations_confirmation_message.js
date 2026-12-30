@@ -13,7 +13,6 @@ const BANDWIDTH_DISMISSED_PREF =
   "browser.ipProtection.bandwidthWarningDismissedThreshold";
 const INCLUSIONS_PREF = "browser.ipProtection.features.siteInclusions";
 const LOCATION_MESSAGE_ID = "ipprotection-message-default-browser-confirmation";
-const BANDWIDTH_MESSAGE_ID = "ipprotection-message-bandwidth-warning";
 const ONBOARDING_MESSAGE_ID =
   "ipprotection-message-continuous-onboarding-intro";
 
@@ -307,8 +306,7 @@ add_task(async function test_hidden_when_service_leaves_ready() {
 });
 
 /**
- * Tests that the bandwidth warning is shown with the message, and the message still appears
- * once the warning is dismissed.
+ * Tests that the message is shown alongside the bandwidth warning icon.
  */
 add_task(async function test_shown_with_bandwidth_warning() {
   await setup();
@@ -316,28 +314,13 @@ add_task(async function test_shown_with_bandwidth_warning() {
   let content = await openReadyPanel();
   await waitForLocationMessageBar(content, true);
 
-  await setPanelState({
-    bandwidthWarning: true,
-    bandwidthUsage: WARNING_USAGE,
-  });
+  await setPanelState({ bandwidthUsage: WARNING_USAGE });
 
-  let warningBar = getMessageBar(content, BANDWIDTH_MESSAGE_ID);
-  Assert.ok(warningBar, "Bandwidth warning should be shown");
+  let bandwidthEl = content.bandwidthUsageEl;
+  await bandwidthEl.updateComplete;
   Assert.ok(
-    IPProtection.getPanel(window).state.showAdditionalLocationConfirmation,
-    "Panel state should allow the message"
-  );
-  Assert.ok(
-    getLocationMessageBar(content),
-    "Location message bar should be shown"
-  );
-
-  await clickClose(warningBar);
-  await waitForLocationMessageBar(content, true);
-
-  Assert.ok(
-    !getMessageBar(content, BANDWIDTH_MESSAGE_ID),
-    "Bandwidth warning should be dismissed"
+    bandwidthEl.shadowRoot.querySelector("#bandwidth-warning-icon"),
+    "Bandwidth warning icon should be shown"
   );
   Assert.ok(
     IPProtection.getPanel(window).state.showAdditionalLocationConfirmation,
@@ -435,11 +418,11 @@ add_task(async function test_hidden_on_other_screens() {
   await setPanelState({ paused: true, bandwidthUsage: WARNING_USAGE });
   Assert.ok(
     IPProtection.getPanel(window).state.showAdditionalLocationConfirmation,
-    "Panel state should still allow the message when showing bandwidth warning"
+    "Panel state should still allow the message when paused"
   );
   Assert.ok(
     !getLocationMessageBar(content),
-    "Location message bar should be hidden when showing bandwidth warning"
+    "Location message bar should be hidden when paused"
   );
   await setPanelState({ paused: false });
   Assert.ok(
@@ -718,14 +701,11 @@ add_task(async function test_dismiss_does_not_hide_top_message_bar() {
   await clickClose(getLocationMessageBar(content));
   await waitForLocationMessageBar(content, false);
 
-  await setPanelState({
-    bandwidthWarning: true,
-    bandwidthUsage: WARNING_USAGE,
-  });
+  await setPanelState({ onboardingMessage: ONBOARDING_MESSAGE_ID });
 
   Assert.ok(
-    getMessageBar(content, BANDWIDTH_MESSAGE_ID),
-    "Bandwidth warning should still be able to show"
+    getMessageBar(content, ONBOARDING_MESSAGE_ID),
+    "Onboarding message should still be able to show"
   );
 });
 
@@ -791,10 +771,7 @@ add_task(async function test_locations_list_dismisses_message_with_others() {
   let content = await openReadyPanel();
   await waitForLocationMessageBar(content, true);
 
-  await setPanelState({
-    bandwidthWarning: true,
-    bandwidthUsage: WARNING_USAGE,
-  });
+  await setPanelState({ onboardingMessage: ONBOARDING_MESSAGE_ID });
   Assert.ok(
     IPProtection.getPanel(window).state.showAdditionalLocationConfirmation,
     "Panel state should allow the message"

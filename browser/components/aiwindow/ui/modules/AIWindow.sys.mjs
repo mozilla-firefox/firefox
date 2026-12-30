@@ -33,8 +33,12 @@ const lazy = XPCOMUtils.declareLazy({
   AITab: "moz-src:///browser/components/aiwindow/models/aitab/AITab.sys.mjs",
   AITabCreationNotification:
     "moz-src:///browser/components/aiwindow/ui/modules/AITabCreationNotification.sys.mjs",
+  GuestsDisabledNotification:
+    "moz-src:///browser/components/aiwindow/ui/modules/GuestsDisabledNotification.sys.mjs",
   getAllModelsData:
     "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs",
+  getTabWithURL:
+    "moz-src:///browser/components/aiwindow/models/TabUtils.sys.mjs",
   AIWindowTabStatesManager:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindowTabStatesManager.sys.mjs",
   AIWindowMenu:
@@ -135,6 +139,7 @@ export const AIWindow = {
         new lazy.AIWindowTabStatesManager(win)
       );
       this._markActiveStart(win);
+      lazy.GuestsDisabledNotification.maybeShow(win);
 
       // Check scheduler startup for every AI window. Otherwise, if a non-AI
       // window initialized first (e.g. on startup), the first AI window
@@ -159,6 +164,7 @@ export const AIWindow = {
     );
     lazy.SmartWindowTelemetry.init();
     lazy.AccessService.init();
+    lazy.GuestsDisabledNotification.init();
     lazy.getAllModelsData(); // loads model data into cache for about:preferences
     lazy.NimbusFeatures.smartWindow.onUpdate(this.onNimbusUpdate);
     this._initialized = true;
@@ -208,6 +214,7 @@ export const AIWindow = {
     );
 
     lazy.NimbusFeatures.smartWindow.offUpdate(this.onNimbusUpdate);
+    lazy.GuestsDisabledNotification.uninit();
     lazy.AccessService.uninit();
 
     this._initialized = false;
@@ -656,34 +663,35 @@ export const AIWindow = {
 
   /**
    * Creates a Smart Page from the given tabs without involving a chat. The
-   * selected tab shows its progress in an infobar, then offers to open it or
-   * says it could not be created. Closing that tab or its window stops
-   * creation.
+   * window shows its progress in an infobar, then offers to open it or says it
+   * could not be created. Closing the window stops creation.
    *
    * @param {Window} win
    * @param {string[]} urls - Non-http(s) URLs are dropped since the model
    *   cannot read them.
    * @param {"tab_list"|"tab_group"|"toolbar"} source - Where the page was
    *   requested from, for telemetry.
-   * @param {{ focus?: string, title?: string }} [options] - What the page
-   *   focuses on, like "Plan a weekend in Lisbon", and what to call it while it
-   *   is created, which isn't shown yet.
+   * @param {object} [options]
+   * @param {string} [options.focus] - What the page focuses on, like "Plan a
+   *   weekend in Lisbon".
+   * @param {string} [options.title] - What to call the page while it is
+   *   created. Defaults to the title of the most recently used source page.
    */
-  async createAITab(win, urls, source, { focus } = {}) {
+  async createAITab(win, urls, source, { focus, title } = {}) {
     const pageUrls = lazy.AITab.selectContextUrls(urls);
     if (!pageUrls.length) {
       return;
     }
 
-    const tab = win.gBrowser.selectedTab;
     const generation = new AbortController();
     const stop = () => generation.abort();
-    const listeners = new AbortController();
-    tab.addEventListener("TabClose", stop, { signal: listeners.signal });
-    win.addEventListener("unload", stop, { signal: listeners.signal });
+    win.addEventListener("unload", stop);
 
-    const notification = new lazy.AITabCreationNotification(tab);
-    await notification.showCreating({ onStop: stop });
+    const notification = new lazy.AITabCreationNotification(win);
+    await notification.showCreating({
+      onStop: stop,
+      title: title ?? lazy.getTabWithURL(pageUrls[0])?.label,
+    });
 
     // A conversation of its own, so the page is built from these tabs alone
     // and none of the user's chats ends up owning it.
@@ -699,7 +707,7 @@ export const AIWindow = {
     } catch (error) {
       console.error("Failed to create a Smart Page:", error);
     } finally {
-      listeners.abort();
+      win.removeEventListener("unload", stop);
     }
 
     if (generation.signal.aborted) {
@@ -826,6 +834,7 @@ export const AIWindow = {
         this._startSchedulers();
 
         this._markActiveStart(win);
+        lazy.GuestsDisabledNotification.maybeShow(win);
         this.recordOpenWindowTelemetry(trigger, win);
       } else {
         const duration_ms = this._consumeActiveDuration(win);
@@ -833,6 +842,7 @@ export const AIWindow = {
         // Uninit the manager first so #onSidebarToggle doesn't clear the
         // SessionStore entry before closeSidebar fires.
         this._uninitTabStateManager(win);
+        lazy.GuestsDisabledNotification.remove(win);
         lazy.AIWindowUI.closeSidebar(win);
         // Classic windows don't need the hidden sidebar document;
         // ensureBrowserIsAppended recreates it.
@@ -1023,10 +1033,17 @@ export const AIWindow = {
    * Launches the sign-in auth flow for the given browser.
    *
    * @param {Browser} browser
+   * @param {object} [options]
+   * @param {boolean} [options.mozillaAccount] Whether guests sign in to a
+   *   Mozilla account, to get past a limit on guests, instead of getting a new
+   *   guest token
    * @returns {Promise<boolean>} Whether the user signed in successfully
    */
-  async launchSignInFlow(browser) {
+  async launchSignInFlow(browser, { mozillaAccount = false } = {}) {
     try {
+      if (mozillaAccount && lazy.AuthProvider.currentProviderName === "guest") {
+        return await lazy.AuthProvider.promptMozillaAccountSignIn(browser);
+      }
       return await lazy.AuthProvider.promptSignIn(browser);
     } catch (e) {
       console.error("Error launching sign-in flow:", e);

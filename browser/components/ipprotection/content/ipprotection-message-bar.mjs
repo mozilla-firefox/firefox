@@ -21,7 +21,6 @@ export default class IPProtectionMessageBarElement extends MozLitElement {
   #MESSAGE_TYPE_MAP = new Map([
     ["infoLink", () => this.messageTemplate("info")],
     ["success", () => this.messageTemplate("success")],
-    ["warning", () => this.messageTemplate("warning")],
   ]);
   DISMISS_EVENT = "ipprotection-message-bar:user-dismissed";
 
@@ -35,7 +34,6 @@ export default class IPProtectionMessageBarElement extends MozLitElement {
     messageLink: { type: String },
     messageLinkl10nId: { type: String },
     messageLinkL10nArgs: { type: String },
-    bandwidthUsage: { type: Object },
   };
 
   constructor() {

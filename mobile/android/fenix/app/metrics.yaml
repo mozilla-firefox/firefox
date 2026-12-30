@@ -10845,7 +10845,7 @@ top_sites:
         type: string
         description: |
           The surface where the top site interaction occurred.
-          One of "homepage" or "shortcuts_library".
+          Always "homepage".
     bugs:
       - https://github.com/mozilla-mobile/fenix/issues/8125
     data_reviews:
@@ -11118,8 +11118,8 @@ top_sites:
       entry_point:
         type: string
         description: |
-          Where the add flow was started from. Options are: "homepage",
-          "shortcuts_library", or "page_menu".
+          Where the add flow was started from. Options are: "homepage" or
+          "page_menu".
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2050288
     data_reviews:
@@ -11140,8 +11140,7 @@ top_sites:
       entry_point:
         type: string
         description: |
-          Where the add shortcut bottom sheet was opened from. Options are: "homepage" or
-          "shortcuts_library".
+          Where the add shortcut bottom sheet was opened from. Always "homepage".
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2050288
     data_reviews:
@@ -11370,7 +11369,7 @@ top_sites:
       source:
         description: |
           The surface where the Contile top site was shown.
-          One of "homepage" or "shortcuts_library".
+          Always "homepage".
         type: string
       position:
         description: The tile placement (1-based)
@@ -11399,7 +11398,7 @@ top_sites:
       source:
         description: |
           The surface where the Contile top site was clicked.
-          One of "homepage" or "shortcuts_library".
+          Always "homepage".
         type: string
       position:
         description: The tile placement (1-based)
@@ -11412,23 +11411,6 @@ top_sites:
     data_reviews:
       - https://github.com/mozilla-mobile/fenix/pull/23945
       - https://github.com/mozilla-mobile/fenix/pull/28709#issuecomment-1410663549
-    data_sensitivity:
-      - interaction
-    notification_emails:
-      - android-probes@mozilla.com
-    expires: never
-    metadata:
-      tags:
-        - Shortcuts
-shortcuts_library:
-  viewed:
-    type: event
-    description: |
-      A user viewed the shortcuts library
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1983357
-    data_reviews:
-      - https://phabricator.services.mozilla.com/D270046
     data_sensitivity:
       - interaction
     notification_emails:
@@ -18781,6 +18763,42 @@ browser:
     expires: never
 
 football_widget:
+  onboarding_shown:
+    type: event
+    description: |
+      Triggered when the widget's onboarding is shown.
+    extra_keys:
+      club:
+        type: string
+        description: |
+          Identifier of the football club shown by the widget. Possible values: wrexham
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2099987
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D354186
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
+  onboarding_get_started_clicked:
+    type: event
+    description: |
+      Triggered when the "Get started" button is clicked on the widget's onboarding.
+    extra_keys:
+      club:
+        type: string
+        description: |
+          Identifier of the football club shown by the widget. Possible values: wrexham
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2099987
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D354186
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - android-probes@mozilla.com
+    expires: never
   onboarding_close_clicked:
     type: event
     description: |
@@ -18852,11 +18870,13 @@ football_widget:
       view:
         type: string
         description: |
-          Where the menu item was triggered from. Possible values: onboarding, matches
+          Where the menu item was triggered from. Possible values: offboarding, matches
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2093912
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2104615
     data_reviews:
       - https://phabricator.services.mozilla.com/D348305
+      - https://phabricator.services.mozilla.com/D353712
     data_sensitivity:
       - interaction
     notification_emails:

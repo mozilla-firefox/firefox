@@ -5,6 +5,8 @@
 #ifndef NETWERK_SCTP_DATACHANNEL_DATACHANNELDCSCTP_H_
 #define NETWERK_SCTP_DATACHANNEL_DATACHANNELDCSCTP_H_
 
+#include <map>
+
 #include "DataChannel.h"
 #include "net/dcsctp/public/dcsctp_socket.h"
 #include "net/dcsctp/public/dcsctp_socket_factory.h"
@@ -148,7 +150,6 @@ class DataChannelConnectionDcSctp : public DataChannelConnection,
   bool HasPreChannelData(uint16_t aStream) const;
 
   std::unique_ptr<DcSctpSocketInterface> mDcSctp;
-  std::set<uint16_t> mStreamsAwaitingAck;
 
   // dcsctp counts DCEP payloads as part of bufferedAmount and bufferedamountlow
   // This is wrong. dcsctp does not make it easy to tell whether any DCEP has

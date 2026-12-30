@@ -19,16 +19,10 @@ run-if = [
 run-if = [
   "os != 'android'", # mouse events not supported on mobile
 ]
-skip-if = [
-  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1857059
-]
 
 ["test_bug1277814.html"]
 run-if = [
   "os != 'android'", # mouse events not supported on mobile
-]
-skip-if = [
-  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1857059
 ]
 
 ["test_bug1304689-2.html"]
@@ -89,7 +83,6 @@ run-if = [
 skip-if = [
   "http2",
   "http3",
-  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1857059
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && asan", # stack is not large enough for the test
   "os == 'win' && os_version == '11.26200' && arch == 'x86'", # win11 24H2
 ]
@@ -127,9 +120,6 @@ run-if = [
 run-if = [
   "os != 'android'", # mouse events not supported on mobile
 ]
-skip-if = [
-  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1857059
-]
 
 ["test_group_overrides.html"]
 run-if = [
@@ -153,7 +143,6 @@ run-if = [
 skip-if = [
   "http2",
   "http3",
-  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1857059
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11'", # Bug 1966348
 ]
 
@@ -187,22 +176,13 @@ skip-if = [
 run-if = [
   "os != 'android'", # wheel events not supported on mobile
 ]
-skip-if = [
-  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1857059
-]
 
 ["test_group_scrollend.html"]
 run-if = [
   "os != 'android'", # wheel events not supported on mobile
 ]
-skip-if = [
-  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1857059
-]
 
 ["test_group_scrollframe_activation.html"]
-skip-if = [
-  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1857059
-]
 
 ["test_group_touchevents-2.html"]
 
@@ -212,7 +192,6 @@ skip-if = [
 
 ["test_group_touchevents-5.html"]
 skip-if = [
-  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1857059
   "os == 'mac' && os_version == '15.30' && arch == 'aarch64'", # Bug 2034604
 ]
 
@@ -228,9 +207,6 @@ skip-if = [
 ["test_group_wheelevents.html"]
 run-if = [
   "os != 'android'", # mouse events not supported on mobile
-]
-skip-if = [
-  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1857059
 ]
 
 ["test_group_zoom-2.html"]
@@ -255,40 +231,25 @@ support-files = [
 run-if = [
   "os != 'android'", # mouse events not supported on mobile
 ]
-skip-if = [
-  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1857059
-]
 
 ["test_relative_update.html"]
 run-if = [
   "os != 'android'", # mouse events not supported on mobile
-]
-skip-if = [
-  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1857059
 ]
 
 ["test_scroll_inactive_bug1190112.html"]
 run-if = [
   "os != 'android'", # mouse events not supported on mobile
 ]
-skip-if = [
-  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1857059
-]
 
 ["test_scroll_inactive_flattened_frame.html"]
 run-if = [
   "os != 'android'", # mouse events not supported on mobile
 ]
-skip-if = [
-  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1857059
-]
 
 ["test_scroll_subframe_scrollbar.html"]
 run-if = [
   "os != 'android'", # mouse events not supported on mobile
-]
-skip-if = [
-  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1857059
 ]
 
 ["test_smoothness.html"]
@@ -305,7 +266,6 @@ skip-if = [
 ["test_touch_listeners_impacting_wheel.html"]
 skip-if = [
   "os == 'android'", # mouse events not supported on mobile, synthesized wheel smooth-scrolling not supported on OS X
-  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1857059
   "os == 'mac'", # mouse events not supported on mobile, synthesized wheel smooth-scrolling not supported on OS X
 ]
 
@@ -313,14 +273,8 @@ skip-if = [
 run-if = [
   "os != 'android'", # mouse events not supported on mobile
 ]
-skip-if = [
-  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1857059
-]
 
 ["test_wheel_transactions.html"]
 run-if = [
   "os != 'android'", # mouse events not supported on mobile
-]
-skip-if = [
-  "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1857059
 ]

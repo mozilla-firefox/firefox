@@ -45,6 +45,8 @@ support-files = [
 
 ["browser_smartwindow_default_startup.js"]
 
+["browser_smartwindow_guests_disabled_notification.js"]
+
 ["browser_smartwindow_init.js"]
 
 ["browser_smartwindow_leak.js"]

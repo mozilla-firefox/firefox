@@ -1962,6 +1962,10 @@ void WebGLContext::DidRefresh() {
   }
 }
 
+bool WebGLContext::SupportsRobustness() const {
+  return gl->IsSupported(gl::GLFeature::robustness);
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 uvec2 WebGLContext::DrawingBufferSize() {

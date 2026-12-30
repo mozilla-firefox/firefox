@@ -558,6 +558,8 @@ class WebGLContext : public VRefCounted, public SupportsWeakPtr {
     return mIsContextLost;
   }
 
+  bool SupportsRobustness() const;
+
   // -
 
   RefPtr<WebGLBuffer> CreateBuffer();

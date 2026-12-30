@@ -146,6 +146,36 @@ smartwindow-research-item-status-failed = Couldn’t finish
 # The research was stopped before it finished, so there is no report.
 smartwindow-research-item-status-stopped = Stopped
 
+## Bar shown at the top of the window for each research report started in it,
+## updated as the report runs.
+## Variables:
+##   $topic (String) - Short title of what is being researched, e.g. "Havasupai gear"
+
+smartwindow-research-notification-running = Researching your { $topic }.
+smartwindow-research-notification-ready = Your { $topic } report is ready.
+smartwindow-research-notification-failed = Your { $topic } report couldn’t finish.
+# Link to the Tasks page, where research reports are listed.
+smartwindow-research-notification-manage =
+    .value = Manage in Tasks
+# Stops the research and deletes the report.
+smartwindow-research-notification-stop-and-delete =
+    .label = Stop and delete
+# Opens the finished research report.
+smartwindow-research-notification-open =
+    .label = Open
+# Starts the research again from the beginning.
+smartwindow-research-notification-try-again =
+    .label = Try again
+
+## Dialog asking to confirm Stop and delete on a running research report.
+
+smartwindow-research-delete-dialog-title = Are you sure you want to delete this report?
+smartwindow-research-delete-dialog-message = Research will stop and you’ll lose what’s been found so far.
+# Button that closes the dialog and lets the research continue.
+smartwindow-research-delete-dialog-cancel = Keep going
+# Button that stops the research and deletes the report.
+smartwindow-research-delete-dialog-confirm = Delete report
+
 ## Smart Page generated pages
 
 # Shown above the title of a generated page that was created today.

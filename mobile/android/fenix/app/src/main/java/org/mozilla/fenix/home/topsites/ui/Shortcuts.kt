@@ -6,7 +6,6 @@ package org.mozilla.fenix.home.topsites.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -40,19 +39,16 @@ import org.mozilla.fenix.home.topsites.getMenuItems
 import org.mozilla.fenix.theme.FirefoxTheme
 
 /**
- * The grid of shortcuts shared by the homepage and the shortcuts library.
+ * The grid of shortcuts on the homepage.
  *
- * The number of columns, the cell size and the spacing all adapt to the available width, so both surfaces lay their
- * shortcuts out identically.
+ * The number of columns, the cell size and the spacing all adapt to the available width.
  *
- * On the homepage the grid cannot scroll itself: it sits inside the page's vertical scroll, where a scrollable child is
- * measured with an infinite height and fails. There it is given a bounded height instead, with scrolling disabled. The
- * library, which is a screen of its own, scrolls normally.
+ * The grid cannot scroll itself: it sits inside the page's vertical scroll, where a scrollable child is measured with
+ * an infinite height and fails. It is given a bounded height instead, with scrolling disabled.
  *
  * @param topSites List of [TopSite] to display.
  * @param topSiteColors The color set defined by [TopSiteColors] used to style a top site.
  * @param showAddShortcut Whether to display the "Add shortcut" tile after the top sites.
- * @param scrollable Whether the grid scrolls itself. False when hosted inside another scrolling container.
  * @param menuItems The [MenuItem]s to show in a top site's dropdown menu.
  * @param onTopSiteClick Invoked when the user clicks on a top site.
  * @param onTopSiteLongClick Invoked when the user long clicks on a top site.
@@ -67,7 +63,6 @@ internal fun Shortcuts(
     topSites: List<TopSite>,
     topSiteColors: TopSiteColors,
     showAddShortcut: Boolean,
-    scrollable: Boolean,
     menuItems: (TopSite) -> List<MenuItem>,
     onTopSiteClick: (TopSite) -> Unit,
     onTopSiteLongClick: (TopSite) -> Unit,
@@ -84,11 +79,16 @@ internal fun Shortcuts(
         val rowWidth = layout.itemWidth * layout.columns + TOP_SITES_SPACING * (layout.columns - 1)
         val rowCount = (itemCount + layout.columns - 1) / layout.columns
 
-        val grid: @Composable (Modifier) -> Unit = { gridModifier ->
+        SelfMeasuredGrid(
+            rowCount = rowCount,
+            rowSpacing = rowSpacing,
+            layout = layout,
+            topSiteColors = topSiteColors,
+            modifier = Modifier.width(rowWidth),
+        ) {
             ShortcutsLazyGrid(
-                modifier = gridModifier,
+                modifier = Modifier.width(rowWidth),
                 layout = layout,
-                scrollable = scrollable,
                 rowSpacing = rowSpacing,
                 topSites = topSites,
                 topSiteColors = topSiteColors,
@@ -100,20 +100,6 @@ internal fun Shortcuts(
                 onTopSitesItemBound = onTopSitesItemBound,
                 onAddShortcutClicked = onAddShortcutClicked,
             )
-        }
-
-        if (scrollable) {
-            grid(Modifier.width(rowWidth).fillMaxHeight())
-        } else {
-            SelfMeasuredGrid(
-                rowCount = rowCount,
-                rowSpacing = rowSpacing,
-                layout = layout,
-                topSiteColors = topSiteColors,
-                modifier = Modifier.width(rowWidth),
-            ) {
-                grid(Modifier.width(rowWidth))
-            }
         }
     }
 }
@@ -191,7 +177,6 @@ private const val MAX_TITLE_LINES = 2
 private fun ShortcutsLazyGrid(
     modifier: Modifier,
     layout: TopSitesRowLayout,
-    scrollable: Boolean,
     rowSpacing: Dp,
     topSites: List<TopSite>,
     topSiteColors: TopSiteColors,
@@ -206,7 +191,7 @@ private fun ShortcutsLazyGrid(
     LazyVerticalGrid(
         columns = GridCells.Fixed(layout.columns),
         modifier = modifier,
-        userScrollEnabled = scrollable,
+        userScrollEnabled = false,
         verticalArrangement = Arrangement.spacedBy(rowSpacing),
         horizontalArrangement = Arrangement.spacedBy(TOP_SITES_SPACING),
     ) {
@@ -247,7 +232,6 @@ private fun ShortcutsPreview(@PreviewParameter(ShortcutsPreviewParameterProvider
                 topSites = FakeHomepagePreview.topSites(),
                 topSiteColors = TopSiteColors.colors(),
                 showAddShortcut = showAddShortcut,
-                scrollable = true,
                 menuItems = { topSite ->
                     getMenuItems(
                         topSite = topSite,

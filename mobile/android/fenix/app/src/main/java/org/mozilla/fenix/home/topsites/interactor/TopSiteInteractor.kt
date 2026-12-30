@@ -7,7 +7,6 @@ package org.mozilla.fenix.home.topsites.interactor
 import mozilla.components.feature.top.sites.TopSite
 import org.mozilla.fenix.home.topsites.AddShortcutEntryPoint
 import org.mozilla.fenix.home.topsites.AddShortcutSource
-import org.mozilla.fenix.home.topsites.controller.TopSiteController
 
 /** Interface for top site related actions on the homepage. */
 interface TopSiteInteractor {
@@ -76,9 +75,6 @@ interface TopSiteInteractor {
      */
     fun onExpandToggleClicked(isExpanded: Boolean)
 
-    /** Sends telemetry related to the shortcuts library being viewed. */
-    fun onShortcutsLibraryViewed()
-
     /**
      * Saves a new shortcut. Called when the user confirms adding a website from the "Add shortcut" dialog.
      *
@@ -93,67 +89,4 @@ interface TopSiteInteractor {
         source: AddShortcutSource,
         entryPoint: AddShortcutEntryPoint,
     )
-}
-
-/** Default implementation of [TopSiteInteractor]. */
-class DefaultTopSiteInteractor(private val controller: TopSiteController) : TopSiteInteractor {
-    override fun onOpenInPrivateTabClicked(topSite: TopSite) {
-        controller.handleOpenInPrivateTabClicked(topSite)
-    }
-
-    override fun onSaveTopSite(topSite: TopSite, title: String, url: String) {
-        controller.handleSaveTopSite(topSite = topSite, title = title, url = url)
-    }
-
-    override fun onRemoveTopSiteClicked(topSite: TopSite) {
-        controller.handleRemoveTopSiteClicked(topSite)
-    }
-
-    override fun onSelectTopSite(
-        topSite: TopSite,
-        position: Int,
-    ) {
-        controller.handleSelectTopSite(topSite, position)
-    }
-
-    override fun onTopSiteImpression(
-        topSite: TopSite.Provided,
-        position: Int,
-    ) {
-        controller.handleTopSiteImpression(topSite, position)
-    }
-
-    override fun onSettingsClicked() {
-        controller.handleTopSiteSettingsClicked()
-    }
-
-    override fun onSponsorPrivacyClicked() {
-        controller.handleSponsorPrivacyClicked()
-    }
-
-    override fun onTopSiteLongClicked(topSite: TopSite) {
-        controller.handleTopSiteLongClicked(topSite)
-    }
-
-    override fun onExpandToggleClicked(isExpanded: Boolean) {
-        controller.handleExpandToggleClicked(isExpanded)
-    }
-
-    override fun onSaveShortcut(
-        title: String,
-        url: String,
-        source: AddShortcutSource,
-        entryPoint: AddShortcutEntryPoint,
-    ) {
-        controller.handleSaveShortcut(
-            title = title,
-            url = url,
-            source = source,
-            entryPoint = entryPoint,
-        )
-    }
-
-    override fun onShortcutsLibraryViewed() {
-        controller.handleShortcutsLibraryViewed()
-    }
 }

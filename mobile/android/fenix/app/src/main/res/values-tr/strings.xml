@@ -2692,6 +2692,8 @@
   <string name="delete_history_prompt_title_2">Geçmiş silinsin mi?</string>
   <!-- Body text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_body_2">Geçmişi temizler (diğer cihazlardan eşitlenen geçmiş dahil)</string>
+  <!-- Message of the confirmation dialog shown when the user deletes history. History is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="delete_history_prompt_body_3">Bu işlem, diğer cihazlarla eşitlenenler de dahil olmak üzere %s geçmişini siler.</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->
   <string name="delete_history_prompt_button_last_hour">Son saat</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for today and yesterday. -->
@@ -2787,6 +2789,8 @@
   </plurals>
   <!-- Text shown on the trackers blocked card when no trackers have been blocked yet -->
   <string name="trackers_blocked_empty">Koruma altındasınız</string>
+  <!-- Blocked trackers badge: Option displayed if the user long-presses the badge. Tapping it removes the badge (hides it from view). Screen readers also use it to describe the long press, as in “Double tap and hold to Remove”. -->
+  <string name="trackers_blocked_menu_item_remove">Kaldır</string>
   <!-- Text shown below the trackers blocked card with typing animation -->
   <string name="help_catch_trackers">Takip kodlarını avla</string>
   <!-- Preference for enhanced tracking protection for the standard protection settings -->
@@ -4169,6 +4173,11 @@
     %1$s is the app name (for example, "Firefox").
   -->
   <string name="protections_dashboard_tracker_category_no_details">%1$s artık takip kodlarının engellendiği alan adlarını kaydediyor. İnternette gezindikçe onları burada göreceksiniz.</string>
+  <!--
+    Protections dashboard - Category details (empty state) for fingerprinters. Message displayed when no domains of known fingerprinters have been recorded. Domains of suspected fingerprinters are never recorded, but they are included in the number of blocked fingerprinters.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_fingerprinters_no_details">%1$s, engellediği bilinen parmak izi toplayıcıların alan adlarını burada gösterir. Şüpheli parmak izi toplayıcılar sayıma dahil edilir ancak alan adları kaydedilmez.</string>
   <plurals name="protections_dashboard_blocked_cross_site_cookies">
     <!--
       Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cross-site tracking cookies.

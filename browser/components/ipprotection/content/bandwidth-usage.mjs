@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { html } from "chrome://global/content/vendor/lit.all.mjs";
+import { html, styleMap } from "chrome://global/content/vendor/lit.all.mjs";
 import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
 import {
   LINKS,
@@ -21,10 +21,12 @@ export default class BandwidthUsageCustomElement extends MozLitElement {
     numeric: { type: Boolean, reflect: true },
     remaining: { type: BigInt }, // Remaining bytes available
     max: { type: BigInt }, // Maximum bytes allowed
+    heading: { type: String, fluent: true },
+    message: { type: String, fluent: true },
   };
 
   static queries = {
-    description: "#progress-description",
+    description: "#progress-description, #promo-button-heading",
   };
 
   get bandwidthPercent() {
@@ -35,6 +37,10 @@ export default class BandwidthUsageCustomElement extends MozLitElement {
       return 75;
     }
     return Math.floor(percent);
+  }
+
+  get remainingPercent() {
+    return Math.round((100 * Number(this.remaining)) / Number(this.max));
   }
 
   get remainingMB() {
@@ -57,6 +63,13 @@ export default class BandwidthUsageCustomElement extends MozLitElement {
     return (this.max - this.remaining) / BANDWIDTH.BYTES_IN_GB;
   }
 
+  get showWarning() {
+    return (
+      this.remaining > 0 &&
+      this.remaining / this.max <= BANDWIDTH.SECOND_THRESHOLD
+    );
+  }
+
   get remainingRounded() {
     return formatRemainingBandwidth(this.remaining).value;
   }
@@ -67,15 +80,41 @@ export default class BandwidthUsageCustomElement extends MozLitElement {
       : "ip-protection-bandwidth-left-mb-1";
   }
 
-  get bandwidthLeftThisMonthDataL10nId() {
+  get showPromoButton() {
+    return this.numeric && this.remaining > 0;
+  }
+
+  get promoDataL10nId() {
     return formatRemainingBandwidth(this.remaining).useGB
-      ? "ip-protection-bandwidth-left-this-month-gb"
-      : "ip-protection-bandwidth-left-this-month-mb";
+      ? "ipprotection-panel-bandwidth-usage"
+      : "ipprotection-panel-bandwidth-usage-mb";
   }
 
   constructor() {
     super();
     this.numeric = false;
+  }
+
+  willUpdate() {
+    if (this.showPromoButton) {
+      this.ownerDocument.l10n.setAttributes(this, this.promoDataL10nId, {
+        usageLeft: this.remainingRounded,
+        maxUsage: this.maxGB,
+      });
+    } else if (this.hasAttribute("data-l10n-id")) {
+      this.removeAttribute("data-l10n-id");
+      this.removeAttribute("data-l10n-args");
+    }
+  }
+
+  handlePromoClick(event) {
+    event.target.documentGlobal.openWebLinkIn(
+      LINKS.BANDWIDTH_USAGE_PROMO_URL,
+      "tab"
+    );
+    this.dispatchEvent(
+      new CustomEvent("IPProtection:Close", { bubbles: true, composed: true })
+    );
   }
 
   progressBarTemplate() {
@@ -142,20 +181,44 @@ export default class BandwidthUsageCustomElement extends MozLitElement {
     `;
   }
 
+  progressIconTemplate() {
+    return html`<div id="bandwidth-progress-icon" role="presentation">
+      <div
+        id="bandwidth-progress-inner"
+        style=${styleMap({
+          "--bandwidth-remaining-pcent": `${this.remainingPercent}%`,
+        })}
+      ></div>
+    </div>`;
+  }
+
   numericTemplate() {
     if (!this.numeric) {
       return null;
     }
 
-    if (this.remaining > 0) {
-      return html`<span
-        id="progress-description"
-        data-l10n-id=${this.bandwidthLeftThisMonthDataL10nId}
-        data-l10n-args=${JSON.stringify({
-          usageLeft: this.remainingRounded,
-          maxUsage: this.maxGB,
-        })}
-      ></span>`;
+    if (this.showPromoButton) {
+      const warningIcon = this.showWarning
+        ? html`<img
+            id="bandwidth-warning-icon"
+            src="chrome://global/skin/icons/warning.svg"
+            data-l10n-id="ipprotection-panel-bandwidth-warning-icon"
+          />`
+        : null;
+
+      return html`<moz-button
+        id="bandwidth-promo-button"
+        type="ghost"
+        @click=${this.handlePromoClick}
+      >
+        <div class="promo-button-content">
+          ${warningIcon ?? this.progressIconTemplate()}
+          <div class="promo-button-text">
+            <span id="promo-button-heading">${this.heading}</span>
+            <span id="promo-button-message">${this.message}</span>
+          </div>
+        </div>
+      </moz-button>`;
     }
 
     return html`<span

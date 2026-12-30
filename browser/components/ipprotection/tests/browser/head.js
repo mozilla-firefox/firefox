@@ -567,7 +567,12 @@ async function putServerInRemoteSettings(
 }
 /* exported putServerInRemoteSettings */
 
-function checkBandwidth(bandwidthEl, bandwidthUsage) {
+async function checkBandwidth(bandwidthEl, bandwidthUsage) {
+  await TestUtils.waitForCondition(
+    () => bandwidthEl.description?.textContent,
+    "Waiting for the bandwidth description to be localized"
+  );
+
   Assert.ok(
     BrowserTestUtils.isVisible(bandwidthEl),
     "bandwidth-usage should be present and visible"
@@ -636,7 +641,7 @@ function checkBandwidth(bandwidthEl, bandwidthUsage) {
 
 function getBandwidthElement(content) {
   return content.shadowRoot.querySelector(
-    "bandwidth-usage, .unlimited-bandwidth"
+    "bandwidth-usage, .unlimited-bandwidth-label"
   );
 }
 

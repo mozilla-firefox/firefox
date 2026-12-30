@@ -25,7 +25,6 @@ import mozilla.components.feature.top.sites.TopSitesUseCases
 import mozilla.components.service.mars.MozAdsUseCases
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.fenix.GleanMetrics.Pings
-import org.mozilla.fenix.GleanMetrics.ShortcutsLibrary
 import org.mozilla.fenix.GleanMetrics.TopSites
 import org.mozilla.fenix.R
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
@@ -38,7 +37,6 @@ import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.home.blocklist.hasSameBlocklistEntryAs
 import org.mozilla.fenix.home.topsites.AddShortcutEntryPoint
 import org.mozilla.fenix.home.topsites.AddShortcutSource
-import org.mozilla.fenix.home.topsites.ShortcutsFragmentDirections
 import org.mozilla.fenix.home.topsites.interactor.TopSiteInteractor
 import org.mozilla.fenix.settings.SupportUtils
 import org.mozilla.fenix.utils.Settings
@@ -48,8 +46,7 @@ import org.mozilla.fenix.utils.Settings
  * events.
  */
 enum class TopSitesSource(val sourceName: String) {
-    HOMEPAGE("homepage"),
-    SHORTCUTS_LIBRARY("shortcuts_library"),
+    HOMEPAGE("homepage")
 }
 
 /** An interface that handles the view manipulation of the top sites triggered by the Interactor. */
@@ -80,9 +77,6 @@ interface TopSiteController {
 
     /** @see [TopSiteInteractor.onExpandToggleClicked] */
     fun handleExpandToggleClicked(isExpanded: Boolean)
-
-    /** @see [TopSiteInteractor.onShortcutsLibraryViewed] */
-    fun handleShortcutsLibraryViewed()
 
     /** @see [TopSiteInteractor.onSaveShortcut] */
     fun handleSaveShortcut(
@@ -126,11 +120,7 @@ class DefaultTopSiteController(
 
         appStore.dispatch(AppAction.BrowsingModeManagerModeChanged(BrowsingMode.Private))
 
-        if (navController.currentDestination?.id == R.id.shortcutsFragment) {
-            navController.navigate(ShortcutsFragmentDirections.actionShortcutsFragmentToBrowserFragment())
-        } else {
-            navController.navigate(R.id.browserFragment)
-        }
+        navController.navigate(R.id.browserFragment)
 
         fenixBrowserUseCases.loadUrlOrSearch(
             searchTermOrURL = topSite.url,
@@ -269,11 +259,7 @@ class DefaultTopSiteController(
             }
         }
 
-        if (navController.currentDestination?.id == R.id.shortcutsFragment) {
-            navController.navigate(ShortcutsFragmentDirections.actionShortcutsFragmentToBrowserFragment())
-        } else {
-            navController.navigate(R.id.browserFragment)
-        }
+        navController.navigate(R.id.browserFragment)
     }
 
     @VisibleForTesting
@@ -327,11 +313,7 @@ class DefaultTopSiteController(
     override fun handleSponsorPrivacyClicked() {
         TopSites.contileSponsorsAndPrivacy.record(TopSites.ContileSponsorsAndPrivacyExtra(source = source.sourceName))
 
-        if (navController.currentDestination?.id == R.id.shortcutsFragment) {
-            navController.navigate(ShortcutsFragmentDirections.actionShortcutsFragmentToBrowserFragment())
-        } else {
-            navController.navigate(R.id.browserFragment)
-        }
+        navController.navigate(R.id.browserFragment)
 
         fenixBrowserUseCases.loadUrlOrSearch(
             searchTermOrURL = SupportUtils.getGenericSumoURLForTopic(SupportUtils.SumoTopic.SPONSOR_PRIVACY),
@@ -352,10 +334,6 @@ class DefaultTopSiteController(
         } else {
             TopSites.showLess.record(NoExtras())
         }
-    }
-
-    override fun handleShortcutsLibraryViewed() {
-        ShortcutsLibrary.viewed.record(NoExtras())
     }
 
     override fun handleSaveShortcut(

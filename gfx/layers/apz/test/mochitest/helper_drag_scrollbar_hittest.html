@@ -69,6 +69,7 @@ async function test() {
   const relativeOffset = getRelativeViewportOffset(window);
   hitTestPoint.x += relativeOffset.x;
   hitTestPoint.y += relativeOffset.y;
+  await promiseApzFlushedRepaints();
   let result = hitTest(hitTestPoint);
   ok((result.hitInfo & APZHitResultFlags.SCROLLBAR_THUMB) != 0,
       "Thumb should be under the cursor");

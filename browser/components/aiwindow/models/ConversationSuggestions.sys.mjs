@@ -4,10 +4,9 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-// conversation starter/followup generation functions
+// conversation starter generation functions
 
 import { AuthProvider } from "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs";
-import { MESSAGE_ROLE } from "moz-src:///browser/components/aiwindow/ui/modules/ChatStore.sys.mjs";
 import { MemoriesManager } from "moz-src:///browser/components/aiwindow/models/memories/MemoriesManager.sys.mjs";
 import { sanitizeUntrustedContent } from "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
@@ -75,30 +74,6 @@ export function waitAfterRateLimit(error, engine) {
       Math.ceil((Date.now() + retryAfterMs) / 1000)
     );
   }
-}
-
-/**
- * Helper to trim conversation history to recent messages, dropping empty messages, tool calls and responses
- *
- * @param {Array} messages - Array of chat messages
- * @param {number} maxMessages - Max number of messages to keep (default 15)
- * @returns {Array} Trimmed array of user/assistant messages
- */
-export function trimConversation(messages, maxMessages = 15) {
-  const out = [];
-
-  for (const m of messages) {
-    if (
-      (m.role === MESSAGE_ROLE.USER || m.role === MESSAGE_ROLE.ASSISTANT) &&
-      m.content &&
-      m.content.trim()
-    ) {
-      const roleString = m.role === MESSAGE_ROLE.USER ? "user" : "assistant";
-      out.push({ role: roleString, content: m.content });
-    }
-  }
-
-  return out.slice(-maxMessages);
 }
 
 /**
@@ -348,82 +323,6 @@ export async function generateConversationStartersSidebar(
     if (e.name !== "AbortError") {
       lazy.console.warn("[sidebar-conversation-starters] failed:", e);
     }
-    return [];
-  }
-}
-
-/**
- * Generates followup prompt suggestions based on conversation history
- *
- * @param {Array} conversationHistory - Array of chat messages
- * @param {object} currentTab - Current tab object with title, url
- * @param {number} n - Number of suggestions to generate (default 6)
- * @param {boolean} useMemories - Whether to include user memories in prompt (default false)
- * @param {string | null} flowId - Flow ID for correlating with firefox_ai_runtime telemetry
- * @returns {Promise<Array>} Array of {text, type} suggestion objects
- */
-export async function generateFollowupPrompts(
-  conversationHistory,
-  currentTab,
-  n = 2,
-  useMemories = false,
-  flowId = null
-) {
-  try {
-    const today = new Date().toISOString().slice(0, 10);
-    const convo = trimConversation(conversationHistory);
-    const currentTabStr =
-      currentTab && Object.keys(currentTab).length
-        ? formatJson({
-            title: sanitizeUntrustedContent(currentTab.title),
-            url: currentTab.url,
-          })
-        : "No tab";
-
-    const conversation = await lazy.buildConversation(
-      lazy.MODEL_FEATURES.CONVERSATION_SUGGESTIONS_FOLLOWUP,
-      { flowId }
-    );
-    const [
-      { prompt: conversationFollowupPrompt },
-      { prompt: assistantLimitationsFollowup },
-    ] = await Promise.all([
-      lazy.loadPrompt(lazy.MODEL_FEATURES.CONVERSATION_SUGGESTIONS_FOLLOWUP),
-      lazy.loadPrompt(
-        lazy.MODEL_FEATURES.CONVERSATION_SUGGESTIONS_ASSISTANT_LIMITATIONS
-      ),
-    ]);
-
-    const base = lazy.renderPrompt(conversationFollowupPrompt, {
-      current_tab: currentTabStr,
-      conversation: formatJson(convo),
-      n: String(n),
-      date: today,
-      assistant_limitations: assistantLimitationsFollowup,
-    });
-
-    let filled = base;
-    if (useMemories) {
-      const { prompt: conversationMemoriesPrompt } = await lazy.loadPrompt(
-        lazy.MODEL_FEATURES.CONVERSATION_SUGGESTIONS_MEMORIES
-      );
-      filled = await addMemoriesToPrompt(base, conversationMemoriesPrompt);
-    }
-
-    conversation.setSystemMessage(
-      "Return only the requested suggestions, one per line."
-    );
-    conversation.addUserMessage(filled);
-
-    const result = await conversation.run({
-      token: await AuthProvider.getToken(),
-    });
-
-    const prompts = cleanInferenceOutput(result);
-
-    return prompts.slice(0, n).map(t => ({ text: t, type: "chat" }));
-  } catch (e) {
-    lazy.console.warn("[ConversationSuggestions][followup-prompts] failed:", e);
     return [];
   }
 }

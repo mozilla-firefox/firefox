@@ -9,51 +9,36 @@ const lazy = XPCOMUtils.declareLazy({
 });
 
 /**
- * The infobar a tab shows while a Smart Page requested from a tab menu is
- * created, then once it is ready to open or could not be created. One
- * instance follows one page.
+ * The infobar a window shows, whichever tab is selected, while a Smart Page
+ * requested from a tab menu is created, then once it is ready to open or could
+ * not be created. One instance follows one page.
  */
 export class AITabCreationNotification {
-  /** @type {MozTabbrowserTab} */
-  #tab;
+  /** @type {ChromeWindow} */
+  #win;
 
   /** @type {?Element} */
   #creating = null;
 
   /**
-   * @param {MozTabbrowserTab} tab - The tab the user was on when they asked
-   *   for the page.
+   * @param {ChromeWindow} win - The window the user asked for the page in.
    */
-  constructor(tab) {
-    this.#tab = tab;
+  constructor(win) {
+    this.#win = win;
   }
 
   /**
-   * Null once the tab is closed or moved to another window: with the tab's
-   * browser gone, the lookup would hand back the selected tab's box.
-   */
-  get #box() {
-    if (this.#tab.closing) {
-      return null;
-    }
-    return this.#tab.documentGlobal.gBrowser.getNotificationBox(
-      this.#tab.linkedBrowser
-    );
-  }
-
-  /**
-   * Shows that the page is being created, in place of any bar the tab still
+   * Shows that the page is being created, in place of any bar the window still
    * shows for an earlier page that could not be created. Dismissing the bar
    * leaves creation running, so the ready bar still appears.
    *
    * @param {object} options
    * @param {() => void} options.onStop - Called when the user stops creation.
+   * @param {string} [options.title] - What to call the page until it has its
+   *   own title. The bar's string doesn't use it yet.
    */
-  async showCreating({ onStop }) {
-    const box = this.#box;
-    if (!box) {
-      return;
-    }
+  async showCreating({ onStop, title }) {
+    const box = this.#win.gNotificationBox;
     for (const notification of box.allNotifications) {
       if (notification.getAttribute("value") == "aitab-failed") {
         notification.close();
@@ -62,7 +47,10 @@ export class AITabCreationNotification {
     this.#creating = await box.appendNotification(
       "aitab-creating",
       {
-        label: { "l10n-id": "smartwindow-aitab-creating-notification" },
+        label: {
+          "l10n-id": "smartwindow-aitab-creating-notification",
+          "l10n-args": { title },
+        },
         priority: box.PRIORITY_INFO_MEDIUM,
       },
       [
@@ -72,9 +60,6 @@ export class AITabCreationNotification {
         },
       ]
     );
-    // Creation belongs to the tab rather than to the page it shows, so its
-    // bars stay when the tab navigates.
-    this.#creating.persistence = -1;
   }
 
   /**
@@ -86,10 +71,7 @@ export class AITabCreationNotification {
    */
   async showReady({ title, viewerURL }) {
     this.#closeCreating();
-    const box = this.#box;
-    if (!box) {
-      return;
-    }
+    const box = this.#win.gNotificationBox;
     const notification = await box.appendNotification(
       "aitab-ready",
       {
@@ -108,12 +90,9 @@ export class AITabCreationNotification {
           "l10n-id": "smartwindow-aitab-ready-notification-open-new",
           callback: () => this.#open(viewerURL, "new"),
         },
-      ],
-      false,
-      false
+      ]
     );
     notification.setAttribute("type", "success");
-    notification.persistence = -1;
   }
 
   /**
@@ -141,10 +120,7 @@ export class AITabCreationNotification {
    */
   async #showFailure(l10nId, l10nArgs) {
     this.#closeCreating();
-    const box = this.#box;
-    if (!box) {
-      return;
-    }
+    const box = this.#win.gNotificationBox;
     const notification = await box.appendNotification(
       "aitab-failed",
       { priority: box.PRIORITY_WARNING_MEDIUM },
@@ -155,7 +131,6 @@ export class AITabCreationNotification {
         },
       ]
     );
-    notification.persistence = -1;
     // appendNotification takes no heading, so the bar is localized here.
     const { l10n } = notification.ownerDocument;
     l10n.setAttributes(notification, l10nId, l10nArgs);
@@ -170,13 +145,13 @@ export class AITabCreationNotification {
 
   /**
    * @param {string} viewerURL
-   * @param {"current"|"new"} openTarget
+   * @param {"current"|"new"} openTarget - Relative to the tab selected now.
    */
   #open(viewerURL, openTarget) {
-    const browser = this.#tab.linkedBrowser;
+    const browser = this.#win.gBrowser.selectedBrowser;
     const { userContextId } = browser.browsingContext.originAttributes;
     lazy.URILoadingHelper.openTrustedLinkIn(
-      this.#tab.documentGlobal,
+      this.#win,
       viewerURL,
       openTarget == "current" ? "current" : "tab",
       {

@@ -9,6 +9,8 @@ support-files = [
 
 ["browser_aiwindow_research_card.js"]
 
+["browser_research_notifications.js"]
+
 ["browser_tasks_monitor_attention.js"]
 
 ["browser_tasks_monitor_button.js"]

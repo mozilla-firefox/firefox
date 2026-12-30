@@ -31,6 +31,34 @@ smartwindow-retry-btn = Try Again
 smartwindow-clear-btn = New chat
 smartwindow-signin-btn = Sign in
 
+## Chat errors for limits on Smart Window requests
+
+# Header and body of the chat error shown when Smart Window gets too many
+# requests. The message is sent again on its own after a countdown.
+smartwindow-assistant-error-rate-limit-header = { -smart-window-brand-name } needs a moment
+smartwindow-assistant-error-rate-limit-body = Too many requests right now.
+# Shown after smartwindow-assistant-error-rate-limit-body, counting down
+# every second.
+# Variables:
+#   $seconds (Number) - Seconds left before the message is sent again
+smartwindow-assistant-error-rate-limit-countdown =
+    { $seconds ->
+        [one] Trying again in { $seconds } second.
+       *[other] Trying again in { $seconds } seconds.
+    }
+
+## Chat errors for limits on people who use Smart Window without an account
+
+# Shown when access without an account is turned off on the server.
+smartwindow-assistant-error-guests-disabled-header = AI features are temporarily unavailable without an account
+smartwindow-assistant-error-guests-disabled-body = Sign in or create a { -mozilla-account-brand-name(capitalization: "sentence") } to keep using this and other AI features. You can still browse in { -smart-window-brand-name }.
+smartwindow-assistant-error-guest-pool-header = AI features aren’t available without an account right now
+smartwindow-assistant-error-guest-pool-body = Try again later, or sign in or create a { -mozilla-account-brand-name(capitalization: "sentence") } to keep going now.
+smartwindow-assistant-error-guest-budget-header = Daily AI limit reached
+# Variables:
+#   $resetTime (Number) - When the limit resets, shown as a local time such as 9:20 PM
+smartwindow-assistant-error-guest-budget-body = Without an account, AI features have a daily limit. Try again at { DATETIME($resetTime, hour: "numeric", minute: "numeric") }, or sign in or create a { -mozilla-account-brand-name(capitalization: "sentence") } to keep going now.
+
 ## Assistant Message footer
 
 aiwindow-memories-used = Memories used

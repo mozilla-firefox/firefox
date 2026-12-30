@@ -4,6 +4,10 @@
 
 "use strict";
 
+const { BANDWIDTH } = ChromeUtils.importESModule(
+  "chrome://browser/content/ipprotection/ipprotection-constants.mjs"
+);
+
 /**
  * Tests that focus remains on the action button after the VPN toggle is activated.
  */
@@ -93,6 +97,9 @@ add_task(async function test_focus_restored_after_activating() {
  * and that the help button responds to the Enter key
  */
 add_task(async function test_keyboard_navigation_in_panel() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.ipProtection.autoStartPromptDismissed", true]],
+  });
   const isSiteInclusionsEnabled = Services.prefs.getBoolPref(
     "browser.ipProtection.features.siteInclusions"
   );
@@ -103,6 +110,10 @@ add_task(async function test_keyboard_navigation_in_panel() {
   );
   let content = await openPanel({
     isReady: true,
+    bandwidthUsage: {
+      remaining: 30 * BANDWIDTH.BYTES_IN_GB,
+      max: 50 * BANDWIDTH.BYTES_IN_GB,
+    },
   });
 
   Assert.ok(
@@ -127,6 +138,11 @@ add_task(async function test_keyboard_navigation_in_panel() {
   let turnOnButton = statusCard.actionButtonEl;
   let locationButton = content.locationButtonEl;
   let siteRulesButton = content.siteRulesEl;
+  let bandwidthEl = content.bandwidthUsageEl;
+  await bandwidthEl.updateComplete;
+  let bandwidthPromoButton = bandwidthEl.shadowRoot.querySelector(
+    "#bandwidth-promo-button"
+  );
 
   Assert.equal(
     !!siteRulesButton,
@@ -137,6 +153,8 @@ add_task(async function test_keyboard_navigation_in_panel() {
   await expectFocusAfterKey("Tab", turnOnButton);
 
   await expectFocusAfterKey("Tab", locationButton);
+
+  await expectFocusAfterKey("Tab", bandwidthPromoButton);
 
   if (isSiteInclusionsEnabled) {
     await expectFocusAfterKey("Tab", siteRulesButton);
@@ -154,6 +172,8 @@ add_task(async function test_keyboard_navigation_in_panel() {
   await expectFocusAfterKey("Tab", turnOnButton);
 
   await expectFocusAfterKey("Tab", locationButton);
+
+  await expectFocusAfterKey("Tab", bandwidthPromoButton);
 
   if (isSiteInclusionsEnabled) {
     await expectFocusAfterKey("Tab", siteRulesButton);

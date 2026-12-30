@@ -43,9 +43,9 @@ describe("when selecting URLs to build an AITab", () => {
     });
 
     it("should keep only the most recently accessed tabs, up to the limit", async () => {
-      const tab = await createAITabFromAllTabs();
+      await createAITabFromAllTabs();
       await assertAITabCreatedFrom(
-        tab,
+        page.win,
         gUrlsNewestFirst.slice(0, MAX_AITAB_CONTEXT_TABS),
         page.engine
       );
@@ -58,9 +58,9 @@ describe("when selecting URLs to build an AITab", () => {
         smartPageUrl
       );
 
-      const tab = await createAITabFromAllTabs();
+      await createAITabFromAllTabs();
       await assertAITabCreatedFrom(
-        tab,
+        page.win,
         [
           smartPageUrl,
           ...gUrlsNewestFirst.slice(0, MAX_AITAB_CONTEXT_TABS - 1),

@@ -215,7 +215,7 @@ object HomeSelectors : SelectorContainer {
 
     // All popular-site cells. The suggestions are data-driven (top-ranked Merino manifest domains minus
     // the current top sites), so their titles are unstable and messy — count the tagged cells instead of
-    // asserting individual titles. There are always POPULAR_SITES_LIMIT of them.
+    // asserting individual titles. There are always POPULAR_SITES_TO_SHOW of them.
     val ADD_TO_HOMEPAGE_BOTTOM_SHEET_POPULAR_SITES =
         Selector(
             strategy = SelectorStrategy.COMPOSE_BY_TAG,

@@ -250,7 +250,7 @@
   <!-- This is the title of page where all the add-ons are listed -->
   <string name="mozac_feature_addons_addons">Suplimente</string>
   <!-- Label for add-ons sub menu item for add-ons manager -->
-  <string name="mozac_feature_addons_addons_manager">Manager de extensii</string>
+  <string name="mozac_feature_addons_addons_manager">Manager de suplimente</string>
   <!-- The title of the "crash" notification in the extensions manager -->
   <string name="mozac_feature_extensions_manager_notification_title_text">Extensiile sunt dezactivate temporar</string>
   <!-- The content of the "crash" notification in the extensions manager -->

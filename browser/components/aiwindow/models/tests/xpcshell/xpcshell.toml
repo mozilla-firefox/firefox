@@ -23,6 +23,8 @@ firefox-appdir = "browser"
 
 ["test_FxaSignedInWatcher.js"]
 
+["test_MLPAErrors.js"]
+
 ["test_ManageTabs.js"]
 
 ["test_Memories.js"]

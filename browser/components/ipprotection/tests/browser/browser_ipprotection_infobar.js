@@ -19,12 +19,12 @@ function getDismissedPref() {
     ""
   );
   if (!prefValue) {
-    return { infobar: 0, panel: 0 };
+    return { infobar: 0 };
   }
   try {
     return JSON.parse(prefValue);
   } catch {
-    return { infobar: 0, panel: 0 };
+    return { infobar: 0 };
   }
 }
 
@@ -745,7 +745,7 @@ add_task(async function test_dismiss_infobar_removes_from_all_windows() {
   IPProtectionInfobarManager.uninit();
 });
 
-add_task(async function test_panel_dismiss_does_not_hide_infobars() {
+add_task(async function test_opening_panel_does_not_hide_infobar() {
   IPProtectionInfobarManager.init();
 
   dispatchUsageEvent(0.2);
@@ -758,20 +758,21 @@ add_task(async function test_panel_dismiss_does_not_hide_infobars() {
     "Wait for 75% notification to appear"
   );
 
-  // Simulate panel warning dismissed in another window: only the panel key changes
-  Services.prefs.setStringPref(
-    BANDWIDTH_WARNING_DISMISSED_PREF,
-    JSON.stringify({ infobar: 0, panel: 75 })
-  );
-  await TestUtils.waitForTick();
+  await openPanel({ unauthenticated: false, error: "" });
 
   Assert.ok(
     window.gNotificationBox.getNotificationWithValue(
       "ip-protection-bandwidth-warning-75"
     ),
-    "75% infobar remains visible when only the panel warning is dismissed"
+    "75% infobar remains visible after opening the panel"
+  );
+  Assert.equal(
+    getDismissedPref().infobar,
+    0,
+    "Opening the panel does not mark the infobar as dismissed"
   );
 
+  await closePanel();
   window.gNotificationBox.removeNotification(
     window.gNotificationBox.getNotificationWithValue(
       "ip-protection-bandwidth-warning-75"
@@ -781,55 +782,7 @@ add_task(async function test_panel_dismiss_does_not_hide_infobars() {
   IPProtectionInfobarManager.uninit();
 });
 
-add_task(
-  async function test_panel_triggered_hide_persists_dismissal_across_windows() {
-    IPProtectionInfobarManager.init();
-
-    dispatchUsageEvent(0.2);
-
-    await TestUtils.waitForCondition(
-      () =>
-        window.gNotificationBox.getNotificationWithValue(
-          "ip-protection-bandwidth-warning-75"
-        ),
-      "Wait for 75% notification to appear"
-    );
-
-    IPProtectionInfobarManager.hideInfobars({ triggeredByPanel: true });
-
-    await TestUtils.waitForCondition(
-      () =>
-        !window.gNotificationBox.getNotificationWithValue(
-          "ip-protection-bandwidth-warning-75"
-        ),
-      "Wait for 75% notification to be removed after panel-triggered hide"
-    );
-
-    Assert.equal(
-      getDismissedPref().infobar,
-      75,
-      "Dismissed pref infobar is set to 75 after panel-triggered hide"
-    );
-
-    const newWin = await BrowserTestUtils.openNewBrowserWindow();
-
-    await TestUtils.waitForTick();
-
-    Assert.equal(
-      newWin.gNotificationBox.getNotificationWithValue(
-        "ip-protection-bandwidth-warning-75"
-      ),
-      null,
-      "75% notification does not reappear in new window after panel-triggered dismissal"
-    );
-
-    await BrowserTestUtils.closeWindow(newWin);
-    Services.prefs.clearUserPref(BANDWIDTH_WARNING_DISMISSED_PREF);
-    IPProtectionInfobarManager.uninit();
-  }
-);
-
-add_task(async function test_panel_triggered_hide_without_panel_flag_reshows() {
+add_task(async function test_hide_infobars_does_not_persist_dismissal() {
   IPProtectionInfobarManager.init();
 
   dispatchUsageEvent(0.2);
@@ -855,7 +808,7 @@ add_task(async function test_panel_triggered_hide_without_panel_flag_reshows() {
   Assert.equal(
     getDismissedPref().infobar,
     0,
-    "Dismissed pref infobar remains unset when hide is not triggered by panel"
+    "Dismissed pref infobar remains unset after hideInfobars()"
   );
 
   const newWin = await BrowserTestUtils.openNewBrowserWindow();
@@ -872,7 +825,7 @@ add_task(async function test_panel_triggered_hide_without_panel_flag_reshows() {
     newWin.gNotificationBox.getNotificationWithValue(
       "ip-protection-bandwidth-warning-75"
     ),
-    "75% notification reappears in new window when hide was not panel-triggered"
+    "75% notification reappears in new window after hideInfobars()"
   );
 
   await BrowserTestUtils.closeWindow(newWin);

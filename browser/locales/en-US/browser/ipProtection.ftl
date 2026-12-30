@@ -252,20 +252,6 @@ ipprotection-connection-status-blocked-error-title-2 = Couldn’t connect to VPN
 ipprotection-connection-status-blocked-error-description-1 = Local laws and restrictions limit where you can use VPN. <a data-l10n-name="learn-more-link">Learn more</a>
 
 # Variables
-#   $usageLeft (string) - The amount of data a user has left in a month (in GB)
-#   $maxUsage (number) - The maximum amount of data a user can use in a month (in GB)
-ipprotection-message-bandwidth-warning =
-  .heading = Getting close to your VPN limit
-  .message = You have { $usageLeft } GB of { $maxUsage } GB left this month.
-
-# Variables
-#   $usageLeft (number) - The amount of data a user has left in a month (in MB)
-#   $maxUsage (number) - The maximum amount of data a user can use in a month (in GB)
-ipprotection-message-bandwidth-warning-mb =
-  .heading = Getting close to your VPN limit
-  .message = You have { $usageLeft } MB of { $maxUsage } GB left this month.
-
-# Variables
 #   $additionalLocationsCount (number) - The number of additional VPN locations now available
 ipprotection-message-default-browser-confirmation =
    .heading = { $additionalLocationsCount ->
@@ -415,21 +401,11 @@ ip-protection-delete-site-rule-retry =
 
 ip-protection-bandwidth-header-1 = Monthly data limit
 
-# Variables
-#   $usageLeft (string) - The amount of data a user has left in a month (in GB)
-#   $maxUsage (number) - The maximum amount of data a user can use in a month (in GB)
-ip-protection-bandwidth-left-this-month-gb = { $usageLeft } GB of { $maxUsage } GB left this month
-
 # The text inside the <span> is emphasized to highlight the amount of data left.
 # Variables
 #   $usageLeft (string) - The amount of data a user has left in a month (in GB)
 #   $maxUsage (number) - The maximum amount of data a user can use in a month (in GB)
 ip-protection-bandwidth-left-gb-1 = <span data-l10n-name="usage">{ $usageLeft } GB</span> of { $maxUsage } GB left
-
-# Variables
-#   $usageLeft (number) - The amount of data a user has left in a month (in MB)
-#   $maxUsage (number) - The maximum amount of data a user can use in a month (in GB)
-ip-protection-bandwidth-left-this-month-mb = { $usageLeft } MB of { $maxUsage } GB left this month
 
 # The text inside the <span> is emphasized to highlight the amount of data left.
 # Variables

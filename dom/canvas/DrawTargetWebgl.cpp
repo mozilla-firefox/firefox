@@ -1319,6 +1319,11 @@ bool SharedContextWebgl::ReadInto(uint8_t* aDstData, int32_t aDstStride,
              aFormat == SurfaceFormat::B8G8R8X8 ||
              aFormat == SurfaceFormat::A8);
 
+  (void)mWebgl->GetError();
+  if (IsContextLost()) {
+    return false;
+  }
+
   // If reading into a new texture, we have to bind it to a scratch framebuffer
   // for reading.
   if (aHandle) {
@@ -1353,11 +1358,19 @@ bool SharedContextWebgl::ReadInto(uint8_t* aDstData, int32_t aDstStride,
     RestoreCurrentTarget();
   }
 
+  if (mWebgl->GetError()) {
+    return false;
+  }
+
   return success;
 }
 
 already_AddRefed<DataSourceSurface> SharedContextWebgl::ReadSnapshot(
     TextureHandle* aHandle, uint8_t* aData, int32_t aStride) {
+  if (IsContextLost()) {
+    return nullptr;
+  }
+
   // Allocate a data surface, map it, and read from the WebGL context into the
   // surface.
   SurfaceFormat format = SurfaceFormat::UNKNOWN;
@@ -1375,7 +1388,8 @@ already_AddRefed<DataSourceSurface> SharedContextWebgl::ReadSnapshot(
   RefPtr<DataSourceSurface> surface =
       aData ? Factory::CreateWrappingDataSourceSurface(aData, aStride,
                                                        bounds.Size(), format)
-            : Factory::CreateDataSourceSurface(bounds.Size(), format);
+            : Factory::CreateDataSourceSurface(bounds.Size(), format,
+                                               !mWebgl->SupportsRobustness());
   if (!surface) {
     return nullptr;
   }
@@ -1394,6 +1408,10 @@ static inline Maybe<int32_t> GetPBOStride(int32_t aWidth,
 
 already_AddRefed<WebGLBuffer> SharedContextWebgl::ReadSnapshotIntoPBO(
     SourceSurfaceWebgl* aOwner, TextureHandle* aHandle) {
+  if (IsContextLost()) {
+    return nullptr;
+  }
+
   // Allocate a PBO, and read from the WebGL context into it.
   SurfaceFormat format = SurfaceFormat::UNKNOWN;
   IntRect bounds;
@@ -3870,8 +3888,10 @@ bool SharedContextWebgl::BlurRectPass(
         int(ceil(aDestRect.width)) + blurRadius.width * 2,
         aHorizontal ? bounds.height
                     : int(ceil(aDestRect.height)) + blurRadius.height * 2);
-    // Add a transparent border.
-    targetSize += IntSize(2, 2);
+    if (aHorizontal) {
+      // Add a transparent border to the horizontal pass intermediate surface.
+      targetSize += IntSize(2, 2);
+    }
     viewportSize = targetSize;
     // Blur filters need to render to a color target, whereas shadows will only
     // sample alpha.
@@ -3902,6 +3922,10 @@ bool SharedContextWebgl::BlurRectPass(
     // Map the composition op to a WebGL blend mode, if possible.
     SetBlendState(aOptions.mCompositionOp);
   }
+  if (!aHorizontal) {
+    // Remove the transparent border from the intermediate surface.
+    bounds.Deflate(1);
+  }
 
   // Switch to the blur shader and set up relevant transforms.
   SetProgram(mBlurProgram);
@@ -3918,9 +3942,9 @@ bool SharedContextWebgl::BlurRectPass(
     xformRect = Rect(IntRect(IntPoint(), viewportSize));
   } else {
     // If doing a final composite, then render to the requested rectangle,
-    // inflated for the blurred margin and transparent border pixels.
+    // inflated for the blurred margin.
     xformRect = aDestRect;
-    xformRect.Inflate(Size(blurRadius + IntSize(1, 1)));
+    xformRect.Inflate(Size(blurRadius));
   }
   Array<float, 4> xformData = {xformRect.width, xformRect.height, xformRect.x,
                                xformRect.y};

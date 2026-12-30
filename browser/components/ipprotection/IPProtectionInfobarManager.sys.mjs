@@ -11,8 +11,6 @@ const BANDWIDTH_WARNING_DISMISSED_PREF =
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  IPProtection:
-    "moz-src:///browser/components/ipprotection/IPProtection.sys.mjs",
   IPPProxyManager:
     "moz-src:///toolkit/components/ipprotection/IPPProxyManager.sys.mjs",
   IPProtectionService:
@@ -170,7 +168,7 @@ class IPProtectionInfobarManagerClass {
          want to clear the infobar if it's showing and there is less than
          75% usage */
       if (remainingPercent === 0 || remainingPercent > 0.25) {
-        lazy.IPPUsageHelper.setDismissedThresholds({ infobar: 0, panel: 0 });
+        lazy.IPPUsageHelper.setDismissedThresholds({ infobar: 0 });
         this.#lastThreshold = null;
         this.#lastUsage = null;
         this.#hideInfobar(75);
@@ -194,24 +192,8 @@ class IPProtectionInfobarManagerClass {
 
   /**
    * Hide all bandwidth warning infobars from all browser windows.
-   *
-   * @param {object} [options]
-   * @param {boolean} [options.triggeredByPanel=false]
-   *   Sets the dismissed threshold pref for infobars when true to prevent
-   *   the infobar from reappearing in newly opened windows.
    */
-  hideInfobars({ triggeredByPanel = false } = {}) {
-    if (triggeredByPanel && this.#lastThreshold) {
-      const current = lazy.IPPUsageHelper.getDismissedThresholds();
-      if (this.#lastThreshold > current.infobar) {
-        lazy.IPPUsageHelper.setDismissedThresholds({
-          ...current,
-          infobar: this.#lastThreshold,
-        });
-      }
-      this.#lastThreshold = null;
-      this.#lastUsage = null;
-    }
+  hideInfobars() {
     this.#hideInfobar(75);
     this.#hideInfobar(90);
   }
@@ -270,17 +252,6 @@ class IPProtectionInfobarManagerClass {
     const { value: remainingFormatted, useGB } = formatRemainingBandwidth(
       Number(usage.remaining)
     );
-
-    // Skip if any window has the panel open with a message bar
-    for (const openWin of Services.wm.getEnumerator("navigator:browser")) {
-      if (openWin.closed) {
-        continue;
-      }
-      const panel = lazy.IPProtection.getPanel(openWin);
-      if (panel?.active && panel.state.bandwidthWarning) {
-        return;
-      }
-    }
 
     let usageLeft;
     let l10nId;

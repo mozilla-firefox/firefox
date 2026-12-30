@@ -232,9 +232,6 @@ export const FEATURES = {
   "conversation-suggestions-sidebar-starter": {
     engineId: "smart-openai",
   },
-  "conversation-suggestions-followup": {
-    engineId: "smart-openai",
-  },
   "resume-activity-conversation-starter": {
     engineId: "smart-openai",
   },

@@ -412,6 +412,7 @@ void ImageDecoder::CheckOutstandingDecodes() {
       // will run again, and we can appropriately fail frame requests as either
       // out-of-bounds or decoding failures.
       MOZ_ASSERT(!frameCountComplete);
+      ++i;
     }
   }
 

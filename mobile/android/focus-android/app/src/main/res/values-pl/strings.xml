@@ -41,7 +41,7 @@
   <string name="menu_remove_from_shortcuts">Usuń ze skrótów</string>
   <!-- Menu item: Shows information about features and changes that are new to this version -->
   <string name="menu_settings">Ustawienia</string>
-  <string name="menu_about">O programie</string>
+  <string name="menu_about">O\u00a0programie</string>
   <string name="menu_help">Pomoc</string>
   <string name="menu_terms_of_use">Warunki korzystania</string>
   <!--
@@ -140,7 +140,7 @@
 
     %1$s will be replaced by the app name (e.g. Firefox Focus)
   -->
-  <string name="preference_mozilla_summary">O programie %1$s, pomoc</string>
+  <string name="preference_mozilla_summary">O\u00a0programie %1$s, pomoc</string>
   <!-- Preference category for ad blocking and enhanced tracking protection settings -->
   <string name="preference_category_tracking_protection3">Wzmocniona ochrona przed śledzeniem</string>
   <!-- Preference category for settings related to controlling web content -->
@@ -203,6 +203,14 @@
   <string name="preference_autocomplete_add_example2" tools:ignore="BrandUsage">Przykład: mozilla.org</string>
   <!-- Confirmation "snackbar" shown after a new custom autocomplete URL has been added. -->
   <string name="preference_autocomplete_add_confirmation">Dodano nowy adres</string>
+  <!-- Content description of the button removing a URL from the list of custom autocomplete URLs. %1$s is the URL, for example "mozilla.org". -->
+  <string name="preference_autocomplete_remove_content_description">Usuń „%1$s”</string>
+  <!-- Accessibility action (for screen readers etc.) moving a URL one position up in the list of custom autocomplete URLs. -->
+  <string name="preference_autocomplete_move_up">Przesuń w\u00a0górę</string>
+  <!-- Accessibility action (for screen readers etc.) moving a URL one position down in the list of custom autocomplete URLs. -->
+  <string name="preference_autocomplete_move_down">Przesuń w\u00a0dół</string>
+  <!-- Announcement (for screen readers etc.) after a URL was moved with the "Move up" or "Move down" action in the list of custom autocomplete URLs. %1$d is the new position of the URL, starting at 1, and %2$d is the number of URLs in the list. -->
+  <string name="preference_autocomplete_moved_to_position">Przeniesiono na %1$d. pozycję z\u00a0%2$d</string>
   <!-- Menu item to remove existing autocomplete URLs. -->
   <string name="preference_autocomplete_menu_remove">Usuń</string>
   <!-- Content description (not visible, for screen readers etc.): Button that will delete all selected custom autocomplete URLs. -->
@@ -288,7 +296,7 @@
   <!-- Open Source Licenses page title. %s is the name of the app (for example "Firefox Focus" or "Firefox Klar"). -->
   <string name="open_source_licenses_title">%s | Biblioteki open source</string>
   <!-- Item in Preferences that shows the about page. %1$s is the name of the app (for example "Firefox Focus" or "Firefox Klar"). -->
-  <string name="preference_about">O programie %1$s</string>
+  <string name="preference_about">O\u00a0programie %1$s</string>
   <!-- Header for the list of installed search engines -->
   <string name="preference_choose_search_engine">Wybierz wyszukiwarkę</string>
   <!-- Action for restoring the default list of search engines -->
@@ -535,6 +543,8 @@
   <string name="preference_exceptions">Wyjątki</string>
   <!-- Description for the exceptions preference screen -->
   <string name="preference_exceptions_description">Blokowanie treści jest wyłączone dla tych stron.</string>
+  <!-- Content description of the button removing a website from the exception list. %1$s is the domain of the website, for example "mozilla.org". -->
+  <string name="preference_exceptions_remove_content_description">Usuń „%1$s”</string>
   <!-- Menu item to remove existing exceptions. -->
   <string name="preference_exceptions_menu_remove">Usuń</string>
   <!-- Button to remove all websites from the exception list -->

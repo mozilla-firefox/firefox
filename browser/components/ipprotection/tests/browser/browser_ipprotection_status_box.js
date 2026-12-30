@@ -264,7 +264,7 @@ add_task(async function test_generic_error() {
     bandwidthEl?.closest(".vpn-bottom-content"),
     "Bandwidth usage should be in the bottom content when error"
   );
-  checkBandwidth(bandwidthEl, expectedBandwidth);
+  await checkBandwidth(bandwidthEl, expectedBandwidth);
 
   await closePanel();
 });

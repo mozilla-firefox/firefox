@@ -14,13 +14,6 @@ const { BANDWIDTH } = ChromeUtils.importESModule(
 
 const BANDWIDTH_ENABLED_PREF = "browser.ipProtection.bandwidth.enabled";
 
-// Populate IPPProxyManager.usageInfo so that new windows can read bandwidth
-// data when initializing their panel. Without this, usageInfo is null because
-// no previous test has gone through the real proxy start flow.
-add_setup(async function () {
-  await IPPProxyManager.refreshUsage();
-});
-
 /**
  * Fires an IPPProxyManager:UsageChanged event with the given remaining/max bytes
  * and waits for IPPUsageHelper to process it.
@@ -49,10 +42,10 @@ async function fireUsageChanged(remaining, max) {
 }
 
 /**
- * Tests that a bandwidth warning triggered in one window is reflected in a
- * newly opened regular window.
+ * Tests that IPPUsageHelper enters the 75% warning state when 25% or less
+ * bandwidth remains.
  */
-add_task(async function test_bandwidth_warning_set_in_new_window() {
+add_task(async function test_usage_state_warning_75_percent() {
   const maxBytes = BANDWIDTH.MAX_IN_GB * BANDWIDTH.BYTES_IN_GB;
   // 25% remaining triggers WARNING_75_PERCENT
   const remainingWarning = maxBytes * BANDWIDTH.SECOND_THRESHOLD;
@@ -64,24 +57,6 @@ add_task(async function test_bandwidth_warning_set_in_new_window() {
     UsageStates.WARNING_75_PERCENT,
     "IPPUsageHelper should be in WARNING_75_PERCENT state"
   );
-
-  let newWindow = await BrowserTestUtils.openNewBrowserWindow();
-
-  let content = await openPanel({ unauthenticated: false }, newWindow);
-
-  Assert.ok(
-    content.state.bandwidthWarning,
-    "bandwidth warning should be set in new window after UsageChanged event"
-  );
-
-  let messageBar = content.shadowRoot.querySelector("ipprotection-message-bar");
-  Assert.ok(
-    messageBar,
-    "bandwidth warning message bar should be visible in new window"
-  );
-
-  await closePanel(newWindow);
-  await BrowserTestUtils.closeWindow(newWindow);
 
   // Reset IPPUsageHelper state
   await fireUsageChanged(maxBytes, maxBytes);
@@ -200,10 +175,10 @@ add_task(async function test_bandwidth_enabled_pref_tracks_entitlement() {
 });
 
 /**
- * Tests that a bandwidth warning triggered in one window is reflected in a
- * newly opened private window.
+ * Tests that IPPUsageHelper enters the 90% warning state when 10% or less
+ * bandwidth remains.
  */
-add_task(async function test_bandwidth_warning_set_in_new_private_window() {
+add_task(async function test_usage_state_warning_90_percent() {
   const maxBytes = BANDWIDTH.MAX_IN_GB * BANDWIDTH.BYTES_IN_GB;
   // 10% remaining triggers WARNING_90_PERCENT
   const remainingWarning = maxBytes * BANDWIDTH.THIRD_THRESHOLD;
@@ -215,26 +190,6 @@ add_task(async function test_bandwidth_warning_set_in_new_private_window() {
     UsageStates.WARNING_90_PERCENT,
     "IPPUsageHelper should be in WARNING_90_PERCENT state"
   );
-
-  let privateWindow = await BrowserTestUtils.openNewBrowserWindow({
-    private: true,
-  });
-
-  let content = await openPanel({ unauthenticated: false }, privateWindow);
-
-  Assert.ok(
-    content.state.bandwidthWarning,
-    "bandwidth warning should be set in new private window after UsageChanged event"
-  );
-
-  let messageBar = content.shadowRoot.querySelector("ipprotection-message-bar");
-  Assert.ok(
-    messageBar,
-    "bandwidth warning message bar should be visible in new private window"
-  );
-
-  await closePanel(privateWindow);
-  await BrowserTestUtils.closeWindow(privateWindow);
 
   // Reset IPPUsageHelper state
   await fireUsageChanged(maxBytes, maxBytes);

@@ -17,6 +17,8 @@ const lazy = XPCOMUtils.declareLazy({
   AccessService:
     "moz-src:///browser/components/aiwindow/models/AccessService.sys.mjs",
   bypassFirefoxToU: { pref: "termsofuse.bypassNotification" },
+  FxaAuthProviderImpl:
+    "moz-src:///browser/components/aiwindow/models/auth/FxaAuthProviderImpl.sys.mjs",
   guestRefusal: {
     pref: PREF_GUEST_REFUSAL,
   },
@@ -206,9 +208,11 @@ class AuthProviderSingleton extends EventTarget {
    * @param {object} options
    * @param {string} options.reason Why access was denied, recorded on
    *   signin_flow_started
+   * @param {AuthProviderImpl} [options.authProvider] The provider to sign in
+   *   with, instead of the current one
    * @returns {Promise<boolean>} Whether the user signed in successfully
    */
-  async runSignInFlow(browser, { reason }) {
+  async runSignInFlow(browser, { reason, authProvider }) {
     this.#dispatch("SignInFlowStarted", { reason });
 
     let outcome = "abandoned";
@@ -216,13 +220,13 @@ class AuthProviderSingleton extends EventTarget {
       // Checked here as well as inside the sign-in flow so that a blocked
       // flow, where the sign-in page is never shown, is distinguishable from
       // one the user abandoned. Both make signIn return false.
-      const impl = await this.#selector.getImpl();
-      if (!(await impl.canSignIn())) {
+      authProvider ??= await this.#selector.getImpl();
+      if (!(await authProvider.canSignIn())) {
         outcome = "blocked";
         return false;
       }
 
-      const didSignIn = await impl.signIn(browser);
+      const didSignIn = await authProvider.signIn(browser);
       if (didSignIn) {
         outcome = "completed";
       }
@@ -233,6 +237,25 @@ class AuthProviderSingleton extends EventTarget {
       throw error;
     } finally {
       this.#dispatch("SignInFlowCompleted", { outcome });
+    }
+  }
+
+  /**
+   * Runs the Mozilla account sign-in flow, even for a guest, so a guest can get
+   * past limits that only apply to guests.
+   *
+   * @param {Browser} browser
+   * @returns {Promise<boolean>} Whether the user signed in successfully
+   */
+  async promptMozillaAccountSignIn(browser) {
+    const authProvider = new lazy.FxaAuthProviderImpl();
+    try {
+      return await this.runSignInFlow(browser, {
+        reason: "signed_out",
+        authProvider,
+      });
+    } finally {
+      authProvider.uninit();
     }
   }
 

@@ -131,6 +131,8 @@ const lazy = XPCOMUtils.declareLazy({
   tabManagementService:
     "moz-src:///browser/components/aiwindow/ui/modules/TabManagementService.sys.mjs",
   maxChatTurns: { pref: "browser.smartwindow.chat.maxTurns" },
+  nextDailyBudgetReset:
+    "moz-src:///browser/components/aiwindow/models/MLPAErrors.sys.mjs",
   log() {
     return console.createInstance({
       logModule: "AIWindow",
@@ -270,6 +272,8 @@ const ERROR_TELEMETRY_NAME_BY_CODE = {
   [ERROR_CODES.UPSTREAM_RATE_LIMIT]: "upstreamRateLimit",
   [ERROR_CODES.FASTLY_WAF_RATE_LIMIT]: "fastlyWafRateLimit",
   [ERROR_CODES.FASTLY_BLOCKED]: "fastlyBlocked",
+  [ERROR_CODES.GUEST_POOL_BUDGET_EXCEEDED]: "guestPoolBudgetExceeded",
+  [ERROR_CODES.GUESTS_DISABLED]: "guestsDisabled",
 };
 
 // Fastly errors don't have the error attribute; map the 406 to fastlyBlocked.
@@ -2216,7 +2220,7 @@ export class AIWindow extends MozLitElement {
       smartbar.id = "ai-window-smartbar";
       smartbar.setAttribute("sap-name", "smartbar");
       smartbar.setAttribute("pageproxystate", "invalid");
-      smartbar.setAttribute("popover", "manual");
+      smartbar.setAttribute("role", "group");
       smartbar.classList.add("smartbar", "urlbar");
 
       // Listen before appending to DOM since the event fires synchronously
@@ -3886,13 +3890,20 @@ export class AIWindow extends MozLitElement {
 
   #handleError(error) {
     console.error(error);
+    const errorCode = getErrorCode(error);
+    const isGuest = lazy.AuthProvider.currentProviderName === "guest";
     const newErrorMessage = {
       role: "",
       content: {
         isError: true,
-        error: getErrorCode(error),
+        error: errorCode,
         httpStatus: error.status ?? 0,
         clientReason: error.clientReason,
+        isGuest,
+        resetTime:
+          isGuest && errorCode === ERROR_CODES.BUDGET_EXCEEDED
+            ? lazy.nextDailyBudgetReset()
+            : undefined,
       },
     };
     this.#dispatchMessageToChatContent(newErrorMessage);

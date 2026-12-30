@@ -106,11 +106,15 @@ export class GetPageContent {
    * `accessDenied` is set on a failure that the conversation's security
    * properties refused, as opposed to a page that could not be read.
    * `timedOut` is set when loading the page or extracting its content times out.
+   * `errorType` is the kind of failure, for telemetry. Set on every failure.
+   * `durationMs` is how long this page took, as pages are read in parallel.
    *
    * @param {object} toolParams
    * @param {string[]} toolParams.url_list
    * @param {AbortSignal} [toolParams.signal] - Cancels in-flight extractions
    *   (and tears down any headless browser) when it aborts.
+   * @param {AbortSignal} [toolParams.stopSignal] - Reads that fail after it
+   *   aborts get the "aborted" errorType. Unlike `signal`, cancels nothing.
    * @param {number} [toolParams.settleDelayMs] - Extra wait for headless loads.
    * @param {number} [toolParams.loadTimeoutMs] - How long a headless load
    *   may take, in place of the default.
@@ -120,10 +124,19 @@ export class GetPageContent {
    *   missing when the read failed.
    * @param {ChatConversation} conversation
    * @returns {Promise<Array<{url: ?string, ok: boolean, content: string,
-   *   accessDenied?: true, timedOut?: true, metadata?: StructuredMetadata}>>}
+   *   durationMs: number, accessDenied?: true, timedOut?: true,
+   *   errorType?: "timeout"|"blocked"|"not_allowed"|"invalid_url"|"no_content"|"aborted"|"other",
+   *   metadata?: StructuredMetadata}>>}
    */
   static async getPageContent(
-    { url_list, signal, settleDelayMs, loadTimeoutMs, includeMetadata = false },
+    {
+      url_list,
+      signal,
+      stopSignal,
+      settleDelayMs,
+      loadTimeoutMs,
+      includeMetadata = false,
+    },
     conversation
   ) {
     // Sanitize the inputs from the language model:
@@ -132,6 +145,8 @@ export class GetPageContent {
         {
           url: null,
           ok: false,
+          errorType: "other",
+          durationMs: 0,
           content: "Error: the url_list argument must be an array of strings.",
         },
       ];
@@ -155,68 +170,85 @@ export class GetPageContent {
     // all of the conversations and collect a new Set of mentions.
     const mentionedUrls = conversation.getAllMentionURLs();
 
-    const results = await Promise.all(
-      url_list.map(async (url, index) => {
-        if (!isAllowedURLProtocol(url) && !isSmartPageURL(URL.parse(url))) {
-          return { url, ok: false, content: "This URL is not allowed: " + url };
-        }
-        const startTime = ChromeUtils.now();
-        try {
-          const { ok, content, accessDenied, metadata } =
-            await GetPageContent.#getPageContentsForSingleURL(
-              url,
-              mentionedUrls,
-              conversation,
-              signal,
-              settleDelayMs,
-              loadTimeoutMs,
-              includeMetadata
-            );
-          ChromeUtils.addProfilerMarker(
-            "SmartWindow",
-            { startTime },
-            `Tool:get_page_content(${url})`
-          );
-          return {
+    const unlessStopped = errorType =>
+      stopSignal?.aborted ? "aborted" : errorType;
+
+    const startTime = ChromeUtils.now();
+    const reads = url_list.map(async (url, index) => {
+      if (!isAllowedURLProtocol(url) && !isSmartPageURL(URL.parse(url))) {
+        return {
+          url,
+          ok: false,
+          errorType: URL.canParse(url) ? "not_allowed" : "invalid_url",
+          content: "This URL is not allowed: " + url,
+        };
+      }
+      try {
+        const { ok, content, accessDenied, errorType, metadata } =
+          await GetPageContent.#getPageContentsForSingleURL(
             url,
-            ok,
-            content,
-            ...(accessDenied && { accessDenied }),
-            ...(metadata && { metadata }),
-          };
-        } catch (error) {
-          if (signal?.aborted) {
-            return {
-              url,
-              ok: false,
-              content: `Content from ${url_list[index]}:\n\n(Page read canceled after a timeout — answer using the results you have.)`,
-            };
-          }
-          if (error?.name === "TimeoutError") {
-            lazy.console.log("[Tool] getPageContent timed out", error);
-            return {
-              url,
-              ok: false,
-              timedOut: true,
-              content: `The page at ${url_list[index]} did not finish loading in time, so its content is unavailable. Do not retry it.`,
-            };
-          }
-          if (error?.name === "BlockedError") {
-            lazy.console.log("[Tool] getPageContent was blocked", error);
-            return {
-              url,
-              ok: false,
-              content: `The page at ${url_list[index]} appears to block automated access (e.g. a bot-detection challenge), so its content is unavailable. Do not retry it.`,
-            };
-          }
-          console.error(error);
+            mentionedUrls,
+            conversation,
+            signal,
+            settleDelayMs,
+            loadTimeoutMs,
+            includeMetadata
+          );
+        ChromeUtils.addProfilerMarker(
+          "SmartWindow",
+          { startTime },
+          `Tool:get_page_content(${url})`
+        );
+        return {
+          url,
+          ok,
+          content,
+          ...(accessDenied && { accessDenied }),
+          ...(!ok && { errorType: unlessStopped(errorType) }),
+          ...(metadata && { metadata }),
+        };
+      } catch (error) {
+        if (signal?.aborted) {
           return {
             url,
             ok: false,
-            content: `Could not retrieve the content for the page: ${url_list[index]}`,
+            errorType: "aborted",
+            content: `Content from ${url_list[index]}:\n\n(Page read canceled after a timeout — answer using the results you have.)`,
           };
         }
-      })
+        if (error?.name === "TimeoutError") {
+          lazy.console.log("[Tool] getPageContent timed out", error);
+          return {
+            url,
+            ok: false,
+            timedOut: true,
+            errorType: unlessStopped("timeout"),
+            content: `The page at ${url_list[index]} did not finish loading in time, so its content is unavailable. Do not retry it.`,
+          };
+        }
+        if (error?.name === "BlockedError") {
+          lazy.console.log("[Tool] getPageContent was blocked", error);
+          return {
+            url,
+            ok: false,
+            errorType: unlessStopped("blocked"),
+            content: `The page at ${url_list[index]} appears to block automated access (e.g. a bot-detection challenge), so its content is unavailable. Do not retry it.`,
+          };
+        }
+        console.error(error);
+        return {
+          url,
+          ok: false,
+          errorType: unlessStopped("other"),
+          content: `Could not retrieve the content for the page: ${url_list[index]}`,
+        };
+      }
+    });
+    const results = await Promise.all(
+      reads.map(async read => ({
+        ...(await read),
+        durationMs: Math.round(ChromeUtils.now() - startTime),
+      }))
     );
     lazy.console.log("[Tool] getPageContent", results);
 
@@ -275,6 +307,7 @@ export class GetPageContent {
    * @param {boolean} [includeMetadata]
    *
    * @returns {Promise<{ok: boolean, content: string, accessDenied?: true,
+   *   errorType?: "not_allowed"|"no_content"|"other",
    *   metadata?: StructuredMetadata}>}
    *   ok is false when content is a failure description rather than page text.
    */
@@ -302,6 +335,7 @@ export class GetPageContent {
       if (!currentWindowContext) {
         return {
           ok: false,
+          errorType: "other",
           content: `Cannot access content from the following webpage:\n - Title: ${sanitizeUntrustedContent(tab.label)}\n - URL: ${url}.`,
         };
       }
@@ -354,6 +388,7 @@ export class GetPageContent {
       return {
         ok: false,
         accessDenied: true,
+        errorType: "not_allowed",
         content:
           `Access is not allowed for ${url} because of untrusted and private content ` +
           "in the conversation.",
@@ -392,7 +427,7 @@ export class GetPageContent {
    * @param {TraceId} [traceId] - Correlates this extraction with the enclosing
    *   headless-extractor profiler marker.
    * @returns {Promise<{ok: boolean, content: string,
-   *   metadata?: StructuredMetadata}>}
+   *   errorType?: "no_content"|"other", metadata?: StructuredMetadata}>}
    *  A promise resolving to a formatted string containing the page content
    *  with mode and label information, or (with ok false) a failure message
    *  if no content is available.
@@ -426,6 +461,7 @@ export class GetPageContent {
     if (!extraction) {
       return {
         ok: false,
+        errorType: "other",
         content: `get_page_content returned no content for ${label}.`,
       };
     }
@@ -442,6 +478,7 @@ export class GetPageContent {
     if (!text?.trim()) {
       return {
         ok: false,
+        errorType: "no_content",
         content: `get_page_content returned no content for ${label}.`,
       };
     }

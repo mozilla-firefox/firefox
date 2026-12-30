@@ -32,7 +32,4 @@ enum class AddShortcutEntryPoint(val value: String) {
 
     /** The flow was started from the page menu. */
     PAGE_MENU("page_menu"),
-
-    /** The flow was started from the shortcuts library screen. */
-    SHORTCUTS_LIBRARY("shortcuts_library"),
 }

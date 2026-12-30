@@ -9,10 +9,7 @@ import {
   BANDWIDTH,
   LINKS,
 } from "chrome://browser/content/ipprotection/ipprotection-constants.mjs";
-import {
-  countryName,
-  formatRemainingBandwidth,
-} from "chrome://browser/content/ipprotection/ipprotection-utils.mjs";
+import { countryName } from "chrome://browser/content/ipprotection/ipprotection-utils.mjs";
 
 const lazy = {};
 
@@ -73,8 +70,6 @@ export default class IPProtectionContentElement extends MozLitElement {
     state: { type: Object, attribute: false },
     _messageDismissed: { type: Boolean, state: true },
   };
-
-  #prevBandwidthWarning = false;
 
   constructor() {
     super();
@@ -197,20 +192,6 @@ export default class IPProtectionContentElement extends MozLitElement {
     if (event.type === "ipprotection-message-bar:user-dismissed") {
       this._messageDismissed = true;
       this.state.error = "";
-
-      if (this.state.bandwidthWarning) {
-        const threshold = Services.prefs.getIntPref(
-          "browser.ipProtection.bandwidthThreshold",
-          0
-        );
-        this.dispatchEvent(
-          new CustomEvent("IPProtection:DismissBandwidthWarning", {
-            bubbles: true,
-            composed: true,
-            detail: { threshold },
-          })
-        );
-      }
     }
   }
 
@@ -296,16 +277,6 @@ export default class IPProtectionContentElement extends MozLitElement {
     if (this.state.error) {
       this._messageDismissed = false;
     }
-
-    // Reset dismissed state when a higher bandwidth threshold is crossed.
-    if (
-      this.state.bandwidthWarning &&
-      !this.#prevBandwidthWarning &&
-      this._messageDismissed
-    ) {
-      this._messageDismissed = false;
-    }
-    this.#prevBandwidthWarning = !!this.state.bandwidthWarning;
   }
 
   handleLocationButtonClick(e) {
@@ -365,25 +336,9 @@ export default class IPProtectionContentElement extends MozLitElement {
     let messageId;
     let messageLink;
     let messageLinkl10nId;
-    let messageLinkL10nArgs;
     let messageType = "info";
 
-    if (this.state.bandwidthWarning && this.state.bandwidthUsage) {
-      messageType = "warning";
-      const { value: usageLeft, useGB } = formatRemainingBandwidth(
-        this.state.bandwidthUsage.remaining
-      );
-      const maxUsage = this.state.bandwidthUsage.max / BANDWIDTH.BYTES_IN_GB;
-
-      messageId = useGB
-        ? "ipprotection-message-bandwidth-warning"
-        : "ipprotection-message-bandwidth-warning-mb";
-
-      messageLinkL10nArgs = JSON.stringify({
-        usageLeft,
-        maxUsage,
-      });
-    } else if (this.state.onboardingMessage) {
+    if (this.state.onboardingMessage) {
       messageId = this.state.onboardingMessage;
       messageType = "infoLink";
 
@@ -408,8 +363,6 @@ export default class IPProtectionContentElement extends MozLitElement {
         .messageId=${ifDefined(messageId)}
         .messageLink=${ifDefined(messageLink)}
         .messageLinkl10nId=${ifDefined(messageLinkl10nId)}
-        .messageLinkL10nArgs=${ifDefined(messageLinkL10nArgs)}
-        .bandwidthUsage=${ifDefined(this.state.bandwidthUsage)}
       ></ipprotection-message-bar>
     `;
   }
@@ -432,7 +385,7 @@ export default class IPProtectionContentElement extends MozLitElement {
 
   #showTopMessageBar() {
     return (
-      (this.state.onboardingMessage || this.state.bandwidthWarning) &&
+      this.state.onboardingMessage &&
       !this._messageDismissed &&
       !this.state.unauthenticated &&
       !this.state.paused &&
@@ -505,20 +458,27 @@ export default class IPProtectionContentElement extends MozLitElement {
       return null;
     }
 
-    if (this.state.hasUpgraded) {
-      return html`<span
-        class="unlimited-bandwidth"
-        data-l10n-id="ipprotection-unlimited-bandwidth-upgraded"
-      ></span>`;
-    }
+    const label = this.state.hasUpgraded
+      ? html`<span
+          class="unlimited-bandwidth-label"
+          data-l10n-id="ipprotection-unlimited-bandwidth-upgraded"
+        ></span>`
+      : html`<span
+          class="unlimited-bandwidth-label"
+          data-l10n-id="ipprotection-unlimited-bandwidth-promo"
+          data-l10n-args=${JSON.stringify({
+            endDate: PROMO_END_DATE.getTime(),
+          })}
+        ></span>`;
 
-    return html`<span
-      class="unlimited-bandwidth"
-      data-l10n-id="ipprotection-unlimited-bandwidth-promo"
-      data-l10n-args=${JSON.stringify({
-        endDate: PROMO_END_DATE.getTime(),
-      })}
-    ></span>`;
+    return html`<div class="unlimited-bandwidth">
+      <img
+        class="unlimited-bandwidth-icon"
+        src="chrome://browser/content/ipprotection/assets/unlimited-20.svg"
+        role="presentation"
+      />
+      ${label}
+    </div>`;
   }
 
   upgradeTemplate() {
