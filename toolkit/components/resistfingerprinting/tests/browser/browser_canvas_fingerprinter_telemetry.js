@@ -82,3 +82,22 @@ add_task(async function test_canvas_fingerprinting_telemetry() {
 
   await clearTelemetry();
 });
+
+add_task(async function test_canvas_fingerprinting_telemetry_placeholder() {
+  // Under full RFP the page has no canvas permission, so its extraction only
+  // gets placeholder data. The attempt is still reported.
+  await SpecialPowers.pushPrefEnv({
+    set: [["privacy.resistFingerprinting", true]],
+  });
+  let promiseWindowDestroyed = BrowserUtils.promiseObserved(
+    "window-global-destroyed"
+  );
+
+  await BrowserTestUtils.withNewTab(TEST_PAGE_FINGERPRINTER, async _ => {});
+
+  await promiseWindowDestroyed;
+  await checkLabeledCounter(GLEAN_METRIC, KEY_KNOWN_TEXT, 1);
+
+  await clearTelemetry();
+  await SpecialPowers.popPrefEnv();
+});
