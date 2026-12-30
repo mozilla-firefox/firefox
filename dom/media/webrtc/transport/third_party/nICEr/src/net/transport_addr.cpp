@@ -528,6 +528,16 @@ int nr_transport_addr_check_compatibility(const nr_transport_addr *addr1, const 
         return(1);
       }
     }
+    // Note: We do not check loopback here. This is because doing so breaks the
+    // IPv6 TURN redirect test in CI. This is because we must have a fake TURN
+    // address that is *different* from the real one, and the real one *must* be
+    // ::1 because CI doesn't let us use anything else (real IPv6 only work for
+    // UDP because Necko interprets our real IPv6 address as non-local and
+    // barfs, and link-local don't work at all). Having both ::1 and some real
+    // IPv6 address be usable with the same local socket requires not being
+    // picky about loopback-or-not. That test doesn't *actually* require the
+    // first hop to work, since the NAT simulator is intercepting, so we don't
+    // actually need routability here.
     return(0);
   }
 

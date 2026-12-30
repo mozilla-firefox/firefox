@@ -61,17 +61,24 @@ function PC_REMOTE_WAIT_FOR_ICE_CHECKING(test) {
   }
 }
 
-runNetworkTest(() => {
-  var test = new PeerConnectionTest();
-  test.setMediaConstraints([{audio: true}], [{audio: true}]);
-  test.chain.replace("PC_LOCAL_SETUP_ICE_HANDLER", PC_LOCAL_SETUP_NULL_ICE_HANDLER);
-  test.chain.replace("PC_REMOTE_SETUP_ICE_HANDLER", PC_REMOTE_SETUP_NULL_ICE_HANDLER);
-  test.chain.insertAfter("PC_REMOTE_SETUP_NULL_ICE_HANDLER", PC_LOCAL_WAIT_FOR_ICE_CHECKING);
-  test.chain.insertAfter("PC_LOCAL_WAIT_FOR_ICE_CHECKING", PC_REMOTE_WAIT_FOR_ICE_CHECKING);
-  test.chain.removeAfter("PC_LOCAL_SET_REMOTE_DESCRIPTION");
-  test.chain.append([PC_REMOTE_ADD_FAKE_ICE_CANDIDATE, PC_LOCAL_ADD_FAKE_ICE_CANDIDATE,
-	PC_LOCAL_CLOSE_DURING_ICE, PC_REMOTE_CLOSE_DURING_ICE]);
-  return test.run();
+runNetworkTest(async () => {
+  // Fake candidates are not loopback, and we want to pair with them, so we
+  // need non-loopback host candidates.
+  await withPrefs(
+    [['media.peerconnection.ice.loopback', false]],
+    async () => {
+      var test = new PeerConnectionTest();
+      test.setMediaConstraints([{audio: true}], [{audio: true}]);
+      test.chain.replace("PC_LOCAL_SETUP_ICE_HANDLER", PC_LOCAL_SETUP_NULL_ICE_HANDLER);
+      test.chain.replace("PC_REMOTE_SETUP_ICE_HANDLER", PC_REMOTE_SETUP_NULL_ICE_HANDLER);
+      test.chain.insertAfter("PC_REMOTE_SETUP_NULL_ICE_HANDLER", PC_LOCAL_WAIT_FOR_ICE_CHECKING);
+      test.chain.insertAfter("PC_LOCAL_WAIT_FOR_ICE_CHECKING", PC_REMOTE_WAIT_FOR_ICE_CHECKING);
+      test.chain.removeAfter("PC_LOCAL_SET_REMOTE_DESCRIPTION");
+      test.chain.append([PC_REMOTE_ADD_FAKE_ICE_CANDIDATE, PC_LOCAL_ADD_FAKE_ICE_CANDIDATE,
+            PC_LOCAL_CLOSE_DURING_ICE, PC_REMOTE_CLOSE_DURING_ICE]);
+      return test.run();
+    }
+  );
 });
 </script>
 </pre>

@@ -8,6 +8,15 @@
 <script>
 'use strict';
 
+async function withPrefs(prefs, func) {
+  await SpecialPowers.pushPrefEnv({ set: prefs });
+  try {
+    return await func();
+  } finally {
+    await SpecialPowers.popPrefEnv();
+  }
+}
+
 // Our ICE stack follows RFC 5245: when candidates aren't trickled, only the
 // first m-section's transport starts checking, and the rest stay frozen until
 // one of its pairs succeeds. These tests point the first m-section at an
@@ -106,38 +115,45 @@ async function assertReachesState(t, transport, state, ms, description) {
 // the black hole, and waits until the first transport is checking and the
 // rest have not started.
 async function connectWithStuckFirstTransport(t, kinds) {
-  const pc1 = new RTCPeerConnection({bundlePolicy: 'max-compat'});
-  const pc2 = new RTCPeerConnection({bundlePolicy: 'max-compat'});
-  t.add_cleanup(() => {
-    pc1.close();
-    pc2.close();
-  });
-  for (const kind of kinds) {
-    pc1.addTransceiver(kind);
-  }
+  // This test uses TEST-NET, which means we need to use real IP addresses;
+  // nICEr refuses to even try pairing loopback with non-loopback, so we
+  // disable loopback, which causes us to fall back to the default route.
+  return await withPrefs(
+    [["media.peerconnection.ice.loopback", false]],
+    async () => {
+      const pc1 = new RTCPeerConnection({bundlePolicy: 'max-compat'});
+      const pc2 = new RTCPeerConnection({bundlePolicy: 'max-compat'});
+      t.add_cleanup(() => {
+        pc1.close();
+        pc2.close();
+      });
+      for (const kind of kinds) {
+        pc1.addTransceiver(kind);
+      }
 
-  await gather(pc1);
-  const offer = pc1.localDescription;
-  // max-compat allows answerer to not do bundle, but Firefox never makes that
-  // choice; strip out the bundle stuff to force the issue.
-  await pc2.setRemoteDescription(
-    {type: 'offer', sdp: sabotageFirstMsection(stripBundle(offer.sdp))});
-  await gather(pc2);
-  const answer = pc2.localDescription;
-  await pc1.setRemoteDescription(
-    {type: 'answer', sdp: sabotageFirstMsection(answer.sdp)});
+      await gather(pc1);
+      const offer = pc1.localDescription;
+      // max-compat allows answerer to not do bundle, but Firefox never makes that
+      // choice; strip out the bundle stuff to force the issue.
+      await pc2.setRemoteDescription(
+        {type: 'offer', sdp: sabotageFirstMsection(stripBundle(offer.sdp))});
+      await gather(pc2);
+      const answer = pc2.localDescription;
+      await pc1.setRemoteDescription(
+        {type: 'answer', sdp: sabotageFirstMsection(answer.sdp)});
 
-  for (const pc of [pc1, pc2]) {
-    const [first, ...rest] = iceTransports(pc);
-    assert_equals(new Set([first, ...rest]).size, kinds.length,
-      'each m-section has its own transport');
-    await assertReachesState(t, first, 'checking', 5000,
-      'first transport is checking');
-    for (const transport of rest) {
-      assert_equals(transport.state, 'new', 'later transport has not started');
-    }
-  }
-  return [pc1, pc2];
+      for (const pc of [pc1, pc2]) {
+        const [first, ...rest] = iceTransports(pc);
+        assert_equals(new Set([first, ...rest]).size, kinds.length,
+          'each m-section has its own transport');
+        await assertReachesState(t, first, 'checking', 5000,
+          'first transport is checking');
+        for (const transport of rest) {
+          assert_equals(transport.state, 'new', 'later transport has not started');
+        }
+      }
+      return [pc1, pc2];
+    });
 }
 
 promise_test(async t => {

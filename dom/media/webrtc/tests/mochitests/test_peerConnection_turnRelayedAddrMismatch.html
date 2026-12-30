@@ -92,9 +92,16 @@
   ];
 
   runNetworkTest(async () => {
+    // The bogus TURN addr we're using is TEST-NET, and nICEr will not pair
+    // loopback candidates (local or remote) with it because it knows those
+    // can't route to/from anywhere other than loopback. So we have to ensure
+    // we use real IP addresses here, to avoid that filtering. Because we load
+    // the test code from loopback, our host candidates will be restricted to
+    // loopback unless we disable it, which causes us to fall back to the
+    // default route.
     await withPrefs(
         [['media.peerconnection.ice.obfuscate_host_addresses', false],
-        ['media.peerconnection.ice.loopback', true],
+        ['media.peerconnection.ice.loopback', false],
         ['media.getusermedia.insecure.enabled', true]],
       async () => {
         for (const test of tests) {
