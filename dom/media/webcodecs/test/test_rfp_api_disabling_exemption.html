@@ -52,17 +52,20 @@ add_setup(async () => {
       ["dom.media.webcodecs.image-decoder.enabled", true],
       ["privacy.fingerprintingProtection", true],
       ["privacy.fingerprintingProtection.overrides", "-AllTargets,+WebCodecs"],
-      ["privacy.resistFingerprinting.exemptedDomains", location.hostname]
     ],
   });
 });
 
 add_task(async () => {
-  is(enabledAPIs().length, apis.length, true, "All WebCodecs APIs should be disabled");
+  is(
+    enabledAPIs().length,
+    apis.length,
+    "All WebCodecs APIs should be enabled in an exempted document"
+  );
   is(
     (await enabledAPIsWorker()).length,
     apis.length,
-    "All WebCodecs APIs should be disabled in workers too"
+    "All WebCodecs APIs should be enabled in its workers too"
   );
 });
 </script>

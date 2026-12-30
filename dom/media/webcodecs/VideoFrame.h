@@ -101,7 +101,7 @@ class VideoFrame final : public nsISupports,
   JSObject* WrapObject(JSContext* aCx,
                        JS::Handle<JSObject*> aGivenProto) override;
 
-  static bool PrefEnabled(JSContext* aCx, JSObject* aObj = nullptr);
+  static bool PrefEnabled(JSContext* aCx, JSObject* aObj);
 
   static already_AddRefed<VideoFrame> Constructor(
       const GlobalObject& aGlobal, HTMLImageElement& aImageElement,

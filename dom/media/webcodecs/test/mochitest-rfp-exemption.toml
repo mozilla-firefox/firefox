@@ -1,0 +1,13 @@
+[DEFAULT]
+subsuite = "media"
+tags = "webcodecs"
+# A document's exemption is decided when its top-level page loads, before a
+# test can push prefs, so the exempted domain is set for the whole run.
+prefs = [
+  "dom.media.webcodecs.enabled=true",
+  "dom.media.webcodecs.image-decoder.enabled=true",
+  "privacy.resistFingerprinting.exemptedDomains=example.com",
+]
+
+["test_rfp_api_disabling_exemption.html"]
+scheme = "https"

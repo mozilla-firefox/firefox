@@ -632,7 +632,7 @@ class nsRFPService final : public nsIObserver, public nsIRFPService {
 
   static bool ExposeWebCodecsAPI(JSContext* aCx, JSObject* aObj);
   static bool ExposeWebCodecsAPIImageDecoder(JSContext* aCx, JSObject* aObj);
-  static bool IsWebCodecsRFPTargetEnabled(JSContext* aCx);
+  static bool IsWebCodecsRFPTargetEnabled(JSObject* aObj);
 
   static uint32_t CollapseMaxTouchPoints(uint32_t aMaxTouchPoints);
 

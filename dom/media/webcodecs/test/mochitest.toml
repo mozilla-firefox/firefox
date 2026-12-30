@@ -63,9 +63,6 @@ scheme = "https"
 ["test_rfp_api_disabling_enabled.html"]
 scheme = "https"
 
-["test_rfp_api_disabling_exemption.html"]
-scheme = "https"
-
 ["test_track_getNativeSizes.html"]
 scheme = "https"
 

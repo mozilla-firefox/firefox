@@ -3355,7 +3355,7 @@ bool nsRFPService::ExposeWebCodecsAPI(JSContext* aCx, JSObject* aObj) {
     return false;
   }
 
-  return !IsWebCodecsRFPTargetEnabled(aCx);
+  return !IsWebCodecsRFPTargetEnabled(aObj);
 }
 
 /* static */
@@ -3365,35 +3365,15 @@ bool nsRFPService::ExposeWebCodecsAPIImageDecoder(JSContext* aCx,
     return false;
   }
 
-  return !IsWebCodecsRFPTargetEnabled(aCx);
+  return !IsWebCodecsRFPTargetEnabled(aObj);
 }
 
 /* static */
-bool nsRFPService::IsWebCodecsRFPTargetEnabled(JSContext* aCx) {
-  if (!nsContentUtils::ShouldResistFingerprinting("Efficiency check",
-                                                  RFPTarget::WebCodecs)) {
-    return false;
-  }
+bool nsRFPService::IsWebCodecsRFPTargetEnabled(JSObject* aObj) {
+  nsCOMPtr<nsIGlobalObject> global = aObj ? xpc::NativeGlobal(aObj) : nullptr;
 
-  // We know that the RFPTarget::WebCodecs is enabled, check if principal
-  // is exempted.
-
-  if (NS_WARN_IF(!aCx)) {
-    MOZ_LOG(gResistFingerprintingLog, LogLevel::Warning,
-            ("nsRFPService::IsWebCodecsRFPTargetEnabled called with null "
-             "JSContext"));
-    return true;
-  }
-
-  // Once bug 1973966 is resolved, we can replace this section with just
-  // nsIPrincipal* principal = nsContentUtils::SubjectPrincipal(aCx);
-  JS::Realm* realm = js::GetContextRealm(aCx);
-  MOZ_ASSERT(realm);
-  JSPrincipals* principals = JS::GetRealmPrincipals(realm);
-  nsIPrincipal* principal = nsJSPrincipals::get(principals);
-
-  return nsContentUtils::ShouldResistFingerprinting_dangerous(
-      principal, "Principal is the best context we have", RFPTarget::WebCodecs);
+  return nsContentUtils::ShouldResistFingerprinting(global,
+                                                    RFPTarget::WebCodecs);
 }
 
 uint32_t nsRFPService::CollapseMaxTouchPoints(uint32_t aMaxTouchPoints) {

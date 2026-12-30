@@ -5,7 +5,10 @@
 with Files("*"):
     BUG_COMPONENT = ("Core", "Audio/Video: Web Codecs")
 
-MOCHITEST_MANIFESTS += ["test/mochitest.toml"]
+MOCHITEST_MANIFESTS += [
+    "test/mochitest-rfp-exemption.toml",
+    "test/mochitest.toml",
+]
 CRASHTEST_MANIFESTS += ["crashtests/crashtests.list"]
 
 TEST_DIRS += ["gtest"]
