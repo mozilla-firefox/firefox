@@ -287,17 +287,14 @@ nsresult FileReader::DoReadData(uint64_t aCount) {
 
   if (mDataFormat == FILE_AS_BINARY) {
     // Continuously update our binary string as data comes in
-    CheckedInt<uint64_t> size{mResult.Length()};
+    CheckedInt<uint32_t> size{mDataLen};
     size += aCount;
 
-    if (!size.isValid() || size.value() > UINT32_MAX || size.value() > mTotal) {
+    if (!size.isValid() || size.value() > mResult.Length()) {
       return NS_ERROR_OUT_OF_MEMORY;
     }
 
-    uint32_t lenBeforeRead = mResult.Length();
-    MOZ_ASSERT(lenBeforeRead == mDataLen, "unexpected mResult length");
-
-    mResult.SetLength(lenBeforeRead + aCount);
+    uint32_t lenBeforeRead = mDataLen;
     char16_t* currentPos = mResult.BeginWriting() + lenBeforeRead;
 
     if (NS_InputStreamIsBuffered(mAsyncStream)) {
@@ -332,7 +329,6 @@ nsresult FileReader::DoReadData(uint64_t aCount) {
     }
 
     MOZ_ASSERT(size.value() == lenBeforeRead + bytesRead);
-    mResult.Truncate(size.value());
   } else {
     CheckedInt<uint64_t> size = mDataLen;
     size += aCount;
@@ -375,15 +371,12 @@ void FileReader::ReadFileContent(Blob& aBlob, const nsAString& aCharset,
 
   mError = nullptr;
 
-  SetDOMStringToNull(mResult);
-  mResultArrayBuffer = nullptr;
-
   mAsyncStream = nullptr;
 
   mTransferred = 0;
   mTotal = 0;
   mReadyState = EMPTY;
-  FreeFileData();
+  FreeFileDataAndResult();
 
   mBlob = &aBlob;
   mDataFormat = aDataFormat;
@@ -410,14 +403,21 @@ void FileReader::ReadFileContent(Blob& aBlob, const nsAString& aCharset,
     return;
   }
 
+  CheckedInt<size_t> size(mTotal);
+  if (!size.isValid()) {
+    aRv.Throw(NS_ERROR_OUT_OF_MEMORY);
+    return;
+  }
+
   // Binary Format doesn't need a post-processing of the data. Everything is
   // written directly into mResult.
-  if (mDataFormat != FILE_AS_BINARY) {
-    CheckedInt<size_t> size(mTotal);
-    if (!size.isValid()) {
+  if (mDataFormat == FILE_AS_BINARY) {
+    if (!mResult.SetLength(size.value(), fallible)) {
+      NS_WARNING("Preallocation failed for ReadFileData");
       aRv.Throw(NS_ERROR_OUT_OF_MEMORY);
       return;
     }
+  } else {
     if (mDataFormat == FILE_AS_ARRAYBUFFER) {
       mFileData = js_pod_malloc<char>(size.value());
     } else {
@@ -434,7 +434,7 @@ void FileReader::ReadFileContent(Blob& aBlob, const nsAString& aCharset,
   mAsyncWaitRunnable = new AsyncWaitRunnable(this);
   aRv = NS_DispatchToCurrentThread(mAsyncWaitRunnable);
   if (NS_WARN_IF(aRv.Failed())) {
-    FreeFileData();
+    FreeFileDataAndResult();
     return;
   }
 
@@ -448,7 +448,7 @@ void FileReader::InitialAsyncWait() {
   nsresult rv = DoAsyncWait();
   if (NS_WARN_IF(NS_FAILED(rv))) {
     mReadyState = EMPTY;
-    FreeFileData();
+    FreeFileDataAndResult();
     return;
   }
 
@@ -548,6 +548,12 @@ void FileReader::FreeFileData() {
   mDataLen = 0;
 }
 
+void FileReader::FreeFileDataAndResult() {
+  FreeFileData();
+  SetDOMStringToNull(mResult);
+  mResultArrayBuffer = nullptr;
+}
+
 void FileReader::FreeDataAndDispatchSuccess() {
   FreeFileData();
   mResult.SetIsVoid(false);
@@ -562,8 +568,7 @@ void FileReader::FreeDataAndDispatchSuccess() {
 void FileReader::FreeDataAndDispatchError() {
   MOZ_ASSERT(mError);
 
-  FreeFileData();
-  mResult.SetIsVoid(true);
+  FreeFileDataAndResult();
   mAsyncStream = nullptr;
   mBlob = nullptr;
 
@@ -706,9 +711,6 @@ void FileReader::OnLoadEnd(nsresult aStatus) {
   }
 
   nsresult rv = NS_OK;
-
-  // We don't do anything special for Binary format.
-
   if (mDataFormat == FILE_AS_DATAURL) {
     rv = GetAsDataURL(mBlob, mFileData, mDataLen, mResult);
   } else if (mDataFormat == FILE_AS_TEXT) {
@@ -719,6 +721,10 @@ void FileReader::OnLoadEnd(nsresult aStatus) {
     } else {
       rv = GetAsText(mBlob, mCharset, mFileData, mDataLen, mResult);
     }
+  } else if (mDataFormat == FILE_AS_BINARY) {
+    // We don't do anything special for Binary format, apart from a sanity check
+    // on debug builds
+    MOZ_ASSERT(mResult.Length() == mTotal);
   }
 
   if (NS_WARN_IF(NS_FAILED(rv))) {
@@ -740,10 +746,6 @@ void FileReader::Abort() {
 
   // XXX The spec doesn't say this
   mError = DOMException::Create(NS_ERROR_DOM_ABORT_ERR);
-
-  // Revert status and result attributes
-  SetDOMStringToNull(mResult);
-  mResultArrayBuffer = nullptr;
 
   mBlob = nullptr;
 
@@ -794,8 +796,7 @@ void FileReader::Cleanup() {
   }
 
   ClearProgressEventTimer();
-  FreeFileData();
-  mResultArrayBuffer = nullptr;
+  FreeFileDataAndResult();
 }
 
 void FileReader::Shutdown() {

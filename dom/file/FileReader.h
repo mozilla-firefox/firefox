@@ -143,6 +143,7 @@ class FileReader final : public DOMEventTargetHelper,
   void OnLoadEndArrayBuffer();
 
   void FreeFileData();
+  void FreeFileDataAndResult();
 
   nsresult IncreaseBusyCounter();
   void DecreaseBusyCounter();
