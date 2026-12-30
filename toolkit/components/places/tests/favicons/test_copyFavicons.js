@@ -216,6 +216,188 @@ add_task(async function test_tryCopyFavicons_overlap() {
   await PlacesUtils.history.clear();
 });
 
+add_task(async function test_tryCopyFavicons_versioned() {
+  const ICON_V1 = "http://mozilla.com/favicon.png?v=1";
+  const ICON_V2 = "http://mozilla.com/favicon.png?v=2";
+  const ICON_V3 = "http://mozilla.com/favicon.png?v=3";
+  const ICON_SVG = "http://mozilla.com/favicon.svg";
+  const HOLDER_URL1 = "http://mozilla.com/holder1";
+  const HOLDER_URL2 = "http://mozilla.com/holder2";
+  await PlacesTestUtils.addVisits([
+    TEST_URI1,
+    TEST_URI2,
+    TEST_URI3,
+    HOLDER_URL1,
+    HOLDER_URL2,
+  ]);
+  await PlacesTestUtils.setFaviconForPage(
+    HOLDER_URL1,
+    ICON_V1,
+    SMALLPNG_DATA_URI
+  );
+  await PlacesTestUtils.setFaviconForPage(
+    HOLDER_URL2,
+    ICON_V2,
+    SMALLPNG_DATA_URI
+  );
+  await PlacesTestUtils.setFaviconForPage(
+    TEST_URI1,
+    ICON_V3,
+    SMALLPNG_DATA_URI
+  );
+  await PlacesTestUtils.setFaviconForPage(
+    TEST_URI1,
+    ICON_SVG,
+    SMALLSVG_DATA_URI
+  );
+  info("Add expired relations to old versions, as left by previous copies");
+  await PlacesTestUtils.addIconRelations(TEST_URI1, [ICON_V1, ICON_V2]);
+  Assert.equal(
+    (await PlacesTestUtils.getIconUrlsForPage(TEST_URI1.spec)).length,
+    4,
+    "The source page should have 4 relations"
+  );
+
+  let promiseChange = promisePageChanged(TEST_URI2.spec);
+  Assert.ok(
+    await PlacesUtils.favicons.tryCopyFavicons(
+      TEST_URI1,
+      TEST_URI2,
+      LOAD_NON_PRIVATE
+    ),
+    "Icons should have been copied"
+  );
+  await promiseChange;
+  Assert.deepEqual(
+    await PlacesTestUtils.getIconUrlsForPage(TEST_URI2.spec),
+    [ICON_V3, ICON_SVG],
+    "Only the most recent icon of each width should have been copied"
+  );
+
+  Assert.ok(
+    !(await PlacesUtils.favicons.tryCopyFavicons(
+      TEST_URI1,
+      TEST_URI2,
+      LOAD_NON_PRIVATE
+    )),
+    "Copying again should not change anything"
+  );
+
+  info("Expired destination relations are renewed");
+  await setRelationsExpiration(TEST_URI2.spec, 0);
+  Assert.ok(
+    await PlacesUtils.favicons.tryCopyFavicons(
+      TEST_URI1,
+      TEST_URI2,
+      LOAD_NON_PRIVATE
+    ),
+    "Expired relations should have been renewed"
+  );
+  let db = await PlacesUtils.promiseDBConnection();
+  let rows = await db.execute(
+    `SELECT min(expire_ms) AS expiration FROM moz_icons_to_pages
+     WHERE page_id = (SELECT id FROM moz_pages_w_icons WHERE page_url = :url)`,
+    { url: TEST_URI2.spec }
+  );
+  Assert.greater(
+    rows[0].getResultByName("expiration"),
+    Date.now(),
+    "Relations should not be expired anymore"
+  );
+
+  info("Expired source relations are still copied");
+  await setRelationsExpiration(TEST_URI1.spec, 0);
+  Assert.ok(
+    await PlacesUtils.favicons.tryCopyFavicons(
+      TEST_URI1,
+      TEST_URI3,
+      LOAD_NON_PRIVATE
+    ),
+    "Expired icons should have been copied"
+  );
+  Assert.deepEqual(
+    await PlacesTestUtils.getIconUrlsForPage(TEST_URI3.spec),
+    [ICON_V3, ICON_SVG],
+    "Only the most recent icon of each width should have been copied"
+  );
+
+  info("Expired source relations don't replace valid ones");
+  Assert.ok(
+    await PlacesUtils.favicons.tryCopyFavicons(
+      TEST_URI1,
+      Services.io.newURI(HOLDER_URL1),
+      LOAD_NON_PRIVATE
+    ),
+    "Expired icons should have been copied to the empty slots"
+  );
+  Assert.deepEqual(
+    await PlacesTestUtils.getIconUrlsForPage(HOLDER_URL1),
+    [ICON_V1, ICON_SVG],
+    "The valid icon should have been kept"
+  );
+
+  info("Copied icons replace older versions on the destination");
+  await setRelationsExpiration(TEST_URI1.spec, Date.now() + 86400000);
+  await PlacesTestUtils.removeIconRelations(TEST_URI1, [ICON_V1]);
+  Assert.ok(
+    await PlacesUtils.favicons.tryCopyFavicons(
+      TEST_URI1,
+      Services.io.newURI(HOLDER_URL1),
+      LOAD_NON_PRIVATE
+    ),
+    "Icons should have been copied"
+  );
+  Assert.deepEqual(
+    await PlacesTestUtils.getIconUrlsForPage(HOLDER_URL1),
+    [ICON_V3, ICON_SVG],
+    "The older version should have been replaced"
+  );
+  Assert.ok(
+    !(await PlacesTestUtils.getFaviconDataURLFromDB(ICON_V1)),
+    "The older version should have been removed once unused"
+  );
+
+  info("Copied icons win over more recent ones on the destination");
+  Assert.ok(
+    await PlacesUtils.favicons.tryCopyFavicons(
+      Services.io.newURI(HOLDER_URL2),
+      TEST_URI3,
+      LOAD_NON_PRIVATE
+    ),
+    "Icons should have been copied"
+  );
+  Assert.deepEqual(
+    await PlacesTestUtils.getIconUrlsForPage(TEST_URI3.spec),
+    [ICON_V2, ICON_SVG],
+    "The copied version should have replaced the more recent one"
+  );
+  Assert.ok(
+    !(await PlacesUtils.favicons.tryCopyFavicons(
+      Services.io.newURI(HOLDER_URL2),
+      TEST_URI3,
+      LOAD_NON_PRIVATE
+    )),
+    "Copying again should not change anything"
+  );
+  Assert.ok(
+    await PlacesTestUtils.getFaviconDataURLFromDB(ICON_V3),
+    "The replaced version should be kept while other pages use it"
+  );
+
+  await PlacesTestUtils.clearFavicons();
+  await PlacesUtils.history.clear();
+});
+
+function setRelationsExpiration(url, expiration) {
+  return PlacesUtils.withConnectionWrapper("setRelationsExpiration", db =>
+    db.execute(
+      `UPDATE moz_icons_to_pages SET expire_ms = :expiration
+       WHERE page_id = (SELECT id FROM moz_pages_w_icons WHERE page_url = :url)`,
+      { url, expiration }
+    )
+  );
+}
+
 add_task(async function test_tryCopyFavicons_local_uri() {
   await PlacesTestUtils.addVisits(TEST_URI1);
   try {

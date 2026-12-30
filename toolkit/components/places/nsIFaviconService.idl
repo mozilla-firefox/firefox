@@ -151,6 +151,8 @@ interface nsIFaviconService : nsISupports
 
   /**
    * Try to copy cached favicons from a page to another one.
+   * Only the favicons that can be returned for the originating page are copied,
+   * that is the most recent one for each width and richness.
    *
    * @param aFromPageURI
    *        URI of the originating page.
@@ -160,9 +162,9 @@ interface nsIFaviconService : nsISupports
    *        Set to FAVICON_LOAD_PRIVATE if the copy is started from a private
    *        browsing window.  Set to FAVICON_LOAD_NON_PRIVATE otherwise.
    * @return Promise that is resolved/rejected when finishing the process.
-   *         If succeeded to copy, the promise resolved with true. Otherwise
-   *         false. Will reject if the paramter value is illeagal or DB access
-   *         fails etc.
+   *         Resolves to true if the destination page's favicons changed,
+   *         false otherwise, for example if it already had them. Will reject
+   *         if the parameter value is illegal or DB access fails etc.
    */
   [implicit_jscontext, must_use]
   Promise tryCopyFavicons(in nsIURI aFromPageURI,

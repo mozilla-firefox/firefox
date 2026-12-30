@@ -1854,7 +1854,7 @@ export var PlacesUtils = {
                       JOIN moz_icons_to_pages ON icon_id = i.id
                       JOIN moz_pages_w_icons pi ON page_id = pi.id
                       WHERE pi.page_url_hash = h.url_hash AND pi.page_url = h.url
-                      ORDER BY (flags & ${Ci.nsIFaviconService.ICONDATA_FLAGS_RICH}) ASC, width DESC, i.id DESC LIMIT 1)`
+                      ORDER BY (flags & ${Ci.nsIFaviconService.ICONDATA_FLAGS_RICH}) ASC, width DESC, root ASC, i.id DESC LIMIT 1)`
                   : "NULL"
               } AS iconUri,
               (SELECT tags FROM tagged WHERE place_id = h.id) AS tags,

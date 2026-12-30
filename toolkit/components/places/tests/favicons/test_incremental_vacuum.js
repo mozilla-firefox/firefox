@@ -13,9 +13,9 @@ add_task(async function () {
     mimetype: "image/png",
   };
 
-  let url = "http://foo.bar/";
-  await PlacesTestUtils.addVisits(url);
   for (let i = 0; i < 10; ++i) {
+    let url = "http://foo.bar/" + i;
+    await PlacesTestUtils.addVisits(url);
     let iconUri = "http://mozilla.org/" + i;
     let dataURL = await readFileDataAsDataURL(icon.file, icon.mimetype);
     await PlacesTestUtils.setFaviconForPage(url, iconUri, dataURL);

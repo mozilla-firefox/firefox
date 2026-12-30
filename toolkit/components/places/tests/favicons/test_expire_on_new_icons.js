@@ -118,6 +118,75 @@ add_task(async function test_expire_root() {
   );
 });
 
+add_task(async function test_replace_versioned_icon() {
+  await PlacesTestUtils.clearFavicons();
+
+  const PAGE_URL = "http://versioned.mozilla.com/";
+  const OTHER_PAGE_URL = "http://versioned.mozilla.com/other";
+  const ICON_V1 = PAGE_URL + "favicon.png?v=1";
+  const ICON_V2 = PAGE_URL + "favicon.png?v=2";
+  const ICON_SVG = PAGE_URL + "favicon.svg";
+  await PlacesTestUtils.addVisits([PAGE_URL, OTHER_PAGE_URL]);
+
+  await PlacesTestUtils.setFaviconForPage(PAGE_URL, ICON_V1, SMALLPNG_DATA_URI);
+  await PlacesTestUtils.setFaviconForPage(
+    OTHER_PAGE_URL,
+    ICON_V1,
+    SMALLPNG_DATA_URI
+  );
+  await PlacesTestUtils.setFaviconForPage(PAGE_URL, ICON_V2, SMALLPNG_DATA_URI);
+  Assert.deepEqual(
+    await PlacesTestUtils.getIconUrlsForPage(PAGE_URL),
+    [ICON_V2],
+    "The new version should replace the old one, even if not expired"
+  );
+  Assert.ok(
+    await PlacesTestUtils.getFaviconDataURLFromDB(ICON_V1),
+    "The old version should be kept while another page uses it"
+  );
+  Assert.deepEqual(
+    await PlacesTestUtils.getIconUrlsForPage(OTHER_PAGE_URL),
+    [ICON_V1],
+    "Other pages should not be touched"
+  );
+
+  info("Associating an older stored icon should replace a newer one");
+  await PlacesTestUtils.setFaviconForPage(PAGE_URL, ICON_V1, SMALLPNG_DATA_URI);
+  Assert.deepEqual(
+    await PlacesTestUtils.getIconUrlsForPage(PAGE_URL),
+    [ICON_V1],
+    "The associated icon should win over a more recently stored one"
+  );
+  Assert.ok(
+    !(await PlacesTestUtils.getFaviconDataURLFromDB(ICON_V2)),
+    "The replaced version should be removed once orphan"
+  );
+  Assert.equal(
+    (await PlacesTestUtils.getFaviconForPage(PAGE_URL)).uri.spec,
+    ICON_V1,
+    "Should retrieve the associated icon"
+  );
+
+  info("Icons of different widths or richness should be kept");
+  await PlacesTestUtils.setFaviconForPage(
+    PAGE_URL,
+    ICON_SVG,
+    SMALLSVG_DATA_URI
+  );
+  await PlacesTestUtils.setFaviconForPage(
+    PAGE_URL,
+    PAGE_URL + "rich.png",
+    SMALLPNG_DATA_URI,
+    0,
+    true
+  );
+  Assert.deepEqual(
+    await PlacesTestUtils.getIconUrlsForPage(PAGE_URL),
+    [ICON_V1, ICON_SVG, PAGE_URL + "rich.png"].sort(),
+    "All the icons should be kept"
+  );
+});
+
 async function expireIconRelationsForPage(url) {
   // Set an expired time on the icon-page relation.
   await PlacesUtils.withConnectionWrapper("expireFavicon", async db => {

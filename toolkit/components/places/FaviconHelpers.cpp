@@ -744,6 +744,57 @@ nsresult CollectIconIds(mozIStorageStatement* aStmt,
   return rv;
 }
 
+/**
+ * Removes the relations of a page that can't be returned anymore, because the
+ * page has a more recent icon of the same width and richness, for example when
+ * a site uses versioned icon urls.
+ *
+ * @param aDB
+ *        Database connection.
+ * @param aPageSpec
+ *        Url of the page.
+ * @param aPreferredIconIds
+ *        Ids of icons that win over any other one of the same width and
+ *        richness, even if the page had a more recently stored one.
+ * @param aRemovedIconIds
+ *        Ids of the icons whose relation was removed get appended to it.
+ */
+nsresult RemoveShadowedRelations(const RefPtr<Database>& aDB,
+                                 const nsACString& aPageSpec,
+                                 const nsTArray<int64_t>& aPreferredIconIds,
+                                 nsTArray<int64_t>& aRemovedIconIds) {
+  nsCOMPtr<mozIStorageStatement> stmt = aDB->GetStatement(nsPrintfCString(
+      "/* do not warn (bug no: sorts a single page's relations) */ "
+      "WITH page(id) AS ( "
+      "  SELECT id FROM moz_pages_w_icons "
+      "  WHERE page_url_hash = hash(:page_url) AND page_url = :page_url "
+      ") "
+      "DELETE FROM moz_icons_to_pages "
+      "WHERE page_id = (SELECT id FROM page) "
+      "AND icon_id IN ( "
+      "  SELECT icon_id FROM ( "
+      "    SELECT ip.icon_id, row_number() OVER ( "
+      "      PARTITION BY i.width, i.flags & %d "
+      "      ORDER BY ip.icon_id IN carray(:icon_ids) DESC, "
+      "               i.root ASC, i.id DESC "
+      "    ) AS slot_rank "
+      "    FROM moz_icons_to_pages ip "
+      "    JOIN moz_icons i ON i.id = ip.icon_id "
+      "    WHERE ip.page_id = (SELECT id FROM page) "
+      "  ) "
+      "  WHERE slot_rank > 1 "
+      ") "
+      "RETURNING icon_id",
+      nsIFaviconService::ICONDATA_FLAGS_RICH));
+  NS_ENSURE_STATE(stmt);
+  mozStorageStatementScoper scoper(stmt);
+  nsresult rv = URIBinder::Bind(stmt, "page_url"_ns, aPageSpec);
+  NS_ENSURE_SUCCESS(rv, rv);
+  rv = stmt->BindArrayOfIntegersByName("icon_ids"_ns, aPreferredIconIds);
+  NS_ENSURE_SUCCESS(rv, rv);
+  return CollectIconIds(stmt, aRemovedIconIds);
+}
+
 }  // namespace
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -865,6 +916,7 @@ AsyncAssociateIconToPage::Run() {
     // execute the statements one by one.
     // In the future we may want to investigate the reasons, sounds like related
     // to contraints.
+    nsTArray<int64_t> associatedIconIds;
     for (const auto& payload : mIcon.payloads) {
       mozStorageStatementScoper scoper(stmt);
       nsCOMPtr<mozIStorageBindingParams> params;
@@ -876,7 +928,12 @@ AsyncAssociateIconToPage::Run() {
       NS_ENSURE_SUCCESS(rv, rv);
       rv = stmt->Execute();
       NS_ENSURE_SUCCESS(rv, rv);
+      associatedIconIds.AppendElement(payload.id);
     }
+
+    rv = RemoveShadowedRelations(DB, mPage.spec, associatedIconIds,
+                                 expiredIconIds);
+    NS_ENSURE_SUCCESS(rv, rv);
   }
 
   // This must happen after adding the new relations, since the icon may have
@@ -1108,15 +1165,46 @@ NS_IMETHODIMP AsyncTryCopyFaviconsRunnable::Run() {
     NS_ENSURE_SUCCESS(rv, rv);
   }
 
-  // Create the relations.
-  nsCOMPtr<mozIStorageStatement> stmt = DB->GetStatement(
+  // Only copy the icons that can be returned for the source page, that is the
+  // most recent one for each width and richness. Sites using versioned icon
+  // urls would otherwise hand all the past versions to every page they
+  // navigate to, through pushState. Expired relations are still copied, as an
+  // icon is better than none, but not over a valid icon of the destination
+  // with the same width and richness.
+  // A conflicting relation is renewed only if it's expired or the copied one
+  // is more recent, so repeated copies don't keep rewriting it.
+  mozStorageTransaction transaction(
+      DB->MainConn(), false, mozIStorageConnection::TRANSACTION_IMMEDIATE);
+  (void)NS_WARN_IF(NS_FAILED(transaction.Start()));
+  nsCOMPtr<mozIStorageStatement> stmt = DB->GetStatement(nsPrintfCString(
+      "/* do not warn (bug no: sorts a single page's relations) */ "
       "INSERT INTO moz_icons_to_pages (page_id, icon_id, expire_ms) "
-      "SELECT :id, icon_id, expire_ms "
-      "FROM moz_icons_to_pages "
-      "WHERE page_id = (SELECT id FROM moz_pages_w_icons "
-      "                 WHERE page_url_hash = hash(:url) AND page_url = :url) "
+      "SELECT :id, src.icon_id, src.expire_ms FROM ( "
+      "  SELECT ip.icon_id, ip.expire_ms, i.width, i.flags & %d AS rich, "
+      "    row_number() OVER ( "
+      "      PARTITION BY i.width, i.flags & %d "
+      "      ORDER BY i.root ASC, i.id DESC "
+      "    ) AS slot_rank "
+      "  FROM moz_icons_to_pages ip "
+      "  JOIN moz_icons i ON i.id = ip.icon_id "
+      "  WHERE ip.page_id = (SELECT id FROM moz_pages_w_icons "
+      "                      WHERE page_url_hash = hash(:url) "
+      "                      AND page_url = :url) "
+      ") AS src "
+      "WHERE src.slot_rank = 1 "
+      "AND NOT (src.expire_ms < :now_ms AND EXISTS ( "
+      "  SELECT 1 FROM moz_icons_to_pages dp "
+      "  JOIN moz_icons di ON di.id = dp.icon_id "
+      "  WHERE dp.page_id = :id AND dp.expire_ms >= :now_ms "
+      "  AND di.width = src.width AND di.flags & %d = src.rich "
+      ")) "
       "ON CONFLICT (page_id, icon_id) DO "
-      "  UPDATE SET expire_ms = max(excluded.expire_ms, :min_expiration_ms)");
+      "  UPDATE SET expire_ms = max(excluded.expire_ms, :min_expiration_ms) "
+      "  WHERE moz_icons_to_pages.expire_ms < max(excluded.expire_ms, :now_ms) "
+      "RETURNING icon_id",
+      nsIFaviconService::ICONDATA_FLAGS_RICH,
+      nsIFaviconService::ICONDATA_FLAGS_RICH,
+      nsIFaviconService::ICONDATA_FLAGS_RICH));
   NS_ENSURE_STATE(stmt);
   mozStorageStatementScoper scoper(stmt);
   rv = stmt->BindInt64ByName("id"_ns, toPageData.id);
@@ -1125,10 +1213,29 @@ NS_IMETHODIMP AsyncTryCopyFaviconsRunnable::Run() {
   mFromPageURI->GetSpec(fromPageSpec);
   rv = URIBinder::Bind(stmt, "url"_ns, fromPageSpec);
   NS_ENSURE_SUCCESS(rv, rv);
+  PRTime now = PR_Now();
   rv = stmt->BindInt64ByName("min_expiration_ms"_ns,
-                             (PR_Now() + MIN_FAVICON_EXPIRATION) / 1000);
+                             (now + MIN_FAVICON_EXPIRATION) / 1000);
   NS_ENSURE_SUCCESS(rv, rv);
-  rv = stmt->Execute();
+  rv = stmt->BindInt64ByName("now_ms"_ns, now / 1000);
+  NS_ENSURE_SUCCESS(rv, rv);
+  nsTArray<int64_t> copiedIconIds;
+  rv = CollectIconIds(stmt, copiedIconIds);
+  NS_ENSURE_SUCCESS(rv, rv);
+
+  if (copiedIconIds.IsEmpty()) {
+    // Nothing changed, so there's nothing to notify.
+    return NS_OK;
+  }
+
+  // The copied icons replace older versions the destination may already have.
+  nsTArray<int64_t> removedIconIds;
+  rv = RemoveShadowedRelations(DB, toPageData.spec, copiedIconIds,
+                               removedIconIds);
+  NS_ENSURE_SUCCESS(rv, rv);
+  rv = RemoveOrphanIcons(DB, removedIconIds);
+  NS_ENSURE_SUCCESS(rv, rv);
+  rv = transaction.Commit();
   NS_ENSURE_SUCCESS(rv, rv);
 
   // Setting this will make us send pageChanged notifications.
