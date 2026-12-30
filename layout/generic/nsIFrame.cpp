@@ -497,9 +497,6 @@ NS_QUERYFRAME_HEAD(nsIFrame)
   NS_QUERYFRAME_ENTRY(nsIFrame)
 NS_QUERYFRAME_TAIL_INHERITANCE_ROOT
 
-/////////////////////////////////////////////////////////////////////////////
-// nsIFrame
-
 static bool IsFontSizeInflationContainer(nsIFrame* aFrame,
                                          const nsStyleDisplay* aStyleDisplay) {
   /*
@@ -537,6 +534,17 @@ static bool IsFontSizeInflationContainer(nsIFrame* aFrame,
   // The root frame should always be an inflation container.
   auto* parent = aFrame->GetParent();
   if (!parent) {
+    return true;
+  }
+
+  // Subgrids can only be measured once their root grid has placed their items,
+  // so they must be container.
+  if (aFrame->IsGridContainerFrame()) {
+    return true;
+  }
+
+  if (parent->GetWritingMode().IsOrthogonalTo(aFrame->GetWritingMode()) &&
+      !aFrame->IsLineParticipant()) {
     return true;
   }
 
@@ -777,7 +785,7 @@ void nsIFrame::Init(nsIContent* aContent, nsContainerFrame* aParent,
   }
 
   if (nsLayoutUtils::FontSizeInflationEnabled(PresContext()) ||
-      !GetParent()
+      !aParent
 #ifdef DEBUG
       // We have assertions that check inflation invariants even when
       // font size inflation is not enabled.
@@ -786,11 +794,11 @@ void nsIFrame::Init(nsIContent* aContent, nsContainerFrame* aParent,
   ) {
     if (IsFontSizeInflationContainer(this, disp)) {
       AddStateBits(NS_FRAME_FONT_INFLATION_CONTAINER);
-      if (!GetParent() ||
+      if (!aParent ||
           // I'd use NS_FRAME_OUT_OF_FLOW, but it's not set yet.
           disp->IsFloating(this) || disp->IsAbsolutelyPositioned(this) ||
-          GetParent()->IsFlexContainerFrame() ||
-          GetParent()->IsGridContainerFrame()) {
+          aParent->IsFlexOrGridContainer() ||
+          GetWritingMode().IsOrthogonalTo(aParent->GetWritingMode())) {
         AddStateBits(NS_FRAME_FONT_INFLATION_FLOW_ROOT);
       }
     }

@@ -259,6 +259,8 @@ class nsBlockFrame : public nsContainerFrame {
 
   void MarkIntrinsicISizesDirty() override;
 
+  void ResolveBidiIfNeeded();
+
  private:
   // Whether CSS text-indent should be applied to the given line.
   bool TextIndentAppliesTo(const LineIterator& aLine) const;

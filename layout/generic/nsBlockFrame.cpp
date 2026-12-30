@@ -858,10 +858,7 @@ nscoord nsBlockFrame::MinISize(const IntrinsicSizeInput& aInput) {
     curFrame->LazyMarkLinesDirty();
   }
 
-  if (HasAnyStateBits(NS_BLOCK_NEEDS_BIDI_RESOLUTION) &&
-      PresContext()->BidiEnabled()) {
-    ResolveBidi();
-  }
+  ResolveBidiIfNeeded();
 
   const bool whiteSpaceCanWrap = StyleText()->WhiteSpaceCanWrapStyle();
   InlineMinISizeData data;
@@ -935,10 +932,7 @@ nscoord nsBlockFrame::PrefISize(const IntrinsicSizeInput& aInput) {
     curFrame->LazyMarkLinesDirty();
   }
 
-  if (HasAnyStateBits(NS_BLOCK_NEEDS_BIDI_RESOLUTION) &&
-      PresContext()->BidiEnabled()) {
-    ResolveBidi();
-  }
+  ResolveBidiIfNeeded();
   InlinePrefISizeData data;
   for (nsBlockFrame* curFrame = this; curFrame;
        curFrame = static_cast<nsBlockFrame*>(curFrame->GetNextContinuation())) {
@@ -1974,10 +1968,7 @@ void nsBlockFrame::Reflow(nsPresContext* aPresContext, ReflowOutput& aMetrics,
     autoFloatManager.CreateFloatManager(aPresContext);
   }
 
-  if (HasAnyStateBits(NS_BLOCK_NEEDS_BIDI_RESOLUTION) &&
-      PresContext()->BidiEnabled()) {
-    static_cast<nsBlockFrame*>(FirstContinuation())->ResolveBidi();
-  }
+  ResolveBidiIfNeeded();
 
   // Whether to apply text-wrap: balance behavior.
   bool tryBalance =
@@ -9993,6 +9984,13 @@ nscoord nsBlockFrame::ComputeFinalBSize(BlockReflowState& aState,
   }
 
   return finalBorderBoxBSize;
+}
+
+void nsBlockFrame::ResolveBidiIfNeeded() {
+  if (HasAnyStateBits(NS_BLOCK_NEEDS_BIDI_RESOLUTION) &&
+      PresContext()->BidiEnabled()) {
+    static_cast<nsBlockFrame*>(FirstContinuation())->ResolveBidi();
+  }
 }
 
 nsresult nsBlockFrame::ResolveBidi() {

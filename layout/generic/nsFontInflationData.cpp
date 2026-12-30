@@ -11,6 +11,7 @@
 #include "mozilla/PresShell.h"
 #include "mozilla/ReflowInput.h"
 #include "mozilla/dom/Text.h"  // for inline nsINode::AsText() definition
+#include "nsBlockFrame.h"
 #include "nsComboboxControlFrame.h"
 #include "nsListControlFrame.h"
 #include "nsTextControlFrame.h"
@@ -125,6 +126,18 @@ static nscoord ComputeDescendantISize(const ReflowInput& aAncestorReflowInput,
     return aAncestorReflowInput.ComputedISize();
   }
 
+  nsPresContext* pc = aDescendantFrame->PresContext();
+  if (pc->BidiEnabled()) {
+    // Resolve bidi if needed before collecting the frames since measuring them
+    // might do that otherwise.
+    for (nsIFrame* f = aDescendantFrame->GetParent()->FirstInFlow();
+         f != ancestorFrame; f = f->GetParent()->FirstInFlow()) {
+      if (nsBlockFrame* block = do_QueryFrame(f)) {
+        block->ResolveBidiIfNeeded();
+      }
+    }
+  }
+
   AutoTArray<nsIFrame*, 16> frames;
   for (nsIFrame* f = aDescendantFrame; f != ancestorFrame;
        f = f->GetParent()->FirstInFlow()) {
@@ -137,21 +150,23 @@ static nscoord ComputeDescendantISize(const ReflowInput& aAncestorReflowInput,
   // occasionally cause problems when writing tests on desktop.
 
   uint32_t len = frames.Length();
-  ReflowInput* reflowInputs =
+  auto* reflowInputs =
       static_cast<ReflowInput*>(moz_xmalloc(sizeof(ReflowInput) * len));
-  nsPresContext* presContext = aDescendantFrame->PresContext();
   for (uint32_t i = 0; i < len; ++i) {
     const ReflowInput& parentReflowInput =
         (i == 0) ? aAncestorReflowInput : reflowInputs[i - 1];
     nsIFrame* frame = frames[len - i - 1];
     WritingMode wm = frame->GetWritingMode();
     LogicalSize availSize = parentReflowInput.ComputedSize(wm);
+    if (availSize.ISize(wm) == NS_UNCONSTRAINEDSIZE) {
+      // Inlines don't have a computed size.
+      availSize.ISize(wm) = parentReflowInput.AvailableISize();
+    }
     availSize.BSize(wm) = NS_UNCONSTRAINEDSIZE;
     MOZ_ASSERT(frame->GetParent()->FirstInFlow() ==
                    parentReflowInput.mFrame->FirstInFlow(),
                "bad logic in this function");
-    new (reflowInputs + i)
-        ReflowInput(presContext, parentReflowInput, frame, availSize);
+    new (reflowInputs + i) ReflowInput(pc, parentReflowInput, frame, availSize);
   }
 
   MOZ_ASSERT(reflowInputs[len - 1].mFrame == aDescendantFrame,
