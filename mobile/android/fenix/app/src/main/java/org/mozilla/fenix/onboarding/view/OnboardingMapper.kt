@@ -121,7 +121,8 @@ private fun MarketingData.toOnboardingMarketingData() =
     )
 
 /**
- * Mapper to convert [OnboardingPageUiData] to [OnboardingPageState] that is a param for [OnboardingPage] composable.
+ * Mapper to convert [OnboardingPageUiData] to [OnboardingPageState] that is a param for [StandardOnboardingPage]
+ * composable.
  *
  * @param onboardingPageUiData The onboarding page data to map.
  * @param isSmallDevice Whether to apply layout optimizations for constrained screen heights.

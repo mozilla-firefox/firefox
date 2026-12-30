@@ -8,7 +8,7 @@ import androidx.annotation.DrawableRes
 import org.mozilla.fenix.nimbus.MarketingCardVariant
 
 /**
- * Model containing data for [OnboardingPage].
+ * Model containing data for an onboarding page.
  *
  * @property imageRes The main image to be displayed on the page.
  * @property title Title of the page.
