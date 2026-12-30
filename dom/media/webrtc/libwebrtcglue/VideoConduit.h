@@ -310,10 +310,6 @@ class WebrtcVideoConduit : public VideoSessionConduit,
   // XXX
   const RefPtr<AbstractThread> mFrameRecvThread;
 
-  // Thread on which we are fed video frames. Set lazily on first call to
-  // SendVideoFrame().
-  nsCOMPtr<nsISerialEventTarget> mFrameSendingThread;
-
   struct Control {
     // Mirrors that map to VideoConduitControlInterface for control. Call thread
     // only.

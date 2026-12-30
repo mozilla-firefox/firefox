@@ -1586,7 +1586,6 @@ class JsepApplicationCodecDescription final : public JsepCodecDescription {
   uint32_t mLocalMaxMessageSize = 0;
   uint16_t mRemotePort = 0;
   uint32_t mRemoteMaxMessageSize = 0;
-  bool mRemoteMMSSet = false;
 };
 
 }  // namespace mozilla

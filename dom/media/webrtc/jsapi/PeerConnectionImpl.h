@@ -685,7 +685,6 @@ class PeerConnectionImpl final
 
   // DTLS fingerprint
   std::string mFingerprint;
-  std::string mRemoteFingerprint;
 
   // identity-related fields
   // The entity on the other end of the peer-to-peer connection;

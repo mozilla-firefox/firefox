@@ -300,9 +300,6 @@ class WebrtcAudioConduit : public AudioSessionConduit,
   // webrtc.org configuration.
   WatchManager<WebrtcAudioConduit> mWatchManager;
 
-  // Accessed from mStsThread. Last successfully polled RTT
-  Maybe<DOMHighResTimeStamp> mRttSec;
-
   // Call thread only. ssrc -> base_seq
   std::map<uint32_t, uint16_t> mRtpSendBaseSeqs;
   // libwebrtc network thread only. ssrc -> base_seq.
