@@ -1070,6 +1070,11 @@ already_AddRefed<CanvasCaptureMediaStream> HTMLCanvasElement::CaptureStream(
     return nullptr;
   }
 
+  auto usage = CanvasUsage::CreateUsage(false, GetCurrentContextType(),
+                                        CanvasExtractionAPI::CaptureStream,
+                                        GetWidthHeight(), GetCurrentContext());
+  OwnerDoc()->RecordCanvasUsage(usage);
+
   return stream.forget();
 }
 

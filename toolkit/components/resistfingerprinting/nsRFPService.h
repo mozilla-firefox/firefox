@@ -246,7 +246,8 @@ enum CanvasExtractionAPI : uint8_t {
   ToDataURL = 0,
   ToBlob = 1,
   GetImageData = 2,
-  ReadPixels = 3
+  ReadPixels = 3,
+  CaptureStream = 4,
 };
 
 enum CanvasUsageSource : uint64_t {
@@ -306,6 +307,9 @@ enum CanvasUsageSource : uint64_t {
   // --- New entires added here to preserve original values (no reordering!)
   MainThread_Canvas_OffscreenCanvas2D_getImageData = 1llu << 38,
   MainThread_Canvas_OffscreenCanvas2D_toBlob = 1llu << 39,
+
+  // Readback through other APIs, whatever the context type.
+  MainThread_Canvas_captureStream = 1llu << 40,
 
   // After you go past 40 - metrics.yaml will need to be updated
 

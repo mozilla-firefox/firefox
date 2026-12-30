@@ -17,6 +17,8 @@ support-files = [
 
 ["browser_canvas_fingerprinter_telemetry.js"]
 
+["browser_canvas_fingerprinter_telemetry_sources.js"]
+
 ["browser_canvas_randomization.js"]
 
 ["browser_canvas_randomization_offscreen_transfer.js"]
