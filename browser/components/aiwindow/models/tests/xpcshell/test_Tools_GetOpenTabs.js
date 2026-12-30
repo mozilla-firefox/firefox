@@ -50,7 +50,7 @@ add_task(async function test_getOpenTabs_basic() {
       createFakeTab("https://firefox.com", "Firefox", 3000),
     ]);
 
-    sb.stub(BrowserWindowTracker, "orderedWindows").get(() => [fakeWindow]);
+    sb.stub(BrowserWindowTracker, "getOrderedWindows").returns([fakeWindow]);
     setupPageDataServiceMock(sb, {
       "https://firefox.com": "Firefox browser homepage",
       "https://mozilla.org": "Mozilla organization site",
@@ -123,7 +123,7 @@ add_task(async function test_getOpenTabs_return_structure() {
       { ...createFakeTab("https://test.com", "Test Page", 1000), pinned: true },
     ]);
 
-    sb.stub(BrowserWindowTracker, "orderedWindows").get(() => [fakeWindow]);
+    sb.stub(BrowserWindowTracker, "getOrderedWindows").returns([fakeWindow]);
     setupPageDataServiceMock(sb, {
       "https://test.com": "A test page description",
     });
@@ -178,7 +178,7 @@ add_task(async function test_getOpenTabs_no_topic_skips_embedding() {
         createFakeTab(`https://example${i}.com`, `Example ${i}`, i * 1000)
       );
     }
-    sb.stub(BrowserWindowTracker, "orderedWindows").get(() => [
+    sb.stub(BrowserWindowTracker, "getOrderedWindows").returns([
       createFakeWindow(tabs),
     ]);
 
@@ -211,7 +211,7 @@ add_task(async function test_getOpenTabs_topic_triggers_embedding() {
         createFakeTab(`https://example${i}.com`, `Example ${i}`, i * 1000)
       );
     }
-    sb.stub(BrowserWindowTracker, "orderedWindows").get(() => [
+    sb.stub(BrowserWindowTracker, "getOrderedWindows").returns([
       createFakeWindow(tabs),
     ]);
 

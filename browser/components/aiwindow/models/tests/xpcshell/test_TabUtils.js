@@ -32,7 +32,7 @@ add_task(function test_getTabList_filters_non_web_urls() {
       createFakeTab("data:text/html,hello", "Data URL", 9000),
     ]);
 
-    sb.stub(BrowserWindowTracker, "orderedWindows").get(() => [fakeWindow]);
+    sb.stub(BrowserWindowTracker, "getOrderedWindows").returns([fakeWindow]);
 
     const tabs = getTabList();
 
@@ -78,7 +78,7 @@ add_task(function test_getTabList_pagination() {
     );
     const fakeWindow = createFakeWindow(tabs);
 
-    sb.stub(BrowserWindowTracker, "orderedWindows").get(() => [fakeWindow]);
+    sb.stub(BrowserWindowTracker, "getOrderedWindows").returns([fakeWindow]);
 
     // Test default limit
     const defaultResult = getTabList();
@@ -117,7 +117,7 @@ add_task(function test_getTabList_custom_pagination() {
     );
     const fakeWindow = createFakeWindow(tabs);
 
-    sb.stub(BrowserWindowTracker, "orderedWindows").get(() => [fakeWindow]);
+    sb.stub(BrowserWindowTracker, "getOrderedWindows").returns([fakeWindow]);
 
     // Test custom limit
     const CUSTOM_LIMIT = 4;
@@ -164,7 +164,7 @@ add_task(function test_getTabList_filters_non_ai_windows() {
       false
     );
 
-    sb.stub(BrowserWindowTracker, "orderedWindows").get(() => [
+    sb.stub(BrowserWindowTracker, "getOrderedWindows").returns([
       classicWindow,
       aiWindow,
     ]);
@@ -185,4 +185,142 @@ add_task(function test_getTabList_filters_non_ai_windows() {
   } finally {
     sb.restore();
   }
+});
+
+add_task(function test_getTabList_classic_mode_filters_ai_windows() {
+  const BrowserWindowTracker = ChromeUtils.importESModule(
+    "resource:///modules/BrowserWindowTracker.sys.mjs"
+  ).BrowserWindowTracker;
+
+  const sb = sinon.createSandbox();
+
+  try {
+    const aiWindow = createFakeWindow(
+      [createFakeTab("https://ai.com", "AI Tab", 2000)],
+      false,
+      true
+    );
+    const classicWindow = createFakeWindow(
+      [createFakeTab("https://classic.com", "Classic Tab", 1000)],
+      false,
+      false
+    );
+
+    sb.stub(BrowserWindowTracker, "getOrderedWindows").returns([
+      aiWindow,
+      classicWindow,
+    ]);
+
+    const tabs = getTabList(MAX_TABS, { windowMode: "classic" });
+
+    Assert.deepEqual(
+      tabs.map(tab => tab.url),
+      ["https://classic.com"],
+      "Only Classic Window tabs should be listed"
+    );
+  } finally {
+    sb.restore();
+  }
+});
+
+add_task(function test_getTabList_smart_mode_skips_popups_and_taskbar_tabs() {
+  const BrowserWindowTracker = ChromeUtils.importESModule(
+    "resource:///modules/BrowserWindowTracker.sys.mjs"
+  ).BrowserWindowTracker;
+
+  const sb = sinon.createSandbox();
+
+  try {
+    const aiWindow = createFakeWindow(
+      [createFakeTab("https://ai.com", "AI Tab", 1000)],
+      false,
+      true
+    );
+    const popup = {
+      ...createFakeWindow(
+        [createFakeTab("https://popup.com", "Popup", 2000)],
+        false,
+        true
+      ),
+      toolbar: { visible: false },
+    };
+    const taskbarTab = createFakeWindow(
+      [createFakeTab("https://webapp.com", "Web app", 3000)],
+      false,
+      true
+    );
+    taskbarTab.document.documentElement.hasAttribute = attr =>
+      attr === "ai-window" || attr === "taskbartab";
+
+    sb.stub(BrowserWindowTracker, "getOrderedWindows").returns([
+      taskbarTab,
+      popup,
+      aiWindow,
+    ]);
+
+    const tabs = getTabList();
+
+    Assert.deepEqual(
+      tabs.map(tab => tab.url),
+      ["https://ai.com"],
+      "Only the regular Smart Window's tab should be listed"
+    );
+  } finally {
+    sb.restore();
+  }
+});
+
+add_task(function test_getTabList_skips_popups_and_taskbar_tabs() {
+  const BrowserWindowTracker = ChromeUtils.importESModule(
+    "resource:///modules/BrowserWindowTracker.sys.mjs"
+  ).BrowserWindowTracker;
+
+  const sb = sinon.createSandbox();
+
+  try {
+    const classicWindow = createFakeWindow(
+      [createFakeTab("https://classic.com", "Classic", 1000)],
+      false,
+      false
+    );
+    const popup = {
+      ...createFakeWindow(
+        [createFakeTab("https://popup.com", "Popup", 2000)],
+        false,
+        false
+      ),
+      toolbar: { visible: false },
+    };
+    const taskbarTab = createFakeWindow(
+      [createFakeTab("https://webapp.com", "Web app", 3000)],
+      false,
+      false
+    );
+    taskbarTab.document.documentElement.hasAttribute = attr =>
+      attr === "taskbartab";
+
+    sb.stub(BrowserWindowTracker, "getOrderedWindows").returns([
+      taskbarTab,
+      popup,
+      classicWindow,
+    ]);
+
+    const tabs = getTabList(MAX_TABS, { windowMode: "classic" });
+
+    Assert.deepEqual(
+      tabs.map(tab => tab.url),
+      ["https://classic.com"],
+      "Only the regular Classic Window's tab should be listed"
+    );
+  } finally {
+    sb.restore();
+  }
+});
+
+add_task(function test_getTabList_rejects_unknown_window_mode() {
+  Assert.throws(
+    () => getTabList(MAX_TABS, { windowMode: "Smart" }),
+    /Unknown window mode: Smart/,
+    "An unknown window mode should throw rather than list Classic Window tabs"
+  );
 });
