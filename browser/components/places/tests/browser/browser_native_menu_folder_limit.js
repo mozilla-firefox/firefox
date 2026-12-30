@@ -5,6 +5,7 @@ const FOLDER_LIMIT_PREF = "browser.places.nativeMenu.maxFolderResults";
 const DEFAULT_FOLDER_LIMIT = 500;
 const FOLDER_RESULT_COUNT = DEFAULT_FOLDER_LIMIT + 5;
 const MORE_SELECTOR = '[data-l10n-id="menu-places-show-more-in-sidebar"]';
+let parentFolder;
 let folder;
 let bookmarks;
 
@@ -14,8 +15,15 @@ add_setup(async function () {
     await PlacesUtils.bookmarks.eraseEverything();
   });
   await PlacesUtils.bookmarks.eraseEverything();
+  // The menus go in the Bookmarks menu, which would treat another menu for its
+  // own folder as recursive and show it empty.
+  parentFolder = await PlacesUtils.bookmarks.insert({
+    parentGuid: PlacesUtils.bookmarks.menuGuid,
+    title: "Parent folder",
+    type: PlacesUtils.bookmarks.TYPE_FOLDER,
+  });
   [folder, ...bookmarks] = await PlacesUtils.bookmarks.insertTree({
-    guid: PlacesUtils.bookmarks.menuGuid,
+    guid: parentFolder.guid,
     children: [
       {
         title: "Native folder limit",
@@ -114,12 +122,12 @@ add_task(async function test_initially_open_folder() {
 
 add_task(async function test_nested_folder_and_shortcut() {
   let shortcut = await PlacesUtils.bookmarks.insert({
-    parentGuid: PlacesUtils.bookmarks.menuGuid,
+    parentGuid: parentFolder.guid,
     title: "Folder shortcut",
     url: `place:parent=${folder.guid}`,
   });
   let { menu, popup, view } = createFolderMenu(
-    `place:parent=${PlacesUtils.bookmarks.menuGuid}`
+    `place:parent=${parentFolder.guid}`
   );
   try {
     for (let guid of [folder.guid, shortcut.guid]) {
