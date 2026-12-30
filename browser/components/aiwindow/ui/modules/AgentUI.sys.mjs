@@ -44,6 +44,8 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/aiwindow/models/agents/ResearchAgent.sys.mjs",
   ResearchLimitError:
     "moz-src:///browser/components/aiwindow/models/agents/ResearchAgent.sys.mjs",
+  ResearchNotifications:
+    "moz-src:///browser/components/aiwindow/ui/modules/ResearchNotifications.sys.mjs",
   normalizeTabs:
     "moz-src:///browser/components/aiwindow/models/agents/ResearchAgent.sys.mjs",
   sanitizeUntrustedContent:
@@ -286,6 +288,9 @@ export class AgentUI {
       return;
     }
 
+    if (window) {
+      lazy.ResearchNotifications.track(window, reportId);
+    }
     this.#addResearchReply(
       conversation,
       "started",
