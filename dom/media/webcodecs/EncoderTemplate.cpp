@@ -106,7 +106,6 @@ EncoderTemplate<EncoderType>::EncoderTemplate(
       mEncodeQueueSize(0),
       mDequeueEventScheduled(false),
       mLatestConfigureId(0),
-      mEncodeCounter(0),
       mFlushCounter(0) {}
 
 template <typename EncoderType>
@@ -144,7 +143,6 @@ void EncoderTemplate<EncoderType>::Configure(const ConfigType& aConfig,
   }
 
   mState = CodecState::Configured;
-  mEncodeCounter = 0;
   mFlushCounter = 0;
 
   mControlMessageQueue.push(MakeRefPtr<ConfigureMessage>(sNextId++, config));
@@ -305,7 +303,6 @@ Result<Ok, nsresult> EncoderTemplate<EncoderType>::ResetInternal(
   }
 
   mState = CodecState::Unconfigured;
-  mEncodeCounter = 0;
   mFlushCounter = 0;
   mResetGeneration++;
   mAsyncDurationTracker.Clear();

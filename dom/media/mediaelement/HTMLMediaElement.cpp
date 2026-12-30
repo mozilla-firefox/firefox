@@ -2773,8 +2773,6 @@ void HTMLMediaElement::AbortExistingLoads() {
   // things which can affect AddRemoveSelfReference
   AddRemoveSelfReference();
 
-  mIsRunningSelectResource = false;
-
   AssertReadyStateIsNothing();
 }
 
@@ -3025,7 +3023,6 @@ void HTMLMediaElement::SelectResourceWrapper(
     const JSCallingLocation& aCallingLocation) {
   SelectResource(aCallingLocation);
   MaybeBeginCloningVisually();
-  mIsRunningSelectResource = false;
   mHaveQueuedSelectResource = false;
   mIsDoingExplicitLoad = false;
 }
@@ -3051,11 +3048,7 @@ void HTMLMediaElement::SelectResource(
   ChangeNetworkState(NETWORK_LOADING);
   QueueEvent(u"loadstart"_ns);
 
-  // Delay setting mIsRunningSeletResource until after UpdatePreloadAction
-  // so that we don't lose our state change by bailing out of the preload
-  // state update
   UpdatePreloadAction(aCallingLocation);
-  mIsRunningSelectResource = true;
 
   // If we have a 'src' attribute, use that exclusively.
   nsAutoString src;

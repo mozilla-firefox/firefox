@@ -1801,10 +1801,6 @@ class HTMLMediaElement : public nsGenericHTMLElement,
   // an error occurs, or the first frame is loaded.
   bool mDelayingLoadEvent = false;
 
-  // True when we've got a task queued to call SelectResource(),
-  // or while we're running SelectResource().
-  bool mIsRunningSelectResource = false;
-
   // True when we already have select resource call queued
   bool mHaveQueuedSelectResource = false;
 

@@ -301,9 +301,6 @@ class EncoderTemplate : public DOMEventTargetHelper {
   // A unique id tracking the ConfigureMessage and will be used as the
   // EncoderAgent's Id.
   uint32_t mLatestConfigureId;
-  // Tracking how many encoded data has been enqueued and this number will be
-  // used as the EncodeMessage's Id.
-  size_t mEncodeCounter;
   // Tracking how many flush request has been enqueued and this number will be
   // used as the FlushMessage's Id.
   size_t mFlushCounter;
