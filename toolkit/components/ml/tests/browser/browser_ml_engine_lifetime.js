@@ -504,6 +504,7 @@ add_task(async function test_ml_engine_reuse_metadata_differs() {
     featureId: "test-feature",
     flowId: "flow-1",
     timeoutMS: 1000,
+    maxRetries: 0,
   });
   const inferencePromise = engineInstance.run({ data: "This gets echoed." });
   await remoteClients["ml-onnx-runtime"].resolvePendingDownloads(1);
@@ -519,6 +520,7 @@ add_task(async function test_ml_engine_reuse_metadata_differs() {
     featureId: "test-feature",
     flowId: "flow-2",
     timeoutMS: 5000,
+    maxRetries: 10,
   });
   is(
     engineInstance,
