@@ -78,6 +78,13 @@ static int nr_tcp_socket_ctx_create(nr_socket *nrsock, int is_framed,
     int r, _status;
     nr_tcp_socket_ctx *sock = 0;
     nr_socket *tcpsock;
+    nr_transport_addr local_addr;
+
+    if ((r = nr_socket_getaddr(nrsock, &local_addr))) {
+      assert(0);
+      nr_socket_destroy(&nrsock);
+      ABORT(r);
+    }
 
     if (!(sock = R_NEW(nr_tcp_socket_ctx))) {
       nr_socket_destroy(&nrsock);
@@ -92,8 +99,9 @@ static int nr_tcp_socket_ctx_create(nr_socket *nrsock, int is_framed,
     sock->inner=tcpsock;
     sock->is_framed=is_framed;
 
-    if ((r=nr_ip4_port_to_transport_addr(ntohl(INADDR_ANY), 0, IPPROTO_TCP, &sock->remote_addr)))
+    if ((r = nr_transport_addr_get_inaddr_any(local_addr.ip_version, IPPROTO_TCP, &sock->remote_addr))) {
       ABORT(r);
+    }
 
     *sockp=sock;
 

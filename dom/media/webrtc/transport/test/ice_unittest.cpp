@@ -3514,8 +3514,9 @@ TEST_F(WebRtcIceConnectTest, TestConnectIceRestartRoleConflict) {
 
 TEST_F(WebRtcIceConnectTest,
        TestIceRestartWithMultipleInterfacesAndUserStartingScreenSharing) {
-  const char* FAKE_WIFI_ADDR = "10.0.0.1";
-  const char* FAKE_WIFI_IF_NAME = "wlan9";
+  // TEST-NET, should not exist
+  const char* FAKE_WIFI_ADDR = "198.51.100.1";
+  const char* FAKE_WIFI_IF_NAME = "wlan9_testnet_do_not_use";
 
   // prepare a fake wifi interface
   nr_local_addr wifi_addr;
@@ -3541,7 +3542,8 @@ TEST_F(WebRtcIceConnectTest,
   // verify the connection is working
   SendReceive(p1_.get(), p2_.get());
 
-  // simulate user accepting permissions for screen sharing
+  // simulate user accepting permissions for screen sharing (ie; turn
+  // default-route-only off)
   p2_->SetCtxFlags(false);
 
   // and having an additional non-default interface

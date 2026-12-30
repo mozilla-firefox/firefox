@@ -271,7 +271,7 @@ int nr_str_port_to_transport_addr(const char *ip, const char* domain_name, UINT2
     return(_status);
   }
 
-int nr_ip6_port_to_transport_addr(struct in6_addr* addr6, UINT2 port, int protocol, nr_transport_addr *addr)
+int nr_ip6_port_to_transport_addr(const struct in6_addr* addr6, UINT2 port, int protocol, nr_transport_addr *addr)
   {
     int r,_status;
 
@@ -289,6 +289,20 @@ int nr_ip6_port_to_transport_addr(struct in6_addr* addr6, UINT2 port, int protoc
     _status=0;
   abort:
     return(_status);
+  }
+
+int nr_transport_addr_get_inaddr_any(unsigned ip_version, unsigned protocol, nr_transport_addr* addr_out)
+  {
+    if (ip_version == 4) {
+      return nr_ip4_port_to_transport_addr(INADDR_ANY, 0, protocol, addr_out);
+    }
+
+    if (ip_version == 6) {
+      return nr_ip6_port_to_transport_addr(&in6addr_any, 0, protocol, addr_out);
+    }
+
+    assert(0);
+    return R_BAD_ARGS;
   }
 
 int nr_transport_addr_get_addrstring(const nr_transport_addr *addr, char *str, int maxlen)

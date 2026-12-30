@@ -136,6 +136,12 @@ int nr_socket_buffered_stun_create(nr_socket *inner, int max_pending,
   int r, _status;
   nr_socket_buffered_stun *sock = 0;
   size_t frame_size;
+  nr_transport_addr local_addr;
+
+  if ((r = nr_socket_getaddr(inner, &local_addr))) {
+    assert(0);
+    ABORT(r);
+  }
 
   if (!(sock = R_NEW(nr_socket_buffered_stun)))
     ABORT(R_NO_MEMORY);
@@ -143,8 +149,9 @@ int nr_socket_buffered_stun_create(nr_socket *inner, int max_pending,
   sock->inner = inner;
   sock->framing_type = framing_type;
 
-  if ((r=nr_ip4_port_to_transport_addr(INADDR_ANY, 0, IPPROTO_TCP, &sock->remote_addr)))
+  if ((r = nr_transport_addr_get_inaddr_any(local_addr.ip_version, IPPROTO_TCP, &sock->remote_addr))) {
     ABORT(r);
+  }
 
   switch (framing_type) {
     case ICE_TCP_FRAMING:
@@ -615,8 +622,15 @@ abort:
 int nr_socket_buffered_stun_reset(nr_socket* sock_arg, nr_socket* new_inner) {
   int r, _status;
   NR_SOCKET fd;
+  nr_transport_addr local_addr;
 
   nr_socket_buffered_stun* sock = (nr_socket_buffered_stun*)sock_arg->obj;
+
+  if ((r = nr_socket_getaddr(new_inner, &local_addr))) {
+    assert(0);
+    nr_socket_destroy(&new_inner);
+    ABORT(r);
+  }
 
   if (sock->inner && !nr_socket_getfd(sock->inner, &fd)) {
     r_log(LOG_GENERIC, LOG_DEBUG, "In %s, canceling wait on old socket", __FUNCTION__);
@@ -645,8 +659,7 @@ int nr_socket_buffered_stun_reset(nr_socket* sock_arg, nr_socket* new_inner) {
     ABORT(r);
   }
 
-  if ((r = nr_ip4_port_to_transport_addr(INADDR_ANY, 0, IPPROTO_TCP,
-                                         &sock->remote_addr))) {
+  if ((r = nr_transport_addr_get_inaddr_any(local_addr.ip_version, IPPROTO_TCP, &sock->remote_addr))) {
     ABORT(r);
   }
 

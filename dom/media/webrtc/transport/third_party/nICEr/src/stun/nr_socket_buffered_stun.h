@@ -60,6 +60,7 @@ int nr_socket_buffered_stun_create(nr_socket *inner, int max_pending,
 int nr_socket_buffered_set_connected_to(nr_socket *sock,
     nr_transport_addr *remote_addr);
 
+// Takes ownership of `new_inner`
 int nr_socket_buffered_stun_reset(nr_socket *sock, nr_socket *new_inner);
 
 #endif

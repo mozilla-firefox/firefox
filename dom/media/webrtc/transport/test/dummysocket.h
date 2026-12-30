@@ -52,7 +52,10 @@ class DummySocket : public NrSocketBase {
         read_buffer_(nullptr),
         cb_(nullptr),
         cb_arg_(nullptr),
-        self_(nullptr) {}
+        self_(nullptr) {
+    nr_str_port_to_transport_addr("192.0.2.100", nullptr, 3333, IPPROTO_TCP,
+                                  &my_addr_);
+  }
 
   // the nr_socket APIs
   virtual int create(nr_transport_addr* addr) override { return 0; }
@@ -70,7 +73,7 @@ class DummySocket : public NrSocketBase {
   }
 
   virtual int getaddr(nr_transport_addr* addrp) override {
-    MOZ_CRASH();
+    nr_transport_addr_copy(addrp, &my_addr_);
     return 0;
   }
 
@@ -206,6 +209,7 @@ class DummySocket : public NrSocketBase {
   nr_socket* self_;
 
   nr_transport_addr connect_addr_;
+  nr_transport_addr my_addr_;
 };
 
 }  // namespace mozilla
