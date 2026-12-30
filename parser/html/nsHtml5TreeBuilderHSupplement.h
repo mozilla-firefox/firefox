@@ -526,8 +526,12 @@ bool DropLeadingLineFeedForWriteThrough(char16_t aFirst) {
 /**
  * Returns where in charBuffer to write through to and sets aAvailable to the
  * number of code units available there.
+ * Copies any borrowed pending text to charBuffer first.
  */
 char16_t* CharBufferWriteThroughSpace(int32_t& aAvailable) {
+  if (MOZ_UNLIKELY(mBorrowableText.IsBorrowed())) {
+    CopyBorrowedText();
+  }
   aAvailable = charBuffer.length - charBufferLen;
   return charBuffer + charBufferLen;
 }
@@ -540,6 +544,7 @@ void CommitCharBufferWriteThrough(int32_t aLength) {
   MOZ_ASSERT(aLength > 0);
   MOZ_ASSERT(AllowsCharacterWriteThrough());
   MOZ_ASSERT(charBufferLen + aLength <= charBuffer.length);
+  MOZ_ASSERT(!mBorrowableText.IsBorrowed());
   needToDropLF = false;
   if ((mode == IN_BODY || mode == IN_CELL || mode == IN_CAPTION) &&
       !isInForeignButNotHtmlOrMathTextIntegrationPoint()) {

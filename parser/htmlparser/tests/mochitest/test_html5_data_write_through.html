@@ -31,6 +31,18 @@ const cases = [
   ["<p><b><i>x</p>" + L + "\n" + L, "<p><b><i>x</i></b></p><b><i>" + L + "\n" + L + "</i></b>"],
   ["<b>" + L + "<p>" + L + "</b>" + L, "<b>" + L + "</b><p><b>" + L + "</b>" + L + "</p>"],
   [L + "\u{1F600}" + L + "\u00E4" + L, L + "\u{1F600}" + L + "\u00E4" + L],
+  // Text that is still pending when more text follows it.
+  ["abc</>" + L, "abc" + L],
+  ["abc</>\n" + L, "abc\n" + L],
+  ["abc</>" + L + "</>" + L, "abc" + L + L],
+  ["abc</></>" + L + "&amp;" + L, "abc" + L + "&amp;" + L],
+  ["abc\0" + L, "abc" + L],
+  ["abc<!DOCTYPE html>" + L, "abc" + L],
+  [L + "</>" + L, L + L],
+  ["<b>abc</>" + L + "</b>" + L, "<b>abc" + L + "</b>" + L],
+  ["<table><tr><td>abc</>" + L + "</td></tr></table>", "<table><tbody><tr><td>abc" + L + "</td></tr></tbody></table>"],
+  ["<svg><text><![CDATA[1 < 2]]>" + L + "</text></svg>", "<svg><text>1 &lt; 2" + L + "</text></svg>"],
+  ["<svg><text>abc<![CDATA[1 < 2]]>" + L + "</text></svg>", "<svg><text>abc1 &lt; 2" + L + "</text></svg>"],
 ];
 const utils = SpecialPowers.getDOMWindowUtils(window);
 function body(doc) {
