@@ -1453,6 +1453,8 @@ export class TabDragAndDrop {
           this.#dndPanel = document.createXULElement("panel");
           this.#dndPanel.className = "dragfeedback-tab";
           this.#dndPanel.setAttribute("type", "drag");
+          // Keep the drag feedback out of the popup rollup chain.
+          this.#dndPanel.setAttribute("noautohide", "true");
           let wrapper = /** @type {HTMLDivElement} */ (
             document.createElementNS("http://www.w3.org/1999/xhtml", "div")
           );
