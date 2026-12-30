@@ -88,48 +88,40 @@ describe("chat assistant error", () => {
             id: "smartwindow-assistant-error-budget-header",
             args: null,
           },
-          body: { id: "smartwindow-assistant-error-budget-body" },
+          body: { id: "smartwindow-assistant-error-budget-body", args: null },
           button: null,
         },
         "Budget header and body, without l10n-args or an action button"
       );
     });
 
-    it("shows the many-requests header for error 2", async () => {
-      const shown = await showError(browser, { error: 2 });
+    for (const error of [2, 5]) {
+      it(`counts down before retrying for error ${error}`, async () => {
+        const shown = await showError(browser, { error });
 
-      Assert.deepEqual(
-        shown,
-        {
-          header: {
-            id: "smartwindow-assistant-error-many-requests-header",
-            args: null,
+        Assert.deepEqual(
+          shown,
+          {
+            header: {
+              id: "smartwindow-assistant-error-rate-limit-header",
+              args: null,
+            },
+            body: {
+              id: "smartwindow-assistant-error-rate-limit-body",
+              args: null,
+            },
+            countdown: {
+              id: "smartwindow-assistant-error-rate-limit-countdown",
+              args: JSON.stringify({ seconds: 60 }),
+            },
+            button: null,
           },
-          body: null,
-          button: null,
-        },
-        "Many-requests header only"
-      );
-    });
+          "Rate limit header, and the countdown on its own line, without a sign in button"
+        );
+      });
+    }
 
-    it("shows the many-requests header for error 5", async () => {
-      const shown = await showError(browser, { error: 5 });
-
-      Assert.deepEqual(
-        shown,
-        {
-          header: {
-            id: "smartwindow-assistant-error-many-requests-header",
-            args: null,
-          },
-          body: null,
-          button: null,
-        },
-        "Many-requests header only"
-      );
-    });
-
-    it("shows the many-requests header for error 6", async () => {
+    it("asks to wait without a countdown for error 6", async () => {
       const shown = await showError(browser, { error: 6 });
 
       Assert.deepEqual(
@@ -142,7 +134,115 @@ describe("chat assistant error", () => {
           body: null,
           button: null,
         },
-        "Many-requests header only"
+        "Many requests header, without a countdown or a button"
+      );
+    });
+
+    it("retries once the rate limit countdown ends", async () => {
+      const retried = await SpecialPowers.spawn(browser, [], async () => {
+        const errorComponent = content.document.querySelector(
+          "chat-assistant-error"
+        );
+        errorComponent.constructor.RATE_LIMIT_RETRY_SECONDS = 1;
+        const fired = ContentTaskUtils.waitForEvent(
+          errorComponent,
+          "aiChatError:retry-message"
+        );
+        errorComponent.error = Cu.cloneInto({ error: 2 }, content);
+        await fired;
+        errorComponent.constructor.RATE_LIMIT_RETRY_SECONDS = 60;
+        return true;
+      });
+      Assert.ok(retried, "aiChatError:retry-message fired after the countdown");
+    });
+
+    it("offers a guest to sign in to an account at the daily limit", async () => {
+      const resetTime = Date.UTC(2026, 11, 22, 5, 20);
+      const shown = await showError(browser, {
+        error: 1,
+        isGuest: true,
+        resetTime,
+      });
+
+      Assert.deepEqual(
+        shown,
+        {
+          header: {
+            id: "smartwindow-assistant-error-guest-budget-header",
+            args: null,
+          },
+          body: {
+            id: "smartwindow-assistant-error-guest-budget-body",
+            args: JSON.stringify({ resetTime }),
+          },
+          button: { id: "smartwindow-signin-btn" },
+        },
+        "Guest budget header, reset time and a sign in button"
+      );
+      Assert.deepEqual(
+        await clickErrorButton(browser, "aiChatError:sign-in"),
+        { mozillaAccount: true },
+        "The sign in button asks for a Mozilla account"
+      );
+    });
+
+    it("offers to sign in when access without an account is turned off", async () => {
+      const shown = await showError(browser, { error: 15, httpStatus: 401 });
+
+      Assert.deepEqual(
+        shown,
+        {
+          header: {
+            id: "smartwindow-assistant-error-guests-disabled-header",
+            args: null,
+          },
+          body: {
+            id: "smartwindow-assistant-error-guests-disabled-body",
+            args: null,
+          },
+          button: { id: "smartwindow-signin-btn" },
+        },
+        "Kill switch header, body and a sign in button"
+      );
+      Assert.deepEqual(
+        await clickErrorButton(browser, "aiChatError:sign-in"),
+        { mozillaAccount: true },
+        "The sign in button asks for a Mozilla account"
+      );
+    });
+
+    it("offers a guest to sign in when guests use up their shared budget", async () => {
+      const shown = await showError(browser, { error: 11, isGuest: true });
+
+      Assert.deepEqual(
+        shown,
+        {
+          header: {
+            id: "smartwindow-assistant-error-guest-pool-header",
+            args: null,
+          },
+          body: {
+            id: "smartwindow-assistant-error-guest-pool-body",
+            args: null,
+          },
+          button: { id: "smartwindow-signin-btn" },
+        },
+        "Guest pool header, body and a sign in button"
+      );
+      Assert.deepEqual(
+        await clickErrorButton(browser, "aiChatError:sign-in"),
+        { mozillaAccount: true },
+        "The sign in button asks for a Mozilla account"
+      );
+    });
+
+    it("offers a generic retry for error 11 when signed in", async () => {
+      const shown = await showError(browser, { error: 11 });
+
+      Assert.equal(
+        shown.header.id,
+        "smartwindow-assistant-error-generic-header",
+        "The guest pool error is only for guests"
       );
     });
 
@@ -201,9 +301,10 @@ describe("chat assistant error", () => {
         },
         "Account header and a sign in button"
       );
-      Assert.ok(
+      Assert.deepEqual(
         await clickErrorButton(browser, "aiChatError:sign-in"),
-        "aiChatError:sign-in event fired when button clicked"
+        { mozillaAccount: false },
+        "The sign in button runs the usual sign-in"
       );
     });
 
@@ -395,13 +496,23 @@ function showError(browser, error) {
 
     const header = shadow.querySelector(".chat-assistant-error__header");
     const body = shadow.querySelector(".chat-assistant-error__body");
+    const countdown = shadow.querySelector(".chat-assistant-error__countdown");
     const button = shadow.querySelector(".chat-assistant-error__button");
     return {
       header: header && {
         id: header.getAttribute("data-l10n-id"),
         args: header.getAttribute("data-l10n-args"),
       },
-      body: body && { id: body.getAttribute("data-l10n-id") },
+      body: body && {
+        id: body.getAttribute("data-l10n-id"),
+        args: body.getAttribute("data-l10n-args"),
+      },
+      ...(countdown && {
+        countdown: {
+          id: countdown.getAttribute("data-l10n-id"),
+          args: countdown.getAttribute("data-l10n-args"),
+        },
+      }),
       button: button && { id: button.getAttribute("data-l10n-id") },
     };
   });
@@ -412,7 +523,8 @@ function showError(browser, error) {
  *
  * @param {MozBrowser} browser - The test page's browser
  * @param {string} eventName - The event the click should fire
- * @returns {Promise<boolean>} Resolves with true once the event fires
+ * @returns {Promise<object>} Resolves with the event's detail, or an empty
+ *   object, once the event fires
  */
 function clickErrorButton(browser, eventName) {
   return SpecialPowers.spawn(browser, [eventName], async name => {
@@ -423,7 +535,7 @@ function clickErrorButton(browser, eventName) {
     errorComponent.shadowRoot
       .querySelector(".chat-assistant-error__button")
       .click();
-    await fired;
-    return true;
+    const event = await fired;
+    return { ...event.detail };
   });
 }

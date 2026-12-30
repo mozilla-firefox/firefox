@@ -283,6 +283,7 @@ export interface Modules {
   "moz-src:///browser/components/aiwindow/models/ConversationSuggestions.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/models/ConversationSuggestions.sys.mjs"),
   "moz-src:///browser/components/aiwindow/models/HistoryThumbnails.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/models/HistoryThumbnails.sys.mjs"),
   "moz-src:///browser/components/aiwindow/models/IntentClassifier.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/models/IntentClassifier.sys.mjs"),
+  "moz-src:///browser/components/aiwindow/models/MLPAErrors.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/models/MLPAErrors.sys.mjs"),
   "moz-src:///browser/components/aiwindow/models/ManageTabs.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/models/ManageTabs.sys.mjs"),
   "moz-src:///browser/components/aiwindow/models/Message.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/models/Message.sys.mjs"),
   "moz-src:///browser/components/aiwindow/models/PageContent.sys.mjs": typeof import("moz-src:///browser/components/aiwindow/models/PageContent.sys.mjs"),

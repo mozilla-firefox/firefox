@@ -148,7 +148,7 @@ export class AIChatContentParent extends JSWindowActorParent {
         break;
 
       case "AIChatContent:AccountSignIn":
-        this.#handleAccountSignIn();
+        this.#handleAccountSignIn(data);
         break;
 
       case "AIChatContent:ToolUIUpdate":
@@ -328,9 +328,11 @@ export class AIChatContentParent extends JSWindowActorParent {
     tabGroup.select();
   }
 
-  async #handleAccountSignIn() {
+  async #handleAccountSignIn(data) {
     const browser = this.browsingContext.topChromeWindow.gBrowser;
-    const success = await lazy.AIWindow.launchSignInFlow(browser);
+    const success = await lazy.AIWindow.launchSignInFlow(browser, {
+      mozillaAccount: !!data?.mozillaAccount,
+    });
     if (success) {
       this.#handleRetryAfterError();
     }

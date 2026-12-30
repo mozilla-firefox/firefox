@@ -18,8 +18,13 @@
   margin-block: 0;
 }
 
-.chat-assistant-error__body {
+.chat-assistant-error__text {
   margin-block: var(--space-small) 0;
+}
+
+/* Wraps as a whole, so the line break doesn't move as the count changes. */
+.chat-assistant-error__countdown {
+  white-space: nowrap;
 }
 
 .chat-assistant-error__button {

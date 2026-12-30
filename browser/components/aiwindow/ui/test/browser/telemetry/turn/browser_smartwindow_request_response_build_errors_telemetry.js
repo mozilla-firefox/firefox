@@ -174,6 +174,26 @@ describe("SmartWindowRequestResponseTelemetry", () => {
       );
     });
 
+    it("records guestPoolBudgetExceeded and http_status 429 for error code 11", async () => {
+      await assertBuildErrorTelemetry(
+        errorWindow,
+        buildStub,
+        { error: 11, status: 429 },
+        "guestPoolBudgetExceeded",
+        429
+      );
+    });
+
+    it("records guestsDisabled and http_status 401 for error code 15", async () => {
+      await assertBuildErrorTelemetry(
+        errorWindow,
+        buildStub,
+        { error: 15, status: 401 },
+        "guestsDisabled",
+        401
+      );
+    });
+
     it("records maxUsersReached and http_status 403 for error code 4", async () => {
       await assertBuildErrorTelemetry(
         errorWindow,

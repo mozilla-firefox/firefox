@@ -1408,12 +1408,13 @@ export class AIChatContent extends MozLitElement {
     return chips;
   }
 
-  openAccountSignInAfterError() {
-    const event = new CustomEvent("AIChatContent:AccountSignIn", {
+  openAccountSignInAfterError(event) {
+    const signInEvent = new CustomEvent("AIChatContent:AccountSignIn", {
       bubbles: true,
       composed: true,
+      detail: { mozillaAccount: !!event.detail?.mozillaAccount },
     });
-    this.dispatchEvent(event);
+    this.dispatchEvent(signInEvent);
   }
 
   #buildTabsRow(labelL10nId, tabs) {
