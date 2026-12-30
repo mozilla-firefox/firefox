@@ -63,6 +63,21 @@ const AVAILABLE_SHIMS = [
     onlyIfBlockedByETP: true,
   },
   {
+    id: "Adskeeper",
+    platform: "all",
+    name: "Adskeeper",
+    bug: "2108273",
+    hosts: ["klyker.com"],
+    matches: [
+      {
+        patterns: ["*://jsc.adskeeper.com/?_=*"],
+        target: "empty-shim.txt",
+        types: ["xmlhttprequest"],
+      },
+    ],
+    onlyIfBlockedByETP: true,
+  },
+  {
     // keep this above AdSafeProtectedTrackingPixels
     id: "AdSafeProtectedGoogleIMAAdapter",
     platform: "all",
