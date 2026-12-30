@@ -732,6 +732,7 @@ export class SearchModeSwitcher {
     let { label, icon, wordmark } = await this.#getSearchIcon(options);
     let searchMode = this.#input.searchMode;
     if (
+      !this.#button.isConnected ||
       !icon ||
       source != searchMode?.source ||
       engineName != searchMode?.engineName
