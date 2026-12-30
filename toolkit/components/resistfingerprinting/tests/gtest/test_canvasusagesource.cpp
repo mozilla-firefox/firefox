@@ -51,3 +51,18 @@ TEST(ResistFingerprinting, CanvasUsageSourceWebGPUCopyExternalImage)
                       AnyThread_AnyCanvas_WebGPU_WebGPUCopyExternalImage,
                       AnyThread_AnyCanvas_ImageBitmap_WebGPUCopyExternalImage);
 }
+
+TEST(ResistFingerprinting, CanvasUsageSourceGetBufferSubData)
+{
+  for (bool offscreen : {false, true}) {
+    EXPECT_EQ(SourceOf(offscreen, CanvasContextType::WebGL2,
+                       CanvasExtractionAPI::GetBufferSubData),
+              AnyThread_AnyCanvas_WebGL2_getBufferSubData);
+    for (auto type : {CanvasContextType::Canvas2D, CanvasContextType::WebGL1,
+                      CanvasContextType::WebGPU}) {
+      EXPECT_EQ(
+          SourceOf(offscreen, type, CanvasExtractionAPI::GetBufferSubData),
+          CanvasUsageSource::Impossible);
+    }
+  }
+}
