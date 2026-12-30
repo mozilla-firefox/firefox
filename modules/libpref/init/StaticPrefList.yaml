@@ -18634,14 +18634,6 @@
   mirror: always
 
 #ifdef XP_MACOSX
-# Whether, when saving to a PDF file via the system print dialog, we write the
-# PDF directly to the destination file rather than to a temporary file which is
-# then moved into place.
-- name: print.macos.stream_to_destination_file.enabled
-  type: bool
-  value: true
-  mirror: always
-
 # Whether we prefer sending the generated PDF through the system print
 # session for printing. Useful for debugging.
 - name: print.macos.prefer_print_session

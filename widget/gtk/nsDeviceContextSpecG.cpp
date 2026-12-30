@@ -67,14 +67,36 @@ already_AddRefed<PrintTarget> nsDeviceContextSpecGTK::MakePrintTarget() {
   MOZ_ASSERT(!mSpoolFile);
 
   auto stream = [&]() -> nsCOMPtr<nsIOutputStream> {
-    if (mPrintSettings->GetOutputDestination() ==
-        nsIPrintSettings::kOutputDestinationStream) {
-      nsCOMPtr<nsIOutputStream> out;
-      mPrintSettings->GetOutputStream(getter_AddRefs(out));
-      return out;
+    switch (mPrintSettings->GetOutputDestination()) {
+      case nsIPrintSettings::kOutputDestinationStream: {
+        nsCOMPtr<nsIOutputStream> out;
+        mPrintSettings->GetOutputStream(getter_AddRefs(out));
+        return out;
+      }
+      case nsIPrintSettings::kOutputDestinationFile: {
+        nsString targetPath;
+        nsCOMPtr<nsIFile> destFile;
+        mPrintSettings->GetToFileName(targetPath);
+        if (NS_WARN_IF(targetPath.IsEmpty())) {
+          return nullptr;
+        }
+        nsresult rv = NS_NewLocalFile(targetPath, getter_AddRefs(destFile));
+        if (NS_FAILED(rv)) {
+          return nullptr;
+        }
+        nsCOMPtr<nsIFileOutputStream> stream = do_CreateInstance(
+            "@mozilla.org/network/atomic-file-output-stream;1");
+        if (NS_FAILED(stream->Init(destFile, -1, -1, 0))) {
+          return nullptr;
+        }
+        return stream;
+      }
+      case nsIPrintSettings::kOutputDestinationPrinter:
+        // Print to a file and send it via GTK below.
+        break;
     }
-    // Spool file. Use Glib's temporary file function since we're
-    // already dependent on the gtk software stack.
+    // Spool file. Use Glib's temporary file function since we're already
+    // dependent on the gtk software stack.
     gchar* buf;
     gint fd = g_file_open_tmp("XXXXXX.tmp", &buf, nullptr);
     if (-1 == fd) {
@@ -311,7 +333,9 @@ void nsDeviceContextSpecGTK::StartPrintJob() {
       mTitle.get(), nsPrintSettingsGTK::From(mPrintSettings)->GetGtkPrinter(),
       mGtkPrintSettings, mGtkPageSetup);
 
-  if (!gtk_print_job_set_source_file(job, mSpoolName.get(), nullptr)) return;
+  if (!gtk_print_job_set_source_file(job, mSpoolName.get(), nullptr)) {
+    return;
+  }
 
   // Now gtk owns the print job, and will be released via our callback.
   gtk_print_job_send(job, print_callback, mSpoolFile.forget().take(),
@@ -367,44 +391,7 @@ RefPtr<PrintEndDocumentPromise> nsDeviceContextSpecGTK::EndDocument() {
       }
       break;
     }
-    case nsIPrintSettings::kOutputDestinationFile: {
-      // Handle print-to-file ourselves for the benefit of embedders
-      nsString targetPath;
-      nsCOMPtr<nsIFile> destFile;
-      mPrintSettings->GetToFileName(targetPath);
-
-      nsresult rv = NS_NewLocalFile(targetPath, getter_AddRefs(destFile));
-      if (NS_FAILED(rv)) {
-        return PrintEndDocumentPromise::CreateAndReject(rv, __func__);
-      }
-
-      return nsIDeviceContextSpec::EndDocumentAsync(
-          __func__,
-          [destFile = std::move(destFile),
-           spoolFile = std::move(mSpoolFile)]() -> nsresult {
-            nsAutoString destLeafName;
-            auto rv = destFile->GetLeafName(destLeafName);
-            NS_ENSURE_SUCCESS(rv, rv);
-
-            nsCOMPtr<nsIFile> destDir;
-            rv = destFile->GetParent(getter_AddRefs(destDir));
-            NS_ENSURE_SUCCESS(rv, rv);
-
-            rv = spoolFile->MoveTo(destDir, destLeafName);
-            NS_ENSURE_SUCCESS(rv, rv);
-
-            // This is the standard way to get the UNIX umask. Ugh.
-            mode_t mask = umask(0);
-            umask(mask);
-            // If you're not familiar with umasks, they contain the bits of what
-            // NOT to set in the permissions (thats because files and
-            // directories have different numbers of bits for their permissions)
-            destFile->SetPermissions(0666 & ~(mask));
-            return NS_OK;
-          });
-
-      break;
-    }
+    case nsIPrintSettings::kOutputDestinationFile:
     case nsIPrintSettings::kOutputDestinationStream:
       // Nothing to do, handled in MakePrintTarget.
       MOZ_ASSERT(!mSpoolFile);

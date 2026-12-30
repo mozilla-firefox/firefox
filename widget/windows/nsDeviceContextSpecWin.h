@@ -14,7 +14,6 @@
 #include "nsIPrintSettings.h"
 #include "nsPrinterListBase.h"
 
-class nsIFile;
 class nsIWidget;
 
 class nsDeviceContextSpecWin : public nsIDeviceContextSpec {
@@ -63,10 +62,6 @@ class nsDeviceContextSpecWin : public nsIDeviceContextSpec {
   LPDEVMODEW mDevMode = nullptr;
 
   int16_t mOutputFormat = nsIPrintSettings::kOutputFormatNative;
-
-  // A temporary file to create an "anonymous" print target. See bug 1664253,
-  // this should ideally not be needed.
-  nsCOMPtr<nsIFile> mTempFile;
 };
 
 //-------------------------------------------------------------------------

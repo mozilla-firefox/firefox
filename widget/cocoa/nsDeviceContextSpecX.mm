@@ -207,49 +207,6 @@ nsresult nsDeviceContextSpecX::DoEndDocument() {
           /* mimeType = */ CFSTR("application/pdf"), pdfURL);
       break;
     }
-    case kPMDestinationFile: {
-      AutoCFTypeRef<CFURLRef> destURL(nullptr);
-      status = ::PMSessionCopyDestinationLocation(
-          mPrintSession, mPMPrintSettings, destURL.Receive());
-      if (status != noErr) {
-        return NS_ERROR_FAILURE;
-      }
-      if (!IsPDFFileURL(destURL)) {
-        // E.g. "Save as PostScript...".
-        return PrintPDFViaPrintSession(pdfURL);
-      }
-      AutoCFTypeRef<CFStringRef> sourcePathRef(
-          CFURLCopyFileSystemPath(pdfURL, kCFURLPOSIXPathStyle));
-      NSString* sourcePath = (NSString*)CFStringRef(sourcePathRef);
-      NSFileManager* fileManager = NSFileManager.defaultManager;
-      if (![fileManager fileExistsAtPath:sourcePath]) {
-        break;
-      }
-      NSURL* src = static_cast<NSURL*>(CFURLRef(pdfURL));
-      NSURL* dest = static_cast<NSURL*>(CFURLRef(destURL));
-      if ([fileManager
-              replaceItemAtURL:dest
-                 withItemAtURL:src
-                backupItemName:nil
-                       options:NSFileManagerItemReplacementUsingNewMetadataOnly
-              resultingItemURL:nil
-                         error:nil]) {
-        break;
-      }
-      // The move can fail, e.g. if the destination is on another volume, so
-      // fall back to a copy.
-      NSData* data = [NSData dataWithContentsOfURL:src
-                                           options:NSDataReadingMappedIfSafe
-                                             error:nil];
-      bool copied = data && [data writeToURL:dest
-                                     options:NSDataWritingAtomic
-                                       error:nil];
-      [fileManager removeItemAtURL:src error:nil];
-      if (!copied) {
-        return NS_ERROR_FAILURE;
-      }
-      break;
-    }
     case kPMDestinationProcessPDF: {
       // PDF Services, like "Open in Books" or "Mail PDF". The destination
       // location is the workflow item.
@@ -263,6 +220,9 @@ nsresult nsDeviceContextSpecX::DoEndDocument() {
                                                  pdfURL);
       break;
     }
+    case kPMDestinationFile:
+      // PDF files are handled in MakePrintTarget, so this is e.g. "Save as
+      // PostScript...".
     case kPMDestinationPreview:
     case kPMDestinationFax:
     default:
@@ -332,22 +292,19 @@ already_AddRefed<PrintTarget> nsDeviceContextSpecX::MakePrintTarget() {
     if (mOutputStream) {
       return mOutputStream;
     }
-    if (StaticPrefs::print_macos_stream_to_destination_file_enabled()) {
-      AutoCFTypeRef<CFURLRef> destURL(nullptr);
-      PMDestinationType destination;
-      if (::PMSessionGetDestinationType(mPrintSession, mPMPrintSettings,
-                                        &destination) == noErr &&
-          destination == kPMDestinationFile &&
-          ::PMSessionCopyDestinationLocation(mPrintSession, mPMPrintSettings,
-                                             destURL.Receive()) == noErr &&
-          destURL && IsPDFFileURL(destURL)) {
-        nsCOMPtr<nsILocalFileMac> destFile;
-        nsresult rv =
-            NS_NewLocalFileWithCFURL(destURL, getter_AddRefs(destFile));
-        NS_ENSURE_SUCCESS(rv, nullptr);
-        mOutputFile = std::move(destFile);
-        mOutputFileIsFinal = true;
-      }
+    AutoCFTypeRef<CFURLRef> destURL(nullptr);
+    PMDestinationType destination;
+    if (::PMSessionGetDestinationType(mPrintSession, mPMPrintSettings,
+                                      &destination) == noErr &&
+        destination == kPMDestinationFile &&
+        ::PMSessionCopyDestinationLocation(mPrintSession, mPMPrintSettings,
+                                           destURL.Receive()) == noErr &&
+        destURL && IsPDFFileURL(destURL)) {
+      nsCOMPtr<nsILocalFileMac> destFile;
+      nsresult rv = NS_NewLocalFileWithCFURL(destURL, getter_AddRefs(destFile));
+      NS_ENSURE_SUCCESS(rv, nullptr);
+      mOutputFile = std::move(destFile);
+      mOutputFileIsFinal = true;
     }
     if (!mOutputFileIsFinal) {
       nsresult rv =

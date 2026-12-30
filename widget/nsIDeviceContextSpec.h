@@ -6,7 +6,6 @@
 #define nsIDeviceContextSpec_h_
 
 #include "gfxPoint.h"
-#include "mozilla/MoveOnlyFunction.h"
 #include "mozilla/StaticPrefs_print.h"
 #include "mozilla/gfx/Point.h"
 #include "mozilla/gfx/PrintPromise.h"
@@ -91,10 +90,6 @@ class nsIDeviceContextSpec : public nsISupports {
   virtual nsresult EndPage() { return NS_OK; }
 
  protected:
-  using AsyncEndDocumentFunction = mozilla::MoveOnlyFunction<nsresult()>;
-  static RefPtr<mozilla::gfx::PrintEndDocumentPromise> EndDocumentAsync(
-      const char* aCallSite, AsyncEndDocumentFunction aFunction);
-
   static RefPtr<mozilla::gfx::PrintEndDocumentPromise>
   EndDocumentPromiseFromResult(nsresult aResult, mozilla::StaticString aSite);
 

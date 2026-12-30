@@ -18,7 +18,6 @@
 #include "mozilla/gfx/PrintTargetSkPDF.h"
 #include "mozilla/gfx/PrintTargetWindows.h"
 #include "mozilla/glean/PrintingMetrics.h"
-#include "nsAnonymousTemporaryFile.h"
 
 // winspool.h pollutes the global namespace, failing unified builds in e.g.
 // nsIFormControl::SetForm. Undo the damage.
@@ -30,6 +29,7 @@
 
 #include "mozilla/gfx/Logging.h"
 #include "nsComponentManagerUtils.h"
+#include "nsIFile.h"
 #include "nsIFileStreams.h"
 #include "nsIPrintSettingsWin.h"
 #include "nsIWidget.h"
@@ -79,10 +79,6 @@ NS_IMPL_ISUPPORTS(nsDeviceContextSpecWin, nsIDeviceContextSpec)
 
 nsDeviceContextSpecWin::~nsDeviceContextSpecWin() {
   SetDevMode(nullptr);
-
-  if (mTempFile) {
-    mTempFile->Remove(/* recursive = */ false);
-  }
 
   if (nsCOMPtr<nsIPrintSettingsWin> ps = do_QueryInterface(mPrintSettings)) {
     ps->SetDeviceName(u""_ns);
@@ -231,29 +227,35 @@ already_AddRefed<PrintTarget> nsDeviceContextSpecWin::MakePrintTarget() {
                "DevMode can't be NULL here unless we're printing to PDF.");
   if (mOutputFormat == nsIPrintSettings::kOutputFormatPDF) {
     auto stream = [&]() -> nsCOMPtr<nsIOutputStream> {
-      if (mPrintSettings->GetOutputDestination() ==
-          nsIPrintSettings::kOutputDestinationStream) {
-        nsCOMPtr<nsIOutputStream> out;
-        mPrintSettings->GetOutputStream(getter_AddRefs(out));
-        return out;
+      switch (mPrintSettings->GetOutputDestination()) {
+        case nsIPrintSettings::kOutputDestinationStream: {
+          nsCOMPtr<nsIOutputStream> out;
+          mPrintSettings->GetOutputStream(getter_AddRefs(out));
+          return out;
+        }
+        case nsIPrintSettings::kOutputDestinationFile: {
+          nsAutoString targetPath;
+          mPrintSettings->GetToFileName(targetPath);
+          if (NS_WARN_IF(targetPath.IsEmpty())) {
+            return nullptr;
+          }
+          nsCOMPtr<nsIFile> destFile;
+          nsresult rv = NS_NewLocalFile(targetPath, getter_AddRefs(destFile));
+          if (NS_WARN_IF(NS_FAILED(rv))) {
+            return nullptr;
+          }
+          nsCOMPtr<nsIFileOutputStream> stream = do_CreateInstance(
+              "@mozilla.org/network/atomic-file-output-stream;1");
+          if (NS_FAILED(stream->Init(destFile, -1, -1, 0))) {
+            return nullptr;
+          }
+          return stream;
+        }
+        case nsIPrintSettings::kOutputDestinationPrinter:
+          break;
       }
-
-      // Even if the destination may be a named path, write to a temp file -
-      // this is consistent with behaviour of `PrintTarget` on other platforms.
-      nsCOMPtr<nsIFile> file;
-      nsresult rv = NS_OpenAnonymousTemporaryNsIFile(getter_AddRefs(mTempFile));
-      file = mTempFile;
-
-      if (NS_WARN_IF(NS_FAILED(rv))) {
-        return nullptr;
-      }
-
-      nsCOMPtr<nsIFileOutputStream> stream =
-          do_CreateInstance("@mozilla.org/network/file-output-stream;1");
-      if (NS_FAILED(stream->Init(file, -1, -1, 0))) {
-        return nullptr;
-      }
-      return stream;
+      MOZ_ASSERT_UNREACHABLE("Can't send our own PDF output to a printer");
+      return nullptr;
     }();
 
     return PrintTargetSkPDF::CreateOrNull(stream);
@@ -277,44 +279,8 @@ already_AddRefed<PrintTarget> nsDeviceContextSpecWin::MakePrintTarget() {
 }
 
 RefPtr<PrintEndDocumentPromise> nsDeviceContextSpecWin::EndDocument() {
-  if (mPrintSettings->GetOutputDestination() !=
-          nsIPrintSettings::kOutputDestinationFile ||
-      mOutputFormat != nsIPrintSettings::kOutputFormatPDF) {
-    return PrintEndDocumentPromise::CreateAndResolve(true, __func__);
-  }
-
-  MOZ_ASSERT(mTempFile, "No handle to temporary PDF file.");
-
-  nsAutoString targetPath;
-  mPrintSettings->GetToFileName(targetPath);
-
-  if (targetPath.IsEmpty()) {
-    return PrintEndDocumentPromise::CreateAndResolve(true, __func__);
-  }
-
-  // We still need to move the file to its actual destination.
-  nsCOMPtr<nsIFile> destFile;
-  auto rv = NS_NewLocalFile(targetPath, getter_AddRefs(destFile));
-  if (NS_FAILED(rv)) {
-    return PrintEndDocumentPromise::CreateAndReject(rv, __func__);
-  }
-
-  return nsIDeviceContextSpec::EndDocumentAsync(
-      __func__,
-      [destFile = std::move(destFile),
-       tempFile = std::move(mTempFile)]() -> nsresult {
-        nsAutoString destLeafName;
-        MOZ_TRY(destFile->GetLeafName(destLeafName));
-
-        nsCOMPtr<nsIFile> destDir;
-        MOZ_TRY(destFile->GetParent(getter_AddRefs(destDir)));
-
-        // This should be fine - Windows API calls usually prevent moving
-        // between different volumes (See Win32 API's `MOVEFILE_COPY_ALLOWED`
-        // flag), but we handle that down this call.
-        MOZ_TRY(tempFile->MoveTo(destDir, destLeafName));
-        return NS_OK;
-      });
+  // Nothing to do, output is handled by the print target.
+  return PrintEndDocumentPromise::CreateAndResolve(true, __func__);
 }
 
 //----------------------------------------------------------------------------------
