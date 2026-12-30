@@ -6395,7 +6395,6 @@ void nsCSSFrameConstructor::ContentRangeInserted(
   nsContainerFrame* containingBlock = state.mFloatedList.mContainingBlock;
   const bool haveFirstLetterStyle =
       containingBlock && HasFirstLetterStyle(containingBlock);
-  bool haveFirstLineStyle = false;
 
   if (haveFirstLetterStyle) {
     // If our current insertion.mParentFrame is a Letter frame, use its parent
@@ -6423,23 +6422,12 @@ void nsCSSFrameConstructor::ContentRangeInserted(
     frameType = insertion.mParentFrame->Type();
   }
 
-  // In order to shave off some cycles, we only dig up the
-  // containing block haveFirstLineStyle flag if the parent frame where
-  // the insertion/append is occurring is an inline or block
-  // container. For other types of containers this isn't relevant.
-  StyleDisplayInside parentDisplayInside =
-      insertion.mParentFrame->StyleDisplay()->DisplayInside();
-
-  // Examine the insertion.mParentFrame where the insertion is taking
-  // place. If it's a certain kind of container then some special
-  // processing is done.
-  if (StyleDisplayInside::Flow == parentDisplayInside) {
-    // Recover the special style flags for the containing block
-    if (containingBlock) {
-      haveFirstLineStyle = ShouldHaveFirstLineStyle(
-          containingBlock->GetContent(), containingBlock->Style());
-    }
-  }
+  // ::first-line only needs special handling when inserting directly into the
+  // block.
+  const bool haveFirstLineStyle =
+      insertion.mParentFrame == containingBlock &&
+      ShouldHaveFirstLineStyle(containingBlock->GetContent(),
+                               containingBlock->Style());
 
   // This handles fallback to 'list-style-type' when a 'list-style-image' fails
   // to load.
@@ -6595,8 +6583,7 @@ void nsCSSFrameConstructor::ContentRangeInserted(
     }
   }
 
-  if (haveFirstLineStyle && insertion.mParentFrame == containingBlock &&
-      isAppend) {
+  if (haveFirstLineStyle && isAppend) {
     // It's possible that the new frame goes into a first-line
     // frame. Look at it and see...
     AppendFirstLineFrames(state, containingBlock->GetContent(), containingBlock,
