@@ -78,6 +78,7 @@ import org.mozilla.fenix.home.HomeScreenViewModel.Companion.ALL_NORMAL_TABS
 import org.mozilla.fenix.home.HomeScreenViewModel.Companion.ALL_PRIVATE_TABS
 import org.mozilla.fenix.tabstray.data.TabGroupTheme
 import org.mozilla.fenix.tabstray.data.TabsTrayItem
+import org.mozilla.fenix.tabstray.data.createInactiveTab
 import org.mozilla.fenix.tabstray.redux.action.TabsTrayAction
 import org.mozilla.fenix.tabstray.redux.state.Page
 import org.mozilla.fenix.tabstray.redux.state.TabsTrayState
@@ -658,12 +659,9 @@ class DefaultTabManagerControllerTest {
         val normalTab1 = createTab(id = "1", url = "https://mozilla.org", private = false)
         val normalTab2 = createTab(id = "2", url = "https://mozilla.org", private = false)
         val inactiveTab =
-            createTab(
+            createInactiveTab(
                 id = "3",
                 url = "https://mozilla.org",
-                private = false,
-                lastAccess = 0L,
-                createdAt = 0L,
             )
         val tabItems =
             listOf(
@@ -874,12 +872,9 @@ class DefaultTabManagerControllerTest {
     fun `GIVEN 1 active tab and 1 inactive tab are open WHEN handleTabDeletion is called on the active tab THEN it navigates home and excludes the inactive tab`() {
         val activeTab = createTab(id = "activeId", url = "https://mozilla.org", private = false)
         val inactiveTab =
-            createTab(
+            createInactiveTab(
                 id = "inactiveId",
                 url = "https://mozilla.org",
-                private = false,
-                lastAccess = 0L,
-                createdAt = 0L,
             )
 
         browserStore =
@@ -912,12 +907,9 @@ class DefaultTabManagerControllerTest {
         every { settings.enableHomepageAsNewTab } returns true
         val activeTab = createTab(id = "activeId", url = "https://mozilla.org", private = false)
         val inactiveTab =
-            createTab(
+            createInactiveTab(
                 id = "inactiveId",
                 url = "https://mozilla.org",
-                private = false,
-                lastAccess = 0L,
-                createdAt = 0L,
             )
 
         browserStore =
@@ -949,12 +941,9 @@ class DefaultTabManagerControllerTest {
         val activeTab1 = createTab(id = "active1", url = "https://mozilla.org", private = false)
         val activeTab2 = createTab(id = "active2", url = "https://mozilla.org", private = false)
         val inactiveTab =
-            createTab(
+            createInactiveTab(
                 id = "inactiveId",
                 url = "https://mozilla.org",
-                private = false,
-                lastAccess = 0L,
-                createdAt = 0L,
             )
 
         val activeTabItems = listOf(TabsTrayItem.Tab(activeTab1), TabsTrayItem.Tab(activeTab2))
@@ -985,12 +974,9 @@ class DefaultTabManagerControllerTest {
         val activeTab1 = createTab(id = "active1", url = "https://mozilla.org", private = false)
         val activeTab2 = createTab(id = "active2", url = "https://mozilla.org", private = false)
         val inactiveTab =
-            createTab(
+            createInactiveTab(
                 id = "inactiveId",
                 url = "https://mozilla.org",
-                private = false,
-                lastAccess = 0L,
-                createdAt = 0L,
             )
 
         val activeTabItems =
@@ -1038,12 +1024,9 @@ class DefaultTabManagerControllerTest {
         val active1 = createTab(id = "active1", url = "https://mozilla.org", private = false)
         val active2 = createTab(id = "active2", url = "https://mozilla.org", private = false)
         val inactiveTab =
-            createTab(
+            createInactiveTab(
                 id = "inactive1",
                 url = "https://mozilla.org",
-                private = false,
-                lastAccess = 0L,
-                createdAt = 0L,
             )
 
         browserStore =
@@ -1089,12 +1072,9 @@ class DefaultTabManagerControllerTest {
         val grouped1 = createTab(id = "grouped1", url = "https://mozilla.org", private = false)
         val grouped2 = createTab(id = "grouped2", url = "https://mozilla.org", private = false)
         val inactiveTab =
-            createTab(
+            createInactiveTab(
                 id = "inactive1",
                 url = "https://mozilla.org",
-                private = false,
-                lastAccess = 0L,
-                createdAt = 0L,
             )
 
         val tabGroup =
@@ -1133,12 +1113,9 @@ class DefaultTabManagerControllerTest {
         val grouped1 = createTab(id = "grouped1", url = "https://mozilla.org", private = false)
         val grouped2 = createTab(id = "grouped2", url = "https://mozilla.org", private = false)
         val inactiveTab =
-            createTab(
+            createInactiveTab(
                 id = "inactive1",
                 url = "https://mozilla.org",
-                private = false,
-                lastAccess = 0L,
-                createdAt = 0L,
             )
 
         val tabGroup =
@@ -1696,12 +1673,9 @@ class DefaultTabManagerControllerTest {
         val normalTabToDelete = createTab(id = "normal_deleting", url = "https://mozilla.com", private = false)
         val normalTabSurviving = createTab(id = "normal_safe", url = "https://mozilla.org", private = false)
         val inactiveTab =
-            createTab(
+            createInactiveTab(
                 id = "inactive_safe",
                 url = "https://mozilla.org",
-                private = false,
-                lastAccess = 0L,
-                createdAt = 0L,
             )
 
         val itemsToDelete = listOf(TabsTrayItem.Tab(focusedTab), TabsTrayItem.Tab(normalTabToDelete))
@@ -1878,12 +1852,9 @@ class DefaultTabManagerControllerTest {
     fun `GIVEN inactive tabs and a closed group WHEN deleteMultipleTabs deletes all visible normal tabs THEN it navigates to home`() {
         val visibleNormalTabToDelete = createTab(id = "visible_to_delete", url = "https://mozilla.org", private = false)
         val inactiveTab =
-            createTab(
+            createInactiveTab(
                 id = "inactive_tab",
                 url = "https://mozilla.com",
-                private = false,
-                lastAccess = 0L,
-                createdAt = 0L,
             )
         val tabInsideClosedGroup = createTab(id = "tab_in_closed_group", url = "https://mozilla.org", private = false)
 
@@ -1927,12 +1898,9 @@ class DefaultTabManagerControllerTest {
 
         val visibleNormalTabToDelete = createTab(id = "visible_to_delete", url = "https://mozilla.org", private = false)
         val inactiveTab =
-            createTab(
+            createInactiveTab(
                 id = "inactive_tab",
                 url = "https://mozilla.com",
-                private = false,
-                lastAccess = 0L,
-                createdAt = 0L,
             )
         val tabInsideClosedGroup = createTab(id = "tab_in_closed_group", url = "https://mozilla.org", private = false)
 
@@ -2418,11 +2386,9 @@ class DefaultTabManagerControllerTest {
         val inactiveTab =
             TabsTrayItem.Tab(
                 tab =
-                    createTab(
+                    createInactiveTab(
                         id = "1",
                         url = "www.google.com",
-                        lastAccess = 0L,
-                        createdAt = 0L,
                     )
             )
 
@@ -2566,7 +2532,7 @@ class DefaultTabManagerControllerTest {
     @Test
     fun `WHEN an inactive tab is selected THEN report the telemetry event and open the tab`() {
         val controller = spyk(createController())
-        val tab = TabsTrayItem.Tab(tab = createTab(url = "", lastAccess = 0L, createdAt = 0L))
+        val tab = TabsTrayItem.Tab(tab = createInactiveTab(url = ""))
 
         every { controller.handleTabSelected(any(), any()) } just runs
 
@@ -2582,7 +2548,7 @@ class DefaultTabManagerControllerTest {
     @Test
     fun `WHEN an inactive tab is closed THEN report the telemetry event and delete the tab`() {
         val controller = spyk(createController())
-        val tab = TabsTrayItem.Tab(tab = createTab(url = "", lastAccess = 0L, createdAt = 0L))
+        val tab = TabsTrayItem.Tab(tab = createInactiveTab(url = ""))
 
         every { controller.handleTabDeletion(any(), any(), any()) } just runs
 

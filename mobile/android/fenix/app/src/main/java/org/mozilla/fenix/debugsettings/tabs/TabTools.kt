@@ -47,6 +47,7 @@ import mozilla.components.compose.base.utils.toLocaleString
 import org.mozilla.fenix.R
 import org.mozilla.fenix.debugsettings.ui.DebugDrawer
 import org.mozilla.fenix.ext.maxActiveTime
+import org.mozilla.fenix.tabstray.data.createInactiveTab
 import org.mozilla.fenix.tabstray.ext.isNormalTabInactive
 import org.mozilla.fenix.theme.FirefoxTheme
 
@@ -106,12 +107,21 @@ private fun generateTabList(
     now: Long = System.currentTimeMillis(),
 ) =
     List(quantity) { index ->
-        createTab(
-            url = "www.example.com",
-            private = isPrivate,
-            title = "Debug Tab $index",
-            createdAt = if (isInactive) 0L else now,
-        )
+        val url = "www.example.com"
+        val title = "Debug Tab $index"
+        if (isInactive && !isPrivate) {
+            createInactiveTab(
+                url = url,
+                title = title,
+            )
+        } else {
+            createTab(
+                url = url,
+                private = isPrivate,
+                title = title,
+                createdAt = now,
+            )
+        }
     }
 
 @Composable
