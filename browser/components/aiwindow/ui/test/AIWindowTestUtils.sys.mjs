@@ -193,24 +193,6 @@ function isMockServer(baseURL) {
 }
 
 /**
- * @param {MockLLMEngine} engine
- * @param {(request: object) => boolean} [predicate]
- * @returns {Promise<[number, object]>} The first pending request that matches.
- */
-async function waitForRunRequest(engine, predicate = () => true) {
-  while (true) {
-    await engine.waitForRunRequest();
-    const entry = engine.runRequests
-      .entries()
-      .find(([, { request }]) => predicate(request));
-    if (entry) {
-      return entry;
-    }
-    await new Promise(resolve => setTimeout(resolve, 10));
-  }
-}
-
-/**
  * This class manages the MockLLMEngine for Smart Window. Smart Window instantiates
  * multiple engines, each with a different "purpose". This class allows for
  * deterministically testing the behavior of a language model. For instance, this can be
@@ -376,10 +358,8 @@ export class MockEngineManager {
     this.#awaitedPurposes.push(purpose);
     try {
       const engine = await this.#waitForEngine(purpose);
-      const [requestId, { request }] = await waitForRunRequest(
-        engine,
-        predicate
-      );
+      const [requestId, { request }] =
+        await engine.waitForRunRequest(predicate);
       return { engine, request, requestId };
     } finally {
       this.#awaitedPurposes.splice(this.#awaitedPurposes.indexOf(purpose), 1);

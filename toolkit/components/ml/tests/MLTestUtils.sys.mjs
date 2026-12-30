@@ -402,26 +402,28 @@ export class MockLLMEngine {
   }
 
   /**
-   * Wait until the engine has a pending run request.
+   * Wait for a pending run request matching the predicate. The request stays
+   * pending until it is answered, rejected, or aborted.
    *
-   * @returns {Promise<void>}
+   * @param {(request: MockedRequest["request"]) => boolean} [predicate]
+   * @returns {Promise<[number, MockedRequest]>}
    */
-  async waitForRunRequest() {
+  async waitForRunRequest(predicate = () => true) {
     if (!Cu.isInAutomation) {
       throw new Error(
         "The MockLLMEngine#waitForRunRequest method must only be used in automation."
       );
     }
-    if (this.#runRequests.size) {
-      return;
-    }
-
-    const { promise, resolve } = Promise.withResolvers();
-    this.#runRequestWaiters.add(resolve);
-    try {
+    while (true) {
+      const entry = this.#runRequests
+        .entries()
+        .find(([, { request }]) => predicate(request));
+      if (entry) {
+        return entry;
+      }
+      const { promise, resolve } = Promise.withResolvers();
+      this.#runRequestWaiters.add(resolve);
       await promise;
-    } finally {
-      this.#runRequestWaiters.delete(resolve);
     }
   }
 

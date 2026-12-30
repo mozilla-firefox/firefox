@@ -39,6 +39,29 @@ add_task(async function test_mock_llm_engine_wait_for_run_request() {
   await resultPromise;
 });
 
+add_task(async function test_mock_llm_engine_wait_for_matching_run_request() {
+  const engine = new MLTestUtils.MockLLMEngine();
+  const matching = engine.waitForRunRequest(({ args }) => args[0] == "match");
+
+  const other = engine.run({ args: ["other"] });
+  const controller = new AbortController();
+  const aborted = engine.run(
+    { args: ["match"] },
+    { signal: controller.signal }
+  );
+  controller.abort();
+  await Assert.rejects(aborted, /AbortError/, "The first match is aborted");
+  const answered = engine.run({ args: ["match"] });
+
+  const [requestId] = await matching;
+  engine.respond(requestId, "Done.");
+  Assert.equal((await answered).finalOutput, "Done.");
+
+  const [otherId] = await engine.waitForRunRequest();
+  engine.respond(otherId, "Other.");
+  Assert.equal((await other).finalOutput, "Other.");
+});
+
 add_task(async function test_mock_llm_engine_run_with_generator() {
   const engine = new MLTestUtils.MockLLMEngine();
 
