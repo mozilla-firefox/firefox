@@ -54,9 +54,9 @@ async function dragTabGroupLabelInOverflowingTabStrip({
     "Tab strip is overflowing with the tab group expanded"
   );
 
-  // Scroll away from the start of the tab strip: the scroll position can only
-  // be clamped if there is something to clamp.
-  arrowScrollbox.scrollByPixels(200, true);
+  // Scroll to the end of the tab strip, where the scroll position gets clamped
+  // as soon as the scrolled content shrinks at all, even temporarily.
+  arrowScrollbox.scrollByPixels(arrowScrollbox.scrollSize, true);
   await window.promiseDocumentFlushed(() => {});
   Assert.greater(arrowScrollbox.scrollPosition, 0, "Tab strip is scrolled");
 
