@@ -25,7 +25,8 @@ export type GetTextOptions = Partial<{
   // WebP quality 0-1
   canvasQuality: number;
   // Make two attempts to extract the text content. First prefer reader mode for the
-  // content as it will remove boilerplate, but then fall back to the DOMExtractor.
+  // content as it will remove boilerplate, but then fall back to the DOMExtractor,
+  // also when reader mode leaves out the page's main element or its beginning.
   removeBoilerplate: boolean;
   // A test-only option for forcing this behavior.
   _forceRemoveBoilerplate: boolean;

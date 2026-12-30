@@ -54,10 +54,11 @@ extraction. The child actor waits for page readiness, chooses an extraction
 strategy, and reads the page.
 
 The extractor picks a strategy from the document and the request. PDFs use the
-PDF viewer's text. Reader Mode simplifies suitable articles. Other pages use the
-live DOM. A few sites get extra handling where a general DOM walk produces poor
-output. Keep your caller independent of the chosen strategy, and handle an empty
-or unavailable result.
+PDF viewer's text. Reader Mode simplifies suitable articles, unless it leaves out
+the page's main element or its beginning. The main element is then read from the
+live DOM. Other pages use the live DOM. A few sites get extra handling where a
+general DOM walk produces poor output. Keep your caller independent of the chosen
+strategy, and handle an empty or unavailable result.
 
 ## Extract from an existing tab
 
