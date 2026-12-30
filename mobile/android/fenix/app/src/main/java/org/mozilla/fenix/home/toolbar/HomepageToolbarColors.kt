@@ -7,6 +7,7 @@ package org.mozilla.fenix.home.toolbar
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.colorResource
 import org.mozilla.fenix.R
 
@@ -21,15 +22,17 @@ fun homepageToolbarColors(
     isPrivateMode: Boolean,
     shouldUseEdgeToEdgeColors: Boolean,
 ): ColorScheme {
-    val colors = MaterialTheme.colorScheme
+    val colorScheme = MaterialTheme.colorScheme
 
     return when {
-        isPrivateMode ->
-            colors.copy(outlineVariant = colorResource(R.color.homepage_tab_edge_to_edge_private_toolbar_outline))
+        isPrivateMode -> {
+            val outlineVariant = colorResource(R.color.homepage_tab_edge_to_edge_private_toolbar_outline)
+            remember(colorScheme, outlineVariant) { colorScheme.copy(outlineVariant = outlineVariant) }
+        }
 
-        shouldUseEdgeToEdgeColors -> colors.withEdgeToEdgeToolbarColors()
+        shouldUseEdgeToEdgeColors -> colorScheme.withEdgeToEdgeToolbarColors()
 
-        else -> colors
+        else -> colorScheme
     }
 }
 
@@ -38,8 +41,10 @@ fun homepageToolbarColors(
  * top of an edge-to-edge wallpaper.
  */
 @Composable
-internal fun ColorScheme.withEdgeToEdgeToolbarColors(): ColorScheme =
-    copy(
-        surface = colorResource(R.color.homepage_tab_edge_to_edge_toolbar_background),
-        outlineVariant = colorResource(R.color.homepage_tab_edge_to_edge_toolbar_outline),
-    )
+internal fun ColorScheme.withEdgeToEdgeToolbarColors(): ColorScheme {
+    val surface = colorResource(R.color.homepage_tab_edge_to_edge_toolbar_background)
+    val outlineVariant = colorResource(R.color.homepage_tab_edge_to_edge_toolbar_outline)
+    return remember(this, surface, outlineVariant) {
+        copy(surface = surface, outlineVariant = outlineVariant)
+    }
+}

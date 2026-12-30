@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -67,7 +68,10 @@ fun BrowserSimpleToolbar(
             MaterialTheme.colorScheme.onSurface
         }
 
-    MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(onSurface = browserActionsColor)) {
+    val colorScheme = MaterialTheme.colorScheme
+    val toolbarColors = remember(colorScheme, browserActionsColor) { colorScheme.copy(onSurface = browserActionsColor) }
+
+    MaterialTheme(colorScheme = toolbarColors) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,

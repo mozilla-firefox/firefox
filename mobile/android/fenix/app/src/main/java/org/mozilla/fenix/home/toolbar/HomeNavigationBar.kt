@@ -60,13 +60,16 @@ class HomeNavigationBar(
 
         if (uiState.displayState.navigationActions.isNotEmpty() && !isKeyboardVisible) {
             FirefoxTheme {
-                val colors = MaterialTheme.colorScheme
+                val colorScheme = MaterialTheme.colorScheme
                 MaterialTheme(
                     colorScheme =
                         if (!isPrivateMode) {
-                            colors.copy(surface = Color.Transparent, onSurface = WallpaperTheme.onWallpaper)
+                            val onSurface = WallpaperTheme.onWallpaper
+                            remember(colorScheme, onSurface) {
+                                colorScheme.copy(surface = Color.Transparent, onSurface = onSurface)
+                            }
                         } else {
-                            colors
+                            colorScheme
                         }
                 ) {
                     NavigationBar(
