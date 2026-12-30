@@ -415,7 +415,8 @@ nsresult nsPrintJob::DoCommonPrint(bool aIsPrintPreview,
   mPrintSettings->GetShrinkToFit(&mShrinkToFit);
 
   nsCOMPtr<nsIDeviceContextSpec> devspec;
-  if (XRE_IsContentProcess()) {
+  if (XRE_IsContentProcess() || mIsCreatingPrintPreview) {
+    // Previews only need a reference draw target, not an actual output.
     devspec = MakeAndAddRef<nsDeviceContextSpecProxy>(mRemotePrintJob);
   } else {
     devspec = do_CreateInstance("@mozilla.org/gfx/devicecontextspec;1", &rv);
