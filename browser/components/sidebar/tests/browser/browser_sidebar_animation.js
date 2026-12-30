@@ -601,6 +601,86 @@ add_task(async function test_expand_on_hover_duration_pref() {
   }
 });
 
+add_task(async function test_expand_on_hover_toolbar_button_toggle() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [VERTICAL_TABS_PREF, true],
+      [SIDEBAR_VISIBILITY_PREF, "expand-on-hover"],
+    ],
+  });
+  const win = await BrowserTestUtils.openNewBrowserWindow();
+  try {
+    await SidebarTestUtils.waitForInitialized(win);
+    win.gReduceMotionOverride = false;
+    win.windowUtils.disableNonTestMouseEvents(true);
+    const { SidebarController: controller } = win;
+    const root = win.document.documentElement;
+    await BrowserTestUtils.waitForMutationCondition(
+      root,
+      { attributes: true, attributeFilter: ["sidebar-expand-on-hover"] },
+      () => root.hasAttribute("sidebar-expand-on-hover"),
+      { msg: "Waiting for expand on hover to be enabled" }
+    );
+    await controller.waitUntilStable();
+    const emphasized = getToken("--sidebar-motion-easing");
+
+    const expand = await captureTransition(() => toggleWithShortcut(win), win);
+    ok(controller._state.launcherExpanded, "The launcher expanded");
+    ok(expand.types.includes("expand"), "Expanding is an expand");
+    ok(
+      !root.hasAttribute("sidebar-expand-on-hover"),
+      "Expand on hover is suspended while the launcher is toggled open"
+    );
+
+    const collapse = await captureTransition(
+      () => toggleWithShortcut(win),
+      win
+    );
+    ok(!controller._state.launcherExpanded, "The launcher collapsed");
+    ok(collapse.types.includes("collapse"), "Collapsing is a collapse");
+    assertGroupTiming(
+      collapse.animations,
+      getDurationToken("--sidebar-motion-duration-exit"),
+      emphasized,
+      "Toolbar button collapse"
+    );
+    await BrowserTestUtils.waitForMutationCondition(
+      root,
+      { attributes: true, attributeFilter: ["sidebar-expand-on-hover"] },
+      () => root.hasAttribute("sidebar-expand-on-hover"),
+      { msg: "Waiting for expand on hover to resume" }
+    );
+
+    info("Expand again while the launcher is still collapsing.");
+    await captureTransition(() => controller.handleToolbarButtonClick(), win);
+    ok(controller._state.launcherExpanded, "The launcher expanded");
+    const collapsed = controller.handleToolbarButtonClick();
+    await BrowserTestUtils.waitForMutationCondition(
+      controller.sidebarContainer,
+      { attributes: true, attributeFilter: ["sidebar-launcher-expanded"] },
+      () =>
+        !controller.sidebarContainer.hasAttribute("sidebar-launcher-expanded"),
+      { msg: "Waiting for the launcher to start collapsing" }
+    );
+    ok(controller._activeViewTransition, "The launcher is still collapsing");
+    const expanded = controller.handleToolbarButtonClick();
+    await Promise.all([collapsed, expanded]);
+    await controller.waitUntilStable();
+    ok(controller._state.launcherExpanded, "The launcher stayed expanded");
+    ok(
+      !root.hasAttribute("sidebar-expand-on-hover"),
+      "The interrupted collapse didn't resume expand on hover"
+    );
+  } finally {
+    win.windowUtils.disableNonTestMouseEvents(false);
+    await BrowserTestUtils.closeWindow(win);
+    gReduceMotionOverride = true;
+    Services.prefs.setStringPref(SIDEBAR_VISIBILITY_PREF, "always-show");
+    await SpecialPowers.popPrefEnv();
+    gReduceMotionOverride = false;
+  }
+});
+
 add_task(async function test_no_transition_when_pref_disabled() {
   const spy = sinon.spy(document, "startViewTransition");
   await SpecialPowers.pushPrefEnv({

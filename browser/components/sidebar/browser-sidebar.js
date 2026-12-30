@@ -1434,13 +1434,24 @@ var SidebarController = {
     // launcher always shows there is nothing to toggle but its expanded state.
     const expandOnToggle = this._state.toolbarButtonTogglesExpanded;
 
-    // when the launcher is toggled open by the user, we disable expand-on-hover interactions.
-    if (this.sidebarRevampVisibility === "expand-on-hover") {
-      if (pendingCollapse) {
-        this._clearLauncherHover();
+    const isExpandOnHover = this.sidebarRevampVisibility === "expand-on-hover";
+    const transitionTypes = [];
+
+    if (isExpandOnHover) {
+      if (!initialExpandedValue) {
+        if (pendingCollapse) {
+          this._clearLauncherHover();
+        }
+        // when the launcher is toggled open by the user, we disable expand-on-hover interactions.
+        await this.toggleExpandOnHover(false);
+      } else if (
+        document.documentElement.hasAttribute("sidebar-expand-on-hover")
+      ) {
+        // The launcher was expanded by hovering, so it overlays the content area.
+        transitionTypes.push("expand-on-hover");
       }
-      await this.toggleExpandOnHover(initialExpandedValue);
     }
+    const toggleID = this._expandOnHoverToggleID;
 
     const update = () => {
       if (expandOnToggle) {
@@ -1484,7 +1495,17 @@ var SidebarController = {
         this.hide({ dismissPanel: false });
       }
     };
-    await this._maybeAnimate(update);
+    await this._maybeAnimate(update, transitionTypes);
+
+    // Enabling expand-on-hover collapses the launcher without animating, so wait
+    // until the transition is done, unless it was toggled again in the meantime.
+    if (
+      isExpandOnHover &&
+      initialExpandedValue &&
+      toggleID === this._expandOnHoverToggleID
+    ) {
+      await this.toggleExpandOnHover(true);
+    }
   },
 
   // The messages of updateToolbarButton() without the shortcut.
