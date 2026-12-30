@@ -6,6 +6,9 @@
 const { AppConstants } = ChromeUtils.importESModule(
   "resource://gre/modules/AppConstants.sys.mjs"
 );
+const { QuotaUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/dom/quota/test/modules/QuotaUtils.sys.mjs"
+);
 
 // This is a list of all extra keys that are exposed to telemetry. Please only
 // add things to this list with great care and proper code review from relevant
@@ -40,10 +43,6 @@ const testcases = [
   {
     async setup(expectedInitResult) {
       Services.prefs.setBoolPref("dom.quotaManager.loadQuotaFromCache", false);
-      Services.prefs.setBoolPref(
-        "dom.quotaManager.loadQuotaFromSecondaryCache",
-        false
-      );
 
       let request = init();
       await requestFinished(request);
@@ -72,6 +71,8 @@ const testcases = [
       // temporary storage) and then initialize storage again.
       request = reset();
       await requestFinished(request);
+
+      QuotaUtils.markCachedOriginsDirty();
 
       request = init();
       await requestFinished(request);

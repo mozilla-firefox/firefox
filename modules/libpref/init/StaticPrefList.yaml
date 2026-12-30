@@ -4557,19 +4557,6 @@
   value: true
   mirror: always
 
-# Should we try to load origin information from the secondary cache?
-#
-# When enabled, a repository scan initializes an origin from its clean row in
-# the storage database instead of scanning its directory. The origin metadata
-# is always kept up to date after full origin initialization, so the cached
-# info stays usable.
-#
-# See bug 1953860 for background and additional details.
-- name: dom.quotaManager.loadQuotaFromSecondaryCache
-  type: RelaxedAtomicBool
-  value: true
-  mirror: always
-
 # Should we check build ID as part of the cache validation?
 # When enabled, the cache is invalidated on any upgrade (or downgrade),
 # ensuring that changes in how quota usage is calculated can't cause

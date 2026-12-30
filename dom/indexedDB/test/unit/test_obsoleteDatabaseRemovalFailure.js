@@ -13,9 +13,13 @@ const { IndexedDBUtils } = ChromeUtils.importESModule(
   "resource://testing-common/dom/indexedDB/test/modules/IndexedDBUtils.sys.mjs"
 );
 
-async function resetAndInitTemporaryStorage() {
+async function resetAndInitTemporaryStorage(markOriginsDirty = false) {
   let request = Services.qms.reset();
   await QuotaUtils.requestFinished(request);
+
+  if (markOriginsDirty) {
+    QuotaUtils.markCachedOriginsDirty();
+  }
 
   request = Services.qms.init();
   await QuotaUtils.requestFinished(request);
@@ -85,7 +89,7 @@ async function testSteps() {
     Ci.nsIQuotaArtificialFailure.CATEGORY_REMOVE_DATABASE_FILES,
     /* probability */ 100,
     Cr.NS_ERROR_FILE_ACCESS_DENIED,
-    resetAndInitTemporaryStorage
+    () => resetAndInitTemporaryStorage(/*markOriginsDirty =*/ true)
   );
 
   Assert.ok(markerFile.exists(), "Marker file still exists");

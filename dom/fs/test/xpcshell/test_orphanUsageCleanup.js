@@ -309,6 +309,7 @@ async function testOrphanCleanup(cleanupOnOpen) {
     db.close();
   }
 
+  QuotaUtils.markCachedOriginsDirty();
   await QuotaUtils.requestFinished(Services.qms.init());
   await QuotaUtils.requestFinished(Services.qms.initTemporaryStorage());
   await QuotaUtils.requestFinished(
@@ -317,10 +318,6 @@ async function testOrphanCleanup(cleanupOnOpen) {
   if (cleanupOnOpen) {
     await resetStorage();
     Services.prefs.setBoolPref("dom.quotaManager.loadQuotaFromCache", true);
-    Services.prefs.setBoolPref(
-      "dom.quotaManager.loadQuotaFromSecondaryCache",
-      true
-    );
     await QuotaUtils.requestFinished(Services.qms.init());
     await QuotaUtils.requestFinished(Services.qms.initTemporaryStorage());
     await QuotaUtils.requestFinished(
@@ -378,6 +375,8 @@ async function testOrphanCleanup(cleanupOnOpen) {
     await QuotaUtils.requestFinished(
       Services.qms.initializeTemporaryOrigin("default", principal)
     );
+  } else {
+    QuotaUtils.markCachedOriginsDirty();
   }
   failed.file.remove(false);
   await IOUtils.writeUTF8(failed.file.path, "orphan");
@@ -440,10 +439,6 @@ add_task(
       await testOrphanCleanup(true);
     } finally {
       Services.prefs.setBoolPref("dom.quotaManager.loadQuotaFromCache", false);
-      Services.prefs.setBoolPref(
-        "dom.quotaManager.loadQuotaFromSecondaryCache",
-        false
-      );
     }
   }
 );

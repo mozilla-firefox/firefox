@@ -4583,7 +4583,6 @@ TEST_F(TestQuotaManagerAndClearStorage,
   prefs->SetBoolPref(
       "dom.quotaManager.temporaryStorage.lazyOriginInitialization", false);
   prefs->SetBoolPref("dom.quotaManager.loadQuotaFromCache", false);
-  prefs->SetBoolPref("dom.quotaManager.loadQuotaFromSecondaryCache", false);
 
   ASSERT_NO_FATAL_FAILURE(ShutdownStorage());
   ASSERT_NO_FATAL_FAILURE(InitializeStorage());
@@ -4599,6 +4598,8 @@ TEST_F(TestQuotaManagerAndClearStorage,
   }
 
   ASSERT_NO_FATAL_FAILURE(ShutdownStorage());
+  ASSERT_NO_FATAL_FAILURE(MarkOriginRowDirtyInDB(origin1));
+  ASSERT_NO_FATAL_FAILURE(MarkOriginRowDirtyInDB(origin2));
   ASSERT_NO_FATAL_FAILURE(InitializeStorage());
 
   PerformOnIOThread([&origin2]() {
@@ -4639,7 +4640,6 @@ TEST_F(TestQuotaManagerAndClearStorage,
   prefs->ClearUserPref(
       "dom.quotaManager.temporaryStorage.lazyOriginInitialization");
   prefs->ClearUserPref("dom.quotaManager.loadQuotaFromCache");
-  prefs->ClearUserPref("dom.quotaManager.loadQuotaFromSecondaryCache");
 }
 
 INSTANTIATE_TEST_SUITE_P(

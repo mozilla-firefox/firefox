@@ -19,12 +19,14 @@ CLEAR_EMPTY_ORIGINS_PREF = (
 )
 LAZY_ORIGIN_INIT_PREF = "dom.quotaManager.temporaryStorage.lazyOriginInitialization"
 FLUSH_INTERVAL_PREF = "dom.quotaManager.originMetadataFlushCheckIntervalMs"
-SECONDARY_CACHE_PREF = "dom.quotaManager.loadQuotaFromSecondaryCache"
 FAILURE_PREFS = {
     "dom.quotaManager.artificialFailure.categories": 4,
     "dom.quotaManager.artificialFailure.probability": 100,
     "dom.quotaManager.artificialFailure.errorCode": -2147418113,
 }
+# Mirror DirectoryMetadataFlags in dom/quota/DirectoryMetadata.h.
+DIRECTORY_METADATA_FLAG_ACCESSED = 1 << 1
+DIRECTORY_METADATA_FLAG_DIRTY = 1 << 2
 
 
 class CacheRescan(QuotaTestCase):
@@ -160,12 +162,14 @@ class CacheRescan(QuotaTestCase):
     def test_invalidation_survives_crash(self):
         # Origin initialization failures keep the rescan from completing, so
         # the state after the invalidating startup is observable regardless of
-        # who initializes temporary storage. Unaccessed origins bypass origin
-        # initialization unless the secondary cache is disabled.
-        self.marionette.set_pref(SECONDARY_CACHE_PREF, False)
+        # who initializes temporary storage. Clean rows bypass origin
+        # initialization, so the row is marked dirty.
         with self._artificial_failure(1):
             with self._stopped_browser():
                 self._assert_cache_complete()
+                self._execute_sql(
+                    f"UPDATE origin SET metadata_flags = metadata_flags | {DIRECTORY_METADATA_FLAG_DIRTY};"
+                )
                 self._change_build_id(self.compatibility_file)
 
             assert self.initStorage()
@@ -391,7 +395,6 @@ class CacheRescan(QuotaTestCase):
     def test_lazy_rescan_stays_incomplete(self):
         self._indexeddb_value("value")
         self.marionette.set_pref(LAZY_ORIGIN_INIT_PREF, True)
-        self.marionette.set_pref(SECONDARY_CACHE_PREF, False)
         with self._stopped_browser():
             self._execute_sql("UPDATE cache SET valid = 0; DELETE FROM origin;")
 
@@ -409,15 +412,22 @@ class CacheRescan(QuotaTestCase):
             self._assert_cache_complete()
 
     def test_complete_cache_does_not_rescan(self):
-        with self._stopped_browser():
-            self._assert_cache_complete()
-
-        self.marionette.set_pref(SECONDARY_CACHE_PREF, False)
+        # A complete cache loads accessed rows directly, while a rescan only
+        # bypasses origin initialization for unaccessed ones, so marking the
+        # row accessed makes a rescan hit the artificial failure, whoever
+        # initializes temporary storage.
         with self._artificial_failure(1):
+            with self._stopped_browser():
+                self._assert_cache_complete()
+                self._execute_sql(
+                    f"UPDATE origin SET metadata_flags = metadata_flags | {DIRECTORY_METADATA_FLAG_ACCESSED};"
+                )
+
             assert self.initStorage()
             assert self.initTemporaryStorage()
-        with self._stopped_browser():
-            self._assert_cache_complete()
+
+            with self._stopped_browser(in_app=False):
+                self._assert_cache_complete()
 
     def test_upgrade_rescans_version_4_cache(self):
         for valid in (0, 1):
@@ -513,7 +523,6 @@ class CacheRescan(QuotaTestCase):
             CLEAR_EMPTY_ORIGINS_PREF,
             LAZY_ORIGIN_INIT_PREF,
             FLUSH_INTERVAL_PREF,
-            SECONDARY_CACHE_PREF,
             *FAILURE_PREFS,
         ):
             self.marionette.clear_pref(pref)

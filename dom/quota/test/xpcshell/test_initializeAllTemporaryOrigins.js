@@ -49,6 +49,8 @@ async function testInitializeAllTemporaryOrigins() {
     await QuotaUtils.requestFinished(request);
   }
 
+  QuotaUtils.markCachedOriginsDirty();
+
   // Reinitialize storage and temporary storage.
   info("Initializing storage");
 
@@ -107,7 +109,6 @@ async function testSteps() {
       pref_set: [
         ["dom.quotaManager.temporaryStorage.lazyOriginInitialization", true],
         ["dom.quotaManager.loadQuotaFromCache", false],
-        ["dom.quotaManager.loadQuotaFromSecondaryCache", false],
       ],
     },
     testInitializeAllTemporaryOrigins

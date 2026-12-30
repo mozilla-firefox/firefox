@@ -5118,8 +5118,7 @@ nsresult QuotaManager::InitializeOrigin(
   // to the scan, which also gives clients a chance to repair them. The
   // row is left in the map so InitQuotaForOrigin claims it and finds it
   // matching, which keeps PopulateCacheAfterScan from rewriting it.
-  if (trackQuota && !aForGroup &&
-      StaticPrefs::dom_quotaManager_loadQuotaFromSecondaryCache()) {
+  if (trackQuota && !aForGroup) {
     const FullOriginMetadata* cachedMetadata = aCacheMap.Lookup(
         aFullOriginMetadata.mPersistenceType, aFullOriginMetadata.mOrigin);
     if (cachedMetadata && !cachedMetadata->mDirty &&

@@ -6,6 +6,9 @@
 import { PrefUtils } from "resource://testing-common/dom/quota/test/modules/PrefUtils.sys.mjs";
 import { RequestError } from "resource://testing-common/dom/quota/test/modules/RequestError.sys.mjs";
 
+// Mirrors DirectoryMetadataFlags::Dirty in dom/quota/DirectoryMetadata.h.
+const DIRECTORY_METADATA_FLAG_DIRTY = 1 << 2;
+
 export const QuotaUtils = {
   /**
    * Handles the completion of a request, awaiting the callback to be called
@@ -76,6 +79,28 @@ export const QuotaUtils = {
     }
 
     return result;
+  },
+
+  /**
+   * Marks every origin row in storage.sqlite dirty, so the next temporary
+   * storage initialization fully initializes those origins instead of taking
+   * their quota from the stored rows. Storage must not be initialized.
+   */
+  markCachedOriginsDirty() {
+    const storageFile = Services.dirsvc.get("ProfD", Ci.nsIFile);
+    storageFile.append("storage.sqlite");
+
+    const connection = Services.storage.openUnsharedDatabase(storageFile);
+    try {
+      connection.executeSimpleSQL(
+        `UPDATE origin SET metadata_flags = metadata_flags | ${DIRECTORY_METADATA_FLAG_DIRTY};`
+      );
+      if (!connection.affectedRows) {
+        throw new Error("No cached origins to mark dirty");
+      }
+    } finally {
+      connection.close();
+    }
   },
 
   /**

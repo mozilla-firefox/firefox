@@ -109,6 +109,8 @@ async function testShutdownDuringRepositoryInitialization() {
     await QuotaUtils.requestFinished(request);
   }
 
+  QuotaUtils.markCachedOriginsDirty();
+
   info("Reinitializing storage");
 
   {
@@ -168,7 +170,6 @@ async function testSteps() {
       pref_set: [
         ["dom.quotaManager.temporaryStorage.lazyOriginInitialization", false],
         ["dom.quotaManager.loadQuotaFromCache", false],
-        ["dom.quotaManager.loadQuotaFromSecondaryCache", false],
         ["dom.quotaManager.originInitialization.pauseOnIOThreadMs", 2000],
       ],
     },
