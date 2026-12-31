@@ -1642,7 +1642,7 @@ interface GleanImpl {
     tabInteractions: Record<"activate_collapsed"|"activate_expanded"|"add"|"close_tab_other"|"close_tabmenu"|"close_tabstrip"|"duplicate"|"new"|"remove_new_window"|"remove_other_window"|"remove_same_window"|"reorder", GleanCounter>;
     tabsPerActiveGroup: Record<"average"|"max"|"median"|"min", GleanQuantity>;
     tabsPerSavedGroup: Record<"average"|"max"|"median"|"min", GleanQuantity>;
-    ungroup: GleanEventWithExtras<{ source?: string }>;
+    ungroup: GleanEventWithExtras<{ id?: string, source?: string }>;
   }
 
   tabNotes: {

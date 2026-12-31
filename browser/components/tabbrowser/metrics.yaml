@@ -414,11 +414,16 @@ tabgroup:
       - sthompson@mozilla.com
     bugs:
       - https://bugzil.la/1963713
+      - https://bugzil.la/2111217
     data_reviews:
       - https://bugzil.la/1963713
+      - https://bugzil.la/2111217
     data_sensitivity:
       - interaction
     extra_keys:
+      id:
+        description: Tab group ID of the tab group being ungrouped. Tab group IDs are derived from their creation timestamps and have no other relationship to any tab group metadata.
+        type: string
       source:
         description: The system, surface, or control the user used to ungroup the tabs of the tab group
         type: string

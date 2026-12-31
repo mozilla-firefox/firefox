@@ -1586,7 +1586,10 @@ export let BrowserUsageTelemetry = {
   _onTabGroupUngroup(event) {
     const { metricsContext } = event.detail;
     if (metricsContext.isUserTriggered) {
-      Glean.tabgroup.ungroup.record({ source: metricsContext.telemetrySource });
+      Glean.tabgroup.ungroup.record({
+        id: event.target.id,
+        source: metricsContext.telemetrySource,
+      });
       // Only count explicit user actions (i.e. "Ungroup tabs" in the tab group
       // context menu) toward the total number of tab group ungroup interations.
       // This excludes implicit user actions, e.g. canceling tab group creation.

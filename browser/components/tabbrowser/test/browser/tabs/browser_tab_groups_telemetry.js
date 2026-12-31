@@ -1476,7 +1476,7 @@ add_task(async function test_groupInteractions() {
   Assert.ok(ungroupEvents, "an `ungroup` event should have been recorded");
   Assert.deepEqual(
     ungroupEvents[0].extra,
-    { source: "tab_group" },
+    { id: groupId, source: "tab_group" },
     "ungroup event should have come from the tab group context menu"
   );
 
@@ -1534,7 +1534,7 @@ add_task(async function test_cancelTabGroupCreation_ungroupTabsEvent() {
     win.gBrowser.tabGroupMenu,
     "shown"
   );
-  win.gBrowser.addTabGroup([tab], {
+  const { id } = win.gBrowser.addTabGroup([tab], {
     metricsContext: win.gBrowser.TabMetrics.userTriggeredContext("test-source"),
   });
   await Promise.all([tabGroupCreateByUser, tabGroupContextOpen]);
@@ -1559,7 +1559,7 @@ add_task(async function test_cancelTabGroupCreation_ungroupTabsEvent() {
   let [ungroupEvent] = Glean.tabgroup.ungroup.testGetValue();
   Assert.deepEqual(
     ungroupEvent.extra,
-    { source: "cancel_create" },
+    { id, source: "cancel_create" },
     "ungroup event should be from canceling group creation"
   );
   Assert.equal(
