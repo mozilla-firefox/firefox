@@ -19,6 +19,7 @@ export default class BreachAlert extends MozLitElement {
     },
     breachStatus: { type: String },
     breachNames: { type: Array },
+    affectedEmails: { type: Array },
   };
 
   constructor() {
@@ -78,9 +79,24 @@ export default class BreachAlert extends MozLitElement {
   render() {
     if (
       this.breachStatus === "disabled" ||
+      this.breachStatus === "pending" ||
       this.breachStatus === "not-breached"
     ) {
       return null;
+    }
+
+    if (this.breachStatus === "unaffected") {
+      return html` TODO. This site was breached, but you were not. Phew! `;
+    }
+
+    if (this.breachStatus === "resolved") {
+      return html` TODO. This site breached you, but you have resolved it. `;
+    }
+
+    if (this.breachStatus === "affected") {
+      return html`
+        TODO. Affected emails: ${JSON.stringify(this.affectedEmails)}.
+      `;
     }
 
     return html`

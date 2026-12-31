@@ -27,6 +27,7 @@ XPIDL_MODULE = "loginmgr"
 
 MOZ_SRC_FILES += [
     "BreachAlertsData.sys.mjs",
+    "BreachedStatus.sys.mjs",
     "shared/LoginHelperDOM.sys.mjs",
     "shared/LoginOriginUtils.sys.mjs",
 ]

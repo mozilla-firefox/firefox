@@ -774,6 +774,7 @@ export interface Modules {
   "moz-src:///toolkit/components/pageextractor/StructuredMetadataReader.sys.mjs": typeof import("moz-src:///toolkit/components/pageextractor/StructuredMetadataReader.sys.mjs"),
   "moz-src:///toolkit/components/pageextractor/YouTubeExtraction.sys.mjs": typeof import("moz-src:///toolkit/components/pageextractor/YouTubeExtraction.sys.mjs"),
   "moz-src:///toolkit/components/passwordmgr/BreachAlertsData.sys.mjs": typeof import("moz-src:///toolkit/components/passwordmgr/BreachAlertsData.sys.mjs"),
+  "moz-src:///toolkit/components/passwordmgr/BreachedStatus.sys.mjs": typeof import("moz-src:///toolkit/components/passwordmgr/BreachedStatus.sys.mjs"),
   "moz-src:///toolkit/components/passwordmgr/shared/LoginHelperDOM.sys.mjs": typeof import("moz-src:///toolkit/components/passwordmgr/shared/LoginHelperDOM.sys.mjs"),
   "moz-src:///toolkit/components/passwordmgr/shared/LoginOriginUtils.sys.mjs": typeof import("moz-src:///toolkit/components/passwordmgr/shared/LoginOriginUtils.sys.mjs"),
   "moz-src:///toolkit/components/pictureinpicture/PictureInPicture.sys.mjs": typeof import("moz-src:///toolkit/components/pictureinpicture/PictureInPicture.sys.mjs"),

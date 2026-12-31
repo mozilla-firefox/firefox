@@ -539,6 +539,9 @@ pref("browser.urlbar.trustPanel.featureGate", true);
 pref("browser.urlbar.trustPanel.breachAlerts.featureGate", true);
 pref("browser.urlbar.trustPanel.breachAlerts", true);
 
+pref("browser.urlbar.trustPanel.monitorAlerts.featureGate", false);
+pref("browser.urlbar.trustPanel.monitorAlerts.apiBase", "https://monitor.mozilla.org/api/firefox/v1");
+
 #ifdef NIGHTLY_BUILD
   // Whether or not Unified Search Button is shown always.
   pref("browser.urlbar.unifiedSearchButton.always", true);

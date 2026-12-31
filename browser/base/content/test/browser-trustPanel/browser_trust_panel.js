@@ -13,22 +13,56 @@ ChromeUtils.defineESModuleGetters(this, {
   BreachAlertStorage: "resource://gre/modules/BreachAlertStore.sys.mjs",
   ContentBlockingAllowList:
     "moz-src:///toolkit/components/antitracking/ContentBlockingAllowList.sys.mjs",
+  getBreachedStatus:
+    "moz-src:///toolkit/components/passwordmgr/BreachedStatus.sys.mjs",
+
   RemoteSettings: "resource://services-settings/remote-settings.sys.mjs",
   sinon: "resource://testing-common/Sinon.sys.mjs",
   SiteDataTestUtils: "resource://testing-common/SiteDataTestUtils.sys.mjs",
-  UIState: "resource://services-sync/UIState.sys.mjs",
   UrlClassifierTestUtils:
     "resource://testing-common/UrlClassifierTestUtils.sys.mjs",
 });
 
-const { FX_MONITOR_OAUTH_CLIENT_ID: monitorClientId } =
-  ChromeUtils.importESModule("resource://gre/modules/FxAccountsCommon.sys.mjs");
+const {
+  FX_MONITOR_OAUTH_CLIENT_ID: monitorClientId,
+  ON_ACCOUNT_STATE_CHANGE_NOTIFICATION,
+} = ChromeUtils.importESModule(
+  "resource://gre/modules/FxAccountsCommon.sys.mjs"
+);
+
+function restoreSignedInUser(sandbox) {
+  sandbox.restore();
+  Services.obs.notifyObservers(null, ON_ACCOUNT_STATE_CHANGE_NOTIFICATION);
+}
 
 ChromeUtils.defineLazyGetter(this, "fxAccounts", () => {
   return ChromeUtils.importESModule(
     "resource://gre/modules/FxAccounts.sys.mjs"
   ).getFxAccountsSingleton();
 });
+
+/**
+ * @param {object} sandbox
+ * @param {object} [options]
+ * @param {boolean} [options.verified] Whether the account's email address is verified.
+ * @param {boolean} [options.hasMonitor] Whether it has used Mozilla Monitor.
+ * @returns {Promise<void>}
+ */
+function stubSignedInUser(
+  sandbox,
+  { verified = true, hasMonitor = false } = {}
+) {
+  sandbox.stub(fxAccounts, "getSignedInUser").resolves({
+    uid: "test-uid",
+    email: "test@example.com",
+    verified,
+  });
+  sandbox
+    .stub(fxAccounts, "listAttachedOAuthClients")
+    .resolves(hasMonitor ? [{ id: monitorClientId }] : []);
+
+  Services.obs.notifyObservers(null, ON_ACCOUNT_STATE_CHANGE_NOTIFICATION);
+}
 
 const TRACKING_PAGE =
   // eslint-disable-next-line sdl/no-insecure-url
@@ -712,6 +746,58 @@ add_task(async function test_breach_alert_panel() {
   await BrowserTestUtils.removeTab(tab);
 });
 
+add_task(
+  async function test_breach_status_is_rechecked_after_a_pending_refresh() {
+    const breachedStatus = getBreachedStatus();
+    const sandbox = sinon.createSandbox();
+    const getForSiteStub = sandbox
+      .stub(breachedStatus, "getForSite")
+      .resolves({ status: "pending" });
+
+    const tab = await BrowserTestUtils.openNewForegroundTab({
+      gBrowser,
+      opening: "https://example.org",
+      waitForLoad: true,
+    });
+
+    try {
+      const breachAlertSection = window.document.getElementById(
+        "trustpanel-breach-alert-section"
+      );
+
+      await UrlbarTestUtils.openTrustPanel(window);
+
+      Assert.ok(
+        breachAlertSection.hidden,
+        "When a BreachedStatus is in pending state, the breach alert is not shown"
+      );
+
+      getForSiteStub.resolves({
+        status: "breached",
+        applicableBreaches: [{ Name: TEST_BREACH.Name }],
+      });
+
+      // After a refresh, `#onBreachedStatusRefreshed` is called, which should
+      // update the view to display the new data:
+      await breachedStatus.refresh();
+
+      await TestUtils.waitForCondition(
+        () => !breachAlertSection.hidden,
+        "When a BreachedStatus in pending state transitions to breached state, the breach alert is shown again"
+      );
+
+      const icon = window.document.getElementById("trust-icon-container");
+      await TestUtils.waitForCondition(
+        () => icon.classList.contains("breached"),
+        "The shield icon also highlights the breach"
+      );
+    } finally {
+      sandbox.restore();
+      await BrowserTestUtils.removeTab(tab);
+    }
+  }
+);
+
 add_task(async function test_breach_alert_check_button_glean() {
   const tab = await BrowserTestUtils.openNewForegroundTab({
     gBrowser,
@@ -1274,17 +1360,7 @@ add_task(async function test_no_breach_alert_panel_for_passwordless_breach() {
 
 add_task(async function test_regular_header_with_monitor_account() {
   const sandbox = sinon.createSandbox();
-  sandbox.stub(UIState, "get").returns({
-    status: UIState.STATUS_SIGNED_IN,
-    email: "test@example.com",
-  });
-
-  sandbox.stub(fxAccounts, "listAttachedOAuthClients").resolves([
-    {
-      id: monitorClientId,
-      name: "Firefox Monitor",
-    },
-  ]);
+  stubSignedInUser(sandbox, { hasMonitor: true });
 
   const tab = await BrowserTestUtils.openNewForegroundTab({
     gBrowser,
@@ -1312,16 +1388,13 @@ add_task(async function test_regular_header_with_monitor_account() {
     "The regular graphic section is shown for users with Monitor accounts"
   );
 
-  sandbox.restore();
+  restoreSignedInUser(sandbox);
   await BrowserTestUtils.removeTab(tab);
 });
 
 add_task(async function test_breach_alert_without_valid_fxa_account() {
   const sandbox = sinon.createSandbox();
-  sandbox.stub(UIState, "get").returns({
-    status: UIState.STATUS_NOT_VERIFIED,
-    email: "test@example.com",
-  });
+  stubSignedInUser(sandbox, { verified: false });
 
   const tab = await BrowserTestUtils.openNewForegroundTab({
     gBrowser,
@@ -1349,18 +1422,13 @@ add_task(async function test_breach_alert_without_valid_fxa_account() {
     "The regular graphic section is hidden for users without valid FxA accounts"
   );
 
-  sandbox.restore();
+  restoreSignedInUser(sandbox);
   await BrowserTestUtils.removeTab(tab);
 });
 
 add_task(async function test_breach_alert_without_monitor_account() {
   const sandbox = sinon.createSandbox();
-  sandbox.stub(UIState, "get").returns({
-    status: UIState.STATUS_SIGNED_IN,
-    email: "test@example.com",
-  });
-
-  sandbox.stub(fxAccounts, "listAttachedOAuthClients").resolves([]);
+  stubSignedInUser(sandbox);
 
   const tab = await BrowserTestUtils.openNewForegroundTab({
     gBrowser,
@@ -1388,142 +1456,9 @@ add_task(async function test_breach_alert_without_monitor_account() {
     "The regular graphic section is hidden for users with FxA accounts without Monitor"
   );
 
-  sandbox.restore();
+  restoreSignedInUser(sandbox);
   await BrowserTestUtils.removeTab(tab);
 });
-
-add_task(async function test_breach_alert_visible_without_stored_passwords() {
-  const sandbox = sinon.createSandbox();
-  sandbox.stub(UIState, "get").returns({
-    status: UIState.STATUS_NOT_CONFIGURED,
-  });
-
-  const originalLogins = Services.logins;
-  Services.logins = {
-    countLoginsAsync: sandbox.stub().resolves(0),
-  };
-
-  const tab = await BrowserTestUtils.openNewForegroundTab({
-    gBrowser,
-    opening: "https://example.org",
-    waitForLoad: true,
-  });
-
-  await UrlbarTestUtils.openTrustPanel(window);
-
-  const breachAlertSection = window.document.getElementById(
-    "trustpanel-breach-alert-section"
-  );
-  Assert.strictEqual(
-    breachAlertSection.hidden,
-    false,
-    "The breach alert section is shown for users without stored passwords"
-  );
-
-  const graphicSection = window.document.getElementById(
-    "trustpanel-graphic-section"
-  );
-  Assert.strictEqual(
-    graphicSection.hidden,
-    true,
-    "The regular graphic section is hidden when breach alert is shown"
-  );
-
-  Services.logins = originalLogins;
-  sandbox.restore();
-  await BrowserTestUtils.removeTab(tab);
-});
-
-add_task(async function test_breach_alert_hidden_with_stored_passwords() {
-  const sandbox = sinon.createSandbox();
-  sandbox.stub(UIState, "get").returns({
-    status: UIState.STATUS_NOT_CONFIGURED,
-  });
-
-  const originalLogins = Services.logins;
-  Services.logins = {
-    countLoginsAsync: sandbox.stub().resolves(42),
-  };
-
-  const tab = await BrowserTestUtils.openNewForegroundTab({
-    gBrowser,
-    opening: "https://example.org",
-    waitForLoad: true,
-  });
-
-  await UrlbarTestUtils.openTrustPanel(window);
-
-  const breachAlertSection = window.document.getElementById(
-    "trustpanel-breach-alert-section"
-  );
-  Assert.strictEqual(
-    breachAlertSection.hidden,
-    true,
-    "The breach alert section is hidden for users with stored passwords"
-  );
-
-  const graphicSection = window.document.getElementById(
-    "trustpanel-graphic-section"
-  );
-  Assert.strictEqual(
-    graphicSection.hidden,
-    false,
-    "The regular graphic section is shown when breach alert is hidden"
-  );
-
-  Services.logins = originalLogins;
-  sandbox.restore();
-  await BrowserTestUtils.removeTab(tab);
-});
-
-add_task(
-  async function test_breach_alert_hidden_with_both_monitor_and_passwords() {
-    const sandbox = sinon.createSandbox();
-    sandbox.stub(UIState, "get").returns({
-      status: UIState.STATUS_SIGNED_IN,
-      email: "test@example.com",
-    });
-
-    sandbox
-      .stub(fxAccounts, "listAttachedOAuthClients")
-      .resolves([{ id: monitorClientId }]);
-
-    const originalLogins = Services.logins;
-    Services.logins = {
-      countLoginsAsync: sandbox.stub().resolves(42),
-    };
-
-    const tab = await BrowserTestUtils.openNewForegroundTab({
-      gBrowser,
-      opening: "https://example.org",
-      waitForLoad: true,
-    });
-
-    await UrlbarTestUtils.openTrustPanel(window);
-
-    const breachAlertSection = window.document.getElementById(
-      "trustpanel-breach-alert-section"
-    );
-    Assert.strictEqual(
-      breachAlertSection.hidden,
-      true,
-      "The breach alert section is hidden for users with both Monitor account and stored passwords"
-    );
-
-    const graphicSection = window.document.getElementById(
-      "trustpanel-graphic-section"
-    );
-    Assert.strictEqual(
-      graphicSection.hidden,
-      false,
-      "The regular graphic section is shown when breach alert is hidden"
-    );
-
-    Services.logins = originalLogins;
-    sandbox.restore();
-    await BrowserTestUtils.removeTab(tab);
-  }
-);
 
 add_task(async function insecure_and_etp_disabled_test() {
   const tab = await BrowserTestUtils.openNewForegroundTab({

@@ -12,6 +12,8 @@ prefs = ["security.storage.encryption.sqlite.enabled=false"]
 
 ["test_BreachAlertsData.js"]
 
+["test_BreachedStatus.js"]
+
 ["test_CSVParser.js"]
 
 ["test_LoginManagerParent_doAutocompleteSearch.js"]

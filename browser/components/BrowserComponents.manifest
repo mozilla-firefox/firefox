@@ -238,6 +238,7 @@ category browser-idle-startup moz-src:///browser/components/defaultlaunchonlogin
 category browser-idle-startup moz-src:///browser/components/shell/StartupOSIntegration.sys.mjs StartupOSIntegration.onStartupIdle
 #endif
 
+category browser-idle-startup moz-src:///toolkit/components/passwordmgr/BreachedStatus.sys.mjs BreachedStatusStartup.init
 category browser-best-effort-idle-startup resource://passwordmgr/passwordstorage.sys.mjs LoginManagerStorage.recordDecryptability
 
 # Note that these telemetry entries schedule their own idle tasks,

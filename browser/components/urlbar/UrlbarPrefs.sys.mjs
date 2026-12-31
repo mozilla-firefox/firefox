@@ -740,6 +740,9 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   // Feature gate to show/hide the breach alerts setting in Preferences:
   ["trustPanel.breachAlerts.featureGate", false],
 
+  // Feature gate to check whether user is a Monitor user who is affected by a breach:
+  ["trustPanel.monitorAlerts.featureGate", false],
+
   // Whether unit conversion is enabled.
   ["unitConversion.enabled", false],
 

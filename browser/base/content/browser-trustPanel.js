@@ -5,14 +5,12 @@
 /* import-globals-from browser-siteProtections.js */
 
 ChromeUtils.defineESModuleGetters(this, {
-  BreachAlertStorage: "resource://gre/modules/BreachAlertStore.sys.mjs",
-  BreachAlertsData:
-    "moz-src:///toolkit/components/passwordmgr/BreachAlertsData.sys.mjs",
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
   ContentBlockingAllowList:
     "moz-src:///toolkit/components/antitracking/ContentBlockingAllowList.sys.mjs",
   E10SUtils: "resource://gre/modules/E10SUtils.sys.mjs",
-  FX_MONITOR_OAUTH_CLIENT_ID: "resource://gre/modules/FxAccountsCommon.sys.mjs",
+  getBreachedStatus:
+    "moz-src:///toolkit/components/passwordmgr/BreachedStatus.sys.mjs",
   identifyType:
     "moz-src:///toolkit/components/antitracking/TrackingDBService.sys.mjs",
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
@@ -25,14 +23,7 @@ ChromeUtils.defineESModuleGetters(this, {
   SiteDataManager: "resource:///modules/SiteDataManager.sys.mjs",
   TrustPanelTrackerLogs:
     "moz-src:///browser/components/controlcenter/TrustPanelTrackerLogs.sys.mjs",
-  UIState: "resource://services-sync/UIState.sys.mjs",
   UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
-});
-
-ChromeUtils.defineLazyGetter(this, "fxAccounts", () => {
-  return ChromeUtils.importESModule(
-    "resource://gre/modules/FxAccounts.sys.mjs"
-  ).getFxAccountsSingleton();
 });
 
 XPCOMUtils.defineLazyPreferenceGetter(
@@ -227,13 +218,6 @@ const SMARTBLOCK_EMBED_INFO = [
 class TrustPanel {
   #state = null;
   #secInfo = null;
-  /**
-   * We read the OAuth clients attached to the user's FxA account to know if
-   * they're a Mozilla Monitor user, and cache those in memory. When the user
-   * logs out, we flip this boolean to indicate that list needs refreshing.
-   */
-  #clearFxaOauthClientCache = false;
-  #breachAlertStoragePromise = null;
   // False until the blocker check completes; while false a secure page shows the
   // neutral "scanning" shield rather than the check-mark.
   #blockersChecked = false;
@@ -252,8 +236,6 @@ class TrustPanel {
    * (QWAC), this may eventually be an nsIX509Cert corresponding to it.
    */
   #qwac = null;
-
-  #breachedStatus = null;
 
   /**
    * Promise that will resolve when determining if the document is using a QWAC
@@ -287,7 +269,9 @@ class TrustPanel {
     Cryptomining,
   };
 
-  #breachAlertsData = new BreachAlertsData();
+  #breachedStatus = getBreachedStatus();
+  #currentSiteBreachedStatus = null;
+  #unsubscribeFromBreachedStatus = null;
 
   init() {
     for (let blocker of Object.values(this.#blockers)) {
@@ -296,11 +280,12 @@ class TrustPanel {
       }
     }
 
+    this.#unsubscribeFromBreachedStatus = this.#breachedStatus.subscribe(() =>
+      this.#onBreachedStatusRefreshed()
+    );
+
     // Add an observer to listen to requests to open the protections panel
     Services.obs.addObserver(this, "smartblock:open-protections-panel");
-
-    // Add an observer to listen for FxAccounts logout to clear OAuth cache
-    Services.obs.addObserver(this, "fxaccounts:onlogout");
 
     // Watch the tracker count pref so the icon reacts to it being changed from
     // anywhere, including about:preferences.
@@ -330,8 +315,8 @@ class TrustPanel {
     }
 
     Services.obs.removeObserver(this, "smartblock:open-protections-panel");
-    Services.obs.removeObserver(this, "fxaccounts:onlogout");
     UrlbarPrefs.removeObserver(this);
+    this.#unsubscribeFromBreachedStatus?.();
   }
 
   get #popup() {
@@ -628,21 +613,14 @@ class TrustPanel {
       triggerEvent: opts.event,
     });
 
-    const applicableBreaches = await this.#getApplicableBreaches(
-      this.#asciiHost
-    );
-    const [hasMonitorAccountOrStoredPasswords, blockedTrackersCount] =
-      await Promise.all([
-        this.#hasMonitorAccountOrStoredPasswords(),
-        this.#computeTrackerCount(
-          JSON.parse(gBrowser.selectedBrowser.getContentBlockingLog())
-        ),
-      ]);
+    const [breachedStatus, blockedTrackersCount] = await Promise.all([
+      this.#breachedStatus.getForSite(this.#asciiHost),
+      this.#computeTrackerCount(
+        JSON.parse(gBrowser.selectedBrowser.getContentBlockingLog())
+      ),
+    ]);
     Glean.trustpanel.opened.record({
-      breach_status: getBreachedStatus({
-        breaches: applicableBreaches,
-        hasMonitorAccountOrStoredPasswords,
-      }),
+      breach_status: breachedStatus.status,
       opening_reason: this.#openingReason,
       trackers_blocked: blockedTrackersCount > 0,
       smartblock_embed_toggles_shown: this.#smartblockEmbedTogglesShown,
@@ -835,7 +813,7 @@ class TrustPanel {
     this.#qwac = null;
     this.#qwacStatusPromise = null;
     this.#pageExtensionPolicy = WebExtensionPolicy.getByURI(uri);
-    this.#breachedStatus = null;
+    this.#currentSiteBreachedStatus = null;
     // Don't show the "scanning" icon while navigating between different pages on the same site:
     if (this.#sameSiteNavigation) {
       this.#blockersChecked = true;
@@ -862,23 +840,30 @@ class TrustPanel {
   /** Asynchronous check for the current page's breached status, updating the address bar icon if the page was breached */
   async #checkForBreaches(uri) {
     const capturedUri = uri;
-    const [applicableBreaches, hasMonitorAccountOrStoredPasswords] =
-      await Promise.all([
-        this.#getApplicableBreaches(this.#asciiHost),
-        this.#hasMonitorAccountOrStoredPasswords(),
-      ]);
+    const capturedHost = this.#asciiHost;
+
+    const breachedStatus = await this.#breachedStatus.getForSite(capturedHost);
 
     // Ensure we're still looking at the page we checked the breach status for:
     if (this.#uri !== capturedUri) {
       return;
     }
-    const breachedStatus = getBreachedStatus({
-      breaches: applicableBreaches,
-      hasMonitorAccountOrStoredPasswords,
-    });
-    this.#breachedStatus = breachedStatus;
-    if (breachedStatus !== "disabled" && breachedStatus !== "not-breached") {
+    this.#currentSiteBreachedStatus = breachedStatus.status;
+    if (
+      breachedStatus.status === "breached" ||
+      breachedStatus.status === "affected"
+    ) {
       this.#updateUrlbarIcon();
+    }
+  }
+
+  #onBreachedStatusRefreshed() {
+    if (this.#currentSiteBreachedStatus !== "pending" || !this.#uri) {
+      return;
+    }
+    void this.#checkForBreaches(this.#uri);
+    if (this.#popup?.state === "open") {
+      void this.#updateMainView();
     }
   }
 
@@ -906,7 +891,11 @@ class TrustPanel {
     let targetClasses = new Set();
     targetClasses.add(this.#isSecurePage() ? "secure" : "insecure");
 
-    if (this.#isSecurePage() && this.#breachedStatus === "breached") {
+    if (
+      this.#isSecurePage() &&
+      (this.#currentSiteBreachedStatus === "breached" ||
+        this.#currentSiteBreachedStatus === "affected")
+    ) {
       targetClasses.add("breached");
     }
     if (!this.#trackingProtectionEnabled) {
@@ -950,7 +939,7 @@ class TrustPanel {
         browser.lastAnimatedBreachURI = this.#uri.spec;
 
         Glean.trustpanel.breachAlertShieldAnimated.record({
-          breach_status: this.#breachedStatus,
+          breach_status: this.#currentSiteBreachedStatus,
         });
         // Logic will re-add breached, and since it's the first time for
         // breach-animating, the CSS animation will play.
@@ -1020,22 +1009,20 @@ class TrustPanel {
       "trustpanel-breach-alert-section"
     );
 
-    const applicableBreaches = await this.#getApplicableBreaches(
+    const breachedStatus = await this.#breachedStatus.getForSite(
       this.#asciiHost
     );
-    const hasMonitorAccountOrStoredPasswords =
-      await this.#hasMonitorAccountOrStoredPasswords();
-    const breachedStatus = getBreachedStatus({
-      breaches: applicableBreaches,
-      hasMonitorAccountOrStoredPasswords,
-    });
-    if (breachedStatus !== "disabled" && breachedStatus !== "not-breached") {
+    if (
+      breachedStatus.status !== "disabled" &&
+      breachedStatus.status !== "pending" &&
+      breachedStatus.status !== "not-breached"
+    ) {
       graphicSection.hidden = true;
       breachAlertGraphicSection.hidden = false;
-      breachAlertGraphicSection.breachStatus = breachedStatus;
-      breachAlertGraphicSection.breachNames = applicableBreaches.map(
-        breach => breach.Name
-      );
+      breachAlertGraphicSection.breachStatus = breachedStatus.status;
+      breachAlertGraphicSection.breachNames =
+        breachedStatus.applicableBreaches?.map(breach => breach.Name);
+      breachAlertGraphicSection.affectedEmails = breachedStatus.affectedEmails;
     } else {
       graphicSection.hidden = false;
       breachAlertGraphicSection.hidden = true;
@@ -1576,45 +1563,6 @@ class TrustPanel {
     );
   }
 
-  async #hasMonitorAccount() {
-    const state = UIState.get();
-    if (state.status !== UIState.STATUS_SIGNED_IN) {
-      return false;
-    }
-    try {
-      const attachedClients =
-        (await fxAccounts.listAttachedOAuthClients(
-          this.#clearFxaOauthClientCache
-        )) ?? [];
-      this.#clearFxaOauthClientCache = false;
-
-      const hasMonitorClient = attachedClients.some(
-        client => client.id === FX_MONITOR_OAUTH_CLIENT_ID
-      );
-
-      return hasMonitorClient;
-    } catch (error) {
-      console.warn("Failed to fetch attached OAuth clients:", error);
-      return false;
-    }
-  }
-
-  async #hasStoredPasswords() {
-    try {
-      const count = await Services.logins.countLoginsAsync("", "", "");
-      return count > 0;
-    } catch (error) {
-      console.warn("Failed to check stored passwords:", error);
-      return false;
-    }
-  }
-
-  async #hasMonitorAccountOrStoredPasswords() {
-    return (
-      (await this.#hasMonitorAccount()) || (await this.#hasStoredPasswords())
-    );
-  }
-
   async #isFirstVisit(host) {
     const revHost = host.split("").reverse().join("") + ".";
     const conn = await PlacesUtils.promiseDBConnection();
@@ -2098,7 +2046,8 @@ class TrustPanel {
       !this.#trackerCountEnabled ||
       !this.#isWebPage() ||
       !this.#isSecurePage() ||
-      this.#breachedStatus === "breached"
+      this.#currentSiteBreachedStatus === "breached" ||
+      this.#currentSiteBreachedStatus === "affected"
     ) {
       return null;
     }
@@ -2538,11 +2487,6 @@ class TrustPanel {
       return;
     }
     switch (topic) {
-      case "fxaccounts:onlogout": {
-        // Clear OAuth clients cache when user signs out
-        this.#clearFxaOauthClientCache = true;
-        break;
-      }
       case "smartblock:open-protections-panel": {
         if (gBrowser.selectedBrowser.browserId !== subject.browserId) {
           break;
@@ -2723,52 +2667,6 @@ class TrustPanel {
     }
   }
 
-  async #getBreachAlertStorage() {
-    if (this.#breachAlertStoragePromise === null) {
-      const initializeStorage = async () => {
-        const storage = new BreachAlertStorage();
-        await storage.initialize();
-        return storage;
-      };
-      this.#breachAlertStoragePromise = initializeStorage();
-    }
-    return this.#breachAlertStoragePromise;
-  }
-
-  async #getApplicableBreaches(site) {
-    const breaches = await this.#breachAlertsData.getAllBreaches();
-
-    if (!site || !breaches.length) {
-      return [];
-    }
-
-    // Get breaches applying to the current domain...
-    const breachesForSite = breaches.filter(breach => {
-      return (
-        breach.Domain &&
-        Services.eTLD.hasRootDomain(site, breach.Domain) &&
-        breach.DataClasses?.includes("Passwords")
-      );
-    });
-
-    // ...filter them down to those that occurred in the last year...
-    const recentBreaches = breachesForSite.filter(isRecentBreach);
-
-    // ...and then load dismissals for those breaches,
-    // and filter out those that the user has dismissed:
-    const breachAlertStorage = await this.#getBreachAlertStorage();
-    const dismissedBreachNames = (
-      await breachAlertStorage.getBreachAlertDismissals(
-        recentBreaches.map(breach => breach.Name)
-      )
-    ).map(breachDismissal => breachDismissal.breachName);
-    const undismissedBreaches = recentBreaches.filter(
-      recentBreach => !dismissedBreachNames.includes(recentBreach.Name)
-    );
-
-    return undismissedBreaches;
-  }
-
   /**
    * Store the content-blocking log of the document currently loaded in
    * `browser`. The logs are kept per site: if that document is on a different
@@ -2839,59 +2737,14 @@ class TrustPanel {
     }
 
     try {
-      const timeDismissed = Date.now();
-      const dismissals = breachNames.map(breachName => ({
-        breachName,
-        timeDismissed,
-      }));
-      const breachAlertStorage = await this.#getBreachAlertStorage();
-      await breachAlertStorage.setBreachAlertDismissals(dismissals);
-      this.#breachedStatus = "disabled";
+      await this.#breachedStatus.dismissBreachAlert(breachNames);
+      this.#currentSiteBreachedStatus = "disabled";
     } catch (ex) {
       console.error("Failed to store breach dismissal:", ex);
     }
     this.#updateMainView();
     this.#updateUrlbarIcon();
   }
-}
-
-/**
- * @param {{ Name: string, Domain: string, BreachDate: string, AddedDate: string }} breach
- * @returns boolean
- */
-function isRecentBreach(breach) {
-  const currentDate = Temporal.Now.plainDateISO();
-  // Although `breach.AddedDate` is an ISO8601 string,
-  // `breach.BreachDate` is just `YYYY-MM-DD`:
-  const breachedDate = Temporal.PlainDate.from(breach.BreachDate);
-
-  const oneYearAgo = currentDate.subtract({ years: 1 });
-  // Return `true` if the breach happened at most a year ago
-  return Temporal.PlainDate.compare(breachedDate, oneYearAgo) !== -1;
-}
-
-function getBreachedStatus(inputData) {
-  const { breaches, hasMonitorAccountOrStoredPasswords } = inputData;
-  if (!UrlbarPrefs.get("trustPanel.breachAlerts")) {
-    return "disabled";
-  }
-
-  if (hasMonitorAccountOrStoredPasswords) {
-    // Currently, we only show a Call To Action to get a Monitor account,
-    // which is not very useful to users who already have one.
-    // Later, we'll provide functionality for Monitor users too.
-    return "disabled";
-  }
-
-  // The plan is to eventually add other conditions in which to show the
-  // breach alert with different content. Currently, we just show an alert
-  // when the site is breached, but we could e.g. add a more pressing warning
-  // if we know the user's credentials specifically have been included.
-  if (breaches.length) {
-    return "breached";
-  }
-
-  return "not-breached";
 }
 
 var gTrustPanelHandler = new TrustPanel();

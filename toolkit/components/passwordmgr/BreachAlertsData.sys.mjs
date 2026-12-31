@@ -36,6 +36,11 @@ export class BreachAlertsData {
   #breachData = [];
 
   /**
+   * @type {Promise<void> | null}
+   */
+  #initPromise = null;
+
+  /**
    * @type string
    * @memberof BreachAlertsData
    */
@@ -74,22 +79,38 @@ export class BreachAlertsData {
         this.#breachClient.on("sync", event =>
           this.onRemoteSettingsSync(event)
         );
-        this.#breachData = await this.#breachClient.get();
-        lazy.log.debug(`Loaded ${this.#breachData.length} breach records`);
       } catch (ex) {
-        if (ex instanceof lazy.RemoteSettingsClient.UnknownCollectionError) {
-          lazy.log.warn(
-            "Could not get Remote Settings collection.",
-            BreachAlertsData.REMOTE_SETTINGS_COLLECTION,
-            ex
-          );
-          return [];
-        }
-        lazy.log.error("Error loading breach data from Remote Settings:", ex);
+        this.#logLoadError(ex);
         return [];
       }
     }
+    this.#initPromise ??= this.#breachClient.get().then(records => {
+      this.#breachData = records;
+      lazy.log.debug(`Loaded ${records.length} breach records`);
+    });
+    try {
+      await this.#initPromise;
+    } catch (ex) {
+      this.#initPromise = null;
+      this.#logLoadError(ex);
+      return [];
+    }
     return this.#breachData;
+  }
+
+  /**
+   * @param {Error} ex
+   */
+  #logLoadError(ex) {
+    if (ex instanceof lazy.RemoteSettingsClient.UnknownCollectionError) {
+      lazy.log.warn(
+        "Could not get Remote Settings collection.",
+        BreachAlertsData.REMOTE_SETTINGS_COLLECTION,
+        ex
+      );
+    } else {
+      lazy.log.error("Error loading breach data from Remote Settings:", ex);
+    }
   }
 
   /**
@@ -97,11 +118,15 @@ export class BreachAlertsData {
    * whenever the underlying Remote Settings collection syncs.
    *
    * @param {Function} callback Invoked with the array of current breach records.
+   * @returns {Promise<Function>} Resolves with a function that unregisters the
+   *   callback.
    * @memberof BreachAlertsData
    */
   async subscribe(callback) {
     await this.getAllBreaches();
-    this.#breachClient.on("sync", event => callback(event.data.current));
+    const listener = event => callback(event.data.current);
+    this.#breachClient.on("sync", listener);
+    return () => this.#breachClient.off("sync", listener);
   }
 
   /**
