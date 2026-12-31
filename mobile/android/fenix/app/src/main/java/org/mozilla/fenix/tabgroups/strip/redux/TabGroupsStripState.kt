@@ -5,6 +5,7 @@
 package org.mozilla.fenix.tabgroups.strip.redux
 
 import androidx.compose.runtime.Immutable
+import mozilla.components.concept.engine.utils.ABOUT_HOME_URL
 import mozilla.components.lib.state.State
 
 /** The state held by the [TabGroupsStripStore]. */
@@ -44,5 +45,8 @@ sealed interface TabGroupsStripState : State {
         val url: String,
         val title: String,
         val isFocused: Boolean,
-    )
+    ) {
+        /** Whether the tab shows the homepage. */
+        val isHomepageItem: Boolean = url.equals(ABOUT_HOME_URL, ignoreCase = true)
+    }
 }

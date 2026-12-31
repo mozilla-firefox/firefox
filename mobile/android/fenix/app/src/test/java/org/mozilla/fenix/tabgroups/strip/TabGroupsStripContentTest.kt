@@ -25,6 +25,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import mozilla.components.compose.base.theme.Theme
 import mozilla.components.compose.base.utils.LocalUnderTest
+import mozilla.components.concept.engine.utils.ABOUT_HOME_URL
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Rule
 import org.junit.Test
@@ -321,6 +322,38 @@ class TabGroupsStripContentTest {
                 expandButtonWidth = expandButtonWidth,
             )
         )
+    }
+
+    @Test
+    fun `GIVEN a homepage tab WHEN rendered THEN the app icon is shown for it`() {
+        val homepageState =
+            TabGroupsStripState.TabGroupStripVisible(
+                groupId = "group",
+                groupTitle = "Group",
+                tabs =
+                    listOf(
+                        TabGroupsStripState.Tab(
+                            id = "1",
+                            url = ABOUT_HOME_URL,
+                            title = "Homepage",
+                            isFocused = true,
+                        )
+                    ),
+            )
+
+        setContent {
+            TabGroupsStripContent(
+                state = homepageState,
+                listState = rememberLazyListState(),
+                onTabClick = {},
+                onAddTabClick = {},
+                onExpandGroupClick = {},
+            )
+        }
+
+        composeTestRule
+            .onNodeWithTag(TabGroupsTestTag.TAB_GROUPS_STRIP_TAB_APP_ICON, useUnmergedTree = true)
+            .assertExists()
     }
 
     private fun setContent(content: @Composable () -> Unit) {
