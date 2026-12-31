@@ -24,6 +24,15 @@ add_task(async function thumbnails_wireframe_basic() {
   info("Checking a loaded tab");
   checkWireframeForTab(tab);
 
+  // The schema check that runs on every write has to accept the wireframe.
+  let result = await SessionStore.validateState(
+    JSON.parse(SessionStore.getBrowserState())
+  );
+  Assert.ok(
+    result.valid,
+    `Valid session state: ${JSON.stringify(result.errors)}`
+  );
+
   await BrowserTestUtils.switchTab(gBrowser, gBrowser.tabs[0]);
   gBrowser.discardBrowser(tab, { forceDiscard: true });
 

@@ -791,6 +791,9 @@
         },
         "navigationId": {
           "type": "string"
+        },
+        "wireframe": {
+          "$ref": "#/definitions/wireframe"
         }
       },
       "additionalProperties": false,
@@ -806,6 +809,50 @@
           "type": "string"
         }
       }
+    },
+    "wireframe": {
+      "description": "Outline of the page, collected when browser.history.collectWireframes is true. See the Wireframe dictionary in Document.webidl",
+      "type": "object",
+      "properties": {
+        "canvasBackground": {
+          "type": "integer"
+        },
+        "rects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/wireframeRect"
+          }
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "wireframeRect": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "color": {
+          "type": "integer"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["image", "background", "text", "unknown"]
+        }
+      },
+      "unevaluatedProperties": false
     }
   }
 }
