@@ -200,3 +200,40 @@ TEST(Moz2D, RecordingKeepsDrawOptions)
     EXPECT_EQ(options.mAntialiasMode, test.mOptions.mAntialiasMode);
   }
 }
+
+TEST(Moz2D, RecordingKeepsExactMatrices)
+{
+  const struct {
+    Matrix mMatrix;
+    size_t mSize;
+  } tests[] = {
+      {Matrix(), 1},
+      {Matrix::Translation(3.5f, -2.0f), 9},
+      {Matrix(1, 0, 0, 1, -0.0f, 0), 9},
+      {Matrix::Scaling(2.0f, 2.0f), 13},
+      {Matrix(-3, 0, 0, -3, 4, 5), 13},
+      {Matrix::Scaling(2.0f, 0.5f), 17},
+      {Matrix(1, 0, 0, 2, 4, 5), 17},
+      {Matrix(0.0f, 0, 0, -0.0f, 0, 0), 17},
+      {Matrix(2, 0, 0, -3, 4, 5), 17},
+      {Matrix(1, -0.0f, 0, 1, 0, 0), 25},
+      {Matrix(1, 2, 3, 4, 5, 6), 25},
+      {Matrix(0, 1, -1, 0, 0, 0), 25},
+  };
+  for (const auto& test : tests) {
+    MemStream stream;
+    WriteElement(stream, test.mMatrix);
+    EXPECT_EQ(stream.mLength, test.mSize);
+    MemReader reader(stream.mData, stream.mLength);
+    Matrix matrix(9, 9, 9, 9, 9, 9);
+    ReadElement(reader, matrix);
+    EXPECT_TRUE(reader.good());
+    EXPECT_EQ(memcmp(&matrix, &test.mMatrix, sizeof(Matrix)), 0);
+  }
+
+  const char invalid[] = {5};
+  MemReader reader(invalid, sizeof(invalid));
+  Matrix matrix;
+  ReadElement(reader, matrix);
+  EXPECT_FALSE(reader.good());
+}

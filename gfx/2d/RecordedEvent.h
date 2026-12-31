@@ -12,7 +12,9 @@
 #include <unordered_map>
 
 #include "RecordingTypes.h"
+#include "mozilla/Casting.h"
 #include "mozilla/PodOperations.h"
+#include "mozilla/gfx/Matrix.h"
 #include "mozilla/gfx/Point.h"
 #include "mozilla/gfx/Types.h"
 #include "mozilla/ipc/ByteBuf.h"
@@ -450,6 +452,103 @@ struct PatternStorageStreamFormat {
 
   [[nodiscard]] static bool Read(S& aStream, Storage& aElement) {
     return aStream.read(reinterpret_cast<char*>(&aElement), sizeof(aElement));
+  }
+};
+
+// Matrix is written as one byte, followed by only the components that are
+// needed for that kind of transform.
+template <class S>
+struct ElementStreamFormat<S, Matrix> {
+  enum class Kind : uint8_t {
+    IDENTITY,
+    TRANSLATION,
+    UNIFORM_SCALE_TRANSLATION,
+    SCALE_TRANSLATION,
+    FULL
+  };
+
+  static Kind GetKind(const Matrix& aMatrix) {
+    // Compare the bits, so that negative zeroes are kept.
+    auto same = [](Float aA, Float aB) {
+      return BitwiseCast<uint32_t>(aA) == BitwiseCast<uint32_t>(aB);
+    };
+    if (!same(aMatrix._12, 0.0f) || !same(aMatrix._21, 0.0f)) {
+      return Kind::FULL;
+    }
+    if (!same(aMatrix._11, aMatrix._22)) {
+      return Kind::SCALE_TRANSLATION;
+    }
+    if (!same(aMatrix._11, 1.0f)) {
+      return Kind::UNIFORM_SCALE_TRANSLATION;
+    }
+    if (!same(aMatrix._31, 0.0f) || !same(aMatrix._32, 0.0f)) {
+      return Kind::TRANSLATION;
+    }
+    return Kind::IDENTITY;
+  }
+
+  static void Write(S& aStream, const Matrix& aElement) {
+    const Kind kind = GetKind(aElement);
+    WriteElement(aStream, kind);
+    switch (kind) {
+      case Kind::FULL:
+        aStream.write(reinterpret_cast<const char*>(&aElement),
+                      sizeof(aElement));
+        return;
+      case Kind::SCALE_TRANSLATION:
+        WriteElement(aStream, aElement._22);
+        [[fallthrough]];
+      case Kind::UNIFORM_SCALE_TRANSLATION:
+        WriteElement(aStream, aElement._11);
+        [[fallthrough]];
+      case Kind::TRANSLATION:
+        WriteElement(aStream, aElement._31);
+        WriteElement(aStream, aElement._32);
+        return;
+      case Kind::IDENTITY:
+        return;
+    }
+  }
+
+  [[nodiscard]] static bool Read(S& aStream, Matrix& aElement) {
+    uint8_t kind = 0;
+    if (!ElementStreamFormat<S, uint8_t>::Read(aStream, kind)) {
+      return false;
+    }
+    Matrix matrix;
+    switch (Kind(kind)) {
+      case Kind::FULL:
+        if (!aStream.read(reinterpret_cast<char*>(&matrix), sizeof(matrix))) {
+          return false;
+        }
+        break;
+      case Kind::SCALE_TRANSLATION:
+        if (!ElementStreamFormat<S, Float>::Read(aStream, matrix._22)) {
+          return false;
+        }
+        [[fallthrough]];
+      case Kind::UNIFORM_SCALE_TRANSLATION:
+        if (!ElementStreamFormat<S, Float>::Read(aStream, matrix._11)) {
+          return false;
+        }
+        if (Kind(kind) == Kind::UNIFORM_SCALE_TRANSLATION) {
+          matrix._22 = matrix._11;
+        }
+        [[fallthrough]];
+      case Kind::TRANSLATION:
+        if (!ElementStreamFormat<S, Float>::Read(aStream, matrix._31) ||
+            !ElementStreamFormat<S, Float>::Read(aStream, matrix._32)) {
+          return false;
+        }
+        break;
+      case Kind::IDENTITY:
+        break;
+      default:
+        aStream.SetIsBad();
+        return false;
+    }
+    aElement = matrix;
+    return true;
   }
 };
 
