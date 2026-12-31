@@ -37,6 +37,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -45,9 +46,11 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
@@ -55,24 +58,37 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.compose.base.theme.surfaceContainerSelected
 import mozilla.components.compose.menu.R
 import mozilla.components.compose.menu.data.CustomizableMenuItem
+import mozilla.components.compose.menu.data.MenuItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemsChanged
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.PreviewClicked
 import mozilla.components.compose.menu.store.CustomizableMenuItemsState
 import mozilla.components.compose.menu.store.CustomizableMenuItemsStore
 import mozilla.components.compose.menu.ui.MenuGridItem
+import mozilla.components.compose.menu.ui.utils.A11yUpdatesAnnouncer
 import mozilla.components.compose.menu.ui.utils.DISABLED_ALPHA
 import mozilla.components.compose.menu.ui.utils.editGridItemsPreviewData
+import mozilla.components.compose.menu.ui.utils.isTouchExplorationEnabled
+import mozilla.components.compose.menu.ui.utils.moveAccessibilityFocusToTarget
 import mozilla.components.compose.menu.ui.utils.rememberA11yUpdatesAnnouncer
 import mozilla.components.lib.state.ext.observeAsComposableState
 
 private const val EDIT_GRID_DROP_BAR_KEY = "editMenuGrid.dropBar"
 
-/** The item last moved by an action, with the row it is now in, to be kept visible. */
-private data class MovedPill(val key: String, val isHidden: Boolean)
+private const val FOCUS_MOVE_TIMEOUT_MS = 300L
+
+/**
+ * The item last moved by an action, to be kept visible.
+ *
+ * @property key Key of the item.
+ * @property isHidden Whether the item is now in the row of the hidden ones.
+ * @property moveFocus Whether to give the accessibility focus to the item.
+ */
+private data class MovedPill(val key: String, val isHidden: Boolean, val moveFocus: Boolean = false)
 
 /**
  * The item a pill shows, and where and how big it is.
@@ -144,6 +160,7 @@ private fun EditMenuGridItemsList(
     var movedPill by remember { mutableStateOf<MovedPill?>(null) }
     val shownRequester = remember { BringIntoViewRequester() }
     val hiddenRequester = remember { BringIntoViewRequester() }
+    val actions = gridItemsActions(store, menuItems, dragState, announcer)
 
     MovedPillEffect(movedPill, shownRequester, hiddenRequester, onFinished = { movedPill = null })
     DropIndicationHaptics(
@@ -177,6 +194,7 @@ private fun EditMenuGridItemsList(
             highlightedItemId = actionsItemId,
             shownRequester = shownRequester,
             hiddenRequester = hiddenRequester,
+            pillSemantics = gridPillSemantics(menuItems, movedPill, actions, onMoved = { movedPill = it }),
             // Inside the scrolling content, to handle the touches on the items before they scroll it.
             modifier =
                 Modifier.gridItemsDrag(
@@ -198,10 +216,8 @@ private fun EditMenuGridItemsList(
         itemId = actionsItemId,
         items = menuItems,
         onMove = { itemId, moved, announcement ->
-            if (!dragState.isDragging && store.state.isShowing(menuItems)) {
-                store.saveMove(moved = moved, movedItemId = itemId)
-                announcer.announce(announcement)
-                movedPill = MovedPill(itemId, isHidden = moved.hidden.any { it.id == itemId })
+            if (actions.onMove(itemId, moved, announcement)) {
+                movedPill = MovedPill(itemId, isHidden = moved.isHidden(itemId))
             }
         },
         onDismissRequest = { actionsItemId = null },
@@ -209,6 +225,77 @@ private fun EditMenuGridItemsList(
 
     // Drawn over the items, important to be the last element here.
     announcer.LiveRegion()
+}
+
+/**
+ * What the actions of the items do, unless an item is dragged or the items changed since the actions were offered.
+ *
+ * @property onMove Called with the id of an item, the items as moved by an action and what to tell the user. Returns
+ *   whether the item was moved.
+ * @property onRejected Called with the id of an item when the user tries to hide it but it cannot be hidden.
+ */
+private class GridItemsActions(
+    val onMove: (itemId: String, moved: CustomizeMenuItems, announcement: String) -> Boolean,
+    val onRejected: (itemId: String) -> Unit,
+)
+
+private fun gridItemsActions(
+    store: CustomizableMenuItemsStore,
+    menuItems: CustomizeMenuItems,
+    dragState: GridDragState,
+    announcer: A11yUpdatesAnnouncer,
+): GridItemsActions {
+    fun canChange() = !dragState.isDragging && store.state.isShowing(menuItems)
+
+    return GridItemsActions(
+        onMove = { itemId, moved, announcement ->
+            canChange().also { canChange ->
+                if (canChange) {
+                    store.saveMove(moved = moved, movedItemId = itemId)
+                    announcer.announce(announcement)
+                }
+            }
+        },
+        onRejected = { itemId -> if (canChange()) store.dispatch(attemptedHide(menuItems, itemId)) },
+    )
+}
+
+/**
+ * What makes each item a node for accessibility services.
+ *
+ * @param menuItems The items of the section.
+ * @param movedPill The item last moved by an action, if any.
+ * @param actions What the actions of the items do.
+ * @param onMoved Called with the item moved by one of the actions. While the user explores by touch, it is to get the
+ *   focus if it is now in the other row, as it may lose it by leaving the row it was in.
+ */
+@Composable
+private fun gridPillSemantics(
+    menuItems: CustomizeMenuItems,
+    movedPill: MovedPill?,
+    actions: GridItemsActions,
+    onMoved: (MovedPill) -> Unit,
+): @Composable (EditMenuItemsRow.Item, MenuItem) -> Modifier {
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val context = LocalContext.current
+    return { row, item ->
+        Modifier.editMenuGridItemSemantics(
+            row = row,
+            item = item,
+            items = menuItems,
+            isRtl = isRtl,
+            isAccessibilityFocusTarget =
+                movedPill?.let { it.moveFocus && it.key == row.key && it.isHidden == row.isHidden } == true,
+            onMove = { itemId, moved, announcement ->
+                if (actions.onMove(itemId, moved, announcement)) {
+                    val isHidden = moved.isHidden(itemId)
+                    val moveFocus = isHidden != row.isHidden && context.isTouchExplorationEnabled()
+                    onMoved(MovedPill(itemId, isHidden, moveFocus))
+                }
+            },
+            onRejected = actions.onRejected,
+        )
+    }
 }
 
 /**
@@ -223,6 +310,7 @@ private fun EditMenuGridPills(
     highlightedItemId: String?,
     shownRequester: BringIntoViewRequester,
     hiddenRequester: BringIntoViewRequester,
+    pillSemantics: @Composable (EditMenuItemsRow.Item, MenuItem) -> Modifier,
     modifier: Modifier = Modifier,
 ) {
     LookaheadScope {
@@ -262,6 +350,7 @@ private fun EditMenuGridPills(
                     lookaheadScope = lookaheadScope,
                     highlightedItemId = highlightedItemId,
                     bringIntoViewRequester = shownRequester,
+                    pillSemantics = pillSemantics,
                     pillOf = pillOf,
                 )
 
@@ -276,6 +365,7 @@ private fun EditMenuGridPills(
                     lookaheadScope = lookaheadScope,
                     highlightedItemId = highlightedItemId,
                     bringIntoViewRequester = hiddenRequester,
+                    pillSemantics = pillSemantics,
                     pillOf = pillOf,
                 )
             }
@@ -286,13 +376,13 @@ private fun EditMenuGridPills(
 }
 
 /**
- * Scrolls the row the item of [movedPill] was moved to into view, as the list keeps a moved item visible. The rows do
- * not move while the items glide.
+ * Scrolls the row the item of [movedPill] was moved to into view, as the list keeps a moved item visible, and then
+ * gives the item the accessibility focus if asked to. The rows do not move while the items glide.
  *
  * @param movedPill The item last moved by an action, if any.
  * @param shownRequester Brings the row of the shown items into view.
  * @param hiddenRequester Brings the hidden items, or the area to drag items into, into view.
- * @param onFinished Called once the row is in view.
+ * @param onFinished Called once the row is in view and the focus was moved, or was not after a while.
  */
 @Composable
 private fun MovedPillEffect(
@@ -301,10 +391,16 @@ private fun MovedPillEffect(
     hiddenRequester: BringIntoViewRequester,
     onFinished: () -> Unit,
 ) {
+    val view = LocalView.current
     val currentOnFinished by rememberUpdatedState(onFinished)
     LaunchedEffect(movedPill) {
         if (movedPill != null) {
             (if (movedPill.isHidden) hiddenRequester else shownRequester).bringIntoView()
+            if (movedPill.moveFocus) {
+                withTimeoutOrNull(FOCUS_MOVE_TIMEOUT_MS) {
+                    do withFrameNanos {} while (!view.moveAccessibilityFocusToTarget())
+                }
+            }
             currentOnFinished()
         }
     }
@@ -349,6 +445,7 @@ private fun ShownPills(
     lookaheadScope: LookaheadScope,
     highlightedItemId: String?,
     bringIntoViewRequester: BringIntoViewRequester,
+    pillSemantics: @Composable (EditMenuItemsRow.Item, MenuItem) -> Modifier,
     pillOf: (key: String) -> @Composable (PillLayout) -> Unit,
 ) {
     val density = LocalDensity.current
@@ -361,6 +458,7 @@ private fun ShownPills(
         dragState = dragState,
         lookaheadScope = lookaheadScope,
         highlightedItemId = highlightedItemId,
+        pillSemantics = pillSemantics,
         pillOf = pillOf,
         modifier =
             Modifier.bringIntoViewRequester(bringIntoViewRequester)
@@ -387,6 +485,7 @@ private fun HiddenPills(
     lookaheadScope: LookaheadScope,
     highlightedItemId: String?,
     bringIntoViewRequester: BringIntoViewRequester,
+    pillSemantics: @Composable (EditMenuItemsRow.Item, MenuItem) -> Modifier,
     pillOf: (key: String) -> @Composable (PillLayout) -> Unit,
 ) {
     val rows = menuItems.hiddenRows.pills().filter { it.key != dragState.draggedRow?.key }
@@ -404,6 +503,7 @@ private fun HiddenPills(
             dragState = dragState,
             lookaheadScope = lookaheadScope,
             highlightedItemId = highlightedItemId,
+            pillSemantics = pillSemantics,
             pillOf = pillOf,
             modifier = areaModifier,
             barSlot = if (dragState.showsHiddenBar) rows.size else null,
@@ -436,6 +536,7 @@ private fun RefusedHideEffect(dragState: GridDragState, onRefused: (key: String)
  * @param dragState State of dragging the items.
  * @param lookaheadScope Scope the items are animated in when their place or size changes.
  * @param highlightedItemId Id of the item to highlight, as the one the open actions sheet acts on, if any.
+ * @param pillSemantics The [Modifier] making each item a node for accessibility services.
  * @param pillOf The pill of the item with the given key, to be shown with a layout.
  * @param modifier The [Modifier] to be applied to the row, inside the space around it.
  * @param pillWidth Width of each item, or `null` for the items to share the width of the row equally.
@@ -448,6 +549,7 @@ internal fun EditMenuGridRow(
     dragState: GridDragState,
     lookaheadScope: LookaheadScope,
     highlightedItemId: String?,
+    pillSemantics: @Composable (EditMenuItemsRow.Item, MenuItem) -> Modifier,
     pillOf: (key: String) -> @Composable (PillLayout) -> Unit,
     modifier: Modifier = Modifier,
     pillWidth: Dp? = null,
@@ -481,7 +583,13 @@ internal fun EditMenuGridRow(
                     GridDropBar(modifier = Modifier.zIndex(1f).animateBounds(lookaheadScope))
                 } else {
                     pillOf(row.key)(
-                        rowPillLayout(row, dragState, pillWidth, isHighlighted = row.key == highlightedItemId)
+                        rowPillLayout(
+                            row = row,
+                            dragState = dragState,
+                            width = pillWidth,
+                            isHighlighted = row.key == highlightedItemId,
+                            semantics = row.item.item?.let { pillSemantics(row, it) } ?: Modifier,
+                        )
                     )
                 }
             }
@@ -498,6 +606,7 @@ private fun RowScope.rowPillLayout(
     dragState: GridDragState,
     width: Dp?,
     isHighlighted: Boolean,
+    semantics: Modifier,
 ): PillLayout =
     PillLayout(
         row = row,
@@ -506,7 +615,7 @@ private fun RowScope.rowPillLayout(
                 if (row.key == dragState.lastDraggedKey) 1f else 0f
             ),
         size = if (width == null) Modifier else Modifier.width(width),
-        inner = Modifier.fillMaxHeight().gridPillBounds(dragState, row.key),
+        inner = Modifier.fillMaxHeight().gridPillBounds(dragState, row.key).then(semantics),
         isHighlighted = isHighlighted,
     )
 
@@ -571,6 +680,8 @@ private fun CustomizableMenuItemsStore.saveMove(moved: CustomizeMenuItems, moved
         )
     )
 }
+
+private fun CustomizeMenuItems.isHidden(itemId: String): Boolean = hidden.any { it.id == itemId }
 
 /** Whether the items of this state are still [items], for a change based on them not to undo another one. */
 private fun CustomizableMenuItemsState.isShowing(items: CustomizeMenuItems): Boolean =

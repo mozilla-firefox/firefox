@@ -325,8 +325,8 @@ class EditMenuGridItemsDragTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun `GIVEN titles are shown WHEN an item was dropped and is at its place THEN the items are 68dp tall`() {
         setContent(shown = listOf("A", "B", "C", "D"), showTitles = true)
-        val start = composeTestRule.onNodeWithText("A").fetchSemanticsNode().boundsInRoot.center
-        val end = composeTestRule.onNodeWithText("C").fetchSemanticsNode().boundsInRoot.centerRight
+        val start = boundsOf("A").center
+        val end = boundsOf("C").centerRight
 
         composeTestRule.onRoot().performTouchInput {
             down(start)
@@ -336,7 +336,7 @@ class EditMenuGridItemsDragTest {
         release()
 
         assertEquals("A", actions.filterIsInstance<ItemsChanged>().single().movedItemId)
-        listOf("A", "B", "C", "D").forEach { composeTestRule.onNodeWithText(it).assertHeightIsEqualTo(68.dp) }
+        listOf("A", "B", "C", "D").forEach { pillOf(it).assertHeightIsEqualTo(68.dp) }
     }
 
     @Test

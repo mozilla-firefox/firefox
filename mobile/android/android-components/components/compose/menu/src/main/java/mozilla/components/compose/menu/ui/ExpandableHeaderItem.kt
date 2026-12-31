@@ -4,8 +4,6 @@
 
 package mozilla.components.compose.menu.ui
 
-import android.content.Context
-import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.LinearEasing
@@ -66,6 +64,7 @@ import mozilla.components.compose.menu.data.MenuItemTitle
 import mozilla.components.compose.menu.data.StandardMenuItem
 import mozilla.components.compose.menu.store.MenuEvent
 import mozilla.components.compose.menu.ui.MenuItemState.DEFAULT
+import mozilla.components.compose.menu.ui.utils.isTouchExplorationEnabled
 import mozilla.components.compose.menu.ui.utils.moveAccessibilityFocusToTarget
 import mozilla.components.ui.icons.R as iconsR
 
@@ -169,9 +168,6 @@ fun ExpandableHeaderItem(
         }
     }
 }
-
-private fun Context.isTouchExplorationEnabled() =
-    getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
 
 /**
  * The header of a menu item that can be expanded to show others or collapsed to hide them.

@@ -4,7 +4,9 @@
 
 package mozilla.components.compose.menu.ui.utils
 
+import android.content.Context
 import android.view.View
+import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.semantics.SemanticsPropertyKey
@@ -40,3 +42,9 @@ internal fun View.moveAccessibilityFocusToTarget(): Boolean {
     if (provider.createAccessibilityNodeInfo(id)?.isVisibleToUser != true) return false
     return provider.performAction(id, AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
 }
+
+/**
+ * Whether a service like TalkBack lets the user explore by touch. Compose accepts the accessibility focus only then.
+ */
+internal fun Context.isTouchExplorationEnabled() =
+    getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
