@@ -45,6 +45,7 @@ class ShieldCheckRevealTest {
 
     private val easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
     private val clicked = object : BrowserToolbarEvent {}
+    private val animationShown = object : BrowserToolbarEvent {}
     private val animationFinished = object : BrowserToolbarEvent {}
     private val events = mutableListOf<BrowserToolbarEvent>()
     private var actions by mutableStateOf(emptyList<Action>())
@@ -65,6 +66,22 @@ class ShieldCheckRevealTest {
         assertEquals(1, finishedCount())
 
         show(emptyList())
+        assertEquals(1, finishedCount())
+    }
+
+    @Test
+    fun `WHEN the check mark is fully drawn THEN the animation is reported as shown once, before it finishes`() {
+        setContent(check())
+
+        composeTestRule.mainClock.advanceTimeBy(800)
+        assertEquals(0, shownCount())
+
+        composeTestRule.mainClock.advanceTimeBy(400)
+        assertEquals(1, shownCount())
+        assertEquals(0, finishedCount())
+
+        composeTestRule.mainClock.advanceTimeBy(2_000)
+        assertEquals(1, shownCount())
         assertEquals(1, finishedCount())
     }
 
@@ -93,12 +110,14 @@ class ShieldCheckRevealTest {
             }
         }
         composeTestRule.mainClock.advanceTimeBy(3_000)
+        assertEquals(0, shownCount())
         assertEquals(0, finishedCount())
 
         composeTestRule.runOnUiThread { windowInfo.isWindowFocused = true }
         composeTestRule.waitForIdle()
         composeTestRule.mainClock.advanceTimeBy(3_000)
 
+        assertEquals(1, shownCount())
         assertEquals(1, finishedCount())
     }
 
@@ -110,7 +129,7 @@ class ShieldCheckRevealTest {
         composeTestRule.onNodeWithTag(CHECK).performClick()
         composeTestRule.mainClock.advanceTimeByFrame()
 
-        assertEquals(listOf(clicked), events)
+        assertEquals(1, events.count { it === clicked })
     }
 
     @Test
@@ -167,6 +186,7 @@ class ShieldCheckRevealTest {
             highlighted = highlighted,
             onClick = clicked,
             testTag = CHECK,
+            onAnimationShown = animationShown,
             onAnimationFinished = animationFinished,
         )
 
@@ -190,6 +210,8 @@ class ShieldCheckRevealTest {
         composeTestRule.waitForIdle()
         composeTestRule.mainClock.advanceTimeBy(100)
     }
+
+    private fun shownCount() = events.count { it === animationShown }
 
     private fun finishedCount() = events.count { it === animationFinished }
 

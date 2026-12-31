@@ -178,6 +178,7 @@ sealed class Action {
      * @property highlighted Whether to highlight this button.
      * @property onClick [BrowserToolbarInteraction] dispatched when the button is tapped.
      * @property testTag Optional test tag for this button.
+     * @property onAnimationShown [BrowserToolbarEvent] dispatched once the label is fully visible.
      * @property onAnimationFinished [BrowserToolbarEvent] dispatched once the pill has collapsed.
      */
     data class AnimatedPillAction(
@@ -187,6 +188,7 @@ sealed class Action {
         val highlighted: Boolean = false,
         val onClick: BrowserToolbarInteraction,
         val testTag: String? = null,
+        val onAnimationShown: BrowserToolbarEvent,
         val onAnimationFinished: BrowserToolbarEvent,
     ) : Action()
 
@@ -198,6 +200,7 @@ sealed class Action {
      * @property highlighted Whether to highlight this button.
      * @property onClick [BrowserToolbarEvent] dispatched when the button is tapped.
      * @property testTag Optional test tag for this button.
+     * @property onAnimationShown [BrowserToolbarEvent] dispatched once the check mark is fully drawn.
      * @property onAnimationFinished [BrowserToolbarEvent] dispatched once the animation ends.
      */
     data class ShieldCheckRevealAction(
@@ -205,6 +208,7 @@ sealed class Action {
         val highlighted: Boolean = false,
         val onClick: BrowserToolbarEvent,
         val testTag: String? = null,
+        val onAnimationShown: BrowserToolbarEvent,
         val onAnimationFinished: BrowserToolbarEvent,
     ) : Action()
 }

@@ -73,6 +73,8 @@ internal const val WINDOW_FOCUS_TIMEOUT_MILLIS = 10_000L
  * @param onClick Interaction dispatched when the button is tapped.
  * @param onInteraction Callback for dispatching [BrowserToolbarEvent]s to the store.
  * @param testTag Optional test tag for this button.
+ * @param onAnimationShown Optional [BrowserToolbarEvent] dispatched via [onInteraction] once the label is fully
+ *   visible.
  * @param onAnimationFinished Optional [BrowserToolbarEvent] dispatched via [onInteraction] once the pill has fully
  *   collapsed on screen (or immediately, if [animated] is false).
  */
@@ -89,6 +91,7 @@ internal fun AnimatedPillButton(
     onClick: BrowserToolbarInteraction,
     onInteraction: (BrowserToolbarEvent) -> Unit,
     testTag: String? = null,
+    onAnimationShown: BrowserToolbarEvent? = null,
     onAnimationFinished: BrowserToolbarEvent? = null,
 ) {
     // refactoring planned in https://bugzilla.mozilla.org/show_bug.cgi?id=2030770
@@ -103,6 +106,7 @@ internal fun AnimatedPillButton(
         if (animated) {
             windowInfo.awaitFocus()
             expansion.animateTo(1f, tween(durationMillis = RESIZE_DURATION_MILLIS))
+            onAnimationShown?.let(onInteraction)
             delay(delayMillis)
             expansion.animateTo(0f, tween(durationMillis = RESIZE_DURATION_MILLIS))
         }

@@ -6,6 +6,7 @@ package mozilla.components.compose.browser.toolbar.ui
 
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -42,6 +43,7 @@ import mozilla.components.compose.browser.toolbar.concept.Action.ShieldCheckReve
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarInteraction.BrowserToolbarEvent
 import mozilla.components.ui.icons.R as iconsR
 
+private const val CHECK_DRAWN_MILLIS = 950
 private const val CHECK_RETURN_START_MILLIS = 1900
 private const val CHECK_TINT_END_MILLIS = 2300
 private const val CHECK_TIMELINE_MILLIS = 2350
@@ -70,10 +72,9 @@ internal fun ShieldCheckReveal(
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         windowInfo.awaitFocus()
-        progress.animateTo(
-            CHECK_TIMELINE_MILLIS.toFloat(),
-            tween(durationMillis = CHECK_TIMELINE_MILLIS, easing = LinearEasing),
-        )
+        progress.playUntil(CHECK_DRAWN_MILLIS)
+        onInteraction(action.onAnimationShown)
+        progress.playUntil(CHECK_TIMELINE_MILLIS)
         onInteraction(action.onAnimationFinished)
     }
 
@@ -116,6 +117,10 @@ internal fun ShieldCheckReveal(
             BadgedIcon(painter = staticShield, isHighlighted = action.highlighted, tint = Color.Unspecified)
         }
     }
+}
+
+private suspend fun Animatable<Float, AnimationVector1D>.playUntil(millis: Int) {
+    animateTo(millis.toFloat(), tween(durationMillis = millis - value.toInt(), easing = LinearEasing))
 }
 
 @Composable
@@ -179,7 +184,7 @@ internal fun checkScale(t: Float): Float =
 
 internal fun checkFade(t: Float): Float = eased(t, startMillis = 500, endMillis = 600)
 
-internal fun checkTrim(t: Float): Float = eased(t, startMillis = 550, endMillis = 950)
+internal fun checkTrim(t: Float): Float = eased(t, startMillis = 550, endMillis = CHECK_DRAWN_MILLIS)
 
 private fun eased(
     t: Float,

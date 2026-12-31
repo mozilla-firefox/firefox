@@ -185,6 +185,7 @@ private fun AnimatedPillItem(
                 onClick = action.onClick,
                 onInteraction = onInteraction,
                 testTag = action.testTag,
+                onAnimationShown = action.onAnimationShown,
                 onAnimationFinished = action.onAnimationFinished,
             )
         }

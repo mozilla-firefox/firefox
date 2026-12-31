@@ -104,6 +104,7 @@ import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.fenix.GleanMetrics.Events
 import org.mozilla.fenix.GleanMetrics.Pip
 import org.mozilla.fenix.GleanMetrics.ReaderMode
+import org.mozilla.fenix.GleanMetrics.TrackingProtection
 import org.mozilla.fenix.GleanMetrics.Translations
 import org.mozilla.fenix.NavGraphDirections
 import org.mozilla.fenix.R
@@ -218,6 +219,8 @@ internal sealed class StartPageActions(override val source: Source) : BrowserToo
 
     data object ProxyActivationAnimationFinished : StartPageActions(Source.AddressBar.PageStart)
 
+    data object TrackersBlockedAnimationShown : StartPageActions(Source.AddressBar.PageStart)
+
     data object TrackersBlockedAnimationFinished : StartPageActions(Source.AddressBar.PageStart)
 }
 
@@ -329,6 +332,7 @@ class BrowserToolbarMiddleware(
         val tabId: String,
         val count: Int,
         val type: TrackersBlockedAnimationType,
+        val isShown: Boolean = false,
     )
 
     // All of these are only accessed on the main thread.
@@ -384,6 +388,11 @@ class BrowserToolbarMiddleware(
 
             is EnterEditMode -> {
                 clearPendingTrackersBlockedAnimation(store)
+                next(action)
+            }
+
+            is StartPageActions.TrackersBlockedAnimationShown -> {
+                onTrackersBlockedAnimationShown()
                 next(action)
             }
 
@@ -1377,6 +1386,18 @@ class BrowserToolbarMiddleware(
         }
     }
 
+    private fun onTrackersBlockedAnimationShown() {
+        // The same animation plays again if the toolbar is recreated, for example to show a CFR.
+        val animation = pendingTrackersBlockedAnimation?.takeUnless { it.isShown } ?: return
+        pendingTrackersBlockedAnimation = animation.copy(isShown = true)
+
+        when (animation.type) {
+            TrackersBlockedAnimationType.PILL -> TrackingProtection.trackersBlockedPillAnimationShown.record(NoExtras())
+            TrackersBlockedAnimationType.CHECK ->
+                TrackingProtection.trackersBlockedShieldAnimationShown.record(NoExtras())
+        }
+    }
+
     private fun canShowTrackersBlockedAnimation(
         store: Store<BrowserToolbarState, BrowserToolbarAction>,
         tab: TabSessionState,
@@ -1744,6 +1765,7 @@ class BrowserToolbarMiddleware(
                     highlighted = highlighted,
                     onClick = StartPageActions.SiteInfoClicked,
                     testTag = SITE_INFO_SECURE,
+                    onAnimationShown = StartPageActions.TrackersBlockedAnimationShown,
                     onAnimationFinished = StartPageActions.TrackersBlockedAnimationFinished,
                 )
             TrackersBlockedAnimationType.CHECK ->
@@ -1752,6 +1774,7 @@ class BrowserToolbarMiddleware(
                     highlighted = highlighted,
                     onClick = StartPageActions.SiteInfoClicked,
                     testTag = SITE_INFO_SECURE,
+                    onAnimationShown = StartPageActions.TrackersBlockedAnimationShown,
                     onAnimationFinished = StartPageActions.TrackersBlockedAnimationFinished,
                 )
         }

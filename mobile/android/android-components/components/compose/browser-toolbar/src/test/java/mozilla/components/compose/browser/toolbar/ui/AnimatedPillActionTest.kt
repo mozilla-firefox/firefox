@@ -45,6 +45,7 @@ class AnimatedPillActionTest {
 
     private val clicked = object : BrowserToolbarEvent {}
     private val originClicked = object : BrowserToolbarEvent {}
+    private val shown = object : BrowserToolbarEvent {}
     private val finished = object : BrowserToolbarEvent {}
     private val events = mutableListOf<BrowserToolbarEvent>()
     private val shield =
@@ -60,6 +61,7 @@ class AnimatedPillActionTest {
             delayMillis = 2_000L,
             onClick = clicked,
             testTag = PILL,
+            onAnimationShown = shown,
             onAnimationFinished = finished,
         )
     private var action by mutableStateOf<Action>(shield)
@@ -84,21 +86,22 @@ class AnimatedPillActionTest {
         val originalLeft = bounds(ADDRESSBAR_URL_BOX).left
         show(pill)
         val growing = bounds(PILL)
+        assertTrue(events.isEmpty())
         composeTestRule.mainClock.advanceTimeBy(RESIZE_DURATION_MILLIS.toLong())
         val expanded = bounds(PILL)
         assertTrue(growing.right < expanded.right)
+        assertEquals(listOf(shown), events)
 
         composeTestRule.mainClock.advanceTimeBy(pill.delayMillis - 400)
         composeTestRule.onNodeWithText(LABEL).assertIsDisplayed()
         assertEquals(expanded, bounds(PILL))
         assertTrue(bounds(ADDRESSBAR_URL_BOX).left > originalLeft)
-        assertTrue(events.isEmpty())
 
         composeTestRule.mainClock.advanceTimeBy(RESIZE_DURATION_MILLIS + 500L)
         val collapsed = bounds(PILL)
         assertEquals(40f, (collapsed.right - collapsed.left).value, 0.5f)
         assertEquals(originalLeft, bounds(ADDRESSBAR_URL_BOX).left)
-        assertEquals(listOf(finished), events)
+        assertEquals(listOf(shown, finished), events)
     }
 
     @Test
@@ -117,7 +120,7 @@ class AnimatedPillActionTest {
         show(pill.copy(highlighted = true))
         composeTestRule.mainClock.advanceTimeBy(1_700)
 
-        assertEquals(listOf(finished), events)
+        assertEquals(listOf(shown, finished), events)
     }
 
     @Test
