@@ -1491,6 +1491,9 @@ nsresult CacheFileIOManager::OnIdleDaily() {
   }
 
   RefPtr<CacheFileIOManager> ioMan = GetInstance();
+  if (!ioMan || !ioMan->mCacheDirectory) {
+    return NS_OK;
+  }
   nsCOMPtr<nsIFile> parentDir;
   nsresult rv = ioMan->mCacheDirectory->GetParent(getter_AddRefs(parentDir));
   if (NS_FAILED(rv) || !parentDir) {
