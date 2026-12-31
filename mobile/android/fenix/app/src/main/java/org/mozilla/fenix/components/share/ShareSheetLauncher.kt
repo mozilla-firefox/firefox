@@ -8,12 +8,20 @@ import android.app.Activity
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 import android.service.chooser.ChooserAction
 import androidx.annotation.RequiresApi
+import androidx.annotation.VisibleForTesting
+import androidx.core.graphics.createBitmap
 import com.google.zxing.WriterException
+import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -109,6 +117,30 @@ private class ContextShareDelegate(private val getContext: () -> Context) : Shar
     }
 }
 
+private const val SHARE_PREVIEW_TILE_SIZE_PX = 192
+private const val SHARE_PREVIEW_TILE_PADDING_RATIO = 0.12f
+
+/**
+ * Draws [icon] centered on an opaque square tile, so that round or transparent icons sit cleanly inside the frame the
+ * system share sheet draws around its preview image.
+ */
+@VisibleForTesting
+internal fun createSharePreviewTile(icon: Bitmap): Bitmap {
+    val tile = createBitmap(SHARE_PREVIEW_TILE_SIZE_PX, SHARE_PREVIEW_TILE_SIZE_PX)
+    val canvas = Canvas(tile)
+    canvas.drawColor(Color.WHITE)
+
+    val available = SHARE_PREVIEW_TILE_SIZE_PX * (1 - 2 * SHARE_PREVIEW_TILE_PADDING_RATIO)
+    val scale = minOf(available / icon.width, available / icon.height)
+    val width = icon.width * scale
+    val height = icon.height * scale
+    val left = (SHARE_PREVIEW_TILE_SIZE_PX - width) / 2
+    val top = (SHARE_PREVIEW_TILE_SIZE_PX - height) / 2
+    canvas.drawBitmap(icon, null, RectF(left, top, left + width, top + height), Paint(Paint.FILTER_BITMAP_FLAG))
+
+    return tile
+}
+
 /** Interface for handling share events and launching the system share sheet. */
 interface ShareSheetLauncher {
 
@@ -125,6 +157,7 @@ interface ShareSheetLauncher {
      *   destination to pop up to when navigating to the share fragment.
      * @param chooserActions An array of [ChooserAction] that will be added to the share intent chooser in the native
      *   share sheet.
+     * @param icon Optional icon of the page, shown as the image preview in the native share sheet.
      */
     fun showSystemShareSheet(
         id: String?,
@@ -135,6 +168,7 @@ interface ShareSheetLauncher {
         isPrivate: Boolean = false,
         isCustomTab: Boolean = false,
         chooserActions: List<ShareSheetChooserAction> = defaultChooserActions,
+        icon: Bitmap? = null,
     )
 
     /**
@@ -199,6 +233,7 @@ class DefaultShareSheetLauncher(
         private const val PRINT_REQUEST_CODE_OFFSET = 1
         private const val SEND_TO_DEVICES_REQUEST_CODE_OFFSET = 2
         private const val QR_CODE_REQUEST_CODE_OFFSET = 3
+        private const val SHARE_PREVIEW_ICON_FILE_NAME = "share_preview_icon"
     }
 
     override fun showSystemShareSheet(
@@ -210,6 +245,7 @@ class DefaultShareSheetLauncher(
         isPrivate: Boolean,
         isCustomTab: Boolean,
         chooserActions: List<ShareSheetChooserAction>,
+        icon: Bitmap?,
     ) {
         val displayUrl = url.trimmed()
         val shareText = listOf(text, displayUrl).filter { it.isNotEmpty() }.joinToString("\n")
@@ -224,6 +260,7 @@ class DefaultShareSheetLauncher(
                             id = id,
                         )
                     }
+                val thumbnailUri = withContext(ioDispatcher) { saveSharePreviewIcon(icon) }
 
                 shareDelegate.shareWithChooserActions(
                     text = shareText,
@@ -241,10 +278,28 @@ class DefaultShareSheetLauncher(
                                 )
                             }
                             .toTypedArray(),
+                    thumbnailUri = thumbnailUri,
                 )
             }
         } else {
             shareDelegate.share(text = shareText, subject = shareSubject)
+        }
+    }
+
+    private fun saveSharePreviewIcon(icon: Bitmap?): Uri? {
+        if (icon == null || icon.width <= 0 || icon.height <= 0) return null
+        return try {
+            cacheHelper.saveBitmapToCache(
+                applicationContext,
+                createSharePreviewTile(icon),
+                SHARE_PREVIEW_ICON_FILE_NAME,
+            )
+        } catch (e: IOException) {
+            logger.error(message = "Failed to cache share preview icon", throwable = e)
+            null
+        } catch (e: IllegalArgumentException) {
+            logger.error(message = "Failed to get a content uri for the share preview icon", throwable = e)
+            null
         }
     }
 

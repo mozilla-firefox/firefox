@@ -7,7 +7,11 @@ package org.mozilla.fenix.components.menu
 import android.app.Activity
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.service.chooser.ChooserAction
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.get
+import androidx.core.graphics.set
 import androidx.core.net.toUri
 import com.google.zxing.WriterException
 import io.mockk.every
@@ -16,6 +20,7 @@ import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import mozilla.components.concept.base.crash.Breadcrumb
@@ -28,8 +33,10 @@ import org.mozilla.fenix.components.menu.share.QRCodeGenerator
 import org.mozilla.fenix.components.share.CacheHelper
 import org.mozilla.fenix.components.share.DefaultShareSheetLauncher
 import org.mozilla.fenix.components.share.ShareDelegate
+import org.mozilla.fenix.components.share.createSharePreviewTile
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 class ShareSheetLauncherTest {
@@ -280,6 +287,74 @@ class ShareSheetLauncherTest {
 
         verify { mockCrashReporter.recordCrashBreadcrumb(any<Breadcrumb>()) }
         verify { mockCrashReporter.submitCaughtException(exception) }
+    }
+
+    @Config(sdk = [34])
+    @Test
+    fun `GIVEN an icon WHEN native share sheet triggered THEN the cached icon is passed as the thumbnail`() {
+        val icon = createBitmap(16, 16)
+        val iconUri = "content://cacheDir/share_preview_icon.png".toUri()
+        every { mockCacheHelper.saveBitmapToCache(mockContext, any(), "share_preview_icon") } returns iconUri
+
+        launcher.showSystemShareSheet(
+            id = "123",
+            url = "https://www.mozilla.org",
+            title = "Mozilla",
+            icon = icon,
+        )
+
+        verify { mockShareDelegate.shareWithChooserActions(any(), any(), any(), iconUri) }
+    }
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test
+    fun `GIVEN a transparent icon WHEN the share preview tile is created THEN it is an opaque square with the icon centered`() {
+        val icon = createBitmap(16, 8)
+        for (x in 4 until 12) {
+            for (y in 2 until 6) {
+                icon[x, y] = Color.RED
+            }
+        }
+
+        val tile = createSharePreviewTile(icon)
+
+        assertEquals(tile.width, tile.height)
+        for (x in 0 until tile.width) {
+            for (y in 0 until tile.height) {
+                assertEquals(255, Color.alpha(tile[x, y]))
+            }
+        }
+        assertEquals(Color.WHITE, tile[0, 0])
+        assertEquals(Color.RED, tile[tile.width / 2, tile.height / 2])
+    }
+
+    @Config(sdk = [34])
+    @Test
+    fun `GIVEN no icon WHEN native share sheet triggered THEN no thumbnail is passed`() {
+        launcher.showSystemShareSheet(
+            id = "123",
+            url = "https://www.mozilla.org",
+            title = "Mozilla",
+        )
+
+        verify(exactly = 0) { mockCacheHelper.saveBitmapToCache(any(), any(), "share_preview_icon") }
+        verify { mockShareDelegate.shareWithChooserActions(any(), any(), any(), null) }
+    }
+
+    @Config(sdk = [34])
+    @Test
+    fun `GIVEN caching the icon fails WHEN native share sheet triggered THEN the share sheet opens without a thumbnail`() {
+        val icon = createBitmap(16, 16)
+        every { mockCacheHelper.saveBitmapToCache(mockContext, any(), "share_preview_icon") } throws IOException()
+
+        launcher.showSystemShareSheet(
+            id = "123",
+            url = "https://www.mozilla.org",
+            title = "Mozilla",
+            icon = icon,
+        )
+
+        verify { mockShareDelegate.shareWithChooserActions(any(), any(), any(), null) }
     }
 
     @Config(sdk = [34])

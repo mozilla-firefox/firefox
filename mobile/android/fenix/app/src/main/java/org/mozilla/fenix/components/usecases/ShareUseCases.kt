@@ -4,7 +4,10 @@
 
 package org.mozilla.fenix.components.usecases
 
+import android.graphics.Bitmap
 import android.net.Uri
+import mozilla.components.browser.state.ext.getUrl
+import mozilla.components.browser.state.selector.findTab
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.prompt.ShareData
 import org.mozilla.fenix.GleanMetrics.NativeShareSheet
@@ -19,7 +22,7 @@ import org.mozilla.fenix.utils.Settings
 /**
  * Use cases for sharing content via the system share sheet or the in-app [ShareFragment].
  *
- * @param browserStore [BrowserStore] used to dispatch PDF share action.
+ * @param browserStore [BrowserStore] used to dispatch PDF share action and look up the icon of the shared tab.
  * @param shareSheetLauncher [ShareSheetLauncher] used to show the system share sheet.
  * @param settings [Settings] used for accessing user preferences.
  */
@@ -70,6 +73,7 @@ class ShareUseCases(
                     subject = subject,
                     isPrivate = isPrivate,
                     isCustomTab = isCustomTab,
+                    icon = tabIconForShare(id = id, url = url, isPrivate = isPrivate),
                 )
             }
 
@@ -77,6 +81,12 @@ class ShareUseCases(
                 navigateToShareFragment()
             }
         }
+    }
+
+    private fun tabIconForShare(id: String?, url: String, isPrivate: Boolean): Bitmap? {
+        if (id == null || isPrivate) return null
+        val tab = browserStore.state.findTab(id) ?: return null
+        return tab.content.icon.takeIf { url == tab.content.url || url == tab.getUrl() }
     }
 
     /**

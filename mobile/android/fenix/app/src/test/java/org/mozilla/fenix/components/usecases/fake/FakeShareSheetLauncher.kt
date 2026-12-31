@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.components.usecases.fake
 
+import android.graphics.Bitmap
 import android.net.Uri
 import mozilla.components.concept.engine.prompt.ShareData
 import org.mozilla.fenix.components.share.ShareSheetChooserAction
@@ -20,6 +21,7 @@ class FakeShareSheetLauncher : ShareSheetLauncher {
         val text: String = "",
         val subject: String? = null,
         val chooserActions: List<ShareSheetChooserAction> = listOf(),
+        val icon: Bitmap? = null,
     )
 
     data class ItemsShare(
@@ -43,8 +45,9 @@ class FakeShareSheetLauncher : ShareSheetLauncher {
         isPrivate: Boolean,
         isCustomTab: Boolean,
         chooserActions: List<ShareSheetChooserAction>,
+        icon: Bitmap?,
     ) {
-        urlShares += UrlShare(id, url, title, isPrivate, isCustomTab, text, subject, chooserActions)
+        urlShares += UrlShare(id, url, title, isPrivate, isCustomTab, text, subject, chooserActions, icon)
     }
 
     override fun showSystemShareSheet(

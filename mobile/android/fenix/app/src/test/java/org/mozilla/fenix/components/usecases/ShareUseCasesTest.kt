@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.components.usecases
 
+import android.graphics.Bitmap
 import androidx.core.net.toUri
 import io.mockk.every
 import io.mockk.mockk
@@ -122,6 +123,66 @@ class ShareUseCasesTest {
         val events = NativeShareSheet.shown.testGetValue()
         assertEquals(1, events?.size)
         assertEquals("browser_menu", events?.single()?.extra?.get("source"))
+    }
+
+    @Config(sdk = [34])
+    @Test
+    fun `GIVEN the tab has an icon WHEN shareUrl is called THEN the icon is forwarded to the system share sheet`() {
+        val icon = mockk<Bitmap>()
+        val tab =
+            createTab(url = "https://mozilla.org", id = "123").let { it.copy(content = it.content.copy(icon = icon)) }
+        shareUseCases = ShareUseCases(BrowserStore(BrowserState(tabs = listOf(tab))), shareSheetLauncher, settings)
+
+        shareUseCases.shareUrl(
+            id = "123",
+            url = "https://mozilla.org",
+            title = "Mozilla",
+            source = ShareSource.BROWSER_MENU,
+            navigateToShareFragment = navigateToShareFragment,
+        )
+
+        assertEquals(icon, shareSheetLauncher.urlShares.single().icon)
+    }
+
+    @Config(sdk = [34])
+    @Test
+    fun `GIVEN the shared url is not the tab's url WHEN shareUrl is called THEN no icon is forwarded to the system share sheet`() {
+        val icon = mockk<Bitmap>()
+        val tab =
+            createTab(url = "https://mozilla.org", id = "123").let { it.copy(content = it.content.copy(icon = icon)) }
+        shareUseCases = ShareUseCases(BrowserStore(BrowserState(tabs = listOf(tab))), shareSheetLauncher, settings)
+
+        shareUseCases.shareUrl(
+            id = "123",
+            url = "https://example.com",
+            title = "Example",
+            source = ShareSource.WEB_SHARE,
+            navigateToShareFragment = navigateToShareFragment,
+        )
+
+        assertNull(shareSheetLauncher.urlShares.single().icon)
+    }
+
+    @Config(sdk = [34])
+    @Test
+    fun `GIVEN a private tab with an icon WHEN shareUrl is called THEN no icon is forwarded to the system share sheet`() {
+        val icon = mockk<Bitmap>()
+        val tab =
+            createTab(url = "https://mozilla.org", id = "123", private = true).let {
+                it.copy(content = it.content.copy(icon = icon))
+            }
+        shareUseCases = ShareUseCases(BrowserStore(BrowserState(tabs = listOf(tab))), shareSheetLauncher, settings)
+
+        shareUseCases.shareUrl(
+            id = "123",
+            url = "https://mozilla.org",
+            title = "Mozilla",
+            source = ShareSource.BROWSER_MENU,
+            isPrivate = true,
+            navigateToShareFragment = navigateToShareFragment,
+        )
+
+        assertNull(shareSheetLauncher.urlShares.single().icon)
     }
 
     @Config(sdk = [34])
