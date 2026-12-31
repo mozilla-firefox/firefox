@@ -4,6 +4,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+#include <algorithm>
+#include <cstdlib>
+#include <functional>
 #include <iterator>
 #include <vector>
 
@@ -273,4 +276,102 @@ TEST(Moz2D, RecordingKeepsStrokeOptions)
     EXPECT_TRUE(reader.mData == reader.mEnd);
     EXPECT_EQ(options, test.mOptions);
   }
+}
+
+static std::vector<char> RecordWith(
+    const std::function<void(DrawTarget*)>& aDraw) {
+  RefPtr<DrawTarget> referenceDT = Factory::CreateDrawTarget(
+      BackendType::SKIA, IntSize(1, 1), SurfaceFormat::B8G8R8A8);
+  RefPtr<DrawEventRecorderMemory> recorder =
+      MakeAndAddRef<DrawEventRecorderMemory>();
+  recorder->UseDeterministicReferenceIds();
+  RefPtr<DrawTarget> dt = Factory::CreateRecordingDrawTarget(
+      recorder, referenceDT, IntRect(IntPoint(), kSize));
+  aDraw(dt);
+  return std::vector<char>(
+      recorder->mOutputStream.mData,
+      recorder->mOutputStream.mData + recorder->mOutputStream.mLength);
+}
+
+// Replaying a recording into another recorder gives the same bytes only if
+// everything was read back exactly as it was written.
+static void ExpectLossless(const std::function<void(DrawTarget*)>& aDraw) {
+  std::vector<char> recording = RecordWith(aDraw);
+  std::vector<char> replayed = RecordWith([&](DrawTarget* aDT) {
+    InlineTranslator translator(aDT);
+    EXPECT_TRUE(
+        translator.TranslateRecording(recording.data(), recording.size()));
+  });
+  EXPECT_EQ(recording, replayed);
+}
+
+static size_t SizeOf(const std::function<void(DrawTarget*)>& aDraw) {
+  return RecordWith(aDraw).size() - RecordWith([](DrawTarget*) {}).size();
+}
+
+static already_AddRefed<Path> MakePathWithAllOps(DrawTarget* aDT) {
+  RefPtr<PathBuilder> builder = aDT->CreatePathBuilder();
+  builder->MoveTo(Point(4, 4));
+  builder->LineTo(Point(40, 6));
+  builder->QuadraticBezierTo(Point(60, 20), Point(44, 40));
+  builder->BezierTo(Point(40, 60), Point(20, 60), Point(10, 40));
+  builder->Close();
+  builder->Arc(Point(32, 32), 8.0f, 0.0f, 3.0f, false);
+  builder->Arc(Point(20, 20), 6.0f, 3.0f, 0.5f, true);
+  return builder->Finish();
+}
+
+TEST(Moz2D, RecordingKeepsPaths)
+{
+  gfxPlatform::GetPlatform();
+  const ColorPattern black(DeviceColor(0, 0, 0));
+  ExpectLossless([&](DrawTarget* aDT) {
+    RefPtr<Path> path = MakePathWithAllOps(aDT);
+    aDT->Fill(path, black);
+  });
+
+  auto fillLines = [&](DrawTarget* aDT, int32_t aLines) {
+    RefPtr<PathBuilder> builder = aDT->CreatePathBuilder();
+    builder->MoveTo(Point(1, 2));
+    for (int32_t i = 0; i < aLines; i++) {
+      builder->LineTo(Point(i, i * i));
+    }
+    RefPtr<Path> path = builder->Finish();
+    aDT->Fill(path, black);
+  };
+  EXPECT_EQ(SizeOf([&](DrawTarget* aDT) { fillLines(aDT, 12); }) -
+                SizeOf([&](DrawTarget* aDT) { fillLines(aDT, 2); }),
+            10 * (1 + sizeof(Point)));
+}
+
+TEST(Moz2D, RecordedPathTransforms)
+{
+  gfxPlatform::GetPlatform();
+  const Matrix transform(0.5f, 0.25f, -0.25f, 0.5f, 20.0f, 10.0f);
+  auto draw = [&](bool aTransformPath) {
+    std::vector<char> recording = RecordWith([&](DrawTarget* aDT) {
+      RefPtr<Path> path = MakePathWithAllOps(aDT);
+      if (aTransformPath) {
+        // Sharing the path makes the first call copy it. The second one can
+        // transform it in place.
+        RefPtr<Path> shared = path;
+        Path::Transform(path, Matrix::Scaling(2.0f, 2.0f));
+        Path::Transform(path, Matrix::Scaling(0.5f, 0.5f) * transform);
+      } else {
+        aDT->SetTransform(transform);
+      }
+      aDT->Fill(path, ColorPattern(DeviceColor(0, 0, 0)));
+    });
+    return Replay(recording);
+  };
+  std::vector<uint8_t> expected = draw(false);
+  std::vector<uint8_t> actual = draw(true);
+  ASSERT_EQ(expected.size(), actual.size());
+  int32_t maxDifference = 0;
+  for (size_t i = 0; i < expected.size(); i++) {
+    maxDifference =
+        std::max(maxDifference, std::abs(int32_t(expected[i]) - actual[i]));
+  }
+  // Curves may be flattened slightly differently.
+  EXPECT_LE(maxDifference, 8);
 }

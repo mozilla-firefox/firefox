@@ -30,8 +30,9 @@ inline void PathOps::ArcParams::ToSink(PathSink& aPathSink,
   }
 }
 
-#define NEXT_PARAMS(_type)                                        \
-  const _type params = *reinterpret_cast<const _type*>(nextByte); \
+#define NEXT_PARAMS(_type)                  \
+  _type params;                             \
+  memcpy(&params, nextByte, sizeof(_type)); \
   nextByte += sizeof(_type);
 
 bool PathOps::StreamToSink(PathSink& aPathSink) const {
@@ -194,9 +195,8 @@ void PathOps::TransformedCopyTo(const Matrix& aTransform,
   }
 }
 
-#define MODIFY_NEXT_PARAMS(_type)                      \
-  _type& params = *reinterpret_cast<_type*>(nextByte); \
-  nextByte += sizeof(_type);
+#define STORE_PARAMS() \
+  memcpy(nextByte - sizeof(params), &params, sizeof(params));
 
 void PathOps::TransformInPlace(const Matrix& aTransform) {
   uint8_t* nextByte = mPathData.begin();
@@ -206,32 +206,37 @@ void PathOps::TransformInPlace(const Matrix& aTransform) {
     nextByte += sizeof(OpType);
     switch (opType) {
       case OpType::OP_MOVETO: {
-        MODIFY_NEXT_PARAMS(Point)
+        NEXT_PARAMS(Point)
         params = aTransform.TransformPoint(params);
+        STORE_PARAMS()
         break;
       }
       case OpType::OP_LINETO: {
-        MODIFY_NEXT_PARAMS(Point)
+        NEXT_PARAMS(Point)
         params = aTransform.TransformPoint(params);
+        STORE_PARAMS()
         break;
       }
       case OpType::OP_BEZIERTO: {
-        MODIFY_NEXT_PARAMS(ThreePoints)
+        NEXT_PARAMS(ThreePoints)
         params.p1 = aTransform.TransformPoint(params.p1);
         params.p2 = aTransform.TransformPoint(params.p2);
         params.p3 = aTransform.TransformPoint(params.p3);
+        STORE_PARAMS()
         break;
       }
       case OpType::OP_QUADRATICBEZIERTO: {
-        MODIFY_NEXT_PARAMS(TwoPoints)
+        NEXT_PARAMS(TwoPoints)
         params.p1 = aTransform.TransformPoint(params.p1);
         params.p2 = aTransform.TransformPoint(params.p2);
+        STORE_PARAMS()
         break;
       }
       case OpType::OP_ARC_CW:
       case OpType::OP_ARC_CCW: {
-        MODIFY_NEXT_PARAMS(ArcParams)
+        NEXT_PARAMS(ArcParams)
         params.transform *= aTransform;
+        STORE_PARAMS()
         break;
       }
       case OpType::OP_CLOSE:
@@ -241,6 +246,7 @@ void PathOps::TransformInPlace(const Matrix& aTransform) {
     }
   }
 }
+#undef STORE_PARAMS
 
 Maybe<Path::Circle> PathOps::AsCircle() const {
   if (mPathData.empty()) {

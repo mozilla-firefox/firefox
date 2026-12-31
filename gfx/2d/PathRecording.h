@@ -45,7 +45,9 @@ class PathOps {
   void Clear() { mPathData.clear(); }
 
  private:
-  enum class OpType : uint32_t {
+  // Each op is a single byte followed by its parameters, so the parameters are
+  // not aligned.
+  enum class OpType : uint8_t {
     OP_MOVETO = 0,
     OP_LINETO,
     OP_BEZIERTO,
