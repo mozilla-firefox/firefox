@@ -377,6 +377,51 @@ class HomeMenuConfigurationTest {
         )
     }
 
+    @Test
+    fun `GIVEN library items reordered and one hidden in the browser menu WHEN building the home menu THEN follow them`() {
+        val sectionsInfo = librarySectionInfo(shown = listOf(Downloads, History, Bookmarks), hidden = listOf(Passwords))
+
+        assertEquals(
+            section(LIBRARY_GROUP_ID, Grid, Downloads, History, Bookmarks),
+            HomeMenuConfiguration.sections(customizedSectionsInfo = sectionsInfo).first { it.id == LIBRARY_GROUP_ID },
+        )
+    }
+
+    @Test
+    fun `GIVEN only the items of another section were customized WHEN building the home menu THEN show the default library items`() {
+        val sectionsInfo = toolsSectionInfoWithoutExtensions()
+
+        assertEquals(
+            section(LIBRARY_GROUP_ID, Grid, History, Bookmarks, Downloads, Passwords),
+            HomeMenuConfiguration.sections(customizedSectionsInfo = sectionsInfo).first { it.id == LIBRARY_GROUP_ID },
+        )
+    }
+
+    @Test
+    fun `GIVEN downloads is hidden in the browser library WHEN there is a downloads notification THEN do not highlight`() {
+        assertFalse(
+            HomeMenuConfiguration.hasNotificationToShow(
+                notifications = setOf(SupportedMenuNotifications.Downloads),
+                customizationInfo = null,
+                customizedSectionsInfo =
+                    librarySectionInfo(shown = listOf(History, Bookmarks, Passwords), hidden = listOf(Downloads)),
+            )
+        )
+    }
+
+    private fun librarySectionInfo(
+        shown: List<FenixMenuItem>,
+        hidden: List<FenixMenuItem>,
+    ): Map<String, CustomizedSectionInfo> =
+        mapOf(
+            BrowserMenuConfiguration.LIBRARY_GROUP_ID to
+                CustomizedSectionInfo(
+                    sectionId = BrowserMenuConfiguration.LIBRARY_GROUP_ID,
+                    items = shown.map { CustomizedItemInfo(it.id) },
+                    hiddenItems = hidden.map { CustomizedItemInfo(it.id) },
+                )
+        )
+
     private fun toolsSectionInfoWithoutExtensions(): Map<String, CustomizedSectionInfo> {
         val defaultTools = BrowserMenuConfiguration.defaultSectionsInfo().getValue(TOOLS_GROUP_ID)
         val (extensionsItems, otherItems) = defaultTools.items.partition { it.id == Extensions.id }
