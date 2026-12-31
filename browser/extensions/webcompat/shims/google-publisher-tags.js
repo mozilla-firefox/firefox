@@ -19,6 +19,10 @@ if (window.googletag?.apiReady === undefined) {
     return this;
   };
 
+  // Ad scripts patch methods onto the prototypes of GPT's objects, so those must
+  // not be Object.prototype, or every object on the page is affected.
+  const withOwnPrototype = methods => Object.create(methods);
+
   const slots = new Map();
   const slotsById = new Map();
   const slotsPerPath = new Map();
@@ -149,7 +153,7 @@ if (window.googletag?.apiReady === undefined) {
     return false;
   };
 
-  const companionAdsService = {
+  const companionAdsService = withOwnPrototype({
     addEventListener,
     enable() {},
     fillSlot() {},
@@ -176,13 +180,13 @@ if (window.googletag?.apiReady === undefined) {
     setRefreshUnfilledSlots() {},
     setVideoSession() {},
     slotRenderEnded() {},
-  };
+  });
 
-  const contentService = {
+  const contentService = withOwnPrototype({
     addEventListener,
     setContent() {},
     removeEventListener,
-  };
+  });
 
   const getTargetingValue = v => {
     if (typeof v === "string") {
@@ -231,7 +235,7 @@ if (window.googletag?.apiReady === undefined) {
     let collapseEmptyDiv = null;
     let services = new Set();
     const config = {};
-    const slot = {
+    const slot = withOwnPrototype({
       addService(e) {
         services.add(e);
         return slot;
@@ -331,7 +335,7 @@ if (window.googletag?.apiReady === undefined) {
         updateTargeting(targeting, map);
         return slot;
       },
-    };
+    });
     slots.set(adUnitPath, slot);
     slotsById.set(opt_div, slot);
     slotCreatives.set(opt_div, creatives);
@@ -346,7 +350,7 @@ if (window.googletag?.apiReady === undefined) {
   let imaContent = { vid: "", cmsid: "" };
   let videoContent = { vid: "", cmsid: "" };
 
-  const pubadsService = {
+  const pubadsService = withOwnPrototype({
     addEventListener,
     clear() {},
     clearCategoryExclusions: noopthisfn,
@@ -449,7 +453,7 @@ if (window.googletag?.apiReady === undefined) {
       updateTargeting(gTargeting, map);
       return this;
     },
-  };
+  });
 
   const SizeMappingBuilder = class {
     #mapping;
