@@ -137,11 +137,16 @@ struct StoredStrokeOptions;
  * operations.
  */
 struct StrokeOptions {
+  /// The initial value of miterLimit for a 2D canvas, as required by
+  /// https://html.spec.whatwg.org/multipage/canvas.html#dom-context-2d-miterlimit
+  static constexpr Float kDefaultMiterLimit = 10.0f;
+
   /// For constructor parameter description, see member data documentation.
   explicit StrokeOptions(Float aLineWidth = 1.0f,
                          JoinStyle aLineJoin = JoinStyle::MITER_OR_BEVEL,
                          CapStyle aLineCap = CapStyle::BUTT,
-                         Float aMiterLimit = 10.0f, size_t aDashLength = 0,
+                         Float aMiterLimit = kDefaultMiterLimit,
+                         size_t aDashLength = 0,
                          const Float* aDashPattern = nullptr,
                          Float aDashOffset = 0.f)
       : mLineWidth(aLineWidth),

@@ -2074,22 +2074,37 @@ inline void RecordedEvent::StorePattern(PatternStorage& aDestination,
   }
 }
 
+// The join and cap styles share a byte with flags for the optional members.
+static constexpr uint8_t kStrokeJoinMask = 0x3;
+static constexpr uint8_t kStrokeCapShift = 2;
+static constexpr uint8_t kStrokeCapMask = 0x3;
+static constexpr uint8_t kStrokeHasMiterLimit = 0x10;
+static constexpr uint8_t kStrokeHasDashes = 0x20;
+static_assert(uint8_t(JoinStyle::MITER_OR_BEVEL) <= kStrokeJoinMask);
+static_assert(uint8_t(CapStyle::SQUARE) <= kStrokeCapMask);
+
 template <class S>
 void RecordedStrokeOptionsMixin::RecordStrokeOptions(
     S& aStream, const StrokeOptions& aStrokeOptions) const {
-  JoinStyle joinStyle = aStrokeOptions.mLineJoin;
-  CapStyle capStyle = aStrokeOptions.mLineCap;
+  const bool hasMiterLimit =
+      aStrokeOptions.mMiterLimit != StrokeOptions::kDefaultMiterLimit;
+  const bool hasDashes =
+      aStrokeOptions.mDashPattern && aStrokeOptions.mDashLength;
 
-  WriteElement(aStream, uint64_t(aStrokeOptions.mDashLength));
+  WriteElement(aStream,
+               uint8_t(uint8_t(aStrokeOptions.mLineJoin) |
+                       uint8_t(aStrokeOptions.mLineCap) << kStrokeCapShift |
+                       (hasMiterLimit ? kStrokeHasMiterLimit : 0) |
+                       (hasDashes ? kStrokeHasDashes : 0)));
   WriteElement(aStream, aStrokeOptions.mLineWidth);
-  WriteElement(aStream, aStrokeOptions.mMiterLimit);
-  WriteElement(aStream, joinStyle);
-  WriteElement(aStream, capStyle);
-
-  if (!aStrokeOptions.mDashPattern) {
+  if (hasMiterLimit) {
+    WriteElement(aStream, aStrokeOptions.mMiterLimit);
+  }
+  if (!hasDashes) {
     return;
   }
 
+  WriteElement(aStream, uint64_t(aStrokeOptions.mDashLength));
   WriteElement(aStream, aStrokeOptions.mDashOffset);
   aStream.write((char*)aStrokeOptions.mDashPattern,
                 sizeof(Float) * aStrokeOptions.mDashLength);
@@ -2098,18 +2113,27 @@ void RecordedStrokeOptionsMixin::RecordStrokeOptions(
 template <class S>
 void RecordedStrokeOptionsMixin::ReadStrokeOptions(
     S& aStream, StrokeOptions& aStrokeOptions) {
-  uint64_t dashLength64;
-  JoinStyle joinStyle;
-  CapStyle capStyle;
+  uint8_t packed;
+  ReadElement(aStream, packed);
+  const uint8_t capStyle = (packed >> kStrokeCapShift) & kStrokeCapMask;
+  if (capStyle > uint8_t(CapStyle::SQUARE)) {
+    aStream.SetIsBad();
+    return;
+  }
+  aStrokeOptions.mLineJoin = JoinStyle(packed & kStrokeJoinMask);
+  aStrokeOptions.mLineCap = CapStyle(capStyle);
 
-  ReadElement(aStream, dashLength64);
   ReadElement(aStream, aStrokeOptions.mLineWidth);
-  ReadElement(aStream, aStrokeOptions.mMiterLimit);
-  ReadElementConstrained(aStream, joinStyle, JoinStyle::BEVEL,
-                         JoinStyle::MITER_OR_BEVEL);
-  ReadElementConstrained(aStream, capStyle, CapStyle::BUTT, CapStyle::SQUARE);
-  aStrokeOptions.mLineJoin = joinStyle;
-  aStrokeOptions.mLineCap = capStyle;
+  aStrokeOptions.mMiterLimit = StrokeOptions::kDefaultMiterLimit;
+  if (packed & kStrokeHasMiterLimit) {
+    ReadElement(aStream, aStrokeOptions.mMiterLimit);
+  }
+  if (!(packed & kStrokeHasDashes)) {
+    return;
+  }
+
+  uint64_t dashLength64;
+  ReadElement(aStream, dashLength64);
 
   // On 32 bit we truncate the value of dashLength.
   // See also bug 811850 for history.

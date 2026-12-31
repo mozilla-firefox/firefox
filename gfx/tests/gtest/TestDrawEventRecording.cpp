@@ -4,8 +4,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+#include <iterator>
 #include <vector>
 
+#include "RecordedEventImpl.h"
 #include "gfxPlatform.h"
 #include "gtest/gtest.h"
 #include "mozilla/gfx/2D.h"
@@ -236,4 +238,39 @@ TEST(Moz2D, RecordingKeepsExactMatrices)
   Matrix matrix;
   ReadElement(reader, matrix);
   EXPECT_FALSE(reader.good());
+}
+
+TEST(Moz2D, RecordingKeepsStrokeOptions)
+{
+  const Float dashes[] = {1.0f, 2.0f, 3.0f};
+  const size_t dashCount = std::size(dashes);
+  const Float defaultLimit = StrokeOptions::kDefaultMiterLimit;
+  const struct {
+    StrokeOptions mOptions;
+    size_t mSize;
+  } tests[] = {
+      {StrokeOptions(2.5f, JoinStyle::BEVEL, CapStyle::BUTT), 5},
+      {StrokeOptions(2.5f, JoinStyle::ROUND, CapStyle::ROUND), 5},
+      {StrokeOptions(2.5f, JoinStyle::MITER, CapStyle::SQUARE), 5},
+      {StrokeOptions(2.5f, JoinStyle::MITER_OR_BEVEL, CapStyle::BUTT), 5},
+      {StrokeOptions(2.5f, JoinStyle::MITER, CapStyle::BUTT, 4.0f), 9},
+      {StrokeOptions(2.5f, JoinStyle::BEVEL, CapStyle::ROUND, defaultLimit,
+                     dashCount, dashes, 0.5f),
+       17 + sizeof(dashes)},
+      {StrokeOptions(2.5f, JoinStyle::MITER_OR_BEVEL, CapStyle::SQUARE, 4.0f,
+                     dashCount, dashes, 0.5f),
+       21 + sizeof(dashes)},
+  };
+  for (const auto& test : tests) {
+    MemStream stream;
+    RecordedStrokeOptionsMixin().RecordStrokeOptions(stream, test.mOptions);
+    EXPECT_EQ(stream.mLength, test.mSize);
+    MemReader reader(stream.mData, stream.mLength);
+    RecordedStrokeOptionsMixin storage;
+    StrokeOptions options;
+    storage.ReadStrokeOptions(reader, options);
+    EXPECT_TRUE(reader.good());
+    EXPECT_TRUE(reader.mData == reader.mEnd);
+    EXPECT_EQ(options, test.mOptions);
+  }
 }

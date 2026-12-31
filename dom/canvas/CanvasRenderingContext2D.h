@@ -1165,7 +1165,8 @@ class CanvasRenderingContext2D : public nsICanvasRenderingContextInternal,
     mozilla::gfx::Matrix transform;
     mozilla::gfx::Point shadowOffset;
     mozilla::gfx::Float lineWidth = 1.0f;
-    mozilla::gfx::Float miterLimit = 10.0f;
+    mozilla::gfx::Float miterLimit =
+        mozilla::gfx::StrokeOptions::kDefaultMiterLimit;
     mozilla::gfx::Float globalAlpha = 1.0f;
     mozilla::gfx::Float shadowBlur = 0.0f;
 

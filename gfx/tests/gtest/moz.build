@@ -70,7 +70,6 @@ if CONFIG["OS_TARGET"] == "Darwin":
 
 if CONFIG["MOZ_WIDGET_TOOLKIT"] == "gtk":
     CXXFLAGS += CONFIG["FT2_CFLAGS"]
-    LOCAL_INCLUDES += CONFIG["SKIA_INCLUDES"]
     TEST_HARNESS_FILES.gtest += [
         "/layout/reftests/font-face/CAhem.ttf",
     ]
@@ -105,6 +104,7 @@ TEST_HARNESS_FILES.gtest += [
 
 include("/ipc/chromium/chromium-config.mozbuild")
 
+LOCAL_INCLUDES += CONFIG["SKIA_INCLUDES"]
 LOCAL_INCLUDES += [
     "/gfx/2d",
     "/gfx/2d/unittest",
