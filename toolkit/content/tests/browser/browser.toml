@@ -173,9 +173,6 @@ skip-if = [
 ["browser_keyevents_during_autoscrolling.js"]
 
 ["browser_label_textlink.js"]
-fail-if = [
-  "a11y_checks", # Bug 1854538 clicked label#textlink-text may not be focusable
-]
 https_first_disabled = true
 
 ["browser_license_links.js"]

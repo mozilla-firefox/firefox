@@ -789,7 +789,7 @@ this.AccessibilityUtils = (function () {
     if (!XULElement.isInstance(node)) {
       return false;
     }
-    return node.tagName == "label" && node.getAttribute("is") == "text-link";
+    return node.matches("label.text-link");
   }
 
   /**
