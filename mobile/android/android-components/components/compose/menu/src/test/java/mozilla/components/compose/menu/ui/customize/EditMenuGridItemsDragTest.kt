@@ -47,6 +47,7 @@ import mozilla.components.compose.menu.data.MenuItemTitle
 import mozilla.components.compose.menu.data.StandardMenuItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedEmptySection
+import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemActionsShown
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemsChanged
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.Update
 import mozilla.components.compose.menu.store.CustomizableMenuItemsState
@@ -91,6 +92,7 @@ class EditMenuGridItemsDragTest {
             ),
             actions.filterIsInstance<ItemsChanged>().single(),
         )
+        assertTrue(actions.none { it is ItemActionsShown })
     }
 
     @Test

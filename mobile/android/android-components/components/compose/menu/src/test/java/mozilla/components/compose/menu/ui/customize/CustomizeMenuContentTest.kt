@@ -26,6 +26,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -50,6 +51,7 @@ import mozilla.components.compose.menu.data.MenuItemsGroup
 import mozilla.components.compose.menu.data.StandardMenuItem
 import mozilla.components.compose.menu.store.CustomizableMenuAction
 import mozilla.components.compose.menu.store.CustomizableMenuAction.AttemptedRemovalOfMandatorySection
+import mozilla.components.compose.menu.store.CustomizableMenuAction.GroupActionsShown
 import mozilla.components.compose.menu.store.CustomizableMenuAction.MenuStructureChanged
 import mozilla.components.compose.menu.store.CustomizableMenuState
 import mozilla.components.compose.menu.store.CustomizableMenuStore
@@ -802,6 +804,46 @@ class CustomizeMenuContentTest {
     }
 
     @Test
+    fun `WHEN the drag handle of a section is long pressed THEN the store is told once that the actions of that section are shown`() {
+        val actions = mutableListOf<CustomizableMenuAction>()
+        setContent(menuState(shown = listOf(row("Shown 1"), row("Shown 2"))), listOf(capturing(actions)))
+
+        longPressHandle("Shown 1")
+
+        assertEquals(listOf(GroupActionsShown("Shown 1")), actions.filterIsInstance<GroupActionsShown>())
+    }
+
+    @Test
+    fun `WHEN a section is dragged by its handle THEN the store is not told that actions are shown`() {
+        val actions = mutableListOf<CustomizableMenuAction>()
+        val store = setContent(menuState(shown = listOf(row("Shown 1"), row("Shown 2"))), listOf(capturing(actions)))
+
+        dragByHandle(title = "Shown 2", to = { boundsOf("Shown 1").topCenter })
+
+        assertEquals(listOf("Shown 2", "Shown 1"), shownIds(store))
+        assertTrue(actions.none { it is GroupActionsShown })
+    }
+
+    @Test
+    fun `GIVEN the actions of a section are shown WHEN the screen is recreated THEN they are still shown AND the store is not told again`() {
+        val actions = mutableListOf<CustomizableMenuAction>()
+        val store =
+            CustomizableMenuStore(
+                initialState = menuState(shown = listOf(row("Shown 1"), row("Shown 2"))),
+                middleware = listOf(capturing(actions)),
+            )
+        val restorationTester = StateRestorationTester(composeTestRule)
+        restorationTester.setContent { AcornTheme { CustomizeMenuContent(store = store) } }
+        longPressHandle("Shown 1")
+        composeTestRule.onNodeWithText(moveDown).assertIsDisplayed()
+
+        restorationTester.emulateSavedInstanceStateRestore()
+
+        composeTestRule.onNodeWithText(moveDown).assertIsDisplayed()
+        assertEquals(listOf(GroupActionsShown("Shown 1")), actions.filterIsInstance<GroupActionsShown>())
+    }
+
+    @Test
     fun `WHEN the drag handle of a shown section is long pressed THEN its move up, move down and hide actions are shown`() {
         setContent(menuState(shown = listOf(row("Shown 1"), row("Shown 2"), row("Shown 3"))))
 
@@ -1110,6 +1152,13 @@ class CustomizeMenuContentTest {
             .fetchSemanticsNodes()
             .flatMap { it.config.getOrElse(SemanticsActions.CustomActions) { emptyList() } }
             .map { it.label }
+
+    private fun capturing(
+        actions: MutableList<CustomizableMenuAction>
+    ): Middleware<CustomizableMenuState, CustomizableMenuAction> = { _, next, action ->
+        actions.add(action)
+        next(action)
+    }
 
     private fun setContent(
         state: CustomizableMenuState,

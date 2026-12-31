@@ -13,6 +13,7 @@ import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.Attempt
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.BackPressed
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ExpansionToggled
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.Init
+import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemActionsShown
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemsChanged
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.PreviewClicked
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.Update
@@ -51,6 +52,10 @@ class EditMenuItemsTelemetryMiddleware(private val sectionId: String) :
             is PreviewClicked ->
                 CustomizeMenu.editItemsPreviewClicked.record(
                     CustomizeMenu.EditItemsPreviewClickedExtra(section = sectionId)
+                )
+            is ItemActionsShown ->
+                CustomizeMenu.itemActionsShown.record(
+                    CustomizeMenu.ItemActionsShownExtra(section = sectionId, item = action.itemId)
                 )
             is BackPressed ->
                 CustomizeMenu.editItemsBackPressed.record(CustomizeMenu.EditItemsBackPressedExtra(section = sectionId))

@@ -10,6 +10,7 @@ import kotlin.test.assertNull
 import mozilla.components.compose.menu.data.MenuItemsGroup
 import mozilla.components.compose.menu.store.CustomizableMenuAction.BackPressed
 import mozilla.components.compose.menu.store.CustomizableMenuAction.EditGroupItemsClicked
+import mozilla.components.compose.menu.store.CustomizableMenuAction.GroupActionsShown
 import mozilla.components.compose.menu.store.CustomizableMenuAction.MenuStructureChanged
 import mozilla.components.compose.menu.store.CustomizableMenuAction.PreviewClicked
 import mozilla.components.compose.menu.store.CustomizableMenuAction.ResetToDefaultConfirmed
@@ -316,6 +317,17 @@ class CustomizeMenuTelemetryMiddlewareTest {
         store.dispatch(EditGroupItemsClicked(TOOLS_GROUP_ID))
 
         val events = CustomizeMenu.editItemsClicked.testGetValue()
+        assertNotNull(events)
+        assertEquals(TOOLS_GROUP_ID, events.single().extra?.getValue("section"))
+    }
+
+    @Test
+    fun `WHEN the bottom sheet of a section is shown THEN record the section`() {
+        val store = createStore()
+
+        store.dispatch(GroupActionsShown(TOOLS_GROUP_ID))
+
+        val events = CustomizeMenu.sectionActionsShown.testGetValue()
         assertNotNull(events)
         assertEquals(TOOLS_GROUP_ID, events.single().extra?.getValue("section"))
     }

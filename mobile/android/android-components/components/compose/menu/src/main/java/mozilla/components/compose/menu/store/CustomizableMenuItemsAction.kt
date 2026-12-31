@@ -68,6 +68,13 @@ sealed interface CustomizableMenuItemsAction : Action {
      */
     data class AttemptedHideRequiredItem(val itemId: String) : CustomizableMenuItemsAction
 
+    /**
+     * The bottom sheet with the actions of an item was shown, after the user long pressed the item or its drag handle.
+     *
+     * @property itemId Id of the item.
+     */
+    data class ItemActionsShown(val itemId: String) : CustomizableMenuItemsAction
+
     /** The user tapped "Preview" on the screen. */
     data object PreviewClicked : CustomizableMenuItemsAction
 

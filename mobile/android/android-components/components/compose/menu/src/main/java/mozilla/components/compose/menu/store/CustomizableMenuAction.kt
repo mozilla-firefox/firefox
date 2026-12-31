@@ -76,4 +76,11 @@ sealed interface CustomizableMenuAction : Action {
      * @property groupId Id of the menu group.
      */
     data class EditGroupItemsClicked(val groupId: String) : CustomizableMenuAction
+
+    /**
+     * The bottom sheet with the actions of a menu group was shown, after the user long pressed its drag handle.
+     *
+     * @property groupId Id of the menu group.
+     */
+    data class GroupActionsShown(val groupId: String) : CustomizableMenuAction
 }

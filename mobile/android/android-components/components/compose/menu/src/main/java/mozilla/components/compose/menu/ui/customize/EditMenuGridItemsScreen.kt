@@ -64,6 +64,7 @@ import mozilla.components.compose.base.theme.surfaceContainerSelected
 import mozilla.components.compose.menu.R
 import mozilla.components.compose.menu.data.CustomizableMenuItem
 import mozilla.components.compose.menu.data.MenuItem
+import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemActionsShown
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemsChanged
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.PreviewClicked
 import mozilla.components.compose.menu.store.CustomizableMenuItemsState
@@ -203,6 +204,7 @@ private fun EditMenuGridItemsList(
                     onLongPress = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         actionsItemId = it
+                        store.dispatch(ItemActionsShown(it))
                     },
                     onDrop = { key, target ->
                         (dragState.items.dropOutcome(key, target) as? DropOutcome.Moved)?.let {

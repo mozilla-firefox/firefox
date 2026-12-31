@@ -13,6 +13,7 @@ import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.Attempt
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.BackPressed
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ExpansionToggled
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.Init
+import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemActionsShown
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemsChanged
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.PreviewClicked
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.Update
@@ -69,6 +70,7 @@ private fun reduce(state: CustomizableMenuItemsState, action: CustomizableMenuIt
         is AttemptedMoveAsSubItem,
         is AttemptedEmptySection,
         is AttemptedHideRequiredItem,
+        is ItemActionsShown,
         is PreviewClicked,
         is BackPressed -> state
     }

@@ -41,6 +41,7 @@ import mozilla.components.compose.base.button.OutlinedButton
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.compose.menu.R
 import mozilla.components.compose.menu.store.CustomizableMenuAction.EditGroupItemsClicked
+import mozilla.components.compose.menu.store.CustomizableMenuAction.GroupActionsShown
 import mozilla.components.compose.menu.store.CustomizableMenuAction.PreviewClicked
 import mozilla.components.compose.menu.store.CustomizableMenuAction.ResetToDefaultConfirmed
 import mozilla.components.compose.menu.store.CustomizableMenuState
@@ -146,6 +147,11 @@ private fun CustomizeMenuList(
         onMove(groupId, groups, announcement, MenuMoveMethod.ACCESSIBILITY_ACTION)
     }
 
+    val onShowActions = { groupId: String ->
+        actionsGroupId = groupId
+        store.dispatch(GroupActionsShown(groupId))
+    }
+
     if (!dragState.items.isEmpty) {
         LazyColumn(
             modifier =
@@ -173,7 +179,7 @@ private fun CustomizeMenuList(
                 itemSpacing = itemSpacing,
                 onMove = onAccessibilityMove,
                 highlightedGroupId = actionsGroupId,
-                onShowActions = { actionsGroupId = it },
+                onShowActions = onShowActions,
                 editAction = { id ->
                     { store.dispatch(EditGroupItemsClicked(id)) }.takeIf { id in menuState.editableGroupIds }
                 },
@@ -203,7 +209,7 @@ private fun CustomizeMenuList(
                 itemSpacing = itemSpacing,
                 onMove = onAccessibilityMove,
                 highlightedGroupId = actionsGroupId,
-                onShowActions = { actionsGroupId = it },
+                onShowActions = onShowActions,
                 isHidden = true,
             )
 

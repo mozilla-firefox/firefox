@@ -14,6 +14,7 @@ import mozilla.components.compose.menu.store.CustomizableMenuAction.AttemptedRem
 import mozilla.components.compose.menu.store.CustomizableMenuAction.BackPressed
 import mozilla.components.compose.menu.store.CustomizableMenuAction.CustomizationStatusChanged
 import mozilla.components.compose.menu.store.CustomizableMenuAction.EditGroupItemsClicked
+import mozilla.components.compose.menu.store.CustomizableMenuAction.GroupActionsShown
 import mozilla.components.compose.menu.store.CustomizableMenuAction.Init
 import mozilla.components.compose.menu.store.CustomizableMenuAction.MenuStructureChanged
 import mozilla.components.compose.menu.store.CustomizableMenuAction.PreviewClicked
@@ -76,6 +77,7 @@ class CustomizeMenuMiddleware(
                 appStore.dispatch(SnackbarAction.ShowSnackbar(title = cannotHideSectionMessage))
             is MenuEvent,
             is Update,
+            is GroupActionsShown,
             is BackPressed,
             is PreviewClicked,
             is EditGroupItemsClicked,

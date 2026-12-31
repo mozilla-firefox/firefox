@@ -9,6 +9,7 @@ import mozilla.components.compose.menu.store.CustomizableMenuAction.AttemptedRem
 import mozilla.components.compose.menu.store.CustomizableMenuAction.BackPressed
 import mozilla.components.compose.menu.store.CustomizableMenuAction.CustomizationStatusChanged
 import mozilla.components.compose.menu.store.CustomizableMenuAction.EditGroupItemsClicked
+import mozilla.components.compose.menu.store.CustomizableMenuAction.GroupActionsShown
 import mozilla.components.compose.menu.store.CustomizableMenuAction.Init
 import mozilla.components.compose.menu.store.CustomizableMenuAction.MenuStructureChanged
 import mozilla.components.compose.menu.store.CustomizableMenuAction.PreviewClicked
@@ -43,6 +44,10 @@ class CustomizeMenuTelemetryMiddleware : Middleware<CustomizableMenuState, Custo
             is Update -> if (isFirstStructureRead) recordShown(action)
             is MenuStructureChanged ->
                 recordSectionMove(action, wasHidden = action.movedGroupId in stateBefore.hiddenGroupIds)
+            is GroupActionsShown ->
+                CustomizeMenu.sectionActionsShown.record(
+                    CustomizeMenu.SectionActionsShownExtra(section = action.groupId)
+                )
             is BackPressed -> CustomizeMenu.backPressed.record()
             is ResetToDefaultConfirmed -> CustomizeMenu.resetToDefaultClicked.record()
             is PreviewClicked -> CustomizeMenu.previewClicked.record()

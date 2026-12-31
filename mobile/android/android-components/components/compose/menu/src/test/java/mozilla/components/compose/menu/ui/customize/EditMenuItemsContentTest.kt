@@ -16,6 +16,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -36,6 +37,7 @@ import mozilla.components.compose.menu.store.CustomizableMenuItemsAction
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedEmptySection
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedHideRequiredItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedMoveAsSubItem
+import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemActionsShown
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemsChanged
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.PreviewClicked
 import mozilla.components.compose.menu.store.CustomizableMenuItemsState
@@ -215,6 +217,7 @@ class EditMenuItemsContentTest {
             ),
             actions.filterIsInstance<ItemsChanged>().single(),
         )
+        assertTrue(actions.none { it is ItemActionsShown })
     }
 
     @Test
@@ -561,6 +564,38 @@ class EditMenuItemsContentTest {
 
         assertEquals(listOf("More", "Top level only", "Last"), store.state.items.map { it.id })
         assertTrue(actions.none { it is AttemptedMoveAsSubItem })
+    }
+
+    @Test
+    fun `WHEN the drag handle of an item is long pressed THEN the store is told once that the actions of that item are shown`() {
+        val actions = mutableListOf<CustomizableMenuItemsAction>()
+        setContent(
+            CustomizableMenuItemsState(items = listOf(item("Shown 1"), item("Shown 2"))),
+            listOf(capturing(actions)),
+        )
+
+        longPressHandle("Shown 1")
+
+        assertEquals(listOf(ItemActionsShown("Shown 1")), actions.filterIsInstance<ItemActionsShown>())
+    }
+
+    @Test
+    fun `GIVEN the actions of an item are shown WHEN the screen is recreated THEN they are still shown AND the store is not told again`() {
+        val actions = mutableListOf<CustomizableMenuItemsAction>()
+        val store =
+            CustomizableMenuItemsStore(
+                initialState = CustomizableMenuItemsState(items = listOf(item("Shown 1"), item("Shown 2"))),
+                middleware = listOf(capturing(actions)),
+            )
+        val restorationTester = StateRestorationTester(composeTestRule)
+        restorationTester.setContent { AcornTheme { EditMenuItemsContent(store = store) } }
+        longPressHandle("Shown 1")
+        composeTestRule.onNodeWithText(moveDown).assertIsDisplayed()
+
+        restorationTester.emulateSavedInstanceStateRestore()
+
+        composeTestRule.onNodeWithText(moveDown).assertIsDisplayed()
+        assertEquals(listOf(ItemActionsShown("Shown 1")), actions.filterIsInstance<ItemActionsShown>())
     }
 
     @Test

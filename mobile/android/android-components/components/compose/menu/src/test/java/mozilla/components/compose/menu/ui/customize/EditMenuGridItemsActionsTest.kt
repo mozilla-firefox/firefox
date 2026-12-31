@@ -26,6 +26,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -43,6 +44,7 @@ import mozilla.components.compose.menu.data.CustomizableMenuItem
 import mozilla.components.compose.menu.data.MenuItemTitle
 import mozilla.components.compose.menu.data.StandardMenuItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction
+import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemActionsShown
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemsChanged
 import mozilla.components.compose.menu.store.CustomizableMenuItemsState
 import mozilla.components.compose.menu.store.CustomizableMenuItemsStore
@@ -85,6 +87,37 @@ class EditMenuGridItemsActionsTest {
         composeTestRule.onNodeWithText(hide).assertIsDisplayed().assertIsEnabled()
         composeTestRule.onNodeWithText(unhide).assertDoesNotExist()
         assertEquals(listOf(HapticFeedbackType.LongPress), hapticFeedback.performed)
+    }
+
+    @Test
+    fun `WHEN an item is long pressed THEN the store is told once that the actions of that item are shown`() {
+        setContent(shown = listOf("A", "B"))
+
+        longPress("A")
+
+        assertEquals(listOf(ItemActionsShown("A")), actions.filterIsInstance<ItemActionsShown>())
+    }
+
+    @Test
+    fun `GIVEN the actions of an item are shown WHEN the screen is recreated THEN they are still shown AND the store is not told again`() {
+        val store =
+            CustomizableMenuItemsStore(
+                initialState = CustomizableMenuItemsState(items = listOf(item("A"), item("B"))),
+                middleware =
+                    listOf { _, next, action ->
+                        actions.add(action)
+                        next(action)
+                    },
+            )
+        val restorationTester = StateRestorationTester(composeTestRule)
+        restorationTester.setContent { AcornTheme { EditMenuGridItemsContent(store = store, showTitles = false) } }
+        longPress("A")
+        composeTestRule.onNodeWithText(moveRight).assertIsDisplayed()
+
+        restorationTester.emulateSavedInstanceStateRestore()
+
+        composeTestRule.onNodeWithText(moveRight).assertIsDisplayed()
+        assertEquals(listOf(ItemActionsShown("A")), actions.filterIsInstance<ItemActionsShown>())
     }
 
     @Test

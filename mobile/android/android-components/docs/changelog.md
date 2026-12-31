@@ -95,6 +95,7 @@ permalink: /changelog/
 * **compose-menu**
   * 🆕 Added `EditMenuGridItemsContent`, the screen showing the items of a grid menu section as pills, shown and hidden, with `CustomizableMenuItemsStore` for its state. [Bug 2109386](https://bugzilla.mozilla.org/show_bug.cgi?id=2109386)
   * ⚠️ **Breaking change**: Added a required `method` to `CustomizableMenuAction.MenuStructureChanged` and `CustomizableMenuItemsAction.ItemsChanged`, a `MenuMoveMethod` telling whether the user dragged the group or item, chose an action in its bottom sheet or used an accessibility action. [Bug 2112111](https://bugzilla.mozilla.org/show_bug.cgi?id=2112111)
+  * ⚠️ **Breaking change**: Added `CustomizableMenuAction.GroupActionsShown` and `CustomizableMenuItemsAction.ItemActionsShown`, dispatched when a long press shows the bottom sheet with the actions of a menu group or of an item; exhaustive `when` expressions on `CustomizableMenuAction` or `CustomizableMenuItemsAction` need a branch for them. [Bug 2112111](https://bugzilla.mozilla.org/show_bug.cgi?id=2112111)
 
 # 163.0
 * **compose-base**

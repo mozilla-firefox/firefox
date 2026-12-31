@@ -16,6 +16,7 @@ import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.Attempt
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedHideRequiredItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedMoveAsSubItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.BackPressed
+import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemActionsShown
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemsChanged
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.PreviewClicked
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.Update
@@ -966,6 +967,19 @@ class EditMenuItemsTelemetryMiddlewareTest {
         )
 
         assertNull(CustomizeMenu.itemUnhidden.testGetValue())
+    }
+
+    @Test
+    fun `WHEN the bottom sheet of an item is shown THEN record the edited section and the item`() {
+        val store = createStore(sectionId = LIBRARY_GROUP_ID)
+
+        store.dispatch(ItemActionsShown(FindInPage.id))
+
+        val events = CustomizeMenu.itemActionsShown.testGetValue()
+        assertNotNull(events)
+        val extras = events.single().extra
+        assertEquals(LIBRARY_GROUP_ID, extras?.getValue("section"))
+        assertEquals(FindInPage.id, extras?.getValue("item"))
     }
 
     private fun createStore(

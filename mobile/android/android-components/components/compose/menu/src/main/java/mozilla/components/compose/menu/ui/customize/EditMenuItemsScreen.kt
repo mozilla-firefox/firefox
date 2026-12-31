@@ -35,6 +35,7 @@ import mozilla.components.compose.menu.store.CustomizableMenuItemsAction
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedEmptySection
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedHideRequiredItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ExpansionToggled
+import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemActionsShown
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemsChanged
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.PreviewClicked
 import mozilla.components.compose.menu.store.CustomizableMenuItemsState
@@ -259,7 +260,10 @@ private fun rememberEditMenuItemsActions(
                 }
             },
             onRejected = { itemId -> if (canChange()) store.dispatch(attemptedHide(menuItems, itemId)) },
-            onShowActions = onShowActions,
+            onShowActions = { itemId ->
+                onShowActions(itemId)
+                store.dispatch(ItemActionsShown(itemId))
+            },
             announce = { announcement ->
                 if (!interactionState.isDraggingOrDropping()) announcer.announce(announcement)
             },

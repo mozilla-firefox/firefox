@@ -12,6 +12,7 @@ import mozilla.components.compose.menu.data.StandardMenuItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.BackPressed
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ExpansionToggled
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.Init
+import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemActionsShown
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemsChanged
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.Update
 import mozilla.components.lib.state.Middleware
@@ -161,6 +162,16 @@ class CustomizableMenuItemsStoreTest {
         assertEquals(listOf("more", "a"), store.state.items.map { it.id })
         assertEquals(emptyList<String>(), store.state.hiddenItems.map { it.id })
         assertEquals(setOf("more"), store.state.expandedItemIds)
+    }
+
+    @Test
+    fun `WHEN the actions of an item are shown THEN don't change the state`() {
+        val initialState = CustomizableMenuItemsState(items = listOf(item("a"), item("b")))
+        val store = CustomizableMenuItemsStore(initialState = initialState)
+
+        store.dispatch(ItemActionsShown("a"))
+
+        assertEquals(initialState, store.state)
     }
 
     @Test
