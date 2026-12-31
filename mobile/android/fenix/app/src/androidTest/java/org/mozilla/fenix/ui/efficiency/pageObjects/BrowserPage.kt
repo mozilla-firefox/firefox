@@ -616,6 +616,7 @@ class BrowserPage(composeRule: AndroidComposeTestRule<HomeActivityIntentTestRule
      * BrowserRobot.longClickToolbar: the URL box renders as several ADDRESSBAR_URL_BOX nodes and only the last
      * (unmerged) is the on-screen one, so this cannot go through mozLongClick's single-node resolution.
      */
+    @Suppress("ComposeActionInPageObject")
     fun longClickToolbar(): BrowserPage {
         composeRule.waitForIdle()
         composeRule

@@ -833,6 +833,9 @@ mozilla-detekt-rules:
   MozillaRunBlockingCheck:
     active: true
     excludes: ['**/test/**', '**/androidTest/**']
+  ComposeActionInPageObject:
+    active: true
+    includes: ['**/ui/efficiency/pageObjects/**']
 
 acorn-detekt-rules:
   active: true

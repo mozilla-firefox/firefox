@@ -193,6 +193,7 @@ class TabDrawerPage(composeRule: AndroidComposeTestRule<HomeActivityIntentTestRu
      * Lands on the browser, so re-anchor with `on.browserPage.navigateToPage()` before returning here — a TabDrawerPage
      * -> TabDrawerPage path resolves to no steps and would silently do nothing.
      */
+    @Suppress("ComposeActionInPageObject")
     fun openPrivateTab(position: Int): TabDrawerPage {
         mozVerify(TabDrawerSelectors.PRIVATE_TABS_LIST)
         composeRule.onNodeWithTag(TabsTrayTestTag.PRIVATE_TABS_LIST).onChildAt(position - 1).performClick()

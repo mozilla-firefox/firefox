@@ -53,5 +53,7 @@ A normal page's `registerNavigation` override describes the actions available **
 - If you forget the `PageContext` registration, the page is invisible to discovery, graph validation,
   generated reachability, and `on.<name>` access — always do step 3.
 - `PageContext` rejects a navigable page unless it declares all three readiness profiles.
+- Don't call Compose actions such as `performClick` in a page object. Use a `moz*` verb with a selector
+  instead. The `ComposeActionInPageObject` detekt rule enforces this (gotcha B9).
 - Don't put assertions or multi-step flows in the page object; those belong in the test or, if truly
   reusable, a typed helper method on the page object.

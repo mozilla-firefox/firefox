@@ -2,6 +2,9 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>ComposeActionInPageObject:SettingsAutofillPage.kt$SettingsAutofillPage$performClick</ID>
+    <ID>ComposeActionInPageObject:SettingsAutofillPage.kt$SettingsAutofillPage$performScrollTo</ID>
+    <ID>ComposeActionInPageObject:SettingsAutofillPage.kt$SettingsAutofillPage$performTouchInput</ID>
     <ID>ForbiddenSuppress:AddonPermissionsScreen.kt$@Suppress("LongParameterList", "LongMethod", "CognitiveComplexMethod")</ID>
     <ID>ForbiddenSuppress:AddonPopupBaseFragment.kt$AddonPopupBaseFragment$@Suppress("DEPRECATION", "LongMethod")</ID>
     <ID>ForbiddenSuppress:AddonsManagementFragment.kt$AddonsManagementFragment$@Suppress("CognitiveComplexMethod")</ID>
