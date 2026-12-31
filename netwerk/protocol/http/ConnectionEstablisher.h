@@ -57,6 +57,10 @@ class ConnectionEstablisher : public nsITransportEventSink,
                         const EndpointTarget& aTarget, uint32_t aCaps,
                         bool aAllow1918);
 
+  // The callback usually holds a reference to this object. If this returns
+  // false, the callback isn't kept, so that the two don't keep each other
+  // alive. It can have been called already, if a UDP connection couldn't be
+  // activated.
   virtual bool Start(DoneCallback&& aCallback) = 0;
   void SetSecurityCallbacks(nsIInterfaceRequestor* aCallbacks) {
     MutexAutoLock lock(mSecurityCallbacksLock);
@@ -154,7 +158,6 @@ class TCPConnectionEstablisher : public ConnectionEstablisher,
                            bool aSpeculative, bool aAllow1918);
 
   // Starts creating the socket transport + streams, and arms AsyncWait.
-  // If it fails synchronously, the callback is invoked before returning.
   bool Start(DoneCallback&& aCallback) override;
   void ResetSpeculativeFlags() override;
   void Close(nsresult aReason) override;

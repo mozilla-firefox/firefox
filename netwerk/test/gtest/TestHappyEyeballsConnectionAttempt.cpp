@@ -9,6 +9,8 @@
 // real Rust engine stays live, driven via its FFI inputs; an IP-literal origin
 // avoids DNS.
 
+#include <memory>
+
 #include "ConnectionEntry.h"
 #include "ConnectionEstablisher.h"
 #include "HappyEyeballsConnMgrDelegate.h"
@@ -780,6 +782,37 @@ TEST(HappyEyeballsConnectionAttempt, SpeculativeRefusesLocalAddress)
     // Unclaimed speculative attempt: no real transaction, so no retry.
     EXPECT_EQ(h.mDelegate->Count("StartRetryForLocalAddress"), 0);
     EXPECT_GE(h.mDelegate->Count("RemoveConnectionAttempt"), 1);
+  });
+}
+
+// The callback holds a reference to its establisher, so an establisher that
+// couldn't start must drop it. Otherwise neither of them is ever freed.
+TEST(ConnectionEstablisher, FailedStartDropsCallback)
+{
+  EnsureHttpHandler();
+  RunOnSocketThread([]() {
+    NetAddr addr;
+    ASSERT_EQ(addr.InitFromString("10.0.0.2"_ns, 443), NS_OK);
+    RefPtr<nsHttpConnectionInfo> connInfo = new nsHttpConnectionInfo(
+        "10.0.0.2"_ns, 443, ""_ns, ""_ns, nullptr, OriginAttributes(),
+        /*endToEndSSL*/ true);
+    RefPtr<ConnectionEstablisherFactory> factory =
+        new DefaultConnectionEstablisherFactory();
+
+    for (auto type :
+         {ConnectionEstablisherType::TCP, ConnectionEstablisherType::UDP}) {
+      RefPtr<ConnectionEstablisher> establisher =
+          factory->Create(type, connInfo, AsVariant(addr), /*caps*/ 0,
+                          /*speculative*/ true, /*allow1918*/ false);
+      auto token = std::make_shared<bool>(false);
+      EXPECT_FALSE(establisher->Start(
+          [token, establisher](Result<RefPtr<HttpConnectionBase>, nsresult>) {
+            *token = true;
+          }));
+      EXPECT_TRUE(establisher->RefusedForLocalAddress());
+      EXPECT_FALSE(*token) << "the callback must not be called";
+      EXPECT_EQ(token.use_count(), 1) << "the callback must be dropped";
+    }
   });
 }
 

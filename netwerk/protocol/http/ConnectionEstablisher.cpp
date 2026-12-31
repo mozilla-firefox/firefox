@@ -422,11 +422,9 @@ bool ConnectionEstablisher::RefuseIfLocalAddress() {
 
 bool TCPConnectionEstablisher::Start(DoneCallback&& aCallback) {
   mCallback = std::move(aCallback);
-  if (RefuseIfLocalAddress()) {
-    return false;
-  }
-  nsresult rv = CreateAndConfigureSocketTransport();
-  if (NS_FAILED(rv)) {
+  if (RefuseIfLocalAddress() ||
+      NS_FAILED(CreateAndConfigureSocketTransport())) {
+    mCallback = nullptr;
     return false;
   }
 
@@ -767,11 +765,8 @@ UDPConnectionEstablisher::~UDPConnectionEstablisher() {
 bool UDPConnectionEstablisher::Start(DoneCallback&& aCallback) {
   LOG(("UDPConnectionEstablisher::Start %p", this));
   mCallback = std::move(aCallback);
-  if (RefuseIfLocalAddress()) {
-    return false;
-  }
-  nsresult rv = CreateAndConfigureUDPConn();
-  if (NS_FAILED(rv)) {
+  if (RefuseIfLocalAddress() || NS_FAILED(CreateAndConfigureUDPConn())) {
+    mCallback = nullptr;
     return false;
   }
 
