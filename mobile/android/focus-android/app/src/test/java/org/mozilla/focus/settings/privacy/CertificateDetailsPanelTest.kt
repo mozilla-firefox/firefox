@@ -4,34 +4,46 @@
 
 package org.mozilla.focus.settings.privacy
 
-import android.view.View
-import android.view.ViewGroup
-import android.widget.ImageView
-import android.widget.TextView
+import android.os.Looper
 import androidx.appcompat.view.ContextThemeWrapper
-import androidx.core.view.ViewCompat
-import androidx.core.view.isVisible
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import java.security.cert.X509Certificate
 import javax.security.auth.x500.X500Principal
 import mozilla.components.concept.engine.EngineSession
-import mozilla.components.support.ktx.android.content.pixelSizeFor
 import mozilla.components.support.test.any
 import mozilla.components.support.test.robolectric.testContext
 import mozilla.components.support.test.whenever
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.doAnswer
 import org.mockito.Mockito.mock
 import org.mozilla.focus.R
+import org.mozilla.focus.TestFocusApplication
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "en")
+@Config(application = TestFocusApplication::class, qualifiers = "en")
 class CertificateDetailsPanelTest {
+
+    @get:Rule val composeTestRule = createEmptyComposeRule()
 
     private val context = ContextThemeWrapper(testContext, R.style.AppTheme)
 
@@ -43,17 +55,16 @@ class CertificateDetailsPanelTest {
 
     @Test
     fun `GIVEN a website without a QWAC THEN who the certificate was issued to and verified by is shown without the trust mark`() {
-        val panel = createPanel(qwac = null)
+        createPanel(qwac = null)
 
-        assertEquals("www.mozilla.org", panel.text(R.id.site_host))
-        assertTrue(ViewCompat.isAccessibilityHeading(panel.findViewById(R.id.site_host)!!))
-        assertTrue(ViewCompat.isAccessibilityHeading(panel.findViewById(R.id.secure_connection_title)!!))
-        assertEquals("Mozilla Corporation", panel.text(R.id.issued_to_organization))
-        assertEquals("San Francisco", panel.text(R.id.issued_to_locality))
-        assertEquals("United States", panel.text(R.id.issued_to_country))
-        assertEquals("R13", panel.text(R.id.verified_by_issuer))
-        assertFalse(panel.isShown(R.id.qwac_statement))
-        assertFalse(panel.isShown(R.id.eu_trust_mark))
+        node(CertificateDetailsTestTags.SITE_HOST).assertTextEquals("www.mozilla.org").assert(isHeading)
+        node(CertificateDetailsTestTags.SECURE_CONNECTION_TITLE).assert(isHeading)
+        node(CertificateDetailsTestTags.ISSUED_TO_ORGANIZATION).assertTextEquals("Mozilla Corporation")
+        node(CertificateDetailsTestTags.ISSUED_TO_LOCALITY).assertTextEquals("San Francisco")
+        node(CertificateDetailsTestTags.ISSUED_TO_COUNTRY).assertTextEquals("United States")
+        node(CertificateDetailsTestTags.VERIFIED_BY_ISSUER).assertTextEquals("R13")
+        node(CertificateDetailsTestTags.QWAC_STATEMENT).assertDoesNotExist()
+        node(CertificateDetailsTestTags.EU_TRUST_MARK).assertDoesNotExist()
     }
 
     @Test
@@ -64,74 +75,101 @@ class CertificateDetailsPanelTest {
                 issuer = "CN=Qualified CA, O=Qualified Issuer",
             )
 
-        val panel = createPanel(qwac = qwac)
+        createPanel(qwac = qwac)
 
-        assertEquals("The European Commission", panel.text(R.id.issued_to_organization))
-        assertEquals("Qualified Issuer", panel.text(R.id.verified_by_issuer))
-        assertTrue(panel.isShown(R.id.qwac_statement))
-        assertTrue(panel.isShown(R.id.eu_trust_mark))
+        node(CertificateDetailsTestTags.ISSUED_TO_ORGANIZATION).assertTextEquals("The European Commission")
+        node(CertificateDetailsTestTags.VERIFIED_BY_ISSUER).assertTextEquals("Qualified Issuer")
+        node(CertificateDetailsTestTags.QWAC_STATEMENT).assertExists()
+        node(CertificateDetailsTestTags.EU_TRUST_MARK).assertExists()
     }
 
     @Test
     fun `GIVEN a certificate with only a common name THEN the common name is shown as who it was issued to`() {
-        val panel =
-            createPanel(certificate = createCertificate(subject = "CN=www.mozilla.org", issuer = "CN=R13"), qwac = null)
+        createPanel(certificate = createCertificate(subject = "CN=www.mozilla.org", issuer = "CN=R13"), qwac = null)
 
-        assertEquals("www.mozilla.org", panel.text(R.id.issued_to_organization))
-        assertFalse(panel.isShown(R.id.issued_to_locality))
-        assertFalse(panel.isShown(R.id.issued_to_country))
+        node(CertificateDetailsTestTags.ISSUED_TO_ORGANIZATION).assertTextEquals("www.mozilla.org")
+        node(CertificateDetailsTestTags.ISSUED_TO_LOCALITY).assertDoesNotExist()
+        node(CertificateDetailsTestTags.ISSUED_TO_COUNTRY).assertDoesNotExist()
     }
 
     @Test
     fun `GIVEN a certificate without subject or issuer names THEN the issued to and verified by sections are hidden`() {
-        val panel =
-            createPanel(certificate = createCertificate(subject = "DC=example", issuer = "DC=example"), qwac = null)
+        createPanel(certificate = createCertificate(subject = "DC=example", issuer = "DC=example"), qwac = null)
 
-        assertFalse(panel.isShown(R.id.issued_to))
-        assertFalse(panel.isShown(R.id.verified_by))
+        node(CertificateDetailsTestTags.ISSUED_TO).assertDoesNotExist()
+        node(CertificateDetailsTestTags.VERIFIED_BY).assertDoesNotExist()
     }
 
     @Test
     fun `GIVEN a website without a QWAC THEN the drag handle is shown with the default space under it`() {
-        val panel = createPanel(qwac = null)
+        createPanel(qwac = null)
 
-        assertTrue(panel.isShown(R.id.drag_handle))
-        assertEquals(panel.dimension(R.dimen.bottom_sheet_drag_handle_bottom_margin), panel.dragHandleBottomMargin())
+        assertEquals(dimension(R.dimen.bottom_sheet_drag_handle_bottom_margin), dragHandleBottomSpace(), DP_TOLERANCE)
     }
 
     @Test
     fun `GIVEN a website with a QWAC THEN the drag handle has more space under it`() {
-        val panel = createPanel(qwac = certificate)
+        createPanel(qwac = certificate)
 
         assertEquals(
-            panel.dimension(R.dimen.bottom_sheet_drag_handle_bottom_margin_qwac),
-            panel.dragHandleBottomMargin(),
+            dimension(R.dimen.bottom_sheet_drag_handle_bottom_margin_qwac),
+            dragHandleBottomSpace(),
+            DP_TOLERANCE,
+        )
+    }
+
+    @Test
+    fun `WHEN the QWAC status arrives after the panel is shown THEN the QWAC details are shown`() {
+        var deliverQwac: ((X509Certificate?) -> Unit)? = null
+        val engineSession = mock(EngineSession::class.java)
+        doAnswer { invocation ->
+                @Suppress("UNCHECKED_CAST") val callback = invocation.arguments[0] as (X509Certificate?) -> Unit
+                deliverQwac = callback
+                null
+            }
+            .`when`(engineSession)
+            .qwacStatus(any())
+        createPanel(qwacStatusRequest = QwacStatusRequest(engineSession))
+
+        node(CertificateDetailsTestTags.EU_TRUST_MARK).assertDoesNotExist()
+        assertEquals(dimension(R.dimen.bottom_sheet_drag_handle_bottom_margin), dragHandleBottomSpace(), DP_TOLERANCE)
+
+        checkNotNull(deliverQwac).invoke(certificate)
+        composeTestRule.waitForIdle()
+
+        node(CertificateDetailsTestTags.QWAC_STATEMENT).assertExists()
+        node(CertificateDetailsTestTags.EU_TRUST_MARK).assertExists()
+        assertEquals(
+            dimension(R.dimen.bottom_sheet_drag_handle_bottom_margin_qwac),
+            dragHandleBottomSpace(),
+            DP_TOLERANCE,
         )
     }
 
     @Test
     fun `GIVEN a certificate with only an issuer THEN no space is added above who verified it`() {
-        val panel = createPanel(certificate = createCertificate(subject = "DC=example", issuer = "CN=R13"), qwac = null)
+        createPanel(certificate = createCertificate(subject = "DC=example", issuer = "CN=R13"), qwac = null)
 
-        assertFalse(panel.isShown(R.id.issued_to))
-        assertEquals(0, panel.topMargin(R.id.verified_by))
+        node(CertificateDetailsTestTags.ISSUED_TO).assertDoesNotExist()
+        val card = node(CertificateDetailsTestTags.CERTIFICATE_CARD).getUnclippedBoundsInRoot()
+        val verifiedBy = node(CertificateDetailsTestTags.VERIFIED_BY).getUnclippedBoundsInRoot()
+        assertEquals(CARD_VERTICAL_PADDING.value, (verifiedBy.top - card.top).value, DP_TOLERANCE)
     }
 
     @Test
     fun `GIVEN a certificate with a subject and an issuer THEN who verified it is spaced from who it was issued to`() {
-        val panel = createPanel(qwac = null)
+        createPanel(qwac = null)
 
-        assertEquals(
-            panel.context.pixelSizeFor(R.dimen.certificate_details_section_spacing),
-            panel.topMargin(R.id.verified_by),
-        )
+        val issuedTo = node(CertificateDetailsTestTags.ISSUED_TO).getUnclippedBoundsInRoot()
+        val verifiedBy = node(CertificateDetailsTestTags.VERIFIED_BY).getUnclippedBoundsInRoot()
+        assertEquals(SECTION_SPACING.value, (verifiedBy.top - issuedTo.bottom).value, DP_TOLERANCE)
     }
 
     @Test
     fun `THEN the trust mark is at least 64 pixels wide`() {
-        val panel = createPanel(qwac = certificate)
+        createPanel(qwac = certificate)
 
-        assertTrue(panel.findViewById<ImageView>(R.id.eu_trust_mark)!!.layoutParams.width >= 64)
+        assertTrue(node(CertificateDetailsTestTags.EU_TRUST_MARK).fetchSemanticsNode().size.width >= 64)
     }
 
     @Test
@@ -139,7 +177,8 @@ class CertificateDetailsPanelTest {
         var wentBack = 0
         val panel = createPanel(qwac = null, goBack = { wentBack++ })
 
-        panel.findViewById<View>(R.id.details_back)!!.performClick()
+        node(CertificateDetailsTestTags.DETAILS_BACK).performSemanticsAction(SemanticsActions.OnClick)
+        shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals(1, wentBack)
         assertFalse(panel.isShowing)
@@ -167,32 +206,47 @@ class CertificateDetailsPanelTest {
             }
             .`when`(engineSession)
             .qwacStatus(any())
+        return createPanel(QwacStatusRequest(engineSession), certificate, goBack)
+    }
 
-        return CertificateDetailsPanel(
+    private fun createPanel(
+        qwacStatusRequest: QwacStatusRequest,
+        certificate: X509Certificate? = this.certificate,
+        goBack: () -> Unit = {},
+    ): CertificateDetailsPanel =
+        CertificateDetailsPanel(
                 context = context,
-                qwacStatusRequest = QwacStatusRequest(engineSession),
+                qwacStatusRequest = qwacStatusRequest,
                 tabUrl = "https://www.mozilla.org/en-US/",
                 certificate = certificate,
                 goBack = goBack,
             )
-            .also { it.show() }
-    }
+            .also {
+                it.show()
+                shadowOf(Looper.getMainLooper()).idle()
+            }
 
-    private fun CertificateDetailsPanel.text(id: Int) = findViewById<TextView>(id)!!.text.toString()
+    private fun node(tag: String): SemanticsNodeInteraction = composeTestRule.onNodeWithTag(tag, useUnmergedTree = true)
 
-    private fun CertificateDetailsPanel.isShown(id: Int) = findViewById<View>(id)!!.isVisible
+    private fun dimension(id: Int): Float =
+        context.resources.getDimension(id) / context.resources.displayMetrics.density
 
-    private fun CertificateDetailsPanel.topMargin(id: Int) =
-        (findViewById<View>(id)!!.layoutParams as ViewGroup.MarginLayoutParams).topMargin
-
-    private fun CertificateDetailsPanel.dimension(id: Int) = context.pixelSizeFor(id)
-
-    private fun CertificateDetailsPanel.dragHandleBottomMargin() =
-        (findViewById<View>(R.id.drag_handle_bar)!!.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin
+    /** The space under the drag handle bar, in dp: the drag handle's height minus the bar and the space above it. */
+    private fun dragHandleBottomSpace(): Float =
+        (node(PanelDragHandleTestTags.DRAG_HANDLE).getUnclippedBoundsInRoot().height - DRAG_HANDLE_BAR_AND_TOP_SPACE)
+            .value
 
     private fun createCertificate(subject: String, issuer: String): X509Certificate =
         mock(X509Certificate::class.java).also {
             whenever(it.subjectX500Principal).thenReturn(X500Principal(subject))
             whenever(it.issuerX500Principal).thenReturn(X500Principal(issuer))
         }
+
+    private companion object {
+        const val DP_TOLERANCE = 0.5f
+        val CARD_VERTICAL_PADDING = 12.dp
+        val SECTION_SPACING = 16.dp
+        val DRAG_HANDLE_BAR_AND_TOP_SPACE: Dp = 12.dp
+        val isHeading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+    }
 }
