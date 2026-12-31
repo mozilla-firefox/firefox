@@ -101,6 +101,7 @@
 #endif
 
 #ifdef XP_WIN
+#  include <shlwapi.h>
 #  include <userenv.h>
 
 #  include "mozilla/dom/FunctionBinding.h"
@@ -1277,6 +1278,11 @@ bool ChromeUtils::RunInCriticalPolicySection(const GlobalObject&,
   aCallback.Call(aRv, "ChromeUtils.runInCriticalPolicySection",
                  CallbackObject::eRethrowExceptions);
   return true;
+}
+
+/* static */
+bool ChromeUtils::IsWindowsDomainMember(const GlobalObject&) {
+  return ::IsOS(OS_DOMAINMEMBER);
 }
 #endif
 
