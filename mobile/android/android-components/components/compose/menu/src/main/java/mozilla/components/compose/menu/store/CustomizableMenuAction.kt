@@ -38,11 +38,13 @@ sealed interface CustomizableMenuAction : Action {
      *   user removed from the menu.
      * @property hiddenGroupIds Ids of the [items] removed from the menu.
      * @property movedGroupId Id of the menu group the user moved.
+     * @property method How the user moved the menu group.
      */
     data class MenuStructureChanged(
         val items: List<MenuItemsGroup>,
         val hiddenGroupIds: Set<String>,
         val movedGroupId: String,
+        val method: MenuMoveMethod,
     ) : CustomizableMenuAction
 
     /**

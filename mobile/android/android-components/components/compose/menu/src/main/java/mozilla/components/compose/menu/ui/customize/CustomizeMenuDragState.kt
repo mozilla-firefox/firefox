@@ -23,6 +23,7 @@ import mozilla.components.compose.draggable.createListInteractionState
 import mozilla.components.compose.menu.store.CustomizableMenuAction.AttemptedRemovalOfMandatorySection
 import mozilla.components.compose.menu.store.CustomizableMenuState
 import mozilla.components.compose.menu.store.CustomizableMenuStore
+import mozilla.components.compose.menu.store.MenuMoveMethod
 import mozilla.components.compose.menu.ui.customize.CustomizeMenuItemKey.DRAG_BAR
 import mozilla.components.compose.menu.ui.customize.CustomizeMenuItemKey.DROP_AREA
 import mozilla.components.compose.menu.ui.customize.CustomizeMenuItemKey.HIDDEN_TITLE
@@ -249,7 +250,7 @@ internal class MoveGroupsHandler(
         val moved = movedGroups
         draggedGroupId = null
         movedGroups = null
-        if (groupId is String && moved != null) store.saveMove(groups, groupId, moved)
+        if (groupId is String && moved != null) store.saveMove(groups, groupId, moved, MenuMoveMethod.DRAG)
     }
 
     override fun onDragCancel() {

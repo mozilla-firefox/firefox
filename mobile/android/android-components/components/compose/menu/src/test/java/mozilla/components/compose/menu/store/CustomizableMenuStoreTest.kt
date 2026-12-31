@@ -63,7 +63,12 @@ class CustomizableMenuStoreTest {
         val store = CustomizableMenuStore(initialState = initialState)
 
         store.dispatch(
-            MenuStructureChanged(items = groups("b", "a", "d", "c"), hiddenGroupIds = setOf("c"), movedGroupId = "b")
+            MenuStructureChanged(
+                items = groups("b", "a", "d", "c"),
+                hiddenGroupIds = setOf("c"),
+                movedGroupId = "b",
+                method = MenuMoveMethod.DRAG,
+            )
         )
 
         assertEquals(

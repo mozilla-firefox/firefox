@@ -33,6 +33,7 @@ import mozilla.components.compose.menu.store.CustomizableMenuAction.MenuStructur
 import mozilla.components.compose.menu.store.CustomizableMenuAction.Update
 import mozilla.components.compose.menu.store.CustomizableMenuState
 import mozilla.components.compose.menu.store.CustomizableMenuStore
+import mozilla.components.compose.menu.store.MenuMoveMethod
 import mozilla.components.compose.menu.ui.MenuItemIconRes
 import mozilla.components.compose.menu.ui.utils.A11Y_ANNOUNCEMENT_DURATION
 import mozilla.components.lib.state.Middleware
@@ -255,6 +256,7 @@ class CustomizeMenuAccessibilityTest {
                 items = listOf(row("Second"), row("First"), row("Hidden")),
                 hiddenGroupIds = setOf("Hidden"),
                 movedGroupId = "First",
+                method = MenuMoveMethod.ACCESSIBILITY_ACTION,
             ),
             actions.filterIsInstance<MenuStructureChanged>().single(),
         )

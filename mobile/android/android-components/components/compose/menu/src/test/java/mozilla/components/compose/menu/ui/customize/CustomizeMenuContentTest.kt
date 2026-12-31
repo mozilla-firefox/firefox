@@ -53,6 +53,7 @@ import mozilla.components.compose.menu.store.CustomizableMenuAction.AttemptedRem
 import mozilla.components.compose.menu.store.CustomizableMenuAction.MenuStructureChanged
 import mozilla.components.compose.menu.store.CustomizableMenuState
 import mozilla.components.compose.menu.store.CustomizableMenuStore
+import mozilla.components.compose.menu.store.MenuMoveMethod
 import mozilla.components.compose.menu.ui.MenuItemIconRes
 import mozilla.components.lib.state.Middleware
 import mozilla.components.support.test.robolectric.testContext
@@ -855,7 +856,7 @@ class CustomizeMenuContentTest {
     }
 
     @Test
-    fun `WHEN move down is chosen in the sheet THEN the section is moved and saved like the accessibility action AND the sheet is closed`() {
+    fun `WHEN move down is chosen in the sheet THEN the section is moved and saved as moved from the bottom sheet AND the sheet is closed`() {
         val actions = mutableListOf<CustomizableMenuAction>()
         val store =
             setContent(
@@ -877,6 +878,7 @@ class CustomizeMenuContentTest {
                 items = store.state.menuGroups,
                 hiddenGroupIds = emptySet(),
                 movedGroupId = "Shown 1",
+                method = MenuMoveMethod.ACTIONS_SHEET,
             ),
             actions.filterIsInstance<MenuStructureChanged>().single(),
         )

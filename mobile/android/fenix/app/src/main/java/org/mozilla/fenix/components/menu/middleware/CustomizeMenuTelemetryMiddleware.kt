@@ -63,11 +63,19 @@ class CustomizeMenuTelemetryMiddleware : Middleware<CustomizableMenuState, Custo
         when {
             isHidden && !wasHidden ->
                 CustomizeMenu.sectionHidden.record(
-                    CustomizeMenu.SectionHiddenExtra(section = change.movedGroupId, position = position)
+                    CustomizeMenu.SectionHiddenExtra(
+                        section = change.movedGroupId,
+                        position = position,
+                        method = change.method.telemetryName(),
+                    )
                 )
             !isHidden && wasHidden ->
                 CustomizeMenu.sectionUnhidden.record(
-                    CustomizeMenu.SectionUnhiddenExtra(section = change.movedGroupId, position = position)
+                    CustomizeMenu.SectionUnhiddenExtra(
+                        section = change.movedGroupId,
+                        position = position,
+                        method = change.method.telemetryName(),
+                    )
                 )
             else ->
                 CustomizeMenu.sectionReordered.record(
@@ -75,6 +83,7 @@ class CustomizeMenuTelemetryMiddleware : Middleware<CustomizableMenuState, Custo
                         section = change.movedGroupId,
                         position = position,
                         hidden = isHidden,
+                        method = change.method.telemetryName(),
                     )
                 )
         }

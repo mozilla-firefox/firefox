@@ -11567,9 +11567,16 @@ customize_menu:
         description: |
           The position of the section after it was moved, among the sections marked as hidden in the menu. Counted from
           top to bottom, starting at 1, inclusive.
+      method:
+        type: string
+        description: |
+          How the user moved the section. One of: `drag` (dragged it), `bottom_sheet` (chose an action in the bottom
+          sheet shown after long pressing its drag handle) or `accessibility_action` (used a custom action of the
+          section from an accessibility service, like TalkBack).
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2086548
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2097525
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2112111
     data_reviews:
       - https://phabricator.services.mozilla.com/D346487
     data_sensitivity:
@@ -11596,9 +11603,16 @@ customize_menu:
         description: |
           The position of the section after it was moved, among the sections marked as showing in the menu. Counted
           from top to bottom, starting at 1, inclusive.
+      method:
+        type: string
+        description: |
+          How the user moved the section. One of: `drag` (dragged it), `bottom_sheet` (chose an action in the bottom
+          sheet shown after long pressing its drag handle) or `accessibility_action` (used a custom action of the
+          section from an accessibility service, like TalkBack).
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2086548
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2097525
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2112111
     data_reviews:
       - https://phabricator.services.mozilla.com/D346487
     data_sensitivity:
@@ -11632,9 +11646,16 @@ customize_menu:
         description: |
           Whether the section was moved among the sections marked as hidden in the menu (true) or among the ones marked
           as showing in it (false).
+      method:
+        type: string
+        description: |
+          How the user moved the section. One of: `drag` (dragged it), `bottom_sheet` (chose an action in the bottom
+          sheet shown after long pressing its drag handle) or `accessibility_action` (used a custom action of the
+          section from an accessibility service, like TalkBack).
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2086548
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2097525
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2112111
     data_reviews:
       - https://phabricator.services.mozilla.com/D339830
       - https://phabricator.services.mozilla.com/D346487

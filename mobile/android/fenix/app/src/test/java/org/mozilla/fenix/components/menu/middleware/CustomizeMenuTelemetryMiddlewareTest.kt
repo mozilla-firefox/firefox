@@ -16,6 +16,7 @@ import mozilla.components.compose.menu.store.CustomizableMenuAction.ResetToDefau
 import mozilla.components.compose.menu.store.CustomizableMenuAction.Update
 import mozilla.components.compose.menu.store.CustomizableMenuState
 import mozilla.components.compose.menu.store.CustomizableMenuStore
+import mozilla.components.compose.menu.store.MenuMoveMethod
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Rule
 import org.junit.Test
@@ -132,6 +133,46 @@ class CustomizeMenuTelemetryMiddlewareTest {
     }
 
     @Test
+    fun `WHEN the user hides a section from the bottom sheet THEN record that it was hidden and that the bottom sheet was used`() {
+        val store =
+            createStore(
+                shown = listOf(PAGE_CONTROLS_GROUP_ID, TOOLS_GROUP_ID, ACCOUNTS_AND_SETTINGS_GROUP_ID),
+                hidden = listOf(QUIT_GROUP_ID),
+            )
+
+        store.dispatch(
+            structureChanged(
+                shown = listOf(PAGE_CONTROLS_GROUP_ID, ACCOUNTS_AND_SETTINGS_GROUP_ID),
+                hidden = listOf(TOOLS_GROUP_ID, QUIT_GROUP_ID),
+                movedGroupId = TOOLS_GROUP_ID,
+                method = MenuMoveMethod.ACTIONS_SHEET,
+            )
+        )
+
+        assertSectionHiddenRecorded(section = "tools", position = 1, method = "bottom_sheet")
+    }
+
+    @Test
+    fun `WHEN the user unhides a section with an accessibility action THEN record that it was unhidden and that an accessibility action was used`() {
+        val store =
+            createStore(
+                shown = listOf(PAGE_CONTROLS_GROUP_ID, ACCOUNTS_AND_SETTINGS_GROUP_ID),
+                hidden = listOf(TABS_CONTROLS_GROUP_ID, QUIT_GROUP_ID),
+            )
+
+        store.dispatch(
+            structureChanged(
+                shown = listOf(PAGE_CONTROLS_GROUP_ID, ACCOUNTS_AND_SETTINGS_GROUP_ID, TABS_CONTROLS_GROUP_ID),
+                hidden = listOf(QUIT_GROUP_ID),
+                movedGroupId = TABS_CONTROLS_GROUP_ID,
+                method = MenuMoveMethod.ACCESSIBILITY_ACTION,
+            )
+        )
+
+        assertSectionUnhiddenRecorded(section = "tabs_controls", position = 3, method = "accessibility_action")
+    }
+
+    @Test
     fun `WHEN the user moves a section among the shown sections THEN record that it was reordered and its position counted from 1`() {
         val store = createStore(shown = listOf(PAGE_CONTROLS_GROUP_ID, TOOLS_GROUP_ID))
         assertNull(CustomizeMenu.sectionReordered.testGetValue())
@@ -147,6 +188,21 @@ class CustomizeMenuTelemetryMiddlewareTest {
         assertNull(CustomizeMenu.sectionHidden.testGetValue())
         assertNull(CustomizeMenu.sectionUnhidden.testGetValue())
         assertNull(CustomizeMenu.shown.testGetValue())
+    }
+
+    @Test
+    fun `WHEN the user moves a section from the bottom sheet THEN record that it was reordered and that the bottom sheet was used`() {
+        val store = createStore(shown = listOf(PAGE_CONTROLS_GROUP_ID, TOOLS_GROUP_ID))
+
+        store.dispatch(
+            structureChanged(
+                shown = listOf(TOOLS_GROUP_ID, PAGE_CONTROLS_GROUP_ID),
+                movedGroupId = TOOLS_GROUP_ID,
+                method = MenuMoveMethod.ACTIONS_SHEET,
+            )
+        )
+
+        assertSectionReorderedRecorded(section = "tools", position = 1, hidden = false, method = "bottom_sheet")
     }
 
     @Test
@@ -284,40 +340,54 @@ class CustomizeMenuTelemetryMiddlewareTest {
             isCustomized = false,
         )
 
-    private fun structureChanged(shown: List<String>, movedGroupId: String, hidden: List<String> = emptyList()) =
+    private fun structureChanged(
+        shown: List<String>,
+        movedGroupId: String,
+        hidden: List<String> = emptyList(),
+        method: MenuMoveMethod = MenuMoveMethod.DRAG,
+    ) =
         MenuStructureChanged(
             items = groups(*(shown + hidden).toTypedArray()),
             hiddenGroupIds = hidden.toSet(),
             movedGroupId = movedGroupId,
+            method = method,
         )
 
     private fun groups(vararg ids: String) = ids.map { MenuItemsGroup.Row(id = it, items = emptyList()) }
 
-    private fun assertSectionHiddenRecorded(section: String, position: Int) {
+    private fun assertSectionHiddenRecorded(section: String, position: Int, method: String = "drag") {
         val events = CustomizeMenu.sectionHidden.testGetValue()
         assertNotNull(events)
 
         val extras = events.single().extra
         assertEquals(section, extras?.getValue("section"))
         assertEquals(position.toString(), extras?.getValue("position"))
+        assertEquals(method, extras?.getValue("method"))
     }
 
-    private fun assertSectionUnhiddenRecorded(section: String, position: Int) {
+    private fun assertSectionUnhiddenRecorded(section: String, position: Int, method: String = "drag") {
         val events = CustomizeMenu.sectionUnhidden.testGetValue()
         assertNotNull(events)
 
         val extras = events.single().extra
         assertEquals(section, extras?.getValue("section"))
         assertEquals(position.toString(), extras?.getValue("position"))
+        assertEquals(method, extras?.getValue("method"))
     }
 
-    private fun assertSectionReorderedRecorded(section: String, position: Int, hidden: Boolean) {
+    private fun assertSectionReorderedRecorded(
+        section: String,
+        position: Int,
+        hidden: Boolean,
+        method: String = "drag",
+    ) {
         val events = CustomizeMenu.sectionReordered.testGetValue()
         assertNotNull(events)
 
         val extras = events.single().extra
         assertEquals(section, extras?.getValue("section"))
         assertEquals(position.toString(), extras?.getValue("position"))
+        assertEquals(method, extras?.getValue("method"))
         assertEquals(hidden.toString(), extras?.getValue("hidden"))
     }
 

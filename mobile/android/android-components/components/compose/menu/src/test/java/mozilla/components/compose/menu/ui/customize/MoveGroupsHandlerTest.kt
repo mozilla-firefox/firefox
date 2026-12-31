@@ -10,6 +10,7 @@ import mozilla.components.compose.menu.store.CustomizableMenuAction.Init
 import mozilla.components.compose.menu.store.CustomizableMenuAction.MenuStructureChanged
 import mozilla.components.compose.menu.store.CustomizableMenuState
 import mozilla.components.compose.menu.store.CustomizableMenuStore
+import mozilla.components.compose.menu.store.MenuMoveMethod
 import mozilla.components.compose.menu.ui.customize.CustomizeMenuItemKey.DROP_AREA
 import mozilla.components.lib.state.Middleware
 import org.junit.Assert.assertEquals
@@ -47,7 +48,12 @@ class MoveGroupsHandlerTest {
         assertEquals(
             listOf(
                 Init,
-                MenuStructureChanged(items = groups("b", "a", "c"), hiddenGroupIds = setOf("c"), movedGroupId = "b"),
+                MenuStructureChanged(
+                    items = groups("b", "a", "c"),
+                    hiddenGroupIds = setOf("c"),
+                    movedGroupId = "b",
+                    method = MenuMoveMethod.DRAG,
+                ),
             ),
             actions,
         )
@@ -65,7 +71,12 @@ class MoveGroupsHandlerTest {
         assertEquals(
             listOf(
                 Init,
-                MenuStructureChanged(items = groups("b", "a"), hiddenGroupIds = setOf("a"), movedGroupId = "a"),
+                MenuStructureChanged(
+                    items = groups("b", "a"),
+                    hiddenGroupIds = setOf("a"),
+                    movedGroupId = "a",
+                    method = MenuMoveMethod.DRAG,
+                ),
             ),
             actions,
         )
@@ -118,7 +129,12 @@ class MoveGroupsHandlerTest {
         assertEquals(
             listOf(
                 Init,
-                MenuStructureChanged(items = groups("b", "a", "c"), hiddenGroupIds = setOf("c"), movedGroupId = "b"),
+                MenuStructureChanged(
+                    items = groups("b", "a", "c"),
+                    hiddenGroupIds = setOf("c"),
+                    movedGroupId = "b",
+                    method = MenuMoveMethod.DRAG,
+                ),
             ),
             actions,
         )
