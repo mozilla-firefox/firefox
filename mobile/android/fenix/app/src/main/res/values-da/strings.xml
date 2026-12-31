@@ -57,6 +57,8 @@
   <string name="tab_manager_empty_synced_tabs_page_header">Hent faneblade fra alle dine enheder</string>
   <!-- The supplementary text displayed on the synced tabs page when the user is not logged into an account. -->
   <string name="tab_manager_empty_synced_tabs_page_description">Log ind for at håndtere synkroniserede faneblade fra alle dine enheder.</string>
+  <!-- Message displayed on the synced tabs section, displayed when the view is empty because the user is not signed in. Signing in populates the section with the list of tabs open on the user's other devices. -->
+  <string name="tab_manager_empty_synced_tabs_page_description_2">Log ind for at se åbne faneblade fra dine enheder.</string>
   <!-- The action text displayed on the synced tabs page when the user is not logged into an account, prompting the user to sign into their account. When clicked, it takes the user to the account sign-in flow. -->
   <string name="tab_manager_empty_synced_tabs_page_sign_in_cta">Log ind</string>
   <!-- Text for the button used to show all stories -->
@@ -143,6 +145,8 @@
   <string name="home_screen_shortcut_open_new_private_tab_2">Nyt privat faneblad</string>
   <!-- Shortcut action to open Passwords screen -->
   <string name="home_screen_shortcut_passwords">Adgangskoder</string>
+  <!-- Shortcut action to open the app icon selection screen -->
+  <string name="home_screen_shortcut_app_icon">App-ikon</string>
   <!-- Shortcut action to open uninstall survey -->
   <string name="home_screen_shortcut_uninstall_survey">Afinstaller, hvorfor?</string>
   <!--
@@ -155,6 +159,8 @@
   <string name="recent_tabs_show_all">Vis alle</string>
   <!-- Text for button in synced tab card that opens synced tabs tray -->
   <string name="recent_tabs_see_all_synced_tabs_button_text">Vis alle synkroniserede faneblade</string>
+  <!-- Text for the button in Synced tabs banner, displayed on the homepage. Tapping it opens the list of tabs open on the user's other devices. -->
+  <string name="recent_tabs_view_open_tabs_from_other_devices">Vis åbne faneblade fra andre enheder</string>
   <!-- Accessibility description for device icon used for recent synced tab -->
   <string name="recent_tabs_synced_device_icon_content_description">Synkroniseret enhed</string>
   <!-- Text for the dropdown menu to remove a recent synced tab from the homescreen -->
@@ -192,6 +198,8 @@
   <string name="edit_menu_items_extensions_cannot_be_moved_into_more">Udvidelser kan ikke flyttes ind til “Mere”</string>
   <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
   <string name="edit_menu_items_section_cannot_be_empty">Sektion kan ikke være tom</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide an item of the browser menu which cannot be hidden. -->
+  <string name="edit_menu_items_item_cannot_be_hidden">Kan ikke skjule denne menuknap</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
   <string name="browser_menu_section_page_controls">Sideindstillinger</string>
   <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
@@ -293,12 +301,20 @@
   <string name="browser_menu_syncing_paused_caption">Synkronisering sat på pause</string>
   <!-- Browser menu caption label for an authenticated user -->
   <string name="browser_menu_signed_in_caption">Håndter hvad du sikkerhedskopierer og synkroniserer</string>
+  <!-- Browser menu: status label for an authenticated user who has turned on sync on this device -->
+  <string name="browser_menu_sync_on_caption">Synkronisering er slået til</string>
+  <!-- Browser menu: status label for an authenticated user who has turned off sync on this device -->
+  <string name="browser_menu_sync_off_caption">Synkronisering er slået fra</string>
   <!-- Browser menu label that navigates to the Password screen -->
   <string name="browser_menu_passwords">Adgangskoder</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
   <string name="browser_close_main_menu_handlebar_content_description">Luk menu</string>
   <!-- Content description (not visible, used by screen readers, etc.) for the heading of the menu opened from the customize menu screen to preview pending changes. It is read before the menu items. The items are shown for preview only and do nothing when tapped. -->
   <string name="browser_menu_preview_heading_content_description">Forhåndsvisning af menu. Elementer kan ikke aktiveres her.</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the custom menu preview panel. -->
+  <string name="browser_close_custom_menu_preview_handlebar_content_description">Luk forhåndsvisning af tilpasset menu</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the browser options panel. This options panel is displayed in simplified versions of the browser only (known as "custom tabs") and is equivalent to the main menu in the regular browser. -->
+  <string name="browser_custom_tab_menu_handlebar_content_description_2">Luk browserindstillinger</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">Luk menuen tilpasset fanebladsmenu</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -1045,6 +1061,8 @@
   <string name="browser_menu_customize_homepage">Tilpas startside</string>
   <!-- Title for the customize home screen section with sponsored shortcuts. -->
   <string name="customize_toggle_contile">Sponsorerede genveje</string>
+  <!-- Label for the Customize Home preference toggle that shows or hides the Wrexham widget on the homepage. The widget shows matches and scores for the Wrexham AFC football club, which is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”. -->
+  <string name="customize_toggle_wrexham_widget">Wrexham-widget</string>
   <!--
     Wallpapers
 
@@ -1195,12 +1213,24 @@
   <string name="preferences_sync_category">Vælg, hvad der skal synkroniseres</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">Synkroniserede data</string>
+  <!-- Title of the section in account settings that lists the types of data (bookmarks, history, passwords...) the user can choose to sync. These choices only apply to the current device. -->
+  <string name="preferences_category_sync_2">Håndter, hvad der synkroniseres på denne enhed</string>
+  <!-- Body of the sync update banner in account settings. Explains that the user's sync preferences affect only the current device. -->
+  <string name="per_device_sync_notice_message">Dine synkroniseringsvalg gælder nu kun for denne enhed.</string>
+  <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
+  <string name="per_device_sync_notice_learn_more">Læs mere</string>
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
   <string name="preferences_enable_sync_title">Synkroniser denne enhed</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
   <string name="preferences_enable_sync_summary_sync_enabled">Dine data er sikkerhedskopieret og er tilgængelige på synkroniserede enheder.</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is off. It explains where synced data comes from. -->
   <string name="preferences_enable_sync_summary_sync_disabled_2">Bruger data gemt på din konto.</string>
+  <!-- Title of the confirmation dialog for turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_title">Vil du slå synkronisering fra på denne enhed?</string>
+  <!-- Message shown before turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_message">Data på denne enhed vil stoppe med at blive synkroniseret med din konto. Ingen data vil blive slettet.</string>
+  <!-- Button that confirms turning sync off on the current device. -->
+  <string name="preferences_turn_off_sync_dialog_confirm">Slå synkronisering fra</string>
   <!-- Summary for the sync preference category. -->
   <string name="preferences_sync_category_summary">Håndter, hvad som skal synkroniseres til dine tilknyttede enheder</string>
   <!-- Summary for the sync preference category, when user has disabled all synchronisation items. -->
@@ -1616,6 +1646,8 @@
   <string name="create_tab_group_content_description">Opret fanebladsgruppe</string>
   <!-- Text for the tab search bar placeholder -->
   <string name="tab_manager_search_bar_placeholder">Søg i dine faneblade</string>
+  <!-- Text for the tab search bar placeholder when searching open private tabs -->
+  <string name="tab_manager_search_bar_placeholder_private">Søg i dine private faneblade</string>
   <!-- Text shown in the menu to view recently closed tabs -->
   <string name="tab_tray_menu_recently_closed">Nyligt lukkede faneblade</string>
   <!-- Text shown in the menu to select all tabs. -->
@@ -1710,6 +1742,8 @@
   <string name="create_tab_group_form_default_name">Gruppe %d</string>
   <!-- Label for the tab group name field in the bottom sheet to create or edit a tab group. -->
   <string name="create_tab_group_name_label">Navn</string>
+  <!-- Create or edit tab group: Accessibility label for the set of color options that the user can pick from to assign to the tab group. -->
+  <string name="create_tab_group_color_label">Farve</string>
   <!-- Title for adding more tabs to a tab group. -->
   <string name="add_to_tab_group_title">Føj til</string>
   <!-- Content Description for closing the "Add to Tab Group" panel. -->
@@ -1777,6 +1811,8 @@
     when tapped, tabs are displayed in an expanded grid or list view, taking up the full screen.
   -->
   <string name="tab_groups_strip_expand_group_content_description">Udvid for at vise faneblade i fuld skærm</string>
+  <!-- Content description (not visible, for screen readers etc.) for a tab's icon in the tab bar (which lists all the open tabs in the group). Tapping it switches to the corresponding tab. %1$s is the page title, or its URL when the page has no title (e.g. for the homepage, it would read "Homepage tab"). -->
+  <string name="tab_groups_strip_tab_content_description">%1$s-faneblad</string>
   <!-- Text shown on the edit button for a tab group on the three dot menu -->
   <string name="tab_group_three_dot_menu_edit">Rediger</string>
   <!-- Text shown on the ungroup button for a tab group on the three dot menu -->
@@ -2652,8 +2688,12 @@
   <string name="preference_summary_delete_browsing_data_on_quit_2">Sletter automatisk browserdata, når du vælger \"Afslut\" i hovedmenuen</string>
   <!-- Title text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_title">Tidsinterval der skal slettes</string>
+  <!-- Title of the confirmation dialog shown when the user deletes history. The dialog lets users pick a time range to delete. -->
+  <string name="delete_history_prompt_title_2">Slet historik?</string>
   <!-- Body text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_body_2">Fjerner historik (herunder historik synkroniseret fra andre enheder)</string>
+  <!-- Message of the confirmation dialog shown when the user deletes history. History is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="delete_history_prompt_body_3">Dette sletter historik fra %s, herunder historik synkroniseret med andre enheder.</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->
   <string name="delete_history_prompt_button_last_hour">Den sidste time</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for today and yesterday. -->
@@ -2662,6 +2702,8 @@
   <string name="delete_history_prompt_button_everything">Alt</string>
   <!-- Dialog message to the user asking to delete browsing data. %s is the name of the app (for example "Firefox"). -->
   <string name="delete_browsing_data_prompt_message_3">%s sletter de valgte browserdata.</string>
+  <!-- Message of the confirmation dialog shown when the user deletes the browsing data selected in the "Delete browsing data" settings. -->
+  <string name="delete_browsing_data_prompt_message_4">Slet valgte browsing-data?</string>
   <!-- Text for the cancel button for the data deletion dialog -->
   <string name="delete_browsing_data_prompt_cancel">Annuller</string>
   <!-- Text for the allow button for the data deletion dialog -->
@@ -2714,6 +2756,8 @@
   <string name="sign_out_dialog_title">Log ud af din konto?</string>
   <!-- Body of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_message">Synkroniserede data forbliver gemt på din konto.</string>
+  <!-- Message of the confirmation dialog shown when the user signs out of their account. %s is the name of the app (for example "Firefox"). -->
+  <string name="sign_out_dialog_message_2">%s stopper synkroniseringen af denne enhed med din konto. Dine browsing-data forbliver på denne enhed.</string>
   <!-- Text for the primary action button of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_confirm_button">Log ud</string>
   <!-- Option to continue signing out of account shown in confirmation dialog to sign out of account -->
@@ -2745,6 +2789,8 @@
   </plurals>
   <!-- Text shown on the trackers blocked card when no trackers have been blocked yet -->
   <string name="trackers_blocked_empty">Du er beskyttet</string>
+  <!-- Blocked trackers badge: Option displayed if the user long-presses the badge. Tapping it removes the badge (hides it from view). Screen readers also use it to describe the long press, as in “Double tap and hold to Remove”. -->
+  <string name="trackers_blocked_menu_item_remove">Fjern</string>
   <!-- Text shown below the trackers blocked card with typing animation -->
   <string name="help_catch_trackers">Hjælp med at fange sporings-mekanismer</string>
   <!-- Preference for enhanced tracking protection for the standard protection settings -->
@@ -3082,6 +3128,8 @@
   <string name="saved_login_hide_password">Skjul adgangskode</string>
   <!-- Message displayed in biometric prompt displayed for authentication before allowing users to view their passwords -->
   <string name="logins_biometric_prompt_message_2">Lås op for at se dine gemte adgangskoder</string>
+  <!-- Message displayed in the authentication prompt shown, asking the user to unlock the device in order to use autofill with saved passwords. -->
+  <string name="logins_biometric_prompt_autofill_message">Lås op for at bruge gemte adgangskoder</string>
   <!-- Button for unlocking logins on the biometric lock screen -->
   <string name="logins_biometric_unlock_button">Lås op</string>
   <!-- Button for leaving logins on the biometric lock screen -->
@@ -3108,6 +3156,12 @@
   <string name="saved_logins_menu_dropdown_chevron_icon_content_description_2">Menuen sorter adgangskoder</string>
   <!-- Label for button to import passwords from file. -->
   <string name="passwords_import_menu_button">Importer fra fil</string>
+  <!-- Snackbar message shown when password import finished successfully -->
+  <string name="passwords_import_snackbar_success">Importen er gennemført</string>
+  <!-- Snackbar message shown when password import fails (general error, no specific reason provided) -->
+  <string name="passwords_import_snackbar_failure_general">Kunne ikke importere adgangskoder. Prøv igen.</string>
+  <!-- Snackbar message shown when password import fails when the format of the import file is not supported -->
+  <string name="passwords_import_snackbar_failure_unsupported_type">Kunne ikke importere adgangskoder. Filformatet understøttes ikke.</string>
   <!--
     Email Masks
 
@@ -3195,6 +3249,8 @@
   <string name="ip_protection_menu_paused">Sat på pause</string>
   <!-- Badge label shown in the menu item when the browser VPN has an error -->
   <string name="ip_protection_menu_error">Fejl</string>
+  <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it. Tapping the badge opens the VPN settings screen. -->
+  <string name="ip_protection_menu_try_vpn_cta_2">Prøv den</string>
   <!-- Badge label shown in the VPN menu item when the user is eligible for the feature but needs to authenticate / authorize to enable it -->
   <string name="ip_protection_menu_try_vpn_cta">Prøv den gratis</string>
   <!-- Content description for the chevron button that opens the browser VPN settings screen -->
@@ -3351,6 +3407,8 @@
   <string name="credit_cards_delete_card_button">Slet kort</string>
   <!-- The text for the confirmation message of "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_confirmation_2">Slet kort?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved payment card. This card is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="credit_cards_delete_dialog_confirmation_3">Slet dette kort fra %s på alle dine synkroniserede enheder?</string>
   <!-- The text for the positive button on "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_button">Slet</string>
   <!-- The title for the "Save" menu item for saving a credit card -->
@@ -3389,6 +3447,8 @@
   <string name="automotive_authentication_setup_dialog_set_up_now">Indstil nu</string>
   <!-- Secondary button of the dialog shown on Android Automotive OS (in cars). Tapping closes the dialogue and cancels the action that triggered the dialogue. -->
   <string name="automotive_authentication_setup_dialog_cancel">Annuller</string>
+  <!-- Title of the authentication prompt shown on Android Automotive OS (in cars) before allowing users to sign in to their account, which syncs their saved passwords and payment methods to the car -->
+  <string name="automotive_authentication_sign_in_prompt_title">Lås op for at logge ind</string>
   <!-- Title of PIN verification dialog to direct users to re-enter their device credentials to access their credit cards -->
   <string name="credit_cards_biometric_prompt_message_pin">Lås din enhed op</string>
   <!-- Message displayed in biometric prompt for authentication, before allowing users to use their stored payment method information -->
@@ -3463,6 +3523,8 @@
   <string name="addresses_cancel_button">Annuller</string>
   <!-- The title for the "Delete address" confirmation dialog -->
   <string name="addressess_confirm_dialog_message_2">Slet denne adresse?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved address. The address is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="addresses_confirm_dialog_message_3">Slet denne adresse fra %s på alle dine synkroniserede enheder?</string>
   <!-- The text for the positive button on "Delete address" dialog -->
   <string name="addressess_confirm_dialog_ok_button">Slet</string>
   <!-- The text for the negative button on "Delete address" dialog -->
@@ -3531,6 +3593,8 @@
   <string name="browser_menu_remove_from_shortcuts">Fjern fra genveje</string>
   <!-- Message in delete confirmation dialog for password -->
   <string name="login_deletion_confirmation_2">Er du sikker på, at du vil slette denne adgangskode?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved password. The password is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="login_deletion_confirmation_3">Slet denne adgangskode fra %s på alle dine synkroniserede enheder?</string>
   <!-- The page title for editing a saved password. -->
   <string name="edit_2">Rediger adgangskode</string>
   <!-- The page title for adding new password. -->
@@ -3565,6 +3629,8 @@
   <string name="synced_tabs_reauth">Godkend igen.</string>
   <!-- Text displayed when user has disabled tab syncing in Firefox Sync Account -->
   <string name="synced_tabs_enable_tab_syncing">Aktiver synkronisering af faneblade.</string>
+  <!-- Message on the synced tabs page of the tabs tray, shown when the user has turned off tab syncing on this device. -->
+  <string name="synced_tabs_tab_syncing_off">Synkronisering af faneblade er slået fra.</string>
   <!-- Text displayed when user has no tabs that have been synced -->
   <string name="synced_tabs_no_tabs" tools:ignore="BrandUsage">Du har ikke nogen faneblade åbne i Firefox på dine andre enheder.</string>
   <!-- Text displayed in the synced tabs screen when a user is not signed in to Firefox Sync describing Synced Tabs -->
@@ -3589,6 +3655,8 @@
   -->
   <string name="homepage_shortcuts_show_all_content_description">Vis alle genveje</string>
   <!--
+    Top Sites
+
     Label for the button in the shortcuts home screen section that expands the section to show
     every shortcut.
   -->
@@ -4092,6 +4160,66 @@
     <item quantity="one">%1$d forsøg på sporing blokeret denne uge</item>
     <item quantity="other">%1$d forsøg på sporing blokeret denne uge</item>
   </plurals>
+  <plurals name="trackers_blocked_panel_num_trackers_blocked_last_30_days">
+    <!--
+      Text for displaying the number of trackers blocked in the last 30 days in the trackers blocked panel. Tapping it opens the protections dashboard.
+      %1$d is the number of trackers blocked in the last 30 days.
+    -->
+    <item quantity="one">%1$d forsøg på sporing blokeret i de seneste 30 dage</item>
+    <item quantity="other">%1$d forsøg på sporing blokeret i de seneste 30 dage</item>
+  </plurals>
+  <!-- Protections dashboard - Header displayed next to the back arrow button. Only shown in the detailed view for a tracker category. Indicates the user can tap the arrow to go back to the dashboard. -->
+  <string name="protections_dashboard_title">Oversigt over beskyttelse</string>
+  <!--
+    Protections dashboard - Category details (empty state). Message displayed no tracker domains have been recorded yet for the category the user selected.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_tracker_category_no_details">%1$s registrerer nu de domæner, hvor sporings-mekanismer er blokeret. Du kan se dem her, mens du browser.</string>
+  <!--
+    Protections dashboard - Category details (empty state) for fingerprinters. Message displayed when no domains of known fingerprinters have been recorded. Domains of suspected fingerprinters are never recorded, but they are included in the number of blocked fingerprinters.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_fingerprinters_no_details">Her viser %1$s domænerne for kendte fingerprinters, der blokeres. Mistænkte fingerprinters tælles, men deres domæner registreres ikke.</string>
+  <plurals name="protections_dashboard_blocked_cross_site_cookies">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cross-site tracking cookies.
+      %1$d is the number of blocked cross-site tracking cookies.
+    -->
+    <item quantity="one">Blokeret %1$d sporings-cookie på tværs af websteder</item>
+    <item quantity="other">Blokeret %1$d sporings-cookies på tværs af websteder</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_social_media_trackers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked social media trackers.
+      %1$d is the number of blocked social media trackers.
+    -->
+    <item quantity="one">Blokeret %1$d sporing via sociale medier</item>
+    <item quantity="other">Blokeret %1$d sporinger via sociale medier</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_fingerprinters">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked fingerprinters.
+      %1$d is the number of blocked fingerprinters.
+    -->
+    <item quantity="one">Blokeret %1$d fingerprinter</item>
+    <item quantity="other">Blokeret %1$d fingerprinters</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_tracking_content">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked tracking content.
+      %1$d is the number of blocked tracking content items.
+    -->
+    <item quantity="one">Blokeret %1$d sporings-indhold</item>
+    <item quantity="other">Blokeret %1$d sporings-indhold</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_cryptominers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cryptominers.
+      %1$d is the number of blocked cryptominers.
+    -->
+    <item quantity="one">Blokeret %1$d cryptominer</item>
+    <item quantity="other">Blokeret %1$d cryptominers</item>
+  </plurals>
   <!--
     Description text for a dialog confirming whether the user wants to delete all data for current site.
     %s is a placeholder for the base domain of website.
@@ -4116,6 +4244,8 @@
   <string name="connection_security_panel_verified_by">Bekræftet af %s</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the protections dashboard to the bottom of the screen and close it. -->
   <string name="tracker_protections_dashboard_close_handlebar_content_description">Luk oversigt</string>
+  <!-- Button in the protections dashboard. Tapping it opens a screen where the user can confirm they want to delete all past cookies and site data. -->
+  <string name="tracker_protections_dashboard_clear_cookies_and_site_data">Ryd cookies og websteds-data</string>
   <!--
     Text for the connection security panel when the site uses a QWAC.
     %s is a placeholder for the organization for which the certificate was issued.
@@ -4603,6 +4733,35 @@
   <string name="terms_of_use_prompt_body_line_two_alternative" tools:ignore="UnusedResources">Du kan læse mere %1$s.</string>
   <!-- Link text for terms_of_use_prompt_body_line_two_alternative that links to a site with more information about the Terms of Use -->
   <string name="terms_of_use_prompt_body_line_two_alternative_link" tools:ignore="UnusedResources">her</string>
+  <!--
+    Sports widget
+
+    Name of the football club shown in the Wrexham widget header, the Wrexham wallpapers section title and the title of shared match pages. Wrexham AFC is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”.
+  -->
+  <string name="wrexham_afc_team_name">Wrexham AFC</string>
+  <!--
+    Title of the sports widget, displayed when the user is being onboarded to the wrexham widget.
+    %1$s is the team name (for example, "Wrexham AFC")..
+  -->
+  <string name="wrex_widget_onboarding_title">Hold øje med %1$s</string>
+  <!--
+    Body of the sports widget, displayed when the user is being onboarded to the Wrexham widget.
+    Includes results, live scores for the Wrexham AFC club.
+  -->
+  <string name="wrex_widget_onboarding_description">Få direkte kampopdateringer og meget mere.</string>
+  <!-- Label for the button in the Wrexham sports widget. -->
+  <string name="wrex_widget_get_started">Kom i gang</string>
+  <!--
+    Title of the sports widget, displayed when the current season is over and there are no upcoming matches. Similar to the expression
+    "until next time" used at the end of a show, it uses playful language and the match "kick-off" reference to convey that the widget will be
+    back with matches and standings when the next season starts.
+  -->
+  <string name="wrex_widget_offboarding_title">Indtil næste kickoff</string>
+  <!--
+    Body of the sports widget, displayed when the current season is over and there are no upcoming matches. Conveys the user should come back
+    later for match information (when the next season starts).
+  -->
+  <string name="wrex_widget_offboarding_description">Kom tilbage senere for den næste kamp</string>
   <!-- Label shown on the sports widget scoreboard when a match is currently being played live. -->
   <string name="wrex_widget_match_live">LIVE</string>
   <!-- Label shown on the sports widget match status badge when the start of a match has been delayed. -->
@@ -4625,6 +4784,8 @@
   <string name="wrex_widget_wallpapers">Baggrunde</string>
   <!-- Sports widget menu item to remove the widget from the homepage. -->
   <string name="wrex_widget_remove_widget">Fjern widget</string>
+  <!-- Label shown on sports widget button to open the full calendar on the league webpage. -->
+  <string name="wrex_widget_full_calendar">Samlet spilleplan</string>
   <!-- Title used when sharing the team's matches page from the sports widget. %1$s is the app name (for example, "Firefox") and %2$s is the team name (for example, "Wrexham AFC"). -->
   <string name="wrex_widget_share_title">%1$s - %2$s</string>
   <!-- Sports widget match status label shown at full-time (abbreviated) - indicates the match has ended, after regulation and extra time have been played -->
@@ -4750,6 +4911,12 @@
   <string name="lens_opt_out_description">Vælg et billede, eller brug dit kamera til at få resultater med Google Lens.</string>
   <!-- Text of the link in the first-run Google Lens bottom sheet that opens the Search settings page -->
   <string name="lens_opt_out_settings_link">Indstillinger for Google Lens</string>
+  <!-- Button in Google Lens panel (first run). Tapping it confirms the user wants to proceed with Google Lens, which closes the panel and opens the camera app on the device. -->
+  <string name="lens_opt_out_try_google_lens_button">Prøv Google Lens</string>
+  <!-- Button in the Google Lens panel (first run). Tapping it dismisses the Google Lens panel and opens the QR code scanner instead. -->
+  <string name="lens_opt_out_scan_qr_code_button">Skan en QR-kode</string>
+  <!-- Button in Google Lens panel (first run). Indicates the user wants to access the QR code scanner as the default option, instead of Google Lens. Tapping it dismisses the panel, turns Google Lens off for the user, and opens the QR code scanner (the QR scanner will open by default in future runs). -->
+  <string name="lens_opt_out_always_use_qr_scanner_button">Brug altid QR-kodeskanner</string>
   <!-- Button in the first-run Google Lens bottom sheet that dismisses it and starts the camera -->
   <string name="lens_opt_out_try_it_now_button">Prøv det nu</string>
   <!-- Button in the first-run Google Lens bottom sheet that leaves Google Lens without using it -->

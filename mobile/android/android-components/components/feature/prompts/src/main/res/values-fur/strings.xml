@@ -166,6 +166,10 @@
   <string name="mozac_feature_prompts_save_payment_method_prompt_title">Salvâ chest metodi di paiament?</string>
   <!-- Title of dialog to update stored credit card information in the user's account -->
   <string name="mozac_feature_prompts_update_payment_method_prompt_title">Inzornâ chest metodi di paiament?</string>
+  <!-- Body of the dialog to confirm saving or updating credit card information when the "Save security codes" toggle is on. %s is the name of the app (for example "Firefox"). -->
+  <string name="mozac_feature_prompts_save_payment_method_prompt_body_with_security_code">%s al cifre il numar de cjarte e il codiç di sigurece par podê paiâ cun plui rapiditât in futûr.</string>
+  <!-- Body of the dialog to confirm saving or updating credit card information when the "Save security codes" toggle is off. %s is the name of the app (for example "Firefox"). -->
+  <string name="mozac_feature_prompts_save_payment_method_prompt_body_without_security_code">%s al cifre il numar de cjarte par podê paiâ cun plui rapiditât in futûr.</string>
   <!--
     Address Autofill
 

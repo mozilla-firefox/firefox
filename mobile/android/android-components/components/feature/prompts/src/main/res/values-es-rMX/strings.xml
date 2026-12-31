@@ -70,7 +70,7 @@
   <!-- Leave button of the dialog shown when a user is leaving a website and there is still data not saved yet, this indicates that the user wants to leave in the website. -->
   <string name="mozac_feature_prompts_before_unload_leave">Abandonar el sitio</string>
   <!-- Message shown when a site wants to create a passkey for a related domain. %1$s is the requesting site, %2$s is the related domain the passkey is for. -->
-  <string name="webauthn_related_origin_create_message">%1$s quiere crear una clave de acceso para %2$s.</string>
+  <string name="webauthn_related_origin_create_message">%1$s quiere crear una llave de acceso para %2$s.</string>
   <!-- Message shown when a site wants to use a passkey from a related domain. %1$s is the requesting site, %2$s is the related domain the passkey is for. -->
   <string name="webauthn_related_origin_use_message">%1$s quiere usar una llave de acceso para %2$s.</string>
   <!-- Continue button label for WebAuthn related origin prompt. -->
@@ -112,7 +112,7 @@
   <!-- Header for the select password prompt to allow users to fill a form with a saved password -->
   <string name="mozac_feature_prompts_saved_logins_2">Contraseñas guardadas</string>
   <!-- Content description for the suggest strong password prompt to allow users to fill a form with a suggested strong password -->
-  <string name="mozac_feature_prompts_suggest_strong_password_content_description">Sugerir una contraseña fuerte</string>
+  <string name="mozac_feature_prompts_suggest_strong_password_content_description">Sugerir una contraseña segura</string>
   <!-- Header for the suggest strong password prompt to allow users to fill a form with a suggested strong password -->
   <string name="mozac_feature_prompts_suggest_strong_password_2">Usar una contraseña segura</string>
   <!-- Title for using the suggest strong password confirmation dialog. %1$s will be replaced with the generated password -->
@@ -154,6 +154,8 @@
   <string name="mozac_feature_prompts_collapse_credit_cards_content_description_2">Contraer tarjetas guardadas</string>
   <!-- Option in the expanded select card prompt that links to cards settings. -->
   <string name="mozac_feature_prompts_manage_credit_cards_2">Administrar tarjetas</string>
+  <!-- Text in the select credit card prompt that indicates the security code for a credit card was saved. -->
+  <string name="mozac_feature_prompts_credit_card_security_code_saved">CVV guardado</string>
   <!-- Text for the title of a save credit card dialog. -->
   <string name="mozac_feature_prompts_save_credit_card_prompt_title">¿Guardar esta tarjeta de forma segura?</string>
   <!-- Text for the title of an update credit card dialog. -->

@@ -57,6 +57,8 @@
   <string name="tab_manager_empty_synced_tabs_page_header">Sæktu flipa úr hvaða tæki sem er</string>
   <!-- The supplementary text displayed on the synced tabs page when the user is not logged into an account. -->
   <string name="tab_manager_empty_synced_tabs_page_description">Skráðu þig inn til að stýra samstilltum flipum úr öllum tækjunum þínum.</string>
+  <!-- Message displayed on the synced tabs section, displayed when the view is empty because the user is not signed in. Signing in populates the section with the list of tabs open on the user's other devices. -->
+  <string name="tab_manager_empty_synced_tabs_page_description_2">Skráðu þig inn til að skoða opna flipa úr tækjunum þínum.</string>
   <!-- The action text displayed on the synced tabs page when the user is not logged into an account, prompting the user to sign into their account. When clicked, it takes the user to the account sign-in flow. -->
   <string name="tab_manager_empty_synced_tabs_page_sign_in_cta">Skrá inn</string>
   <!-- Text for the button used to show all stories -->
@@ -143,6 +145,8 @@
   <string name="home_screen_shortcut_open_new_private_tab_2">Nýr huliðsflipi</string>
   <!-- Shortcut action to open Passwords screen -->
   <string name="home_screen_shortcut_passwords">Lykilorð</string>
+  <!-- Shortcut action to open the app icon selection screen -->
+  <string name="home_screen_shortcut_app_icon">Forritstákn</string>
   <!-- Shortcut action to open uninstall survey -->
   <string name="home_screen_shortcut_uninstall_survey">Af hverju að fjarlægja þetta?</string>
   <!--
@@ -155,6 +159,8 @@
   <string name="recent_tabs_show_all">Birta allt</string>
   <!-- Text for button in synced tab card that opens synced tabs tray -->
   <string name="recent_tabs_see_all_synced_tabs_button_text">Sjá alla samstillta flipa</string>
+  <!-- Text for the button in Synced tabs banner, displayed on the homepage. Tapping it opens the list of tabs open on the user's other devices. -->
+  <string name="recent_tabs_view_open_tabs_from_other_devices">Skoða opna flipa úr öðrum tækjum</string>
   <!-- Accessibility description for device icon used for recent synced tab -->
   <string name="recent_tabs_synced_device_icon_content_description">Samstillt tæki</string>
   <!-- Text for the dropdown menu to remove a recent synced tab from the homescreen -->
@@ -184,6 +190,32 @@
     Label for popup button that appears when long-pressing the main menu. Tapping it allows the user to customize the main menu layout.
   -->
   <string name="customize_menu">Sérsníða valmynd</string>
+  <!-- Alert message shown in the "Customize menu" screen when the user tries to hide a menu section which cannot be hidden. -->
+  <string name="customize_menu_cannot_hide_section">Ekki er hægt að fela þennan hluta</string>
+  <!-- Title of the screen where the user chooses which items of a menu section are shown in the menu and in which order. -->
+  <string name="edit_menu_items">Breyta valmyndaratriðum</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide the last item shown in a menu section, which would leave the section empty. -->
+  <string name="edit_menu_items_section_cannot_be_empty">Hlutinn má ekki vera tómur</string>
+  <!-- Alert message shown in the "Edit menu items" screen when the user tries to hide an item of the browser menu which cannot be hidden. -->
+  <string name="edit_menu_items_item_cannot_be_hidden">Ekki er hægt að fela þennan valmyndarhnapp</string>
+  <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Back, Forward, Share and Refresh buttons. Read aloud after "Section", followed by the button names ("Section “Page controls”: Back, Forward, Share, Refresh"). -->
+  <string name="browser_menu_section_page_controls">Síðustýringar</string>
+  <!-- Customize menu screen - Accessibility description - name of the menu section that groups the page tools (Bookmark page, Find in page, Desktop site, Extensions, etc.). Read aloud after "Section", followed by the tool names ("Section “Tools”: Bookmark page, Find in page…"). -->
+  <string name="browser_menu_section_tools">Verkfæri</string>
+  <!-- Customize menu screen - Accessibility description - name of the menu section that groups the History, Bookmarks, Downloads and Passwords items. Read aloud after "Section", followed by the item names ("Section “Library”: History, Bookmarks, Downloads, Passwords"). -->
+  <string name="browser_menu_section_library">Safn</string>
+  <!-- Customize menu screen - Accessibility description - name of the menu section that groups the Sign in and Settings items. Read aloud after "Section", followed by the item names ("Section “Accounts and settings”: Sign in, Settings"). -->
+  <string name="browser_menu_section_accounts_and_settings">Reikningar og stillingar</string>
+  <!-- Customize menu screen - Accessibility description - name of the menu section that groups the New tab and New private tab actions. Read aloud after "Section", followed by the action names ("Section “New tab”: New tab, New private tab"). -->
+  <string name="browser_menu_section_new_tab">Nýr flipi</string>
+  <!-- Title of the dialog shown when resetting the menu to its default layout (removing all user customizations) -->
+  <string name="menu_customize_reset_dialog_title">Endurstilla á sjálfgefna valmynd?</string>
+  <!-- Message of the dialog shown when resetting the menu to its default layout (removing all user customizations) -->
+  <string name="menu_customize_reset_dialog_message">Þetta fjarlægir sérstillingar og er ekki hægt að afturkalla.</string>
+  <!-- Primary button on the menu reset dialog. Tapping it removes all user customizations. -->
+  <string name="menu_customize_reset_dialog_reset">Endurstilla</string>
+  <!-- Secondary button on the menu reset dialog. Tapping it cancels the reset process and preserves all user-made customizations. -->
+  <string name="menu_customize_reset_dialog_cancel">Hætta við</string>
   <!-- Content description (not visible, for screen readers etc.): Navigate backward (browsing history) -->
   <string name="browser_menu_back">Til baka</string>
   <!-- Content description (not visible, for screen readers etc.): Navigate forward (browsing history) -->
@@ -211,6 +243,10 @@
   <string name="browser_menu_no_extensions_installed_description">Engir forritsaukar virkir</string>
   <!-- The description of the browser menu appears when the user hasn't installed any extensions and there are recommended extensions. -->
   <string name="browser_menu_try_a_recommended_extension_description">Prófaðu ráðlagðan forritsauka</string>
+  <!-- In the browser menu: Message under the Extensions menu item, displayed when one or more extensions have updates that require approving changes to their permission settings. %1$s is a comma-separated list of one or more extension names. -->
+  <string name="browser_menu_extensions_review_update_description">Fara yfir uppfærslu fyrir %1$s</string>
+  <!-- In the browser menu: Message under an extension name, displayed when the update requires approving changes to extension settings. -->
+  <string name="browser_menu_extension_review_update_description">Farðu yfir stillingar til að uppfæra</string>
   <!-- Browser menu button that opens account settings -->
   <string name="browser_menu_account_settings">Upplýsingar um reikning</string>
   <!-- Browser menu button that opens the settings menu -->
@@ -263,10 +299,20 @@
   <string name="browser_menu_syncing_paused_caption">Hlé gert á samstillingu</string>
   <!-- Browser menu caption label for an authenticated user -->
   <string name="browser_menu_signed_in_caption">Stýrðu öryggisafritum og samstillingu</string>
+  <!-- Browser menu: status label for an authenticated user who has turned on sync on this device -->
+  <string name="browser_menu_sync_on_caption">Kveikt er á samstillingu</string>
+  <!-- Browser menu: status label for an authenticated user who has turned off sync on this device -->
+  <string name="browser_menu_sync_off_caption">Slökkt er á samstillingu</string>
   <!-- Browser menu label that navigates to the Password screen -->
   <string name="browser_menu_passwords">Lykilorð</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the main menu at the bottom of the screen. -->
   <string name="browser_close_main_menu_handlebar_content_description">Loka valmynd</string>
+  <!-- Content description (not visible, used by screen readers, etc.) for the heading of the menu opened from the customize menu screen to preview pending changes. It is read before the menu items. The items are shown for preview only and do nothing when tapped. -->
+  <string name="browser_menu_preview_heading_content_description">Forskoðun á valmynd. Ekki er hægt að virkja atriði hér.</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the custom menu preview panel. -->
+  <string name="browser_close_custom_menu_preview_handlebar_content_description">Loka forskoðun á sérsniðinni valmynd</string>
+  <!-- Content description (not visible, for screen readers etc.) for the handle that can be dragged or double-tapped to close the browser options panel. This options panel is displayed in simplified versions of the browser only (known as "custom tabs") and is equivalent to the main menu in the regular browser. -->
+  <string name="browser_custom_tab_menu_handlebar_content_description_2">Loka valkostum vafrans</string>
   <!-- Content description (not visible, for screen readers etc.) for bottom sheet handlebar custom tab menu. -->
   <string name="browser_custom_tab_menu_handlebar_content_description">Loka spjaldi valmyndar fyrir sérsniðna flipa</string>
   <!-- URL bar indicator shown on a cached version of the website, when the tab is reloading, but the content is not live yet -->
@@ -289,6 +335,8 @@
   <string name="browser_menu_webcompat_reporter_2">Tilkynna bilað vefsvæði</string>
   <!-- Browser menu label for adding a tab to a tab group -->
   <string name="browser_menu_add_to_tab_group">Bæta við hóp</string>
+  <!-- Browser menu label for moving a tab to a tab group -->
+  <string name="browser_menu_move_to_tab_group">Færa í hóp</string>
   <!-- Browser menu label that is displayed when the current page has been translated by the translation feature. -->
   <string name="browser_menu_translated">Þýtt</string>
   <!-- Browser menu label for the print feature -->
@@ -305,6 +353,14 @@
   <string name="browser_menu_default_banner_title">Gerðu %1$s sjálfgefið</string>
   <!-- Label text within the set as default banner -->
   <string name="browser_menu_default_banner_subtitle_2">Hraður, persónulegur og hannaður fyrir þig.</string>
+  <!-- Button in the banner prompting the user to set Firefox as their default browser (tapping it sets the app as default browser on the device) -->
+  <string name="browser_menu_default_banner_button">Gera sjálfgefið</string>
+  <!-- Title text in a banner displayed within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_title">Valmynd sem hentar þér</string>
+  <!-- Subtext in a banner within the menu to promote the customize menu feature. -->
+  <string name="browser_menu_customize_banner_subtitle">Breyttu röðinni eða feldu það sem þú notar ekki.</string>
+  <!-- Label of the button in a banner within the menu to promote the customize menu feature. Tapping it opens the screen where the user can customize the menu. -->
+  <string name="browser_menu_customize_banner_button">Sérsníða valmynd</string>
   <!--
     Extensions management fragment
 
@@ -317,6 +373,10 @@
     Content description for the translate page toolbar button that opens the translations dialog when no translation has occurred.
   -->
   <string name="browser_toolbar_translate">Þýða síðu</string>
+  <!-- Accessibility description for the toolbar button displayed when the page the user is on has a video that can be opened in a picture-in-picture window -->
+  <string name="browser_toolbar_picture_in_picture">Mynd-í-mynd</string>
+  <!-- Accessibility description for the toolbar button displayed while the current page's video is playing in a picture-in-picture window. Tapping the button closes that window. -->
+  <string name="browser_toolbar_picture_in_picture_close">Loka mynd-í-mynd</string>
   <!-- CFR description for the browser toolbar describing the "Shake to summarize feature" -->
   <string name="browser_toolbar_summarize_cfr_description">Hristu tækið til að gera samantekt þessarar síðu á örfáum sekúndum. ⚡️</string>
   <!--
@@ -371,6 +431,10 @@
   <string name="ai_controls_voice_search_title">Raddleit</string>
   <!-- Description for the voice search AI feature toggle -->
   <string name="ai_controls_voice_search_description">Hljóði er umbreytt í texta með Google Speech þjónustum.</string>
+  <!-- Title for the listen to page AI feature toggle -->
+  <string name="ai_controls_listen_to_page_title">Hlusta á síðu</string>
+  <!-- Description for the listen to page AI feature toggle -->
+  <string name="ai_controls_listen_to_page_description">Tækið þitt gæti notað gervigreind til að lesa upphátt. Texti og hljóð eru samt leynileg.</string>
   <!-- Title for the block AI enhancements confirmation dialog -->
   <string name="ai_controls_block_dialog_title">Loka á AI-endurbætur?</string>
   <!-- Body text for the block AI enhancements confirmation dialog. %1$s is the name of the app (for example "Firefox"). -->
@@ -570,6 +634,14 @@
   <string name="nova_onboarding_sync_subtitle">Fáðu bókamerkin þín, lykilorð og fleira af hvaða tæki sem er á augabragði. Persónuupplýsingar þínar eru öruggar með dulritun.</string>
   <!-- Sync onboarding button. -->
   <string name="nova_onboarding_sync_button">Hefja samstillingu</string>
+  <!-- Title of onboarding pairing card. Displayed when installing Firefox for Android by using a pairing link from Firefox for Desktop. "Scan" refers to scanning the QR code displayed on the computer. -->
+  <string name="nova_onboarding_sync_pairing_title">Skannaðu til að ljúka pörun við tölvuna þína</string>
+  <!-- Body of the onboarding pairing card. Provides troubleshooting instructions when the QR code is not being displayed on the pairing computer. The "firefox.com/pair" URL should not be translated or edited. Bold tags should be preserved. -->
+  <string name="nova_onboarding_sync_pairing_body"><![CDATA[Enginn QR-kóði? Farðu á <b>firefox.com/pair</b> í tölvunni þinni.]]></string>
+  <!-- Primary button of the onboarding pairing card. Opens the camera to scan the pairing QR code. -->
+  <string name="nova_onboarding_sync_pairing_scan_button">Skannaðu pörunarkóða</string>
+  <!-- Secondary button of the onboarding pairing card. Opens the Mozilla account sign-in page. -->
+  <string name="nova_onboarding_sync_pairing_email_button">Skráðu inn með tölvupóstfangi</string>
   <!-- Marketing onboarding title. -->
   <string name="nova_onboarding_marketing_title">Hjálpumst að við að byggja upp betra internet</string>
   <!--
@@ -699,6 +771,8 @@
   <string name="preferences_search">Leita</string>
   <!-- Preference for settings related to Search engines -->
   <string name="preferences_search_engines">Leitarvélar</string>
+  <!-- Settings item that adds the Firefox search widget to the device's home screen (tapping it opens the confirmation dialogue) -->
+  <string name="preferences_search_widget_in_home_screen">Bæta leitarviðmótshluta á upphafsskjá</string>
   <!-- Preference for settings related to Search engines suggestions -->
   <string name="preferences_search_engines_suggestions">Tillögur frá leitarvélum</string>
   <!-- Preference Category for settings related to Search address bar -->
@@ -786,6 +860,8 @@
   <string name="preferences_toolbar_select_shortcut">Veldu flýtileið</string>
   <!-- Title of a menu option allowing to change the shortcut button shown in the toolbar -->
   <string name="toolbar_shortcut_menu_edit_option">Breyta flýtileið</string>
+  <!-- Preference category for menu customization -->
+  <string name="preferences_menu">Valmynd</string>
   <!-- Preference for gestures based actions -->
   <string name="preferences_gestures">Bendingar</string>
   <!-- Preference for settings related to visual options -->
@@ -947,6 +1023,18 @@
   <!-- Toast shown after confirming the custom extension collection configuration -->
   <string name="toast_customize_extension_collection_done">Forritsaukasafni þínu hefur verið breytt. Slekk á forritinu til að innleiða breytingar…</string>
   <!--
+    Add-on removal confirmation dialog
+
+    Title of confirmation dialog. Displayed when uninstalling an extension. %1$s is the name of the extension (for example: Firefox Relay).
+  -->
+  <string name="addon_remove_dialog_title">Fjarlægja %1$s?</string>
+  <!-- Body of confirmation dialog. Displayed when uninstalling an extension. -->
+  <string name="addon_remove_dialog_body">Þetta fjarlægir forritsaukann og stillingar hans af þessu tæki.</string>
+  <!-- Primary button on confirmation dialog. Tapping it uninstalls the selected extension. -->
+  <string name="addon_remove_dialog_confirm">Fjarlægja</string>
+  <!-- Secondary button on confirmation dialog. Tapping cancels the process of uninstalling the extension and closes the dialog window. -->
+  <string name="addon_remove_dialog_cancel">Hætta við</string>
+  <!--
     Customize Home
 
     Title for the customize home screen section with privacy report.
@@ -971,6 +1059,8 @@
   <string name="browser_menu_customize_homepage">Sérsníða upphafssíðu</string>
   <!-- Title for the customize home screen section with sponsored shortcuts. -->
   <string name="customize_toggle_contile">Kostaðar flýtileiðir</string>
+  <!-- Label for the Customize Home preference toggle that shows or hides the Wrexham widget on the homepage. The widget shows matches and scores for the Wrexham AFC football club, which is a football club from Wrexham, Wales. “Wrexham AFC” is the club’s name. Use the name the club is known by in your language, if it has one: in Welsh, “CPD Wrecsam”. -->
+  <string name="customize_toggle_wrexham_widget">Wrexham-viðmótshluti</string>
   <!--
     Wallpapers
 
@@ -1107,6 +1197,12 @@
   <string name="preferences_manage_account_summary">Breyttu lykilorðinu þínu, sýslaðu með gagnasafnið þitt eða eyddu reikningnum þínum</string>
   <!-- Preference for triggering sync -->
   <string name="preferences_sync_now">Samstilla núna</string>
+  <!-- Sync preferences - Title of the error message displayed if syncing fails -->
+  <string name="account_sync_error_title">Tókst ekki að samstilla gögnin þín</string>
+  <!-- Sync preferences - Body of the sync error message. %1$s is the date of the last successful sync. -->
+  <string name="account_error_last_sync">Seinasta samstilling: %1$s</string>
+  <!-- Sync preferences - Body of the sync error message. Displayed after "Last sync:" (account_error_last_sync) instead of a date, when the account has never successfully synced in the past. -->
+  <string name="account_error_never_synced">aldrei</string>
   <!-- Preference category for sync -->
   <string name="preferences_sync_category">Velja hvað á að samstilla</string>
   <!-- Preference category for sync controls -->
@@ -2526,8 +2622,12 @@
   <string name="preference_summary_delete_browsing_data_on_quit_2">Eyðir vafragögnum sjálfvirkt þegar þú ýtir á \"Hætta\" í aðalvalmyndinni</string>
   <!-- Title text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_title">Tímabil sem á að hreinsa</string>
+  <!-- Title of the confirmation dialog shown when the user deletes history. The dialog lets users pick a time range to delete. -->
+  <string name="delete_history_prompt_title_2">Eyða ferli?</string>
   <!-- Body text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_body_2">Fjarlægir vafurferil (þar á meðal feril sem samstilltur er úr öðrum tækjum)</string>
+  <!-- Message of the confirmation dialog shown when the user deletes history. History is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="delete_history_prompt_body_3">Þetta fjarlægir vafurferil af %s, þar á meðal feril sem samstilltur er úr öðrum tækjum.</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->
   <string name="delete_history_prompt_button_last_hour">Síðustu klukkustund</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for today and yesterday. -->
@@ -2536,6 +2636,8 @@
   <string name="delete_history_prompt_button_everything">Allt</string>
   <!-- Dialog message to the user asking to delete browsing data. %s is the name of the app (for example "Firefox"). -->
   <string name="delete_browsing_data_prompt_message_3">%s mun eyða völdum vafragögnum.</string>
+  <!-- Message of the confirmation dialog shown when the user deletes the browsing data selected in the "Delete browsing data" settings. -->
+  <string name="delete_browsing_data_prompt_message_4">Eyða völdum vafurgögnum?</string>
   <!-- Text for the cancel button for the data deletion dialog -->
   <string name="delete_browsing_data_prompt_cancel">Hætta við</string>
   <!-- Text for the allow button for the data deletion dialog -->
@@ -2588,6 +2690,8 @@
   <string name="sign_out_dialog_title">Skrá þig út af reikningnum þínum?</string>
   <!-- Body of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_message">Samstillt gögn eru geymd á reikningnum þínum.</string>
+  <!-- Message of the confirmation dialog shown when the user signs out of their account. %s is the name of the app (for example "Firefox"). -->
+  <string name="sign_out_dialog_message_2">%s mun hætta að samstilla þetta tæki við reikninginn þinn. Vafurgögnin þín eru áfram á þessu tæki.</string>
   <!-- Text for the primary action button of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_confirm_button">Skrá út</string>
   <!-- Option to continue signing out of account shown in confirmation dialog to sign out of account -->
@@ -2619,6 +2723,8 @@
   </plurals>
   <!-- Text shown on the trackers blocked card when no trackers have been blocked yet -->
   <string name="trackers_blocked_empty">Þú ert varin/n</string>
+  <!-- Blocked trackers badge: Option displayed if the user long-presses the badge. Tapping it removes the badge (hides it from view). Screen readers also use it to describe the long press, as in “Double tap and hold to Remove”. -->
+  <string name="trackers_blocked_menu_item_remove">Fjarlægja</string>
   <!-- Text shown below the trackers blocked card with typing animation -->
   <string name="help_catch_trackers">Hjálpaðu til við að grípa rekjara</string>
   <!-- Preference for enhanced tracking protection for the standard protection settings -->
@@ -2956,6 +3062,8 @@
   <string name="saved_login_hide_password">Fela lykilorð</string>
   <!-- Message displayed in biometric prompt displayed for authentication before allowing users to view their passwords -->
   <string name="logins_biometric_prompt_message_2">Aflæstu til að skoða vistuð lykilorð</string>
+  <!-- Message displayed in the authentication prompt shown, asking the user to unlock the device in order to use autofill with saved passwords. -->
+  <string name="logins_biometric_prompt_autofill_message">Aflæstu til að nota vistuð lykilorð</string>
   <!-- Button for unlocking logins on the biometric lock screen -->
   <string name="logins_biometric_unlock_button">Aflæsa</string>
   <!-- Button for leaving logins on the biometric lock screen -->
@@ -2982,6 +3090,12 @@
   <string name="saved_logins_menu_dropdown_chevron_icon_content_description_2">Raða lykilorðavalmynd</string>
   <!-- Label for button to import passwords from file. -->
   <string name="passwords_import_menu_button">Flytja inn úr skrá</string>
+  <!-- Snackbar message shown when password import finished successfully -->
+  <string name="passwords_import_snackbar_success">Innflutningur tókst</string>
+  <!-- Snackbar message shown when password import fails (general error, no specific reason provided) -->
+  <string name="passwords_import_snackbar_failure_general">Ekki tókst að flytja inn lykilorð. Reyndu aftur.</string>
+  <!-- Snackbar message shown when password import fails when the format of the import file is not supported -->
+  <string name="passwords_import_snackbar_failure_unsupported_type">Ekki tókst að flytja inn lykilorð. Skráarsniðið er ekki stutt.</string>
   <!--
     Email Masks
 
@@ -3414,6 +3528,8 @@
   -->
   <string name="homepage_shortcuts_show_all_content_description">Sýna allar flýtivísanir</string>
   <!--
+    Top Sites
+
     Label for the button in the shortcuts home screen section that expands the section to show
     every shortcut.
   -->
