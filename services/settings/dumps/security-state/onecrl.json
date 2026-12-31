@@ -8017,36 +8017,6 @@
         "why": ""
       },
       "enabled": false,
-      "id": "d9f028ea-0b76-472f-b42b-2b993e9c3bb7",
-      "issuerName": "MEgxCzAJBgNVBAYTAkJNMRkwFwYDVQQKExBRdW9WYWRpcyBMaW1pdGVkMR4wHAYDVQQDExVRdW9WYWRpcyBSb290IENBIDIgRzM=",
-      "last_modified": 1612908330285,
-      "schema": 1612890055229,
-      "serialNumber": "PHHm78lGIbrsbmkykNoIxhV3Qh8="
-    },
-    {
-      "details": {
-        "bug": "https://bugzilla.mozilla.org/show_bug.cgi?id=1691771",
-        "created": "",
-        "name": "",
-        "who": "",
-        "why": ""
-      },
-      "enabled": false,
-      "id": "1c498b17-f0ba-44bf-be93-0b75897d40d1",
-      "issuerName": "MEgxCzAJBgNVBAYTAkJNMRkwFwYDVQQKExBRdW9WYWRpcyBMaW1pdGVkMR4wHAYDVQQDExVRdW9WYWRpcyBSb290IENBIDIgRzM=",
-      "last_modified": 1612908330273,
-      "schema": 1612890055831,
-      "serialNumber": "Uk/B8W400XArhKE/sEK7zHw8kDI="
-    },
-    {
-      "details": {
-        "bug": "https://bugzilla.mozilla.org/show_bug.cgi?id=1691771",
-        "created": "",
-        "name": "",
-        "who": "",
-        "why": ""
-      },
-      "enabled": false,
       "id": "f1fa7c0d-fa11-46dc-9f19-36d0ed7000f3",
       "issuerName": "MFExCzAJBgNVBAYTAkVTMUIwQAYDVQQDDDlBdXRvcmlkYWQgZGUgQ2VydGlmaWNhY2lvbiBGaXJtYXByb2Zlc2lvbmFsIENJRiBBNjI2MzQwNjg=",
       "last_modified": 1612908330256,
@@ -10572,21 +10542,6 @@
       "last_modified": 1557423801458,
       "schema": 1557423801095,
       "serialNumber": "KMkysqB5Rt0="
-    },
-    {
-      "details": {
-        "bug": "",
-        "created": "",
-        "name": "",
-        "who": "",
-        "why": ""
-      },
-      "enabled": true,
-      "id": "c1c0d933-48d3-40c3-8c22-834c1278e810",
-      "issuerName": "MEUxCzAJBgNVBAYTAkJNMRkwFwYDVQQKExBRdW9WYWRpcyBMaW1pdGVkMRswGQYDVQQDExJRdW9WYWRpcyBSb290IENBIDM=",
-      "last_modified": 1557423798076,
-      "schema": 1557423797714,
-      "serialNumber": "fSwlctGYM5wOZ6S6SbpfaQoLCUw="
     },
     {
       "details": {
@@ -14204,5 +14159,5 @@
       "serialNumber": "TXxtAQ=="
     }
   ],
-  "timestamp": 1797874801745
+  "timestamp": 1798654773419
 }
