@@ -15,10 +15,13 @@ import android.widget.LinearLayout
 import android.widget.RadioGroup
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.graphics.drawable.toDrawable
+import androidx.core.view.children
+import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.navigation.findNavController
 import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
+import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -75,8 +78,29 @@ constructor(
         }
 
     private fun refreshSearchEngineViews(view: View, state: SearchState) {
-        val searchEngineGroup = view.findViewById<RadioGroup>(R.id.search_engine_group)
-        searchEngineGroup!!.removeAllViews()
+        val searchEngineGroup = view.findViewById<RadioGroup>(R.id.search_engine_group) ?: return
+
+        val selectedEngine =
+            if (isForPrivateBrowsing) {
+                state.selectedOrDefaultPrivateSearchEngine
+            } else {
+                state.selectedOrDefaultSearchEngine
+            }
+        val hasExplicitPrivateChoice = isForPrivateBrowsing && state.userSelectedPrivateSearchEngineId != null
+        val engines = state.searchEngines.filter { engine -> engine.type != SearchEngine.Type.APPLICATION }
+
+        val selectedId = if (isForPrivateBrowsing && !hasExplicitPrivateChoice) USE_DEFAULT_TAG else selectedEngine?.id
+
+        if (searchEngineGroup.getTag(R.id.search_engine_group) == engines && searchEngineGroup.tag == key) {
+            updateCheckedState(searchEngineGroup, selectedId)
+            return
+        }
+        searchEngineGroup.setTag(R.id.search_engine_group, engines)
+
+        val focusedRow = searchEngineGroup.focusedChild
+        val focusedEngineId = focusedRow?.findViewById<View>(R.id.radio_button)?.tag
+        val focusedIndex = searchEngineGroup.indexOfChild(focusedRow)
+        searchEngineGroup.removeAllViews()
         searchEngineGroup.tag = key
 
         val layoutInflater = LayoutInflater.from(context)
@@ -86,47 +110,52 @@ constructor(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             )
 
-        val selectedEngine =
-            if (isForPrivateBrowsing) {
-                state.selectedOrDefaultPrivateSearchEngine
-            } else {
-                state.selectedOrDefaultSearchEngine
-            }
-
-        val hasExplicitPrivateChoice = isForPrivateBrowsing && state.userSelectedPrivateSearchEngineId != null
-
         if (isForPrivateBrowsing) {
             val useDefaultView =
                 makeUseDefaultButton(
                     layoutInflater = layoutInflater,
-                    isSelected = !hasExplicitPrivateChoice,
+                    isSelected = selectedId == USE_DEFAULT_TAG,
                 )
             searchEngineGroup.addView(useDefaultView, layoutParams)
         }
 
-        state.searchEngines
-            .filter { engine ->
-                engine.type != SearchEngine.Type.APPLICATION
-            }
-            .forEach { engine ->
-                val isSelected =
-                    if (isForPrivateBrowsing) {
-                        hasExplicitPrivateChoice && engine == selectedEngine
-                    } else {
-                        engine == selectedEngine
-                    }
+        engines.forEach { engine ->
+            val searchEngineView =
+                makeButtonFromSearchEngine(
+                    engine = engine,
+                    layoutInflater = layoutInflater,
+                    res = context.resources,
+                    allowDeletion = engine.type == SearchEngine.Type.CUSTOM,
+                    isSelected = engine.id == selectedId,
+                )
 
-                val searchEngineView =
-                    makeButtonFromSearchEngine(
-                        engine = engine,
-                        layoutInflater = layoutInflater,
-                        res = context.resources,
-                        allowDeletion = engine.type == SearchEngine.Type.CUSTOM,
-                        isSelected = isSelected,
-                    )
+            searchEngineGroup.addView(searchEngineView, layoutParams)
+        }
 
-                searchEngineGroup.addView(searchEngineView, layoutParams)
+        if (focusedEngineId != null) {
+            val layoutRoot =
+                generateSequence(searchEngineGroup.parent) { it.parent }.filterIsInstance<RecyclerView>().firstOrNull()
+                    ?: searchEngineGroup
+            layoutRoot.doOnLayout {
+                val rowToFocus =
+                    searchEngineGroup.children.firstOrNull {
+                        it.findViewById<View>(R.id.radio_button)?.tag == focusedEngineId
+                    } ?: searchEngineGroup.getChildAt(focusedIndex.coerceAtMost(searchEngineGroup.childCount - 1))
+                rowToFocus?.requestFocus()
             }
+        }
+    }
+
+    private fun updateCheckedState(searchEngineGroup: RadioGroup, selectedId: String?) {
+        searchEngineGroup.children.forEach { row ->
+            val radioButton = row.findViewById<CompoundButton>(R.id.radio_button) ?: return@forEach
+            val shouldBeChecked = radioButton.tag == selectedId
+            if (radioButton.isChecked != shouldBeChecked) {
+                radioButton.setOnCheckedChangeListener(null)
+                radioButton.isChecked = shouldBeChecked
+                radioButton.setOnCheckedChangeListener(this)
+            }
+        }
     }
 
     private fun makeUseDefaultButton(
