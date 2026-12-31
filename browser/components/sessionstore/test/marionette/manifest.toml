@@ -108,6 +108,12 @@ skip-if = [
   "tsan", # Bug 2088258 - front-end coverage only
 ]
 
+["test_restore_start_maximized.py"]
+skip-if = [
+  "asan", # Bug 2088258 - front-end coverage only
+  "tsan", # Bug 2088258 - front-end coverage only
+]
+
 ["test_restore_windows_after_close_last_tabs.py"]
 skip-if = [
   "os == 'mac' && os_version == '10.15' && arch == 'x86_64'",

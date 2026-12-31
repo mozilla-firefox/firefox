@@ -339,6 +339,8 @@ const lazy = XPCOMUtils.declareLazy({
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   DevToolsShim: "chrome://devtools-startup/content/DevToolsShim.sys.mjs",
   E10SUtils: "resource://gre/modules/E10SUtils.sys.mjs",
+  getStartupSizeMode:
+    "moz-src:///browser/components/BrowserContentHandler.sys.mjs",
   HomePage: "resource:///modules/HomePage.sys.mjs",
   JsonSchema: "resource://gre/modules/JsonSchema.sys.mjs",
   PrivacyFilter: "resource://gre/modules/sessionstore/PrivacyFilter.sys.mjs",
@@ -865,6 +867,15 @@ class _SessionStore {
             // Get the last deferred session in case the user still wants to
             // restore it
             LastSession.setState(state.lastSessionState);
+
+            // Before the about:sessionrestore swap, so a restore from that page
+            // also gets the override.
+            let startupSizeMode = lazy.getStartupSizeMode();
+            if (startupSizeMode) {
+              for (let winData of state.windows) {
+                winData.sizemode = startupSizeMode;
+              }
+            }
 
             let restoreAsCrashed = ss.willRestoreAsCrashed();
             if (restoreAsCrashed) {

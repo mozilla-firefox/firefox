@@ -124,6 +124,7 @@ function resolveURIInternal(aCmdLine, aArgument) {
 }
 
 let gKiosk = false;
+let gStartupSizeMode = null;
 let gMajorUpgrade = false;
 let gFirstRunProfile = false;
 var gFirstWindow = false;
@@ -508,6 +509,15 @@ function spinResolve(promise) {
   }
 }
 
+/**
+ * @returns {"maximized"|null}
+ *   The sizemode requested on the command line, which overrides the sizemode
+ *   of windows restored from the previous session.
+ */
+export function getStartupSizeMode() {
+  return gStartupSizeMode;
+}
+
 export function nsBrowserContentHandler() {
   if (!gBrowserContentHandler) {
     gBrowserContentHandler = this;
@@ -534,6 +544,7 @@ nsBrowserContentHandler.prototype = {
       Glean.browserStartup.kioskMode.set(true);
     }
     if (cmdLine.handleFlag("start-maximized", false)) {
+      gStartupSizeMode = "maximized";
       // Persisting this before the first window opens is what makes the window
       // come up maximized rather than being resized after it is shown.
       Services.xulStore.setValue(
