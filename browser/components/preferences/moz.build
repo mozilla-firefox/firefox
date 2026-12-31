@@ -42,6 +42,7 @@ JAR_MANIFESTS += ["jar.mn"]
 if CONFIG["MOZ_WIDGET_TOOLKIT"] == "windows":
     MOZ_SRC_FILES += ["NotificationPermissionsCleanup.sys.mjs"]
 MOZ_SRC_FILES += [
+    "NotificationPermissions.sys.mjs",
     "OnDeviceModelManager.sys.mjs",
 ]
 

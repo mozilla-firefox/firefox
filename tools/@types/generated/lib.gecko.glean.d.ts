@@ -1858,6 +1858,7 @@ interface GleanImpl {
 
   webNotificationPermission: {
     centerPermissionChanged: GleanEventWithExtras<{ new_state?: string, previous_state?: string, site_category?: string }>;
+    closedDeliveryEnabled: GleanBoolean;
     iconClicked: GleanEventWithExtras<{ site_category?: string }>;
     iconShown: GleanEventWithExtras<{ site_category?: string }>;
     permissionRevokedPreferences: GleanEventWithExtras<{ site_category?: string }>;
@@ -1865,6 +1866,9 @@ interface GleanImpl {
     promptBlocked: GleanEventWithExtras<{ reason?: string, site_category?: string }>;
     promptInteraction: GleanEventWithExtras<{ action?: string, is_persistent?: string|boolean, site_category?: string }>;
     promptShown: GleanEventWithExtras<{ site_category?: string, trigger?: string }>;
+    sitesAlways: GleanQuantity;
+    sitesBlocked: GleanQuantity;
+    sitesWhenOpen: GleanQuantity;
   }
 
   devtoolsAccessibility: {

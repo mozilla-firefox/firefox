@@ -3,6 +3,10 @@
 
 "use strict";
 
+const { PermissionTestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/PermissionTestUtils.sys.mjs"
+);
+
 const PREF_NAME = "browser.link.open_newwindow.override.external";
 const PREF_VALUE_FEATURE_ON = Ci.nsIBrowserDOMWindow.OPEN_NEWTAB_AFTER_CURRENT;
 const PREF_VALUE_FEATURE_OFF = Ci.nsIBrowserDOMWindow.OPEN_NEWTAB_BACKGROUND;
@@ -132,4 +136,87 @@ add_task(async function test_idleDailyRecordsThemePickerValues() {
       await SpecialPowers.popPrefEnv();
     }
   }
+});
+
+add_task(async function test_idleDailyRecordsNotificationSiteCounts() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["app.backgroundNotifications.helper.available", false]],
+  });
+  PermissionTestUtils.add(
+    "https://allowed.example.com",
+    "desktop-notification",
+    Services.perms.ALLOW_ACTION
+  );
+  PermissionTestUtils.add(
+    "https://other.example.com",
+    "desktop-notification",
+    Services.perms.ALLOW_ACTION
+  );
+  PermissionTestUtils.add(
+    "https://blocked.example.com",
+    "desktop-notification",
+    Services.perms.DENY_ACTION
+  );
+
+  await resetTelemetry();
+  Services.obs.notifyObservers(null, "idle-daily");
+
+  is(Glean.webNotificationPermission.sitesAlways.testGetValue(), 2, "Always");
+  is(
+    Glean.webNotificationPermission.sitesWhenOpen.testGetValue(),
+    0,
+    "When open"
+  );
+  is(Glean.webNotificationPermission.sitesBlocked.testGetValue(), 1, "Blocked");
+  is(
+    Glean.webNotificationPermission.closedDeliveryEnabled.testGetValue(),
+    null,
+    "Unset where closed delivery is unavailable"
+  );
+
+  if (AppConstants.MOZ_PUSH_NOTIFICATION_HELPER) {
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        ["app.backgroundNotifications.helper.available", true],
+        ["app.backgroundNotifications.helper.enabled", false],
+        ["browser.preferences.notifications-section.when-open.enabled", true],
+      ],
+    });
+    PermissionTestUtils.add(
+      "https://allowed.example.com",
+      "desktop-notification-closed",
+      Services.perms.DENY_ACTION
+    );
+    Services.obs.notifyObservers(null, "idle-daily");
+    is(Glean.webNotificationPermission.sitesAlways.testGetValue(), 1, "Always");
+    is(
+      Glean.webNotificationPermission.sitesWhenOpen.testGetValue(),
+      1,
+      "When open"
+    );
+    is(
+      Glean.webNotificationPermission.closedDeliveryEnabled.testGetValue(),
+      false,
+      "Records the checkbox"
+    );
+    PermissionTestUtils.remove(
+      "https://allowed.example.com",
+      "desktop-notification-closed"
+    );
+    await SpecialPowers.popPrefEnv();
+  }
+
+  PermissionTestUtils.remove(
+    "https://allowed.example.com",
+    "desktop-notification"
+  );
+  PermissionTestUtils.remove(
+    "https://other.example.com",
+    "desktop-notification"
+  );
+  PermissionTestUtils.remove(
+    "https://blocked.example.com",
+    "desktop-notification"
+  );
+  await SpecialPowers.popPrefEnv();
 });

@@ -4,8 +4,10 @@
 
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
-import {
+
+const {
   CLOSED_DELIVERY_AVAILABLE_PREF,
+  CLOSED_DELIVERY_ENABLED_PREF,
   DEFAULT_PERMISSION_PREF,
   WHEN_OPEN_PREF,
   getNotificationSites,
@@ -14,17 +16,17 @@ import {
   isNotificationChange,
   removeNotificationSite,
   setNotificationState,
-} from "chrome://browser/content/preferences/config/notification-permissions.mjs";
+} = ChromeUtils.importESModule(
+  "moz-src:///browser/components/preferences/NotificationPermissions.sys.mjs"
+);
 
-/** @import { NotificationSite, NotificationState } from "chrome://browser/content/preferences/config/notification-permissions.mjs" */
+/** @import { NotificationSite, NotificationState } from "moz-src:///browser/components/preferences/NotificationPermissions.sys.mjs" */
 
 const FILTER_ID = "notificationsFilter";
 const LIST_ID = "notification-sites-list";
 const BLOCK_NEW_REQUESTS_ID = "blockNewNotificationRequests";
 const PERM_DEFAULT_BLOCK = 2;
 const CLOSED_DELIVERY_ID = "closedBrowserNotifications";
-const CLOSED_DELIVERY_ENABLED_PREF =
-  "app.backgroundNotifications.helper.enabled";
 
 const lazy = {};
 

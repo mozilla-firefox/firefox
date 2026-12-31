@@ -8,7 +8,7 @@ const CLOSED_DELIVERY_PREF = "app.backgroundNotifications.helper.available";
 const WHEN_OPEN_PREF =
   "browser.preferences.notifications-section.when-open.enabled";
 const { DEFAULT_PERMISSION_PREF } = ChromeUtils.importESModule(
-  "chrome://browser/content/preferences/config/notification-permissions.mjs"
+  "moz-src:///browser/components/preferences/NotificationPermissions.sys.mjs"
 );
 const NOTIFICATION_PERMISSION = "desktop-notification";
 const CLOSED_DELIVERY_PERMISSION = "desktop-notification-closed";

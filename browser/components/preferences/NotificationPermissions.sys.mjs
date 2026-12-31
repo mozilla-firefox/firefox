@@ -2,9 +2,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
-  AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   isTrailingDotPolicyDuplicate:
     "resource://gre/modules/PoliciesHelpers.sys.mjs",
   SitePermissions: "resource:///modules/SitePermissions.sys.mjs",
@@ -21,10 +22,13 @@ ChromeUtils.defineLazyGetter(lazy, "collator", function () {
 export const NOTIFICATION_PERMISSION = "desktop-notification";
 const CLOSED_DELIVERY_PERMISSION = "desktop-notification-closed";
 
-// Nimbus owns this pref, and it is only declared on Windows. The companion
-// `.helper.enabled` is the user's switch and is not read here.
+// Nimbus owns this pref, and it is only declared on Windows.
 export const CLOSED_DELIVERY_AVAILABLE_PREF =
   "app.backgroundNotifications.helper.available";
+
+// The user's switch.
+export const CLOSED_DELIVERY_ENABLED_PREF =
+  "app.backgroundNotifications.helper.enabled";
 
 export const DEFAULT_PERMISSION_PREF =
   "permissions.default.desktop-notification";
@@ -105,9 +109,10 @@ export function getNotificationPermissions() {
 }
 
 /**
- * @returns {NotificationSite[]} Sorted by display host, locale-aware.
+ * @returns {Set<string>} Origins stored as "When Firefox is open", empty while
+ *   that state isn't offered.
  */
-export function getNotificationSites() {
+function getWhenOpenOrigins() {
   let whenOpenOrigins = new Set();
   if (isWhenOpenOffered()) {
     let perms = Services.perms.getAllByTypes([CLOSED_DELIVERY_PERMISSION]);
@@ -117,20 +122,49 @@ export function getNotificationSites() {
       }
     }
   }
+  return whenOpenOrigins;
+}
 
+/**
+ * @param {nsIPermission} perm
+ * @param {Set<string>} whenOpenOrigins
+ * @returns {NotificationState}
+ */
+function stateFor(perm, whenOpenOrigins) {
+  if (perm.capability === Services.perms.DENY_ACTION) {
+    return "never";
+  }
+  if (whenOpenOrigins.has(perm.principal.origin)) {
+    return "when_open";
+  }
+  return "always";
+}
+
+/**
+ * @returns {Record<NotificationState, number>} How many sites are in each state.
+ */
+export function countNotificationSites() {
+  let counts = { always: 0, when_open: 0, never: 0 };
+  let whenOpenOrigins = getWhenOpenOrigins();
+  for (let perm of getNotificationPermissions()) {
+    let state = stateFor(perm, whenOpenOrigins);
+    counts[state]++;
+  }
+  return counts;
+}
+
+/**
+ * @returns {NotificationSite[]} Sorted by display host, locale-aware.
+ */
+export function getNotificationSites() {
+  let whenOpenOrigins = getWhenOpenOrigins();
   let sites = [];
   for (let perm of getNotificationPermissions()) {
     let siteOrigin = perm.principal.origin;
-    let state = "always";
-    if (perm.capability === Services.perms.DENY_ACTION) {
-      state = "never";
-    } else if (whenOpenOrigins.has(siteOrigin)) {
-      state = "when_open";
-    }
     sites.push({
       origin: siteOrigin,
       displayHost: displayHostFor(perm.principal),
-      state,
+      state: stateFor(perm, whenOpenOrigins),
       locked: perm.expireType === Services.perms.EXPIRE_POLICY,
     });
   }
@@ -200,7 +234,7 @@ export function removeNotificationSite(siteOrigin) {
  */
 export function isClosedDeliveryAvailable() {
   return (
-    lazy.AppConstants.MOZ_PUSH_NOTIFICATION_HELPER &&
+    AppConstants.MOZ_PUSH_NOTIFICATION_HELPER &&
     Services.prefs.getBoolPref(CLOSED_DELIVERY_AVAILABLE_PREF, false)
   );
 }

@@ -403,9 +403,6 @@
       "chrome://browser/content/preferences/config/default-browser.mjs": [
         "../../../browser/components/preferences/config/default-browser.mjs"
       ],
-      "chrome://browser/content/preferences/config/notification-permissions.mjs": [
-        "../../../browser/components/preferences/config/notification-permissions.mjs"
-      ],
       "chrome://browser/content/preferences/settings/aiFeatures.mjs": [
         "../../../browser/components/preferences/settings/aiFeatures.mjs"
       ],

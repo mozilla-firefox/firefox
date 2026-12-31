@@ -5,13 +5,14 @@
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
 import {
-  getNotificationPermissions,
-  isNotificationChange,
-} from "chrome://browser/content/preferences/config/notification-permissions.mjs";
-import {
   POPUP_POLICY,
   WARN_ADDON_INSTALL,
 } from "chrome://browser/content/preferences/settings/permissions.mjs";
+
+const { getNotificationPermissions, isNotificationChange } =
+  ChromeUtils.importESModule(
+    "moz-src:///browser/components/preferences/NotificationPermissions.sys.mjs"
+  );
 
 const XPCOMUtils = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"

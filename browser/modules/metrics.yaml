@@ -1989,6 +1989,80 @@ web_notification_permission:
       - halemu@mozilla.com
     expires: never
 
+  sites_always:
+    type: quantity
+    unit: sites
+    lifetime: application
+    description: >
+      Number of sites allowed to send notifications, excluding private
+      browsing. Where "When Firefox is open" is not offered, this includes
+      every allowed site. Includes sites set by enterprise policy.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2073605
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2073605
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - jhan@mozilla.com
+      - halemu@mozilla.com
+    expires: never
+
+  sites_when_open:
+    type: quantity
+    unit: sites
+    lifetime: application
+    description: >
+      Number of sites allowed to send notifications only while Firefox is
+      open, excluding private browsing. 0 where that option is not offered.
+      Includes sites set by enterprise policy.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2073605
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2073605
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - jhan@mozilla.com
+      - halemu@mozilla.com
+    expires: never
+
+  sites_blocked:
+    type: quantity
+    unit: sites
+    lifetime: application
+    description: >
+      Number of sites blocked from sending notifications, excluding private
+      browsing. Includes sites set by enterprise policy.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2073605
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2073605
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - jhan@mozilla.com
+      - halemu@mozilla.com
+    expires: never
+
+  closed_delivery_enabled:
+    type: boolean
+    lifetime: application
+    description: >
+      Whether the user has notifications while Firefox is closed turned on.
+      Unset where closed-browser delivery is unavailable. If it becomes
+      unavailable during a session, the last value is kept until restart.
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2073605
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2073605
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - jhan@mozilla.com
+      - halemu@mozilla.com
+    expires: never
+
 privacy.reduced_page_protection:
   banner_shown:
     type: counter
