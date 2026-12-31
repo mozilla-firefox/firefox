@@ -4,6 +4,7 @@
 
 package org.mozilla.focus.fragment
 
+import android.app.Dialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -137,6 +138,7 @@ class BrowserFragment : BaseFragment(), UserInteractionHandler, AccessibilityMan
     private val toolbarIntegration = ViewBoundFeatureWrapper<BrowserToolbarIntegration>()
 
     private var trackingProtectionPanel: TrackingProtectionPanel? = null
+    private var connectionInfoPanel: Dialog? = null
     private var qwacStatusRequest: QwacStatusRequest? = null
     private lateinit var requestPermissionLauncher: ActivityResultLauncher<Array<String>>
     private lateinit var downloadFileUtils: DownloadFileUtils
@@ -663,6 +665,7 @@ class BrowserFragment : BaseFragment(), UserInteractionHandler, AccessibilityMan
 
         tabsPopup?.dismiss()
         tabsPopup = null
+        dismissSiteSecurityPanels()
 
         requireContext().accessibilityManager.removeAccessibilityStateChangeListener(this)
         binding.engineView.setActivityContext(null)
@@ -859,8 +862,8 @@ class BrowserFragment : BaseFragment(), UserInteractionHandler, AccessibilityMan
     override fun onStop() {
         super.onStop()
         tabsPopup?.dismiss()
+        dismissSiteSecurityPanels()
         tabsPopup = null
-        trackingProtectionPanel?.hide()
         requireComponents.sessionUseCases.exitFullscreen(tabId)
     }
 
@@ -1077,7 +1080,7 @@ class BrowserFragment : BaseFragment(), UserInteractionHandler, AccessibilityMan
     private fun showCertificateDetailsLink(): Boolean = tab.content.securityInfo.canOpenCertificateDetails()
 
     private fun showConnectionInfo() {
-        val connectionInfoPanel =
+        val panel =
             if (showCertificateDetailsLink()) {
                 CertificateDetailsPanel(
                     context = requireContext(),
@@ -1096,7 +1099,18 @@ class BrowserFragment : BaseFragment(), UserInteractionHandler, AccessibilityMan
                 )
             }
         trackingProtectionPanel?.hide()
-        connectionInfoPanel.show()
+        connectionInfoPanel?.dismiss()
+        connectionInfoPanel = panel
+        panel.show()
+    }
+
+    /** Dismisses the site security panels, which would otherwise call back into this fragment once it is gone. */
+    private fun dismissSiteSecurityPanels() {
+        connectionInfoPanel?.dismiss()
+        connectionInfoPanel = null
+        trackingProtectionPanel?.dismiss()
+        trackingProtectionPanel = null
+        qwacStatusRequest = null
     }
 
     private fun toggleTrackingProtection(enable: Boolean) {
