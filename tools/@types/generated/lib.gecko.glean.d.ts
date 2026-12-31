@@ -7854,6 +7854,7 @@ interface GleanImpl {
     enginePerformance: GleanEventWithExtras<{ average_words_per_request?: string|number, average_words_per_second?: string|number, from_language?: string, to_language?: string, total_completed_requests?: string|number, total_inference_seconds?: string|number, total_translated_words?: string|number }>;
     error: GleanEventWithExtras<{ flow_id?: string, reason?: string }>;
     identifyPageLanguage: GleanEventWithExtras<{ confident?: string|boolean, extracted_code_units?: string|number, html_lang_attribute?: string, identification_time?: string|number, identified_language?: string, is_lang_attribute_valid?: string|boolean, lang_tags_match?: string|boolean }>;
+    pruneOutdatedAttachments: GleanEventWithExtras<{ duration_ms?: string|number, identifier?: string, pruned_bytes?: string|number, pruned_count?: string|number }>;
     requestCount: Record<"about_translations"|"full_page"|"select", GleanCounter>;
     restorePage: GleanEventWithExtras<{ flow_id?: string }>;
     translationRequest: GleanEventWithExtras<{ auto_translate?: string|boolean, document_language?: string, flow_id?: string, from_language?: string, request_target?: string, source_text_code_units?: string|number, source_text_word_count?: string|number, to_language?: string }>;

@@ -4232,7 +4232,7 @@ function createRecordsForLanguagePair({
   for (const { fileType, name } of models) {
     const attachment = {
       hash: `${crypto.randomUUID()}`,
-      size: "123",
+      size: 123,
       filename: name,
       location: `main-workspace/translations-models/${crypto.randomUUID()}.bin`,
       mimetype: "application/octet-stream",

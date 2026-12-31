@@ -221,6 +221,7 @@ export interface RemoteSettingsClient {
  * Subset of the Remote Settings database API used by TranslationsParent.
  */
 export interface RemoteSettingsDatabase {
+  list(): Promise<TranslationsRecord[]>;
   hasAttachments(): Promise<boolean>;
   saveAttachment(
     id: string,

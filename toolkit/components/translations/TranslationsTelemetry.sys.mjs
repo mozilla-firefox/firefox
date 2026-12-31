@@ -444,6 +444,52 @@ export class TranslationsTelemetry {
       TranslationsTelemetry.onFeatureReset
     );
   }
+
+  /**
+   * Records cleanup only when at least one attachment was removed.
+   *
+   * @param {object} data
+   * @param {string} data.identifier
+   * @param {number} data.durationMs
+   *   Elapsed cleanup time in milliseconds, including asynchronous waits.
+   * @param {number} data.prunedOrphanCount
+   *   Number of deleted attachments without a collection record.
+   * @param {number} data.prunedAttachmentWithKnownSizeCount
+   *   Number of deleted attachments with a collection record.
+   * @param {number} data.knownPrunedBytes
+   *   Total size of deleted attachments with known sizes, in bytes.
+   */
+  static onPruneOutdatedAttachments(data) {
+    const {
+      identifier,
+      durationMs,
+      prunedOrphanCount,
+      prunedAttachmentWithKnownSizeCount,
+      knownPrunedBytes,
+    } = data;
+
+    const prunedCount = prunedOrphanCount + prunedAttachmentWithKnownSizeCount;
+
+    if (!prunedCount) {
+      return;
+    }
+
+    const eventData = {
+      identifier,
+      duration_ms: durationMs,
+      pruned_count: prunedCount,
+    };
+
+    if (prunedAttachmentWithKnownSizeCount > 0) {
+      eventData.pruned_bytes = 2 ** Math.floor(Math.log2(knownPrunedBytes));
+    }
+
+    Glean.translations.pruneOutdatedAttachments.record(eventData);
+    TranslationsTelemetry.logEventToConsole(
+      TranslationsTelemetry.onPruneOutdatedAttachments,
+      eventData
+    );
+  }
 }
 
 /**

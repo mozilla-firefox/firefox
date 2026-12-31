@@ -339,6 +339,18 @@ add_task(async function test_prune_current_collection_wasm() {
     );
 
     await modifyRemoteSettingsRecords(client, {});
+
+    await TestTranslationsTelemetry.assertEvent(
+      Glean.translations.pruneOutdatedAttachments,
+      {
+        expectedEventCount: 1,
+        assertForAllEvents: {
+          identifier: client.identifier,
+          pruned_count: 1,
+          pruned_bytes: 64,
+        },
+      }
+    );
   } finally {
     await cleanup();
   }
@@ -392,6 +404,18 @@ add_task(async function test_prune_legacy_collection_wasm() {
     await client.emit("sync", {
       data: { created: [], updated: [], deleted: [] },
     });
+
+    await TestTranslationsTelemetry.assertEvent(
+      Glean.translations.pruneOutdatedAttachments,
+      {
+        expectedEventCount: 1,
+        assertForAllEvents: {
+          identifier: legacyClient.identifier,
+          pruned_count: 2,
+          pruned_bytes: 2,
+        },
+      }
+    );
   } finally {
     sandbox.restore();
     await db.saveAttachment(record.id, null);
