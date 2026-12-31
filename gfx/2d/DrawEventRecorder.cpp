@@ -18,7 +18,8 @@ DrawEventRecorderPrivate::~DrawEventRecorderPrivate() = default;
 void DrawEventRecorderPrivate::SetDrawTarget(ReferencePtr aDT) {
   NS_ASSERT_OWNINGTHREAD(DrawEventRecorderPrivate);
 
-  RecordEvent(RecordedSetCurrentDrawTarget(aDT));
+  RecordEvent(
+      RecordedSetCurrentDrawTarget(aDT == mImplicitDT ? ReferencePtr() : aDT));
   mCurrentDT = aDT;
 }
 
@@ -116,7 +117,10 @@ DrawEventRecorderMemory::DrawEventRecorderMemory(
     const SerializeResourcesFn& aFn)
     : mSerializeCallback(aFn) {
   mExternalFonts = !!mSerializeCallback;
-  WriteHeader(mOutputStream);
+  // Recordings that are split into items have no header, see FlushItem.
+  if (!mSerializeCallback) {
+    WriteHeader(mOutputStream);
+  }
 }
 
 void DrawEventRecorderMemory::Flush() {
@@ -144,9 +148,6 @@ void DrawEventRecorderMemory::FlushItem(IntRect aRect) {
   WriteElement(mIndex, aRect.XMost());
   WriteElement(mIndex, aRect.YMost());
   ClearResources();
-
-  // write out a new header for the next recording in the stream
-  WriteHeader(mOutputStream);
 }
 
 bool DrawEventRecorderMemory::Finish() {
@@ -155,9 +156,11 @@ bool DrawEventRecorderMemory::Finish() {
   // this length might be 0, and things should still work.
   // for example if there are no items in a particular area
   size_t indexOffset = mOutputStream.mLength;
-  // write out the index
-  mOutputStream.write(mIndex.mData, mIndex.mLength);
   bool hasItems = mIndex.mLength != 0;
+  // write out the index
+  if (hasItems) {
+    mOutputStream.write(mIndex.mData, mIndex.mLength);
+  }
   mIndex.reset();
   // write out the offset of the Index to the end of the output stream
   WriteElement(mOutputStream, indexOffset);
@@ -187,7 +190,9 @@ void DrawEventRecorderMemory::WipeRecording() {
     mReferenceIds->Clear();
   }
 
-  WriteHeader(mOutputStream);
+  if (!mSerializeCallback) {
+    WriteHeader(mOutputStream);
+  }
 }
 
 }  // namespace gfx

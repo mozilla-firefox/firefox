@@ -240,13 +240,18 @@ DrawTargetRecording::DrawTargetRecording(DrawEventRecorder* aRecorder,
       mFinalDT(aDT),
       mRect(aRect) {
   MOZ_DIAGNOSTIC_ASSERT(aRecorder->GetRecorderType() != RecorderType::CANVAS);
-  RefPtr<SourceSurface> snapshot = aHasData ? mFinalDT->Snapshot() : nullptr;
-  RecordEventSkipFlushTransform(
-      RecordedDrawTargetCreation(this, mFinalDT->GetBackendType(), mRect,
-                                 mFinalDT->GetFormat(), aHasData, snapshot));
-  // Blob image merging can replay the first item after items from another
-  // recording, so it can't rely on the initial transform of the DrawTarget.
-  RecordTransform(mTransform);
+  if (aRecorder->GetRecorderType() == RecorderType::WEBRENDER) {
+    // Blob images have many small items, so the DrawTarget that they are
+    // replayed into is set up by WebRenderTranslator::TranslateItem rather than
+    // by each item.
+    MOZ_ASSERT(!aHasData);
+    mRecorder->SetImplicitDrawTarget(this);
+  } else {
+    RefPtr<SourceSurface> snapshot = aHasData ? mFinalDT->Snapshot() : nullptr;
+    RecordEventSkipFlushTransform(
+        RecordedDrawTargetCreation(this, mFinalDT->GetBackendType(), mRect,
+                                   mFinalDT->GetFormat(), aHasData, snapshot));
+  }
   mFormat = mFinalDT->GetFormat();
   DrawTarget::SetPermitSubpixelAA(IsOpaque(mFormat));
 }
@@ -1098,20 +1103,13 @@ already_AddRefed<PathRecording> DrawTargetRecording::EnsurePathStored(
 // This should only be called on the 'root' DrawTargetRecording.
 // Calling it on a child DrawTargetRecordings will cause confusion.
 void DrawTargetRecording::FlushItem(const IntRect& aBounds) {
-  mRecorder->FlushItem(aBounds);
-  // Reinitialize the recorder (FlushItem will write a new recording header)
-  // Tell the new recording about our draw target
-  // This code should match what happens in the DrawTargetRecording constructor.
   MOZ_DIAGNOSTIC_ASSERT(mRecorder->GetRecorderType() ==
                         RecorderType::WEBRENDER);
-  RecordEventSkipFlushTransform(
-      RecordedDrawTargetCreation(this, mFinalDT->GetBackendType(), mRect,
-                                 mFinalDT->GetFormat(), false, nullptr));
-  // RecordedDrawTargetCreation can actually reuse the base DrawTarget for the
-  // recording, but we cannot conclude that from here, so force the transform
-  // to be recorded.
-  RecordTransform(mTransform);
-  mTransformDirty = false;
+  mRecorder->FlushItem(aBounds);
+  // Every item is replayed starting with the identity transform, so record ours
+  // again before the next event that needs it.
+  mRecordedTransform = Matrix();
+  mTransformDirty = true;
 }
 
 void DrawTargetRecording::EnsurePatternDependenciesStored(

@@ -40,15 +40,19 @@ bool InlineTranslator::TranslateRecording(char* aData, size_t aLen) {
     return false;
   }
 
+  return TranslateEvents(reader);
+}
+
+bool InlineTranslator::TranslateEvents(MemReader& aReader) {
   uint8_t eventType;
-  ReadElement(reader, eventType);
-  while (reader.good()) {
+  ReadElement(aReader, eventType);
+  while (aReader.good()) {
     bool success = RecordedEvent::DoWithEvent(
-        reader, static_cast<RecordedEvent::EventType>(eventType),
+        aReader, static_cast<RecordedEvent::EventType>(eventType),
         [&](RecordedEvent* recordedEvent) -> bool {
           // Make sure that the whole event was read from the stream
           // successfully.
-          if (!reader.good()) {
+          if (!aReader.good()) {
             mError = " READ";
             return false;
           }
@@ -67,7 +71,7 @@ bool InlineTranslator::TranslateRecording(char* aData, size_t aLen) {
       return false;
     }
 
-    ReadElement(reader, eventType);
+    ReadElement(aReader, eventType);
   }
 
   return true;

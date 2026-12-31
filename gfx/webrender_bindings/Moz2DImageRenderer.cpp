@@ -492,8 +492,8 @@ static bool Moz2DRenderCallback(const Range<const uint8_t> aBlob,
     }
 
     Range<const uint8_t> blob(aBlob.begin() + offset, aBlob.begin() + end);
-    ret =
-        translator.TranslateRecording((char*)blob.begin().get(), blob.length());
+    ret = translator.TranslateItem((const char*)blob.begin().get(),
+                                   blob.length());
     if (!ret) {
       gfxCriticalNote << "Replay failure: " << translator.GetError();
 #ifdef FUZZING
