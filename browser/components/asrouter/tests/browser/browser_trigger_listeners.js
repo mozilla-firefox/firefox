@@ -1716,3 +1716,188 @@ add_task(async function test_splitViewUsed_uninit_cancels_pending_timer() {
     );
   });
 });
+
+async function withSearchRefinementTrigger(callback) {
+  const handlerStub = sinon.stub();
+  const trigger = ASRouterTriggerListeners.get("searchRefinement");
+  trigger.uninit();
+  trigger.init(handlerStub);
+
+  let tab = await BrowserTestUtils.openNewForegroundTab(
+    gBrowser,
+    "https://example.com/?q=first"
+  );
+  let browser = tab.linkedBrowser;
+  gURLBar.getBrowserState(browser).persist = {
+    shouldPersist: true,
+    searchTerms: "first",
+  };
+
+  const notify = (impressionInfo = {}) =>
+    Services.obs.notifyObservers(
+      {
+        wrappedJSObject: {
+          browser,
+          impressionInfo: {
+            provider: "google",
+            source: "follow_on_from_refine_on_incontent_search",
+            tagged: false,
+            ...impressionInfo,
+          },
+        },
+      },
+      "reported-page-with-impression"
+    );
+
+  try {
+    await callback({ handlerStub, browser, notify });
+  } finally {
+    trigger.uninit();
+    BrowserTestUtils.removeTab(tab);
+  }
+}
+
+add_task(async function test_searchRefinement_fires() {
+  await withSearchRefinementTrigger(
+    async ({ handlerStub, browser, notify }) => {
+      notify();
+      Assert.ok(handlerStub.calledOnce, "Fires on a refined search");
+      Assert.equal(handlerStub.firstCall.args[0], browser);
+      Assert.deepEqual(handlerStub.firstCall.args[1].context, {
+        provider: "google",
+      });
+    }
+  );
+});
+
+add_task(async function test_searchRefinement_custom_param_name() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.urlbar.showSearchTerms.featureGate", true]],
+  });
+  await SearchTestUtils.updateRemoteSettingsConfig([
+    {
+      identifier: "yahoo",
+      base: {
+        urls: {
+          search: { base: "https://example.com/", searchTermParamName: "p" },
+        },
+      },
+    },
+  ]);
+
+  try {
+    await withSearchRefinementTrigger(
+      async ({ handlerStub, browser, notify }) => {
+        BrowserTestUtils.startLoadingURIString(
+          browser,
+          "https://example.com/?p=yahoo+terms"
+        );
+        await BrowserTestUtils.browserLoaded(browser);
+        Assert.equal(
+          gURLBar.getBrowserState(browser).persist?.searchTerms,
+          "yahoo terms",
+          "The address bar shows the terms from the p parameter"
+        );
+        notify({ provider: "yahoo" });
+        Assert.ok(handlerStub.calledOnce, "Fires for a non-q search parameter");
+        Assert.deepEqual(handlerStub.firstCall.args[1].context, {
+          provider: "yahoo",
+        });
+      }
+    );
+  } finally {
+    await SearchTestUtils.updateRemoteSettingsConfig();
+  }
+});
+
+add_task(async function test_searchRefinement_does_not_fire() {
+  await withSearchRefinementTrigger(
+    async ({ handlerStub, browser, notify }) => {
+      let count = 0;
+      // Navigating resets the persisted search terms, so this has to be called
+      // after each load.
+      const persistSearchTerms = () => {
+        gURLBar.getBrowserState(browser).persist = {
+          shouldPersist: true,
+          searchTerms: `terms${count}`,
+        };
+      };
+      const load = async () => {
+        BrowserTestUtils.startLoadingURIString(
+          browser,
+          `https://example.com/?q=terms${++count}`
+        );
+        await BrowserTestUtils.browserLoaded(browser);
+        persistSearchTerms();
+      };
+      const expectIgnored = async (
+        message,
+        { impressionInfo, setup, cleanup } = {}
+      ) => {
+        await load();
+        await setup?.();
+        notify(impressionInfo);
+        await cleanup?.();
+        Assert.ok(handlerStub.notCalled, message);
+        handlerStub.resetHistory();
+      };
+
+      Services.obs.notifyObservers(null, "reported-page-with-impression");
+      Assert.ok(handlerStub.notCalled, "Ignores a notification without data");
+
+      await expectIgnored("Ignores the refine buttons on the results page", {
+        impressionInfo: { source: "follow_on_from_refine_on_SERP" },
+      });
+      await expectIgnored("Ignores searches not from the search box", {
+        impressionInfo: { source: undefined },
+      });
+      await expectIgnored("Ignores tagged searches", {
+        impressionInfo: { tagged: true },
+      });
+      await expectIgnored("Ignores image search mode", {
+        impressionInfo: { searchMode: "image_search" },
+      });
+      await expectIgnored("Ignores a reload", {
+        setup: async () => {
+          let loaded = BrowserTestUtils.browserLoaded(browser);
+          browser.reload();
+          await loaded;
+          persistSearchTerms();
+          Assert.ok(
+            browser.webProgress.loadType & Ci.nsIDocShell.LOAD_CMD_RELOAD,
+            "The page was reloaded"
+          );
+        },
+      });
+      await expectIgnored("Ignores a history navigation", {
+        setup: async () => {
+          let location = browser.currentURI.spec;
+          let loaded = BrowserTestUtils.browserLoaded(browser);
+          BrowserTestUtils.startLoadingURIString(
+            browser,
+            "https://example.com/?q=other"
+          );
+          await loaded;
+          let back = BrowserTestUtils.waitForLocationChange(gBrowser, location);
+          gBrowser.goBack();
+          await back;
+          persistSearchTerms();
+          Assert.ok(
+            browser.webProgress.loadType & Ci.nsIDocShell.LOAD_CMD_HISTORY,
+            "The page was loaded from history"
+          );
+        },
+      });
+      await expectIgnored("Ignores terms not shown in the address bar", {
+        setup: () => {
+          gURLBar.getBrowserState(browser).persist.shouldPersist = false;
+        },
+      });
+      await load();
+      notify();
+      Assert.ok(handlerStub.calledOnce, "Fires once the conditions are met");
+      notify();
+      Assert.ok(handlerStub.calledOnce, "Ignores unchanged search terms");
+    }
+  );
+});

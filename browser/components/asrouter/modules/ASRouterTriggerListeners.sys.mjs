@@ -17,6 +17,8 @@ const lazy = XPCOMUtils.declareLazy({
     "resource:///modules/asrouter/FeatureCalloutBroker.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+  SearchSERPTelemetryUtils:
+    "moz-src:///browser/components/search/SearchSERPTelemetry.sys.mjs",
   StructuredMetadataReader:
     "moz-src:///toolkit/components/pageextractor/StructuredMetadataReader.sys.mjs",
   UrlbarShared: "chrome://browser/content/urlbar/UrlbarShared.mjs",
@@ -2372,6 +2374,78 @@ export const ASRouterTriggerListeners = new Map([
           // a fresh visit with its own timer, but does not affect the create
           // count since no new Split View was created.
           this._clearVisit(win);
+        }
+      },
+    },
+  ],
+  [
+    "searchRefinement",
+    {
+      /**
+       * Fires when the user refines an organic search from the search box on
+       * a search engine results page, once the results have loaded and the
+       * new search terms are shown in the address bar.
+       */
+      id: "searchRefinement",
+      _initialized: false,
+      _triggerHandler: null,
+      // WeakMap<browser, string> of the search terms of the last results page
+      // loaded in each browser.
+      _lastSearchTerms: null,
+
+      init(triggerHandler) {
+        this._triggerHandler = triggerHandler;
+        if (!this._initialized) {
+          this._lastSearchTerms = new WeakMap();
+          Services.obs.addObserver(this, "reported-page-with-impression");
+          this._initialized = true;
+        }
+      },
+
+      uninit() {
+        if (this._initialized) {
+          Services.obs.removeObserver(this, "reported-page-with-impression");
+          this._initialized = false;
+          this._triggerHandler = null;
+          this._lastSearchTerms = null;
+        }
+      },
+
+      observe(subject) {
+        const data = subject?.wrappedJSObject;
+        if (!data?.browser) {
+          return;
+        }
+        const { browser, impressionInfo } = data;
+        const win = browser.documentGlobal;
+        const { persist } = win.gURLBar.getBrowserState(browser);
+        const searchTerms = persist?.searchTerms;
+        const previousSearchTerms = this._lastSearchTerms.get(browser);
+        this._lastSearchTerms.set(browser, searchTerms);
+
+        if (
+          impressionInfo.source ===
+            lazy.SearchSERPTelemetryUtils.INCONTENT_SOURCES.SEARCHBOX &&
+          searchTerms &&
+          searchTerms !== previousSearchTerms &&
+          // If the user presses Enter in the search box but no new results page loads,
+          // the search box source stays stored. A later reload or history navigation
+          // could then be falsely reported as a search box refinement. Ignore those
+          // loads so they don't fire the trigger.
+          !(
+            browser.webProgress.loadType &
+            (Ci.nsIDocShell.LOAD_CMD_HISTORY | Ci.nsIDocShell.LOAD_CMD_RELOAD)
+          ) &&
+          !impressionInfo.searchMode &&
+          !impressionInfo.tagged &&
+          persist?.shouldPersist
+        ) {
+          this._triggerHandler(browser, {
+            id: this.id,
+            context: {
+              provider: impressionInfo.provider,
+            },
+          });
         }
       },
     },
