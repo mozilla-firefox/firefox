@@ -1045,21 +1045,37 @@ class WindowsGPOPoliciesProvider extends PoliciesProvider {
           return;
         }
       }
-      wrk.open(root, regLocation, wrk.ACCESS_READ);
-      if (wrk.hasChild("Mozilla\\" + Services.appinfo.name)) {
-        lazy.log.debug(
-          `root = ${
-            root == wrk.ROOT_KEY_CURRENT_USER
-              ? "HKEY_CURRENT_USER"
-              : "HKEY_LOCAL_MACHINE"
-          }`
-        );
-        this._policies = lazy.WindowsGPOParser.readPolicies(
-          wrk,
-          this._policies
-        );
+      let hive =
+        root == wrk.ROOT_KEY_CURRENT_USER
+          ? "HKEY_CURRENT_USER"
+          : "HKEY_LOCAL_MACHINE";
+      let read = () => {
+        wrk.open(root, regLocation, wrk.ACCESS_READ);
+        if (wrk.hasChild("Mozilla\\" + Services.appinfo.name)) {
+          lazy.log.debug(`root = ${hive}`);
+          this._policies = lazy.WindowsGPOParser.readPolicies(
+            wrk,
+            this._policies
+          );
+        }
+        wrk.close();
+      };
+      // Domain Group Policy can rewrite these keys at any time. Hold its lock
+      // while reading so we don't see a partially applied set of policies. A
+      // test location isn't managed by Group Policy.
+      if (
+        regLocation == "SOFTWARE\\Policies" &&
+        ChromeUtils.isWindowsDomainMember()
+      ) {
+        if (!ChromeUtils.runInCriticalPolicySection(root, read)) {
+          lazy.log.error(
+            `Reading ${hive} Group Policy without its critical section`
+          );
+          read();
+        }
+      } else {
+        read();
       }
-      wrk.close();
     } catch (e) {
       lazy.log.error("Unable to access registry - ", e);
     }
