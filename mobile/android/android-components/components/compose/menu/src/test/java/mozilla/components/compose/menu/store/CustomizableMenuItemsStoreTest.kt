@@ -72,6 +72,7 @@ class CustomizableMenuItemsStoreTest {
                 items = listOf(item("a"), expandable("more"), item("b")),
                 hiddenItems = emptyList(),
                 movedItemId = "b",
+                method = MenuMoveMethod.DRAG,
             )
         )
 
@@ -89,6 +90,7 @@ class CustomizableMenuItemsStoreTest {
                 items = listOf(item("a"), item("b")),
                 hiddenItems = listOf(expandable("hidden")),
                 movedItemId = "b",
+                method = MenuMoveMethod.DRAG,
             )
         )
 
@@ -106,6 +108,7 @@ class CustomizableMenuItemsStoreTest {
                 items = listOf(item("b"), item("a"), expandable("more")),
                 hiddenItems = emptyList(),
                 movedItemId = "b",
+                method = MenuMoveMethod.DRAG,
             )
         )
 
@@ -151,6 +154,7 @@ class CustomizableMenuItemsStoreTest {
                 items = listOf(expandable("more", item("b")), item("a")),
                 hiddenItems = emptyList(),
                 movedItemId = "more",
+                method = MenuMoveMethod.DRAG,
             )
         )
 

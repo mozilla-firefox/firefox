@@ -16,6 +16,7 @@ import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemsCh
 import mozilla.components.compose.menu.store.CustomizableMenuItemsState
 import mozilla.components.compose.menu.store.CustomizableMenuItemsStore
 import mozilla.components.compose.menu.store.MenuEvent
+import mozilla.components.compose.menu.store.MenuMoveMethod
 import mozilla.components.compose.menu.ui.customize.CustomizeMenuItemKey.DROP_AREA
 import mozilla.components.compose.menu.ui.customize.CustomizeMenuItemKey.HIDDEN_TITLE
 import mozilla.components.lib.state.Middleware
@@ -52,7 +53,15 @@ class MoveItemsHandlerTest {
         handler.onDragEnd()
 
         assertEquals(
-            listOf(Init, ItemsChanged(items = items("b", "a"), hiddenItems = items("c"), movedItemId = "b")),
+            listOf(
+                Init,
+                ItemsChanged(
+                    items = items("b", "a"),
+                    hiddenItems = items("c"),
+                    movedItemId = "b",
+                    method = MenuMoveMethod.DRAG,
+                ),
+            ),
             actions,
         )
     }
@@ -73,7 +82,15 @@ class MoveItemsHandlerTest {
         handler.onDragEnd()
 
         assertEquals(
-            listOf(Init, ItemsChanged(items = items("b"), hiddenItems = items("a", "c"), movedItemId = "a")),
+            listOf(
+                Init,
+                ItemsChanged(
+                    items = items("b"),
+                    hiddenItems = items("a", "c"),
+                    movedItemId = "a",
+                    method = MenuMoveMethod.DRAG,
+                ),
+            ),
             actions,
         )
     }
@@ -85,7 +102,15 @@ class MoveItemsHandlerTest {
         handler.onDragEnd()
 
         assertEquals(
-            listOf(Init, ItemsChanged(items = items("b"), hiddenItems = items("a", "c"), movedItemId = "a")),
+            listOf(
+                Init,
+                ItemsChanged(
+                    items = items("b"),
+                    hiddenItems = items("a", "c"),
+                    movedItemId = "a",
+                    method = MenuMoveMethod.DRAG,
+                ),
+            ),
             actions,
         )
     }

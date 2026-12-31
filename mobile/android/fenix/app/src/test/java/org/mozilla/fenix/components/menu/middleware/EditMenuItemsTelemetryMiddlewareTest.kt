@@ -22,6 +22,7 @@ import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.Update
 import mozilla.components.compose.menu.store.CustomizableMenuItemsState
 import mozilla.components.compose.menu.store.CustomizableMenuItemsStore
 import mozilla.components.compose.menu.store.MenuEvent
+import mozilla.components.compose.menu.store.MenuMoveMethod
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Rule
 import org.junit.Test
@@ -282,6 +283,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
                 items = listOf(item(DesktopSite.id), item(FindInPage.id)),
                 hiddenItems = emptyList(),
                 movedItemId = DesktopSite.id,
+                method = MenuMoveMethod.DRAG,
             )
         )
 
@@ -292,6 +294,33 @@ class EditMenuItemsTelemetryMiddlewareTest {
             toContainer = TOOLS_GROUP_ID,
             position = 1,
             hidden = false,
+        )
+    }
+
+    @Test
+    fun `WHEN the user moves an item with an accessibility action THEN record that it was reordered and that an accessibility action was used`() {
+        val store =
+            createStore(
+                initialState = CustomizableMenuItemsState(items = listOf(item(FindInPage.id), item(DesktopSite.id)))
+            )
+
+        store.dispatch(
+            ItemsChanged(
+                items = listOf(item(DesktopSite.id), item(FindInPage.id)),
+                hiddenItems = emptyList(),
+                movedItemId = DesktopSite.id,
+                method = MenuMoveMethod.ACCESSIBILITY_ACTION,
+            )
+        )
+
+        assertItemReorderedRecorded(
+            section = TOOLS_GROUP_ID,
+            item = DesktopSite.id,
+            fromContainer = TOOLS_GROUP_ID,
+            toContainer = TOOLS_GROUP_ID,
+            position = 1,
+            hidden = false,
+            method = "accessibility_action",
         )
     }
 
@@ -319,6 +348,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
                     ),
                 hiddenItems = emptyList(),
                 movedItemId = DesktopSite.id,
+                method = MenuMoveMethod.DRAG,
             )
         )
 
@@ -347,6 +377,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
                 items = listOf(item(FindInPage.id), item(Translate.id), expandable(moreId, item(Print.id))),
                 hiddenItems = emptyList(),
                 movedItemId = Translate.id,
+                method = MenuMoveMethod.DRAG,
             )
         )
 
@@ -375,6 +406,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
                 items = listOf(item(FindInPage.id), expandable(moreId, item(Print.id), item(Translate.id))),
                 hiddenItems = emptyList(),
                 movedItemId = Translate.id,
+                method = MenuMoveMethod.DRAG,
             )
         )
 
@@ -403,6 +435,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
                 items = listOf(expandable(moreId, item(Translate.id), item(Print.id)), item(FindInPage.id)),
                 hiddenItems = emptyList(),
                 movedItemId = moreId,
+                method = MenuMoveMethod.DRAG,
             )
         )
 
@@ -433,6 +466,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
                 items = listOf(item(FindInPage.id)),
                 hiddenItems = listOf(item(DesktopSite.id), expandable(moreId, item(Print.id), item(Translate.id))),
                 movedItemId = Translate.id,
+                method = MenuMoveMethod.DRAG,
             )
         )
 
@@ -463,6 +497,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
                 items = listOf(item(FindInPage.id)),
                 hiddenItems = listOf(expandable(moreId, item(Print.id)), item(DesktopSite.id), item(Translate.id)),
                 movedItemId = Translate.id,
+                method = MenuMoveMethod.DRAG,
             )
         )
 
@@ -492,6 +527,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
                 items = listOf(item(FindInPage.id)),
                 hiddenItems = listOf(item(DesktopSite.id), item(SaveAsPdf.id)),
                 movedItemId = DesktopSite.id,
+                method = MenuMoveMethod.DRAG,
             )
         )
         store.dispatch(
@@ -499,6 +535,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
                 items = listOf(item(FindInPage.id), item(SaveAsPdf.id)),
                 hiddenItems = listOf(item(DesktopSite.id)),
                 movedItemId = SaveAsPdf.id,
+                method = MenuMoveMethod.DRAG,
             )
         )
 
@@ -519,6 +556,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
                 items = listOf(expandable(moreId, item(FindInPage.id), item(Print.id))),
                 hiddenItems = emptyList(),
                 movedItemId = FindInPage.id,
+                method = MenuMoveMethod.DRAG,
             )
         )
         store.dispatch(
@@ -526,6 +564,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
                 items = listOf(expandable(moreId, item(Print.id)), item(FindInPage.id)),
                 hiddenItems = emptyList(),
                 movedItemId = FindInPage.id,
+                method = MenuMoveMethod.DRAG,
             )
         )
 
@@ -550,6 +589,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
                 items = listOf(item(FindInPage.id)),
                 hiddenItems = emptyList(),
                 movedItemId = DesktopSite.id,
+                method = MenuMoveMethod.DRAG,
             )
         )
 
@@ -581,6 +621,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
                     ),
                 hiddenItems = emptyList(),
                 movedItemId = MoveToNormalTabs.id,
+                method = MenuMoveMethod.DRAG,
             )
         )
         store.dispatch(
@@ -593,6 +634,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
                     ),
                 hiddenItems = emptyList(),
                 movedItemId = Translate.id,
+                method = MenuMoveMethod.DRAG,
             )
         )
 
@@ -626,6 +668,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
                     ),
                 hiddenItems = emptyList(),
                 movedItemId = Print.id,
+                method = MenuMoveMethod.DRAG,
             )
         )
 
@@ -655,6 +698,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
                 items = listOf(item(FindInPage.id)),
                 hiddenItems = listOf(item(SaveAsPdf.id), item(DesktopSite.id)),
                 movedItemId = DesktopSite.id,
+                method = MenuMoveMethod.DRAG,
             )
         )
 
@@ -664,6 +708,36 @@ class EditMenuItemsTelemetryMiddlewareTest {
             fromContainer = TOOLS_GROUP_ID,
             toContainer = TOOLS_GROUP_ID,
             position = 2,
+        )
+    }
+
+    @Test
+    fun `WHEN the user hides an item from the bottom sheet THEN record that it was hidden and that the bottom sheet was used`() {
+        val store =
+            createStore(
+                initialState =
+                    CustomizableMenuItemsState(
+                        items = listOf(item(FindInPage.id), item(DesktopSite.id)),
+                        hiddenItems = listOf(item(SaveAsPdf.id)),
+                    )
+            )
+
+        store.dispatch(
+            ItemsChanged(
+                items = listOf(item(FindInPage.id)),
+                hiddenItems = listOf(item(DesktopSite.id), item(SaveAsPdf.id)),
+                movedItemId = DesktopSite.id,
+                method = MenuMoveMethod.ACTIONS_SHEET,
+            )
+        )
+
+        assertItemHiddenRecorded(
+            section = TOOLS_GROUP_ID,
+            item = DesktopSite.id,
+            fromContainer = TOOLS_GROUP_ID,
+            toContainer = TOOLS_GROUP_ID,
+            position = 1,
+            method = "bottom_sheet",
         )
     }
 
@@ -683,6 +757,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
                 items = listOf(item(FindInPage.id), expandable(moreId, item(Print.id))),
                 hiddenItems = listOf(item(Translate.id), item(SaveAsPdf.id)),
                 movedItemId = Translate.id,
+                method = MenuMoveMethod.DRAG,
             )
         )
 
@@ -711,6 +786,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
                 items = listOf(item(FindInPage.id)),
                 hiddenItems = listOf(item(DesktopSite.id), expandable(moreId, item(Translate.id), item(Print.id))),
                 movedItemId = moreId,
+                method = MenuMoveMethod.DRAG,
             )
         )
 
@@ -739,6 +815,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
                 items = listOf(item(FindInPage.id)),
                 hiddenItems = listOf(item(SaveAsPdf.id), expandable(moreId, item(Translate.id), item(DesktopSite.id))),
                 movedItemId = DesktopSite.id,
+                method = MenuMoveMethod.DRAG,
             )
         )
 
@@ -767,6 +844,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
                 items = listOf(item(FindInPage.id), expandable(moreId, item(Translate.id)), item(DesktopSite.id)),
                 hiddenItems = emptyList(),
                 movedItemId = DesktopSite.id,
+                method = MenuMoveMethod.DRAG,
             )
         )
 
@@ -776,6 +854,36 @@ class EditMenuItemsTelemetryMiddlewareTest {
             fromContainer = TOOLS_GROUP_ID,
             toContainer = TOOLS_GROUP_ID,
             position = 4,
+        )
+    }
+
+    @Test
+    fun `WHEN the user unhides an item with an accessibility action THEN record that it was unhidden and that an accessibility action was used`() {
+        val store =
+            createStore(
+                initialState =
+                    CustomizableMenuItemsState(
+                        items = listOf(item(FindInPage.id), expandable(moreId, item(Translate.id))),
+                        hiddenItems = listOf(item(DesktopSite.id)),
+                    )
+            )
+
+        store.dispatch(
+            ItemsChanged(
+                items = listOf(item(FindInPage.id), item(DesktopSite.id), expandable(moreId, item(Translate.id))),
+                hiddenItems = emptyList(),
+                movedItemId = DesktopSite.id,
+                method = MenuMoveMethod.ACCESSIBILITY_ACTION,
+            )
+        )
+
+        assertItemUnhiddenRecorded(
+            section = TOOLS_GROUP_ID,
+            item = DesktopSite.id,
+            fromContainer = TOOLS_GROUP_ID,
+            toContainer = TOOLS_GROUP_ID,
+            position = 2,
+            method = "accessibility_action",
         )
     }
 
@@ -795,6 +903,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
                 items = listOf(item(FindInPage.id), expandable(moreId, item(Translate.id), item(Print.id))),
                 hiddenItems = emptyList(),
                 movedItemId = Translate.id,
+                method = MenuMoveMethod.DRAG,
             )
         )
 
@@ -823,6 +932,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
                 items = listOf(item(FindInPage.id), item(Translate.id)),
                 hiddenItems = listOf(expandable(moreId, item(Print.id))),
                 movedItemId = Translate.id,
+                method = MenuMoveMethod.DRAG,
             )
         )
 
@@ -851,6 +961,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
                 items = listOf(item(FindInPage.id)),
                 hiddenItems = listOf(expandable(moreId, item(Print.id), item(Translate.id))),
                 movedItemId = Translate.id,
+                method = MenuMoveMethod.DRAG,
             )
         )
 
@@ -914,6 +1025,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
         toContainer: String,
         position: Int,
         hidden: Boolean,
+        method: String = "drag",
     ) {
         val events = CustomizeMenu.itemReordered.testGetValue()
         assertNotNull(events)
@@ -924,6 +1036,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
         assertEquals(fromContainer, extras?.getValue("from_container"))
         assertEquals(toContainer, extras?.getValue("to_container"))
         assertEquals(position.toString(), extras?.getValue("position"))
+        assertEquals(method, extras?.getValue("method"))
         assertEquals(hidden.toString(), extras?.getValue("hidden"))
     }
 
@@ -933,6 +1046,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
         fromContainer: String,
         toContainer: String,
         position: Int,
+        method: String = "drag",
     ) {
         val events = CustomizeMenu.itemHidden.testGetValue()
         assertNotNull(events)
@@ -943,6 +1057,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
         assertEquals(fromContainer, extras?.getValue("from_container"))
         assertEquals(toContainer, extras?.getValue("to_container"))
         assertEquals(position.toString(), extras?.getValue("position"))
+        assertEquals(method, extras?.getValue("method"))
     }
 
     private fun assertItemUnhiddenRecorded(
@@ -951,6 +1066,7 @@ class EditMenuItemsTelemetryMiddlewareTest {
         fromContainer: String,
         toContainer: String,
         position: Int,
+        method: String = "drag",
     ) {
         val events = CustomizeMenu.itemUnhidden.testGetValue()
         assertNotNull(events)
@@ -961,5 +1077,6 @@ class EditMenuItemsTelemetryMiddlewareTest {
         assertEquals(fromContainer, extras?.getValue("from_container"))
         assertEquals(toContainer, extras?.getValue("to_container"))
         assertEquals(position.toString(), extras?.getValue("position"))
+        assertEquals(method, extras?.getValue("method"))
     }
 }

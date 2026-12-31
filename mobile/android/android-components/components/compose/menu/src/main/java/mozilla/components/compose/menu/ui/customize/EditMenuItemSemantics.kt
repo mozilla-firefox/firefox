@@ -20,6 +20,7 @@ import mozilla.components.compose.base.text.value
 import mozilla.components.compose.menu.R
 import mozilla.components.compose.menu.data.ExpandableMenuItem
 import mozilla.components.compose.menu.data.MenuItem
+import mozilla.components.compose.menu.store.MenuMoveMethod
 import mozilla.components.ui.icons.R as iconsR
 
 /**
@@ -61,7 +62,12 @@ internal fun Modifier.editMenuItemSemantics(
                         if (action.isRefused) {
                             actions.onRejected(row.item.id)
                         } else {
-                            actions.onMove(row.item.id, action.result, entry.announcement)
+                            actions.onMove(
+                                row.item.id,
+                                action.result,
+                                entry.announcement,
+                                MenuMoveMethod.ACCESSIBILITY_ACTION,
+                            )
                         }
                         true
                     }

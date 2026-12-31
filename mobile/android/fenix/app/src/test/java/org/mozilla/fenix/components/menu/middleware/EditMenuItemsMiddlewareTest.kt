@@ -30,6 +30,7 @@ import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.Update
 import mozilla.components.compose.menu.store.CustomizableMenuItemsState
 import mozilla.components.compose.menu.store.CustomizableMenuItemsStore
 import mozilla.components.compose.menu.store.MenuEvent
+import mozilla.components.compose.menu.store.MenuMoveMethod
 import mozilla.components.support.test.middleware.CaptureActionsMiddleware
 import org.junit.Test
 import org.mozilla.fenix.components.AppStore
@@ -191,6 +192,7 @@ class EditMenuItemsMiddlewareTest {
                     ),
                 hiddenItems = listOf(CustomizableMenuItem(DesktopSite.id, itemOf(DesktopSite.id))),
                 movedItemId = Print.id,
+                method = MenuMoveMethod.DRAG,
             )
         )
 
@@ -289,7 +291,12 @@ class EditMenuItemsMiddlewareTest {
             runCurrent()
 
             store.dispatch(
-                ItemsChanged(items = defaultItems().reversed(), hiddenItems = emptyList(), movedItemId = FindInPage.id)
+                ItemsChanged(
+                    items = defaultItems().reversed(),
+                    hiddenItems = emptyList(),
+                    movedItemId = FindInPage.id,
+                    method = MenuMoveMethod.DRAG,
+                )
             )
 
             verify { settings.shouldShowCustomizeMenuBanner = false }
@@ -301,8 +308,22 @@ class EditMenuItemsMiddlewareTest {
         runCurrent()
         val items = defaultItems()
 
-        store.dispatch(ItemsChanged(items = items.drop(1), hiddenItems = items.take(1), movedItemId = items.first().id))
-        store.dispatch(ItemsChanged(items = items, hiddenItems = emptyList(), movedItemId = items.first().id))
+        store.dispatch(
+            ItemsChanged(
+                items = items.drop(1),
+                hiddenItems = items.take(1),
+                movedItemId = items.first().id,
+                method = MenuMoveMethod.DRAG,
+            )
+        )
+        store.dispatch(
+            ItemsChanged(
+                items = items,
+                hiddenItems = emptyList(),
+                movedItemId = items.first().id,
+                method = MenuMoveMethod.DRAG,
+            )
+        )
 
         verify(exactly = 1) { settings.shouldShowCustomizeMenuBanner = false }
     }
@@ -312,7 +333,14 @@ class EditMenuItemsMiddlewareTest {
         val store = createStore(sectionsCustomization = MutableStateFlow(emptyMap()))
         runCurrent()
 
-        store.dispatch(ItemsChanged(items = defaultItems(), hiddenItems = emptyList(), movedItemId = FindInPage.id))
+        store.dispatch(
+            ItemsChanged(
+                items = defaultItems(),
+                hiddenItems = emptyList(),
+                movedItemId = FindInPage.id,
+                method = MenuMoveMethod.DRAG,
+            )
+        )
 
         verify(exactly = 0) { settings.shouldShowCustomizeMenuBanner = any() }
     }
@@ -325,7 +353,12 @@ class EditMenuItemsMiddlewareTest {
             runCurrent()
 
             store.dispatch(
-                ItemsChanged(items = defaultItems().reversed(), hiddenItems = emptyList(), movedItemId = FindInPage.id)
+                ItemsChanged(
+                    items = defaultItems().reversed(),
+                    hiddenItems = emptyList(),
+                    movedItemId = FindInPage.id,
+                    method = MenuMoveMethod.DRAG,
+                )
             )
 
             verify(exactly = 0) { settings.shouldShowCustomizeMenuBanner = any() }

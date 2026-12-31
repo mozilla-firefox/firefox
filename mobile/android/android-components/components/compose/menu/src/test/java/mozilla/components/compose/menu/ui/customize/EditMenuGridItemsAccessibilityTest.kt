@@ -51,6 +51,7 @@ import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.Attempt
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemsChanged
 import mozilla.components.compose.menu.store.CustomizableMenuItemsState
 import mozilla.components.compose.menu.store.CustomizableMenuItemsStore
+import mozilla.components.compose.menu.store.MenuMoveMethod
 import mozilla.components.compose.menu.ui.MenuItemIconRes
 import mozilla.components.compose.menu.ui.utils.AccessibilityFocusTarget
 import mozilla.components.lib.state.Middleware
@@ -106,6 +107,15 @@ class EditMenuGridItemsAccessibilityTest {
         performAction(shownItem("Back", 1, 3), moveRight)
 
         assertEquals(listOf("Forward", "Back", "Share"), store.shownIds())
+        assertEquals(
+            ItemsChanged(
+                items = store.state.items,
+                hiddenItems = emptyList(),
+                movedItemId = "Back",
+                method = MenuMoveMethod.ACCESSIBILITY_ACTION,
+            ),
+            actions.filterIsInstance<ItemsChanged>().single(),
+        )
         assertAnnounced(R.string.mozac_menu_customize_item_moved, "Back", 2, 3)
     }
 

@@ -41,6 +41,7 @@ import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.Preview
 import mozilla.components.compose.menu.store.CustomizableMenuItemsState
 import mozilla.components.compose.menu.store.CustomizableMenuItemsStore
 import mozilla.components.compose.menu.store.MenuEvent
+import mozilla.components.compose.menu.store.MenuMoveMethod
 import mozilla.components.compose.menu.ui.MenuItemState
 import mozilla.components.lib.state.Middleware
 import mozilla.components.support.test.robolectric.testContext
@@ -206,7 +207,12 @@ class EditMenuItemsContentTest {
 
         assertEquals(listOf("Shown 3", "Shown 1", "Shown 2"), store.state.items.map { it.id })
         assertEquals(
-            ItemsChanged(items = store.state.items, hiddenItems = emptyList(), movedItemId = "Shown 3"),
+            ItemsChanged(
+                items = store.state.items,
+                hiddenItems = emptyList(),
+                movedItemId = "Shown 3",
+                method = MenuMoveMethod.DRAG,
+            ),
             actions.filterIsInstance<ItemsChanged>().single(),
         )
     }
@@ -238,7 +244,12 @@ class EditMenuItemsContentTest {
         assertEquals(listOf("Shown 2"), store.state.items.map { it.id })
         assertEquals(listOf("Shown 1"), store.state.hiddenItems.map { it.id })
         assertEquals(
-            ItemsChanged(items = store.state.items, hiddenItems = store.state.hiddenItems, movedItemId = "Shown 1"),
+            ItemsChanged(
+                items = store.state.items,
+                hiddenItems = store.state.hiddenItems,
+                movedItemId = "Shown 1",
+                method = MenuMoveMethod.DRAG,
+            ),
             actions.filterIsInstance<ItemsChanged>().single(),
         )
     }
@@ -331,7 +342,12 @@ class EditMenuItemsContentTest {
 
         assertEquals(listOf("Shown 3", "Shown 1", "Shown 2"), store.state.items.map { it.id })
         assertEquals(
-            ItemsChanged(items = store.state.items, hiddenItems = emptyList(), movedItemId = "Shown 3"),
+            ItemsChanged(
+                items = store.state.items,
+                hiddenItems = emptyList(),
+                movedItemId = "Shown 3",
+                method = MenuMoveMethod.DRAG,
+            ),
             actions.filterIsInstance<ItemsChanged>().single(),
         )
     }
@@ -798,7 +814,12 @@ class EditMenuItemsContentTest {
 
         assertEquals(listOf("Shown 2", "Shown 1", "Shown 3"), store.state.items.map { it.id })
         assertEquals(
-            ItemsChanged(items = store.state.items, hiddenItems = emptyList(), movedItemId = "Shown 1"),
+            ItemsChanged(
+                items = store.state.items,
+                hiddenItems = emptyList(),
+                movedItemId = "Shown 1",
+                method = MenuMoveMethod.ACTIONS_SHEET,
+            ),
             actions.filterIsInstance<ItemsChanged>().single(),
         )
         composeTestRule.onNodeWithText(moveDown).assertDoesNotExist()
@@ -912,7 +933,12 @@ class EditMenuItemsContentTest {
         composeTestRule.onNodeWithText(moveDown).assertIsDisplayed()
 
         store.dispatch(
-            ItemsChanged(items = listOf(item("Shown 2")), hiddenItems = emptyList(), movedItemId = "Shown 1")
+            ItemsChanged(
+                items = listOf(item("Shown 2")),
+                hiddenItems = emptyList(),
+                movedItemId = "Shown 1",
+                method = MenuMoveMethod.DRAG,
+            )
         )
         composeTestRule.waitForIdle()
 

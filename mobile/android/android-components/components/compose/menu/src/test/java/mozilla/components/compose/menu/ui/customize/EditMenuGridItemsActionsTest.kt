@@ -42,9 +42,13 @@ import mozilla.components.compose.menu.R
 import mozilla.components.compose.menu.data.CustomizableMenuItem
 import mozilla.components.compose.menu.data.MenuItemTitle
 import mozilla.components.compose.menu.data.StandardMenuItem
+import mozilla.components.compose.menu.store.CustomizableMenuItemsAction
+import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemsChanged
 import mozilla.components.compose.menu.store.CustomizableMenuItemsState
 import mozilla.components.compose.menu.store.CustomizableMenuItemsStore
+import mozilla.components.compose.menu.store.MenuMoveMethod
 import mozilla.components.compose.menu.ui.MenuItemIconRes
+import mozilla.components.lib.state.Middleware
 import mozilla.components.support.test.robolectric.testContext
 import mozilla.components.ui.icons.R as iconsR
 import org.junit.Assert.assertEquals
@@ -61,6 +65,7 @@ import org.robolectric.annotation.GraphicsMode
 class EditMenuGridItemsActionsTest {
     @get:Rule val composeTestRule = createComposeRule()
 
+    private val actions = mutableListOf<CustomizableMenuItemsAction>()
     private val moveLeft = testContext.getString(R.string.mozac_menu_customize_move_left)
     private val moveRight = testContext.getString(R.string.mozac_menu_customize_move_right)
     private val hide = testContext.getString(R.string.mozac_menu_customize_hide_item)
@@ -136,6 +141,15 @@ class EditMenuGridItemsActionsTest {
         choose(moveRight)
 
         assertEquals(listOf("B", "A", "C"), store.shownIds())
+        assertEquals(
+            ItemsChanged(
+                items = store.state.items,
+                hiddenItems = emptyList(),
+                movedItemId = "A",
+                method = MenuMoveMethod.ACTIONS_SHEET,
+            ),
+            actions.filterIsInstance<ItemsChanged>().single(),
+        )
         composeTestRule.onNodeWithText(moveRight).assertDoesNotExist()
     }
 
@@ -339,10 +353,12 @@ class EditMenuGridItemsActionsTest {
         height: Dp? = null,
         layoutDirection: LayoutDirection = LayoutDirection.Ltr,
     ): CustomizableMenuItemsStore {
-        val store =
-            CustomizableMenuItemsStore(
-                CustomizableMenuItemsState(items = shown.map { item(it) }, hiddenItems = hidden.map { item(it) })
-            )
+        val capture: Middleware<CustomizableMenuItemsState, CustomizableMenuItemsAction> = { _, next, action ->
+            actions.add(action)
+            next(action)
+        }
+        val state = CustomizableMenuItemsState(items = shown.map { item(it) }, hiddenItems = hidden.map { item(it) })
+        val store = CustomizableMenuItemsStore(initialState = state, middleware = listOf(capture))
         composeTestRule.setContent {
             AcornTheme {
                 highlightColor = MaterialTheme.colorScheme.tertiary

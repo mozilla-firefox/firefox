@@ -8,6 +8,7 @@ import mozilla.components.compose.draggable.ItemInteractionHandler
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedMoveAsSubItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemsChanged
 import mozilla.components.compose.menu.store.CustomizableMenuItemsStore
+import mozilla.components.compose.menu.store.MenuMoveMethod
 import mozilla.components.compose.menu.ui.customize.CustomizeMenuItemKey.DROP_AREA
 
 /**
@@ -56,6 +57,7 @@ internal class MoveItemsHandler(
                         items = outcome.items.shown,
                         hiddenItems = outcome.items.hidden,
                         movedItemId = itemId,
+                        method = MenuMoveMethod.DRAG,
                     )
                 )
             DropOutcome.RejectedAsSubItem -> store.dispatch(AttemptedMoveAsSubItem(itemId))

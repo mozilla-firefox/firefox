@@ -51,6 +51,7 @@ import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemsCh
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.Update
 import mozilla.components.compose.menu.store.CustomizableMenuItemsState
 import mozilla.components.compose.menu.store.CustomizableMenuItemsStore
+import mozilla.components.compose.menu.store.MenuMoveMethod
 import mozilla.components.compose.menu.ui.MenuItemIconRes
 import mozilla.components.lib.state.Middleware
 import mozilla.components.support.test.robolectric.testContext
@@ -82,7 +83,12 @@ class EditMenuGridItemsDragTest {
 
         assertEquals(listOf("B", "C", "A", "D"), store.shownIds())
         assertEquals(
-            ItemsChanged(items = store.state.items, hiddenItems = emptyList(), movedItemId = "A"),
+            ItemsChanged(
+                items = store.state.items,
+                hiddenItems = emptyList(),
+                movedItemId = "A",
+                method = MenuMoveMethod.DRAG,
+            ),
             actions.filterIsInstance<ItemsChanged>().single(),
         )
     }

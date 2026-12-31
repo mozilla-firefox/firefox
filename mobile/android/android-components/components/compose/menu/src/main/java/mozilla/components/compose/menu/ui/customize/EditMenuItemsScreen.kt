@@ -39,6 +39,7 @@ import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemsCh
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.PreviewClicked
 import mozilla.components.compose.menu.store.CustomizableMenuItemsState
 import mozilla.components.compose.menu.store.CustomizableMenuItemsStore
+import mozilla.components.compose.menu.store.MenuMoveMethod
 import mozilla.components.compose.menu.ui.customize.CustomizeMenuItemKey.DRAG_BAR
 import mozilla.components.compose.menu.ui.customize.CustomizeMenuItemKey.DROP_AREA
 import mozilla.components.compose.menu.ui.customize.CustomizeMenuItemKey.HIDDEN_TITLE
@@ -210,7 +211,9 @@ private fun EditMenuItemActionsSheetOf(
             ?.map { entry -> entry.copy(result = entry.result?.takeIf { !it.isRefused }) }
     CustomizeMenuActionsSheet(
         actions = sheetActions,
-        onAction = { action, announcement -> actions.onMove(itemId, action.result, announcement) },
+        onAction = { action, announcement ->
+            actions.onMove(itemId, action.result, announcement, MenuMoveMethod.ACTIONS_SHEET)
+        },
         onDismissRequest = onDismissRequest,
     )
 }
@@ -241,10 +244,17 @@ private fun rememberEditMenuItemsActions(
             onExpansionToggle = { itemId ->
                 if (!interactionState.isDraggingOrDropping()) store.dispatch(ExpansionToggled(itemId))
             },
-            onMove = { itemId, moved, announcement ->
+            onMove = { itemId, moved, announcement, method ->
                 if (canChange()) {
                     moved.listIndexOf(itemId)?.let { listState.moveAndKeepVisible(itemId, it) }
-                    store.dispatch(ItemsChanged(items = moved.shown, hiddenItems = moved.hidden, movedItemId = itemId))
+                    store.dispatch(
+                        ItemsChanged(
+                            items = moved.shown,
+                            hiddenItems = moved.hidden,
+                            movedItemId = itemId,
+                            method = method,
+                        )
+                    )
                     announcer.announce(announcement)
                 }
             },

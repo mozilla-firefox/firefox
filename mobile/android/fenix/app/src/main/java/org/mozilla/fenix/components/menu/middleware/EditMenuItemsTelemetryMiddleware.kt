@@ -97,6 +97,7 @@ class EditMenuItemsTelemetryMiddleware(private val sectionId: String) :
                         fromContainer = from.containerId,
                         toContainer = to.containerId,
                         position = to.position,
+                        method = change.method.telemetryName(),
                         hidden = to.isHidden,
                     )
                 )
@@ -108,6 +109,7 @@ class EditMenuItemsTelemetryMiddleware(private val sectionId: String) :
                         fromContainer = from.containerId,
                         toContainer = to.containerId,
                         position = to.position,
+                        method = change.method.telemetryName(),
                     )
                 )
             else ->
@@ -118,6 +120,7 @@ class EditMenuItemsTelemetryMiddleware(private val sectionId: String) :
                         fromContainer = from.containerId,
                         toContainer = to.containerId,
                         position = to.position,
+                        method = change.method.telemetryName(),
                     )
                 )
         }

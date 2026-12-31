@@ -68,6 +68,7 @@ import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemsCh
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.PreviewClicked
 import mozilla.components.compose.menu.store.CustomizableMenuItemsState
 import mozilla.components.compose.menu.store.CustomizableMenuItemsStore
+import mozilla.components.compose.menu.store.MenuMoveMethod
 import mozilla.components.compose.menu.ui.MenuGridItem
 import mozilla.components.compose.menu.ui.utils.A11yUpdatesAnnouncer
 import mozilla.components.compose.menu.ui.utils.DISABLED_ALPHA
@@ -205,7 +206,7 @@ private fun EditMenuGridItemsList(
                     },
                     onDrop = { key, target ->
                         (dragState.items.dropOutcome(key, target) as? DropOutcome.Moved)?.let {
-                            store.saveMove(moved = it.items, movedItemId = key)
+                            store.saveMove(moved = it.items, movedItemId = key, method = MenuMoveMethod.DRAG)
                         }
                     },
                 ),
@@ -216,7 +217,7 @@ private fun EditMenuGridItemsList(
         itemId = actionsItemId,
         items = menuItems,
         onMove = { itemId, moved, announcement ->
-            if (actions.onMove(itemId, moved, announcement)) {
+            if (actions.onMove(itemId, moved, announcement, MenuMoveMethod.ACTIONS_SHEET)) {
                 movedPill = MovedPill(itemId, isHidden = moved.isHidden(itemId))
             }
         },
@@ -230,12 +231,12 @@ private fun EditMenuGridItemsList(
 /**
  * What the actions of the items do, unless an item is dragged or the items changed since the actions were offered.
  *
- * @property onMove Called with the id of an item, the items as moved by an action and what to tell the user. Returns
- *   whether the item was moved.
+ * @property onMove Called with the id of an item, the items as moved by an action, what to tell the user and how the
+ *   user moved the item. Returns whether the item was moved.
  * @property onRejected Called with the id of an item when the user tries to hide it but it cannot be hidden.
  */
 private class GridItemsActions(
-    val onMove: (itemId: String, moved: CustomizeMenuItems, announcement: String) -> Boolean,
+    val onMove: (itemId: String, moved: CustomizeMenuItems, announcement: String, method: MenuMoveMethod) -> Boolean,
     val onRejected: (itemId: String) -> Unit,
 )
 
@@ -248,10 +249,10 @@ private fun gridItemsActions(
     fun canChange() = !dragState.isDragging && store.state.isShowing(menuItems)
 
     return GridItemsActions(
-        onMove = { itemId, moved, announcement ->
+        onMove = { itemId, moved, announcement, method ->
             canChange().also { canChange ->
                 if (canChange) {
-                    store.saveMove(moved = moved, movedItemId = itemId)
+                    store.saveMove(moved = moved, movedItemId = itemId, method = method)
                     announcer.announce(announcement)
                 }
             }
@@ -287,7 +288,7 @@ private fun gridPillSemantics(
             isAccessibilityFocusTarget =
                 movedPill?.let { it.moveFocus && it.key == row.key && it.isHidden == row.isHidden } == true,
             onMove = { itemId, moved, announcement ->
-                if (actions.onMove(itemId, moved, announcement)) {
+                if (actions.onMove(itemId, moved, announcement, MenuMoveMethod.ACCESSIBILITY_ACTION)) {
                     val isHidden = moved.isHidden(itemId)
                     val moveFocus = isHidden != row.isHidden && context.isTouchExplorationEnabled()
                     onMoved(MovedPill(itemId, isHidden, moveFocus))
@@ -670,13 +671,18 @@ private fun List<CustomizableMenuItem>.withoutIconless(): List<CustomizableMenuI
 }
 
 /** Save the order and visibility of [moved], keeping in the store the items [withoutIconless] leaves empty there. */
-private fun CustomizableMenuItemsStore.saveMove(moved: CustomizeMenuItems, movedItemId: String) {
+private fun CustomizableMenuItemsStore.saveMove(
+    moved: CustomizeMenuItems,
+    movedItemId: String,
+    method: MenuMoveMethod,
+) {
     val savedItems = (state.items + state.hiddenItems).associateBy { it.id }
     dispatch(
         ItemsChanged(
             items = moved.shown.map { savedItems[it.id] ?: it },
             hiddenItems = moved.hidden.map { savedItems[it.id] ?: it },
             movedItemId = movedItemId,
+            method = method,
         )
     )
 }

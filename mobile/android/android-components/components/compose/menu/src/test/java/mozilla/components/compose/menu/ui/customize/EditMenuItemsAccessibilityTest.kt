@@ -42,6 +42,7 @@ import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemsCh
 import mozilla.components.compose.menu.store.CustomizableMenuItemsState
 import mozilla.components.compose.menu.store.CustomizableMenuItemsStore
 import mozilla.components.compose.menu.store.MenuEvent
+import mozilla.components.compose.menu.store.MenuMoveMethod
 import mozilla.components.compose.menu.ui.MenuItemState
 import mozilla.components.lib.state.Middleware
 import mozilla.components.support.test.robolectric.testContext
@@ -384,7 +385,12 @@ class EditMenuItemsAccessibilityTest {
 
         assertEquals(listOf("Second", "First", "Third"), store.state.items.map { it.id })
         assertEquals(
-            ItemsChanged(items = store.state.items, hiddenItems = emptyList(), movedItemId = "First"),
+            ItemsChanged(
+                items = store.state.items,
+                hiddenItems = emptyList(),
+                movedItemId = "First",
+                method = MenuMoveMethod.ACCESSIBILITY_ACTION,
+            ),
             actions.filterIsInstance<ItemsChanged>().single(),
         )
         announcementNode().assert(hasAnnouncement(R.string.mozac_menu_customize_item_moved, "First", 2, 3))
@@ -602,7 +608,12 @@ class EditMenuItemsAccessibilityTest {
         assertEquals(listOf("First"), store.state.items.map { it.id })
         assertEquals(listOf("Second", "Hidden"), store.state.hiddenItems.map { it.id })
         assertEquals(
-            ItemsChanged(items = store.state.items, hiddenItems = store.state.hiddenItems, movedItemId = "Second"),
+            ItemsChanged(
+                items = store.state.items,
+                hiddenItems = store.state.hiddenItems,
+                movedItemId = "Second",
+                method = MenuMoveMethod.ACCESSIBILITY_ACTION,
+            ),
             actions.filterIsInstance<ItemsChanged>().single(),
         )
         announcementNode().assert(hasAnnouncement(R.string.mozac_menu_customize_item_hidden, "Second"))
@@ -645,7 +656,12 @@ class EditMenuItemsAccessibilityTest {
         assertEquals(listOf("First", "More", "Last", "Hidden"), store.state.items.map { it.id })
         assertTrue(store.state.hiddenItems.isEmpty())
         assertEquals(
-            ItemsChanged(items = store.state.items, hiddenItems = emptyList(), movedItemId = "Hidden"),
+            ItemsChanged(
+                items = store.state.items,
+                hiddenItems = emptyList(),
+                movedItemId = "Hidden",
+                method = MenuMoveMethod.ACCESSIBILITY_ACTION,
+            ),
             actions.filterIsInstance<ItemsChanged>().single(),
         )
         announcementNode().assert(hasAnnouncement(R.string.mozac_menu_customize_item_shown, "Hidden"))
@@ -913,7 +929,14 @@ class EditMenuItemsAccessibilityTest {
         assertEquals(listOf("First", "Sub 1", "Sub 2"), store.state.items.last().subItems.map { it.id })
         assertEquals(emptySet<String>(), store.state.expandedItemIds)
         assertEquals(
-            listOf(ItemsChanged(items = store.state.items, hiddenItems = emptyList(), movedItemId = "First")),
+            listOf(
+                ItemsChanged(
+                    items = store.state.items,
+                    hiddenItems = emptyList(),
+                    movedItemId = "First",
+                    method = MenuMoveMethod.ACCESSIBILITY_ACTION,
+                )
+            ),
             actions.filter { it is ItemsChanged || it is CustomizableMenuItemsAction.ExpansionToggled },
         )
         announcementNode().assert(hasAnnouncement(R.string.mozac_menu_customize_item_moved_into, "First", "More"))
@@ -966,7 +989,12 @@ class EditMenuItemsAccessibilityTest {
         assertEquals(listOf("Sub 1"), store.state.items[1].subItems.map { it.id })
         assertEquals(setOf("More"), store.state.expandedItemIds)
         assertEquals(
-            ItemsChanged(items = store.state.items, hiddenItems = emptyList(), movedItemId = "Sub 2"),
+            ItemsChanged(
+                items = store.state.items,
+                hiddenItems = emptyList(),
+                movedItemId = "Sub 2",
+                method = MenuMoveMethod.ACCESSIBILITY_ACTION,
+            ),
             actions.filterIsInstance<ItemsChanged>().single(),
         )
         assertTrue(actions.none { it is CustomizableMenuItemsAction.ExpansionToggled })
