@@ -1310,17 +1310,29 @@ add_task(async function test_tou_spotlight_accepted() {
     "chrome://browser/content/aiwindow/assets/kit-walk-screen.svg",
     "The modal shows the Kit illustration"
   );
+  Assert.equal(screen.title.string_id, "smartwindow-tou-title");
+  Assert.equal(screen.subtitle.string_id, "smartwindow-tou-intro");
+  Assert.deepEqual(
+    screen.above_button_content.map(item => item.text.string_id),
+    ["smartwindow-tou-terms-smartwindow"],
+    "Only the Smart Window terms are asked for"
+  );
   Assert.deepEqual(
     screen.above_button_content[0].link_keys,
     ["terms_of_use", "privacy_notice"],
     "The body links to the Terms of Use and the Privacy Notice"
   );
   Assert.equal(
+    screen.additional_button.label.string_id,
+    "smartwindow-tou-continue"
+  );
+  Assert.equal(
     screen.additional_button.action.type,
     "ACCEPT_SMARTWINDOW_TOU",
-    "Agree and continue accepts the Terms of Use"
+    "Continue accepts the Terms of Use"
   );
-  Assert.ok(screen.primary_button.action.dismiss, "Not now dismisses");
+  Assert.equal(screen.primary_button.label.string_id, "smartwindow-tou-cancel");
+  Assert.ok(screen.primary_button.action.dismiss, "Cancel dismisses");
   Assert.ok(screen.dismiss_button.action.dismiss, "The close button dismisses");
   Assert.ok(
     !message.content.requireAction && !message.content.disableEscClose,
@@ -1361,24 +1373,22 @@ add_task(async function test_firefox_tou_spotlight_asks_for_both_terms() {
     const message = showSpotlightDialog.firstCall.args[1];
     Assert.equal(message.id, "AI_WINDOW_FIREFOX_TOU_MODAL");
     const screen = message.content.screens[0].content;
-    Assert.equal(screen.title.string_id, "smartwindow-firefox-tou-title");
+    Assert.equal(screen.title.string_id, "smartwindow-tou-title");
     Assert.deepEqual(
       screen.above_button_content.map(item => item.text.string_id),
       [
-        "smartwindow-firefox-tou-body-intro",
-        "smartwindow-firefox-tou-body-firefox-links",
-        "smartwindow-firefox-tou-body-smartwindow-links",
-        "smartwindow-firefox-tou-review",
+        "smartwindow-tou-terms-both-intro",
+        "smartwindow-tou-terms-firefox-links",
+        "smartwindow-tou-terms-smartwindow-links",
       ],
       "Both terms are asked for"
     );
     Assert.deepEqual(
       screen.above_button_content.map(item => item.link_keys),
       [
-        undefined,
+        [],
         ["firefox_terms_of_use", "firefox_privacy_notice"],
         ["terms_of_use", "privacy_notice"],
-        ["learn_more"],
       ],
       "The Firefox and Smart Window documents are linked"
     );
@@ -1404,14 +1414,10 @@ add_task(async function test_firefox_tou_spotlight_firefox_terms_only() {
       declined.showSpotlightDialog.firstCall.args[1].content.screens[0].content;
     Assert.deepEqual(
       screen.above_button_content.map(item => item.text.string_id),
-      [
-        "smartwindow-firefox-tou-body-intro",
-        "smartwindow-firefox-tou-body-firefox-links",
-        "smartwindow-firefox-tou-review",
-      ],
+      ["smartwindow-tou-terms-firefox"],
       "Only the Firefox terms are asked for"
     );
-    Assert.deepEqual(screen.above_button_content[1].link_keys, [
+    Assert.deepEqual(screen.above_button_content[0].link_keys, [
       "firefox_terms_of_use",
       "firefox_privacy_notice",
     ]);

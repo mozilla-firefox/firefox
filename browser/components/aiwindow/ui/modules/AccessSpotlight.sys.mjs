@@ -56,25 +56,35 @@ const SMART_WINDOW_LINKS = {
 };
 
 /**
+ * @param {string} string_id Fluent ID of the text
+ * @param {string} marginBlock
+ * @param {object} [links] The link actions of the links the text contains
+ * @returns {object} A text block of a Terms of Use modal
+ */
+function termsText(string_id, marginBlock, links = {}) {
+  return {
+    type: "text",
+    text: {
+      string_id,
+      fontSize: "15px",
+      marginBlock,
+      marginInline: "22px",
+    },
+    link_keys: Object.keys(links),
+  };
+}
+
+/**
  * Builds a Terms of Use Spotlight modal.
  *
  * @param {object} options
  * @param {string} options.id The Spotlight message ID
- * @param {string} options.titleId Fluent ID of the title
- * @param {string} [options.subtitleId] Fluent ID of the subtitle
  * @param {object[]} options.texts The text blocks above the buttons
  * @param {object} options.links The link actions the texts' link_keys name
- * @param {object} options.acceptAction What Agree and continue does
+ * @param {object} options.acceptAction What Continue does
  * @returns {object} The Spotlight message
  */
-function termsOfUseMessage({
-  id,
-  titleId,
-  subtitleId,
-  texts,
-  links,
-  acceptAction,
-}) {
+function termsOfUseMessage({ id, texts, links, acceptAction }) {
   return {
     id,
     template: "spotlight",
@@ -89,6 +99,7 @@ function termsOfUseMessage({
             screen_style: {
               width: "559px",
             },
+            split_content_padding_inline: "50px",
             logo: {
               imageURL:
                 "chrome://browser/content/aiwindow/assets/kit-walk-screen.svg",
@@ -97,19 +108,18 @@ function termsOfUseMessage({
             },
             title: {
               fontSize: "26px",
-              string_id: titleId,
+              string_id: "smartwindow-tou-title",
             },
-            ...(subtitleId && {
-              subtitle: {
-                fontSize: "15px",
-                string_id: subtitleId,
-              },
-            }),
+            subtitle: {
+              fontSize: "15px",
+              lineHeight: "normal",
+              string_id: "smartwindow-tou-intro",
+            },
             above_button_content: texts,
             ...links,
             additional_button: {
               label: {
-                string_id: "smartwindow-guest-tou-accept",
+                string_id: "smartwindow-tou-continue",
                 paddingBlock: "4px",
               },
               style: "primary",
@@ -118,7 +128,7 @@ function termsOfUseMessage({
             },
             primary_button: {
               label: {
-                string_id: "smartwindow-guest-tou-not-now",
+                string_id: "smartwindow-tou-cancel",
                 paddingBlock: "4px",
               },
               style: "secondary",
@@ -141,19 +151,12 @@ function termsOfUseMessage({
 
 const TOU_GUEST_MESSAGE = termsOfUseMessage({
   id: "AI_WINDOW_TOU_GUEST_MODAL",
-  titleId: "smartwindow-guest-tou-title",
-  subtitleId: "smartwindow-guest-tou-intro",
   texts: [
-    {
-      type: "text",
-      text: {
-        string_id: "smartwindow-guest-tou-body",
-        fontSize: "15px",
-        marginBlock: "0 24px",
-        marginInline: "32px",
-      },
-      link_keys: Object.keys(SMART_WINDOW_LINKS),
-    },
+    termsText(
+      "smartwindow-tou-terms-smartwindow",
+      "16px 24px",
+      SMART_WINDOW_LINKS
+    ),
   ],
   links: SMART_WINDOW_LINKS,
   acceptAction: {
@@ -179,41 +182,22 @@ function firefoxTermsOfUseMessage(includeSmartWindowTerms) {
       "https://www.mozilla.org/privacy/firefox/"
     ),
   };
-  const line = (string_id, link_keys, marginBlock = "0") => ({
-    type: "text",
-    text: {
-      string_id,
-      fontSize: "15px",
-      marginBlock,
-      marginInline: "32px",
-    },
-    ...(link_keys && { link_keys }),
-  });
   return termsOfUseMessage({
     id: "AI_WINDOW_FIREFOX_TOU_MODAL",
-    titleId: "smartwindow-firefox-tou-title",
-    texts: [
-      line("smartwindow-firefox-tou-body-intro"),
-      line(
-        "smartwindow-firefox-tou-body-firefox-links",
-        Object.keys(firefoxLinks)
-      ),
-      ...(includeSmartWindowTerms
-        ? [
-            line(
-              "smartwindow-firefox-tou-body-smartwindow-links",
-              Object.keys(SMART_WINDOW_LINKS)
-            ),
-          ]
-        : []),
-      line("smartwindow-firefox-tou-review", ["learn_more"], "16px 24px"),
-    ],
+    texts: includeSmartWindowTerms
+      ? [
+          termsText("smartwindow-tou-terms-both-intro", "16px 0"),
+          termsText("smartwindow-tou-terms-firefox-links", "0", firefoxLinks),
+          termsText(
+            "smartwindow-tou-terms-smartwindow-links",
+            "0 24px",
+            SMART_WINDOW_LINKS
+          ),
+        ]
+      : [termsText("smartwindow-tou-terms-firefox", "16px 24px", firefoxLinks)],
     links: {
       ...firefoxLinks,
       ...(includeSmartWindowTerms && SMART_WINDOW_LINKS),
-      learn_more: openLink(
-        "https://support.mozilla.org/kb/firefox-terms-of-use-faq"
-      ),
     },
     acceptAction: {
       type: "MULTI_ACTION",
