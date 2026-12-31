@@ -24,11 +24,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -42,6 +45,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import kotlinx.coroutines.flow.first
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.compose.menu.R
 import mozilla.components.compose.menu.data.CustomizableMenuItem
@@ -123,6 +127,7 @@ private fun EditMenuGridItemsList(
         draggedKey = { dragState.draggedRow?.key },
         dropTarget = { dragState.dropTarget },
     )
+    RefusedHideEffect(dragState, onRefused = { store.dispatch(attemptedHide(menuItems, it)) })
 
     Column(
         modifier =
@@ -208,15 +213,12 @@ private fun EditMenuGridPills(
                     modifier = Modifier.onGloballyPositioned(dragState::placeHiddenTitle),
                 )
 
-                val hiddenPills = menuItems.hiddenRows.pills()
-                if (hiddenPills.isEmpty()) {
-                    CustomizeMenuDropArea(
-                        text = stringResource(R.string.mozac_menu_customize_drag_items_to_hide),
-                        isDropTarget = false,
-                    )
-                } else {
-                    EditMenuGridRow(rows = hiddenPills, lookaheadScope = lookaheadScope, pillOf = pillOf)
-                }
+                HiddenPills(
+                    menuItems = menuItems,
+                    dragState = dragState,
+                    lookaheadScope = lookaheadScope,
+                    pillOf = pillOf,
+                )
             }
 
             GridDragOverlay(state = dragState) { layout -> pillOf(layout.row.key)(layout) }
@@ -242,10 +244,10 @@ private fun ShownPills(
 
     EditMenuGridRow(
         rows = menuItems.shownRows.pills().filter { it.key != draggedRow?.key },
+        dragState = dragState,
         lookaheadScope = lookaheadScope,
         pillOf = pillOf,
         modifier = Modifier.onGloballyPositioned(dragState::placeVisibleRow).heightIn(min = minHeight),
-        dragState = dragState,
         pillWidth =
             if (isDraggedFromHere && !dragState.isOverHiddenArea) {
                 with(density) { dragState.shownPillWidth.toDp() }
@@ -257,13 +259,61 @@ private fun ShownPills(
 }
 
 /**
+ * The row of the hidden items without the dragged one, or the area to drag items into if there are no others. The items
+ * make room for the bar at the end of the row when the dragged one is dropped there.
+ */
+@Composable
+private fun HiddenPills(
+    menuItems: CustomizeMenuItems,
+    dragState: GridDragState,
+    lookaheadScope: LookaheadScope,
+    pillOf: (key: String) -> @Composable (PillLayout) -> Unit,
+) {
+    val rows = menuItems.hiddenRows.pills().filter { it.key != dragState.draggedRow?.key }
+    if (rows.isEmpty()) {
+        CustomizeMenuDropArea(
+            text = stringResource(R.string.mozac_menu_customize_drag_items_to_hide),
+            isDropTarget = dragState.dropTarget == CustomizeMenuDropTarget.EmptyHiddenArea,
+            modifier = Modifier.onGloballyPositioned(dragState::placeHiddenArea),
+        )
+    } else {
+        EditMenuGridRow(
+            rows = rows,
+            dragState = dragState,
+            lookaheadScope = lookaheadScope,
+            pillOf = pillOf,
+            modifier = Modifier.onGloballyPositioned(dragState::placeHiddenArea),
+            barSlot = if (dragState.showsHiddenBar) rows.size else null,
+        )
+    }
+}
+
+/**
+ * Tells once per drag that the dragged item cannot be hidden, when it is dragged over the area holding the hidden ones.
+ *
+ * @param dragState State of dragging the items.
+ * @param onRefused Called with the key of the dragged item.
+ */
+@Composable
+private fun RefusedHideEffect(dragState: GridDragState, onRefused: (key: String) -> Unit) {
+    val currentOnRefused by rememberUpdatedState(onRefused)
+    val refusedKey = dragState.draggedRow?.key?.takeIf { dragState.items.cannotBeHidden(it) }
+    LaunchedEffect(refusedKey) {
+        if (refusedKey != null) {
+            snapshotFlow { dragState.isOverHiddenArea }.first { it }
+            currentOnRefused(refusedKey)
+        }
+    }
+}
+
+/**
  * A row of items shown as pills, equally tall.
  *
  * @param rows The items to show.
+ * @param dragState State of dragging the items.
  * @param lookaheadScope Scope the items are animated in when their place or size changes.
  * @param pillOf The pill of the item with the given key, to be shown with a layout.
  * @param modifier The [Modifier] to be applied to the row, inside the space around it.
- * @param dragState State of dragging the items, or `null` to not drag them.
  * @param pillWidth Width of each item, or `null` for the items to share the width of the row equally.
  * @param barSlot Index of the item before which to show the bar telling where the dragged item is dropped, or the
  *   number of items to show it after them. `null` to not show it.
@@ -271,10 +321,10 @@ private fun ShownPills(
 @Composable
 internal fun EditMenuGridRow(
     rows: List<EditMenuItemsRow.Item>,
+    dragState: GridDragState,
     lookaheadScope: LookaheadScope,
     pillOf: (key: String) -> @Composable (PillLayout) -> Unit,
     modifier: Modifier = Modifier,
-    dragState: GridDragState? = null,
     pillWidth: Dp? = null,
     barSlot: Int? = null,
 ) {
@@ -288,7 +338,7 @@ internal fun EditMenuGridRow(
     Row(
         modifier =
             // For the item dragged last to also glide over the items below this row.
-            Modifier.zIndex(if (rows.any { it.key == dragState?.lastDraggedKey }) 1f else 0f)
+            Modifier.zIndex(if (rows.any { it.key == dragState.lastDraggedKey }) 1f else 0f)
                 .fillMaxWidth()
                 .padding(
                     start = AcornTheme.layout.space.static200,
@@ -318,19 +368,17 @@ internal fun EditMenuGridRow(
 @Composable
 private fun RowScope.rowPillLayout(
     row: EditMenuItemsRow.Item,
-    dragState: GridDragState?,
+    dragState: GridDragState,
     width: Dp?,
 ): PillLayout =
     PillLayout(
         row = row,
         outer =
             (if (width == null) Modifier.weight(1f) else Modifier).zIndex(
-                if (row.key == dragState?.lastDraggedKey) 1f else 0f
+                if (row.key == dragState.lastDraggedKey) 1f else 0f
             ),
         size = if (width == null) Modifier else Modifier.width(width),
-        inner =
-            Modifier.fillMaxHeight()
-                .then(if (dragState == null) Modifier else Modifier.gridPillBounds(dragState, row.key)),
+        inner = Modifier.fillMaxHeight().gridPillBounds(dragState, row.key),
     )
 
 /**

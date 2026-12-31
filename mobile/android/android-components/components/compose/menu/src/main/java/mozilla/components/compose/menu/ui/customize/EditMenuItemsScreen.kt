@@ -257,7 +257,8 @@ private fun rememberEditMenuItemsActions(
     }
 }
 
-private fun attemptedHide(items: CustomizeMenuItems, itemId: String): CustomizableMenuItemsAction =
+/** What to dispatch when the user tries to hide the item with [itemId] of [items], which cannot be hidden. */
+internal fun attemptedHide(items: CustomizeMenuItems, itemId: String): CustomizableMenuItemsAction =
     if (items.isLastShown(itemId) || !items.isRequired(itemId)) {
         AttemptedEmptySection(itemId)
     } else {

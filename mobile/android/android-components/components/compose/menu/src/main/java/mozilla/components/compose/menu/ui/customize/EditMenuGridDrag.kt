@@ -98,6 +98,7 @@ internal class GridDragState(
     private val pillBounds = mutableStateMapOf<String, Rect>()
     private var visibleRowBounds by mutableStateOf<Rect?>(null)
     private var hiddenTitleBounds by mutableStateOf<Rect?>(null)
+    private var hiddenAreaBounds by mutableStateOf<Rect?>(null)
 
     /** Whether an item is dragged. */
     val isDragging: Boolean
@@ -111,6 +112,10 @@ internal class GridDragState(
 
     private val otherShownKeys: List<String> by derivedStateOf {
         this.items.shownRows.map { it.key }.filter { it != draggedKey }
+    }
+
+    private val otherHiddenKeys: List<String> by derivedStateOf {
+        this.items.hiddenRows.map { it.key }.filter { it != draggedKey }
     }
 
     /** Width each shown item has at rest, with the dragged one among them. */
@@ -135,6 +140,21 @@ internal class GridDragState(
     }
 
     /**
+     * Whether the dragged item is hidden if the user lets go of it: it is a shown one which can be hidden, over the
+     * area holding the hidden ones and not below it.
+     */
+    private val isHiding: Boolean by derivedStateOf {
+        val row = draggedRow?.takeUnless { it.isHidden || this.items.cannotBeHidden(it.key) }
+        val hiddenAreaEnd = hiddenAreaBounds?.bottom ?: 0f
+        val isAboveEnd = copyRect?.let { it.center.y <= hiddenAreaEnd } == true
+        row != null && isOverHiddenArea && isAboveEnd
+    }
+
+    /** Whether the bar is shown after the hidden items, as the dragged one is dropped there. */
+    val showsHiddenBar: Boolean
+        get() = isHiding && otherHiddenKeys.isNotEmpty()
+
+    /**
      * Index among the other shown items before which the dragged one is dropped, and the bar is shown, or their number
      * to drop it after them. `null` if it is not dropped among them.
      */
@@ -153,9 +173,13 @@ internal class GridDragState(
 
     /** Where the dragged item is dropped if the user lets go of it, or `null` if nothing changes then. */
     val dropTarget: CustomizeMenuDropTarget? by derivedStateOf {
-        when (val slot = shownBarSlot) {
-            null -> null
-            0 -> CustomizeMenuDropTarget.NextTo(otherShownKeys.first(), placeAfter = false)
+        val slot = shownBarSlot
+        when {
+            isHiding ->
+                otherHiddenKeys.lastOrNull()?.let { CustomizeMenuDropTarget.NextTo(it, placeAfter = true) }
+                    ?: CustomizeMenuDropTarget.EmptyHiddenArea
+            slot == null -> null
+            slot == 0 -> CustomizeMenuDropTarget.NextTo(otherShownKeys.first(), placeAfter = false)
             else -> CustomizeMenuDropTarget.NextTo(otherShownKeys[slot - 1], placeAfter = true)
         }
     }
@@ -223,6 +247,11 @@ internal class GridDragState(
     /** Record where the title above the hidden items is. */
     fun placeHiddenTitle(coordinates: LayoutCoordinates) {
         hiddenTitleBounds = coordinates.boundsInContent()
+    }
+
+    /** Record where the row of the hidden items, or the empty area to drag items into, is. */
+    fun placeHiddenArea(coordinates: LayoutCoordinates) {
+        hiddenAreaBounds = coordinates.boundsInContent()
     }
 
     private fun LayoutCoordinates.boundsInContent(): Rect? =

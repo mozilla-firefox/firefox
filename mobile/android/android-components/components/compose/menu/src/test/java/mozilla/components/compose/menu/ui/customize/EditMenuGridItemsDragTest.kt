@@ -10,10 +10,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -26,7 +28,9 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -37,16 +41,19 @@ import kotlin.math.max
 import kotlin.math.min
 import mozilla.components.compose.base.text.Text
 import mozilla.components.compose.base.theme.AcornTheme
+import mozilla.components.compose.menu.R
 import mozilla.components.compose.menu.data.CustomizableMenuItem
 import mozilla.components.compose.menu.data.MenuItemTitle
 import mozilla.components.compose.menu.data.StandardMenuItem
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction
+import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.AttemptedEmptySection
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.ItemsChanged
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.Update
 import mozilla.components.compose.menu.store.CustomizableMenuItemsState
 import mozilla.components.compose.menu.store.CustomizableMenuItemsStore
 import mozilla.components.compose.menu.ui.MenuItemIconRes
 import mozilla.components.lib.state.Middleware
+import mozilla.components.support.test.robolectric.testContext
 import mozilla.components.ui.icons.R as iconsR
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -62,6 +69,8 @@ class EditMenuGridItemsDragTest {
 
     private val actions = mutableListOf<CustomizableMenuItemsAction>()
     private val hapticFeedback = RecordingHapticFeedback()
+    private val hiddenItemsTitle = testContext.getString(R.string.mozac_menu_customize_hidden_items)
+    private val dragToHide = testContext.getString(R.string.mozac_menu_customize_drag_items_to_hide)
 
     @Test
     fun `WHEN the first item is dragged right between the last two THEN it is shown there`() {
@@ -542,6 +551,214 @@ class EditMenuGridItemsDragTest {
     }
 
     @Test
+    fun `WHEN a shown item is dragged onto the hidden ones THEN it is hidden last`() {
+        val store = setContent(shown = listOf("A", "B", "C"), hidden = listOf("D", "E"))
+
+        pickUp("A")
+        moveTo { boundsOf("D").center }
+        assertEquals(boundsOf("E").right + spacing, boundsOfTag(EDIT_GRID_DROP_BAR_TAG).left, 1f)
+        release()
+
+        assertEquals(listOf("B", "C"), store.shownIds())
+        assertEquals(listOf("D", "E", "A"), store.hiddenIds())
+        assertEquals("A", actions.filterIsInstance<ItemsChanged>().single().movedItemId)
+    }
+
+    @Test
+    fun `GIVEN no hidden items WHEN a shown item is dragged into the area to hide items THEN the area is highlighted while it is over it AND it is the only hidden one`() {
+        val store = setContent(shown = listOf("A", "B", "C"))
+
+        pickUp("A")
+        val areaText = composeTestRule.onNodeWithText(dragToHide)
+        val colorBefore = areaText.textColor()
+        moveTo { textBoundsOf(dragToHide).center }
+
+        assertNotEquals(colorBefore, areaText.textColor())
+        composeTestRule.onNodeWithTag(EDIT_GRID_DROP_BAR_TAG).assertDoesNotExist()
+
+        moveTo { boundsOf("B").center }
+        assertEquals(colorBefore, areaText.textColor())
+
+        moveTo { textBoundsOf(dragToHide).center }
+        release()
+
+        assertEquals(listOf("B", "C"), store.shownIds())
+        assertEquals(listOf("A"), store.hiddenIds())
+    }
+
+    @Test
+    fun `WHEN a shown item is dragged below the hidden ones THEN nothing is saved`() {
+        setContent(shown = listOf("A", "B"), hidden = listOf("C"))
+
+        pickUp("A")
+        moveTo { boundsOf("C").let { Offset(it.center.x, it.bottom + it.height) } }
+
+        composeTestRule.onNodeWithTag(EDIT_GRID_DROP_BAR_TAG).assertDoesNotExist()
+        release()
+        assertTrue(actions.none { it is ItemsChanged })
+    }
+
+    @Test
+    fun `WHILE a shown item is over the hidden area THEN the other shown ones share the row equally`() {
+        setContent(shown = listOf("A", "B", "C"))
+        val rowStart = boundsOf("A").left
+        val rowEnd = boundsOf("C").right
+
+        pickUp("A")
+        moveTo { textBoundsOf(dragToHide).center }
+
+        assertEquals(rowStart, boundsOf("B").left)
+        assertEquals(rowEnd, boundsOf("C").right, 1f)
+        assertEquals(boundsOf("B").width, boundsOf("C").width, 1f)
+    }
+
+    @Test
+    fun `WHEN the only shown item is dragged into the area to hide items and back twice THEN the user is told once, the area is not highlighted and nothing is saved`() {
+        val store = setContent(shown = listOf("A"))
+
+        pickUp("A")
+        val areaText = composeTestRule.onNodeWithText(dragToHide)
+        val colorBefore = areaText.textColor()
+        repeat(2) {
+            moveTo { textBoundsOf(dragToHide).center }
+            assertEquals(colorBefore, areaText.textColor())
+            moveTo { textBoundsOf(hiddenItemsTitle).topCenter }
+        }
+        moveTo { textBoundsOf(dragToHide).center }
+        release()
+
+        assertEquals(listOf(AttemptedEmptySection("A")), actions.filterIsInstance<AttemptedEmptySection>())
+        assertTrue(actions.none { it is ItemsChanged })
+        assertEquals(listOf("A"), store.shownIds())
+    }
+
+    @Test
+    fun `WHEN a hidden item is dragged between two shown ones THEN it is shown there`() {
+        val store = setContent(shown = listOf("A", "B"), hidden = listOf("C", "D"))
+
+        pickUp("C")
+        moveTo { between("A", "B") }
+        release()
+
+        assertEquals(listOf("A", "C", "B"), store.shownIds())
+        assertEquals(listOf("D"), store.hiddenIds())
+    }
+
+    @Test
+    fun `WHILE a hidden item is dragged over the full shown row THEN the bar takes its own space AND the shown items share the rest equally`() {
+        setContent(shown = listOf("A", "B", "C"), hidden = listOf("D", "E"))
+        val rowWidth = boundsOf("C").right - boundsOf("A").left
+
+        pickUp("D")
+        moveTo { between("A", "B") }
+
+        assertBarIsBetween(boundsOf("A"), boundsOf("B"))
+        val width = (rowWidth - 3 * spacing - boundsOfTag(EDIT_GRID_DROP_BAR_TAG).width) / 3
+        listOf("A", "B", "C").forEach { assertEquals(width, boundsOf(it).width, 1f) }
+    }
+
+    @Test
+    fun `WHEN a shown item is let go over the hidden ones THEN it glides into the hidden row and ends last there`() {
+        val store = setContent(shown = listOf("A", "B", "C"), hidden = listOf("D"))
+        pickUp("A")
+        moveTo { boundsOf("D").center }
+        val letGoAt = boundsOfTag(EDIT_GRID_DRAGGED_PILL_TAG)
+        composeTestRule.mainClock.autoAdvance = false
+
+        composeTestRule.onRoot().performTouchInput { up() }
+        advanceFramesUntil { !isShown(EDIT_GRID_DRAGGED_PILL_TAG) }
+        val bounds = listOf(boundsOf("A")) + framesUntilSettled { boundsOf("A") }
+
+        assertGlides(letGoAt.left, bounds.map { it.left })
+        assertGlides(letGoAt.width, bounds.map { it.width })
+        assertEquals(boundsOf("D").right + spacing, boundsOf("A").left, 1f)
+        assertEquals(boundsOf("D").top, boundsOf("A").top)
+        assertEquals(boundsOf("D").width, boundsOf("A").width, 1f)
+        assertEquals(listOf("D", "A"), store.hiddenIds())
+    }
+
+    @Test
+    fun `WHEN a hidden item is let go between two shown ones THEN it glides there and the shown ones make room`() {
+        val store = setContent(shown = listOf("A", "B"), hidden = listOf("C", "D"))
+        pickUp("C")
+        moveTo { between("A", "B") + Offset(20f, 0f) }
+        val letGoAt = boundsOfTag(EDIT_GRID_DRAGGED_PILL_TAG).left
+        val nextBefore = boundsOf("B").left
+        composeTestRule.mainClock.autoAdvance = false
+
+        composeTestRule.onRoot().performTouchInput { up() }
+        advanceFramesUntil { !isShown(EDIT_GRID_DRAGGED_PILL_TAG) }
+        val bounds = listOf(boundsOf("C") to boundsOf("B")) + framesUntilSettled { boundsOf("C") to boundsOf("B") }
+
+        assertGlides(letGoAt, bounds.map { it.first.left })
+        assertGlides(nextBefore, bounds.map { it.second.left })
+        assertEquals(boundsOf("A").right + spacing, boundsOf("C").left, 1f)
+        assertEquals(boundsOf("C").right + spacing, boundsOf("B").left, 1f)
+        assertEquals(listOf("A", "C", "B"), store.shownIds())
+    }
+
+    @Test
+    fun `WHEN a hidden item is dragged among the hidden ones THEN nothing is saved and the user feels nothing`() {
+        val store = setContent(shown = listOf("A"), hidden = listOf("B", "C", "D"))
+
+        pickUp("B")
+        moveTo { boundsOf("D").center }
+        release()
+
+        assertEquals(listOf("B", "C", "D"), store.hiddenIds())
+        assertTrue(actions.none { it is ItemsChanged })
+        assertTrue(hapticFeedback.performed.isEmpty())
+    }
+
+    @Test
+    fun `WHILE the only hidden item is dragged THEN the area to hide items is shown`() {
+        setContent(shown = listOf("A"), hidden = listOf("B"))
+        composeTestRule.onNodeWithText(dragToHide).assertDoesNotExist()
+
+        pickUp("B")
+
+        composeTestRule.onNodeWithText(dragToHide).assertExists()
+    }
+
+    @Test
+    fun `WHILE the only shown item is dragged THEN the hidden items title stays where it was`() {
+        setContent(shown = listOf("A"))
+        val titleBounds = textBoundsOf(hiddenItemsTitle)
+
+        pickUp("A")
+        assertEquals(titleBounds, textBoundsOf(hiddenItemsTitle))
+
+        moveTo { textBoundsOf(dragToHide).center }
+        assertEquals(titleBounds, textBoundsOf(hiddenItemsTitle))
+    }
+
+    @Test
+    fun `WHEN a hidden item is moved vertically THEN it is dragged and the screen does not scroll`() {
+        setContent(shown = listOf("A"), hidden = listOf("B"), height = 200.dp)
+
+        pickUp("B", by = { Offset(0f, -viewConfiguration.touchSlop * 3) })
+
+        composeTestRule.onNodeWithTag(EDIT_GRID_DRAGGED_PILL_TAG).assertExists()
+        assertEquals(0f, scrolledByValue())
+    }
+
+    @Test
+    fun `GIVEN a right-to-left layout WHILE a shown item is over the hidden ones THEN the bar is left of the last hidden one`() {
+        setContent(shown = listOf("A", "B"), hidden = listOf("C", "D"), layoutDirection = LayoutDirection.Rtl)
+
+        pickUp("A")
+        moveTo { boundsOf("C").center }
+
+        assertEquals(boundsOf("D").left - spacing, boundsOfTag(EDIT_GRID_DROP_BAR_TAG).right, 1f)
+    }
+
+    private fun SemanticsNodeInteraction.textColor(): Color {
+        val layouts = mutableListOf<TextLayoutResult>()
+        performSemanticsAction(SemanticsActions.GetTextLayoutResult) { assertTrue(it(layouts)) }
+        return layouts.single().layoutInput.style.color
+    }
+
+    @Test
     fun `WHILE an item is dragged THEN in each frame its copy is whole and moves with the finger`() {
         setContent(shown = listOf("A", "B", "C", "D"))
         val start = boundsOf("A").center
@@ -662,6 +879,11 @@ class EditMenuGridItemsDragTest {
 
     private fun CustomizableMenuItemsStore.shownIds() = state.items.map { it.id }
 
+    private fun CustomizableMenuItemsStore.hiddenIds() = state.hiddenItems.map { it.id }
+
+    private fun textBoundsOf(text: String): Rect =
+        composeTestRule.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
+
     /** Press the item with [name] in its center and move [by] more than the touch slop, for it to be dragged. */
     private fun pickUp(
         name: String,
@@ -708,7 +930,7 @@ class EditMenuGridItemsDragTest {
     }
 
     /** The [value] in each frame until everything is still, with the clock not advancing by itself. */
-    private fun framesUntilSettled(value: () -> Float): List<Float> =
+    private fun <T> framesUntilSettled(value: () -> T): List<T> =
         List(SETTLE_FRAMES) {
             composeTestRule.mainClock.advanceTimeByFrame()
             value()
