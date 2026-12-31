@@ -212,6 +212,8 @@ export const MODEL_FEATURES = Object.freeze({
   AITAB: "aitab",
   // widget generation
   WIDGET_GENERATION: "widget-generation",
+  // Suggestions toolbar
+  SMART_ACTIONS: "smart-actions",
 });
 
 /** @typedef {(typeof MODEL_FEATURES)[keyof typeof MODEL_FEATURES]} ModelFeature */
@@ -288,6 +290,7 @@ export const FEATURE_MAJOR_VERSIONS = Object.freeze({
   // models/aitab/component_schema.json (AITabValidation.loadAssets rejects a mismatch).
   // Bump both in one patch, once the packaged dump has the matching records.
   [MODEL_FEATURES.AITAB]: 3,
+  [MODEL_FEATURES.SMART_ACTIONS]: 1,
 });
 
 /**

@@ -2525,6 +2525,7 @@ pref("browser.smartwindow.actionsToolbar.sidebarMenu", true);
 pref("browser.smartwindow.actionsToolbar.skipPlaceholders", "page_text,page_anchors");
 pref("browser.smartwindow.actionsToolbar.suggestionCache", 50);
 pref("browser.smartwindow.actionsToolbar.visible", true);
+pref("browser.smartwindow.customPrompts", "");
 pref("browser.smartwindow.pageMetadata.enabled", false);
 // Default endpoint for preset models
 pref("browser.smartwindow.endpoint", "https://mlpa-prod-prod-mozilla.freetls.fastly.net/v1");
