@@ -124,6 +124,12 @@
     <string name="preferences_debug_settings_use_scroll_data_for_dynamic_toolbar" translatable="false">Animate dynamic toolbars based on website scroll data</string>
     <!-- Label for the option to show the toolbar in focus mode when clicked -->
     <string name="preferences_debug_settings_show_toolbar_in_focus_mode" translatable="false">Enable focus mode</string>
+    <!-- Label for the option to show how many trackers were blocked in the toolbar after a page loads -->
+    <string name="preferences_debug_settings_show_trackers_blocked_in_toolbar" translatable="false">Display trackers blocked in toolbar</string>
+    <!-- Label for showing the full trackers blocked animation for 48 hours, then the subtle one -->
+    <string name="preferences_debug_settings_trackers_blocked_full_then_subtle" translatable="false">Full then subtle</string>
+    <!-- Label for showing the full trackers blocked animation for 48 hours, then none -->
+    <string name="preferences_debug_settings_trackers_blocked_full_then_none" translatable="false">Full then none</string>
     <!-- Label for toggling Remote Crash Pull -->
     <string name="preferences_crash_pull_never_show_again" translatable="false">Never show Crash Pull</string>
     <!-- Label for enabling the Debug Drawer -->

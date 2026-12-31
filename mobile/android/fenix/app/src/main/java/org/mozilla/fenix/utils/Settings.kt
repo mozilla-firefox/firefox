@@ -73,6 +73,7 @@ import org.mozilla.fenix.nimbus.DefaultBrowserPrompt
 import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.nimbus.HomeScreenSection
 import org.mozilla.fenix.nimbus.OpeningScreenOption
+import org.mozilla.fenix.nimbus.TrackersBlockedAnimationMode
 import org.mozilla.fenix.settings.PhoneFeature
 import org.mozilla.fenix.settings.ShortcutType
 import org.mozilla.fenix.settings.deletebrowsingdata.DeleteBrowsingDataOnQuitType
@@ -1361,14 +1362,41 @@ class Settings(
         )
 
     /**
-     * When a trackers blocked animation was first shown in the toolbar, in milliseconds since epoch, or `-1` if none
-     * has been shown yet.
+     * When the 48 hours of the full trackers blocked animation started, in milliseconds since epoch, or `-1` if they
+     * have not started.
      */
     var trackersBlockedAnimationStartTime by
         longPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_trackers_blocked_animation_start_time),
             default = -1L,
         )
+
+    /** Whether the toolbar shows how many trackers were blocked after a page loads. */
+    var shouldShowTrackersBlockedInToolbar by
+        booleanPreference(
+            key = appContext.getPreferenceKey(R.string.pref_key_show_trackers_blocked_in_toolbar),
+            default = {
+                FxNimbus.features.trackersBlockedAnimation.value().mode != TrackersBlockedAnimationMode.CONTROL
+            },
+        )
+
+    /** Whether no animation, instead of the subtle one, follows the 48 hours of the full trackers blocked animation. */
+    var shouldUseFullThenNoneTrackersBlockedAnimation by
+        booleanPreference(
+            key = appContext.getPreferenceKey(R.string.pref_key_trackers_blocked_full_then_none),
+            default = {
+                FxNimbus.features.trackersBlockedAnimation.value().mode == TrackersBlockedAnimationMode.FULL_THEN_NONE
+            },
+        )
+
+    /** Which animations the toolbar shows for the trackers blocked on a page. */
+    val trackersBlockedAnimationMode: TrackersBlockedAnimationMode
+        get() =
+            when {
+                !shouldShowTrackersBlockedInToolbar -> TrackersBlockedAnimationMode.CONTROL
+                shouldUseFullThenNoneTrackersBlockedAnimation -> TrackersBlockedAnimationMode.FULL_THEN_NONE
+                else -> TrackersBlockedAnimationMode.FULL_THEN_SUBTLE
+            }
 
     var shouldEnableGlobalPrivacyControl by
         booleanPreference(

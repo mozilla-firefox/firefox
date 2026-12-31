@@ -16,11 +16,12 @@ import org.mozilla.fenix.R
 class SecretSettingsKeysProviderTest {
 
     @Test
-    fun `WHEN parsing the secret settings preference XML THEN the switch preference keys are returned`() {
+    fun `WHEN parsing the secret settings preference XML THEN the switch and radio button preference keys are returned`() {
         val keys = getSecretSettingsPreferenceKeys(testContext.resources)
 
         assertTrue(keys.contains(testContext.getString(R.string.pref_key_allow_third_party_root_certs)))
         assertTrue(keys.contains(testContext.getString(R.string.pref_key_native_share_sheet)))
+        assertTrue(keys.contains(testContext.getString(R.string.pref_key_trackers_blocked_full_then_none)))
         assertFalse(keys.contains(testContext.getString(R.string.pref_key_show_debug_info)))
         assertFalse(keys.contains(testContext.getString(R.string.pref_key_custom_glean_server_url)))
     }

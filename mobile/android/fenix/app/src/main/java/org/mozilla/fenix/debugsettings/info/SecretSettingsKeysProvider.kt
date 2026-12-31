@@ -10,11 +10,11 @@ import org.mozilla.fenix.R
 import org.xmlpull.v1.XmlPullParser
 
 private const val KEY_ATTRIBUTE_NAME = "key"
-private const val SWITCH_PREFERENCE_TAG = "SwitchPreferenceCompat"
+private val PREFERENCE_TAGS = listOf("SwitchPreferenceCompat", "RadioButtonPreference")
 
 /**
- * Parses [R.xml.secret_settings_preferences] and returns the list of preference keys for every switch preference
- * declared in the secret settings screen.
+ * Parses [R.xml.secret_settings_preferences] and returns the list of preference keys for every switch and radio button
+ * preference declared in the secret settings screen.
  *
  * @param resources [Resources] used to read the preference XML.
  */
@@ -25,7 +25,7 @@ internal fun getSecretSettingsPreferenceKeys(resources: Resources): List<String>
         var eventType = parser.eventType
 
         while (eventType != XmlPullParser.END_DOCUMENT) {
-            val keyResourceId = parser.switchPreferenceKeyResourceId()
+            val keyResourceId = parser.preferenceKeyResourceId()
             if (keyResourceId != 0) {
                 result += resources.getString(keyResourceId)
             }
@@ -37,8 +37,8 @@ internal fun getSecretSettingsPreferenceKeys(resources: Resources): List<String>
     return result
 }
 
-private fun XmlResourceParser.switchPreferenceKeyResourceId(): Int {
-    if (eventType != XmlPullParser.START_TAG || !name.contains(SWITCH_PREFERENCE_TAG)) {
+private fun XmlResourceParser.preferenceKeyResourceId(): Int {
+    if (eventType != XmlPullParser.START_TAG || PREFERENCE_TAGS.none { name.contains(it) }) {
         return 0
     }
 

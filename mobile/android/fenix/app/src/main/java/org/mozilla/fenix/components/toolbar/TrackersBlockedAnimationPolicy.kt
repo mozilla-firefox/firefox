@@ -24,7 +24,7 @@ enum class TrackersBlockedAnimationType {
  *
  * The full animation is shown until 48 hours after [onAnimationShown] is first called.
  *
- * @param mode Returns the experiment branch of the current user.
+ * @param mode Returns which animations can be shown.
  * @param settings The [Settings] storing when an animation was first shown.
  * @param dateTimeProvider The [DateTimeProvider] used to get the current time.
  */

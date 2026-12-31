@@ -32,7 +32,6 @@ import org.mozilla.fenix.components.toolbar.TrackersBlockedAnimationPolicy
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.isTallWindow
 import org.mozilla.fenix.ext.isWideWindow
-import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.search.BrowserToolbarSearchMiddleware
 import org.mozilla.fenix.search.BrowserToolbarSearchStatusSyncMiddleware
 import org.mozilla.fenix.summarization.SummarizationNavigator
@@ -105,7 +104,7 @@ object BrowserToolbarStoreBuilder {
                                     trackingProtectionUseCases = components.useCases.trackingProtectionUseCases,
                                     trackersBlockedAnimationPolicy =
                                         TrackersBlockedAnimationPolicy(
-                                            mode = { FxNimbus.features.trackersBlockedAnimation.value().mode },
+                                            mode = { components.settings.trackersBlockedAnimationMode },
                                             settings = components.settings,
                                         ),
                                     useCases = components.useCases,

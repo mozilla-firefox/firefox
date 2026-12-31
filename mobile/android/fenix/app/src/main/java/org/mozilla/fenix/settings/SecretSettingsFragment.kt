@@ -44,6 +44,7 @@ import org.mozilla.fenix.ext.showToolbar
 import org.mozilla.fenix.ext.showToolbarWithIconButton
 import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.utils.SecretSettingsPrefDefaults
+import org.mozilla.fenix.utils.view.addToRadioGroup
 import org.mozilla.gecko.search.SearchWidgetProvider
 
 /** Settings screen allowing users to configure options not intended for general release. */
@@ -617,6 +618,47 @@ class SecretSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFra
             isVisible = Config.channel.isNightlyOrDebug
             isChecked = context.components.settings.showAddressBarInFocusMode
             onPreferenceChangeListener = SharedPreferenceUpdater()
+        }
+
+        setupTrackersBlockedPreferences()
+    }
+
+    private fun setupTrackersBlockedPreferences() {
+        val settings = requireComponents.settings
+        val isAvailable = Config.channel.isNightlyOrDebug
+        val isFullThenNone = settings.shouldUseFullThenNoneTrackersBlockedAnimation
+        val fullThenSubtle =
+            requirePreference<RadioButtonPreference>(R.string.pref_key_trackers_blocked_full_then_subtle)
+        val fullThenNone = requirePreference<RadioButtonPreference>(R.string.pref_key_trackers_blocked_full_then_none)
+        val options = listOf(fullThenSubtle, fullThenNone)
+
+        fullThenSubtle.setDefaultValue(!isFullThenNone)
+        fullThenNone.setDefaultValue(isFullThenNone)
+        addToRadioGroup(fullThenSubtle, fullThenNone)
+        options.forEach {
+            it.isVisible = isAvailable && settings.shouldShowTrackersBlockedInToolbar
+            it.onClickListener {
+                // The switch may be on only because of Nimbus.
+                settings.shouldShowTrackersBlockedInToolbar = true
+                settings.trackersBlockedAnimationStartTime = -1L
+            }
+        }
+
+        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_show_trackers_blocked_in_toolbar).apply {
+            isVisible = isAvailable
+            isChecked = settings.shouldShowTrackersBlockedInToolbar
+            onPreferenceChangeListener =
+                object : SharedPreferenceUpdater() {
+                    override fun onPreferenceChange(preference: Preference, newValue: Any?): Boolean {
+                        // The option in use may come from Nimbus, store it so that it doesn't change later.
+                        val isFullThenNoneInUse = settings.shouldUseFullThenNoneTrackersBlockedAnimation
+                        settings.shouldUseFullThenNoneTrackersBlockedAnimation = isFullThenNoneInUse
+                        val isTurnedOn = newValue as Boolean
+                        if (isTurnedOn) settings.trackersBlockedAnimationStartTime = -1L
+                        options.forEach { it.isVisible = isTurnedOn }
+                        return super.onPreferenceChange(preference, newValue)
+                    }
+                }
         }
     }
 
