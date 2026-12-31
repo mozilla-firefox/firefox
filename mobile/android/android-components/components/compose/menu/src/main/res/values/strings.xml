@@ -83,4 +83,8 @@
   <string name="mozac_menu_customize_item_moved_into">%1$s moved into “%2$s”</string>
   <!-- Announcement (not visible, for screen readers etc.) when the user moves a menu item out of the section that contains it. %1$s is the name of the moved item, for example "Bookmarks". %2$s is the name of the section it was moved out of, for example "More". Can also be translated as '%1$s item moved out of “%2$s” section'. -->
   <string name="mozac_menu_customize_item_moved_out_of">%1$s moved out of “%2$s”</string>
+  <!-- Customize menu items screen: Action that allows the user to swap the position of horizontally-displayed menu items, by moving the selected item one position towards the left side of the screen (right-to-left languages should not replace "left" with "right"). This text is displayed in a list of actions and read out loud by screen readers. -->
+  <string name="mozac_menu_customize_move_left">Move left</string>
+  <!-- Customize menu items screen: Action that allows the user to swap the position of horizontally-displayed menu items, by moving the selected item one position towards the right side of the screen (right-to-left languages should not replace "right" with "left"). This text is displayed in a list of actions and read out loud by screen readers. -->
+  <string name="mozac_menu_customize_move_right">Move right</string>
 </resources>

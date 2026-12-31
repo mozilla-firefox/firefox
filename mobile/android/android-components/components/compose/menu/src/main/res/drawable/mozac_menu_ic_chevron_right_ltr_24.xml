@@ -1,0 +1,13 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:autoMirrored="false"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/mozac_ui_icons_fill"
+        android:pathData="M8.632,5.255C8.973,4.914 9.527,4.914 9.869,5.255L15.257,10.643C16.247,11.635 16.247,13.364 15.257,14.356L9.869,19.744C9.527,20.085 8.973,20.085 8.632,19.744C8.29,19.402 8.29,18.848 8.632,18.506L14.019,13.118C14.351,12.788 14.351,12.212 14.019,11.882L8.632,6.494C8.461,6.323 8.376,6.099 8.376,5.875C8.376,5.652 8.46,5.426 8.632,5.255Z" />
+</vector>

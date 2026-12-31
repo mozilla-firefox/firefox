@@ -114,20 +114,24 @@ internal fun editMenuItemActions(
 }
 
 @Composable
-private fun actionLabel(kind: EditMenuItemAction.Kind, targetName: String): String =
+internal fun actionLabel(kind: EditMenuItemAction.Kind, targetName: String): String =
     when (kind) {
         EditMenuItemAction.Kind.MOVE_UP -> stringResource(R.string.mozac_menu_customize_move_up)
         EditMenuItemAction.Kind.MOVE_DOWN -> stringResource(R.string.mozac_menu_customize_move_down)
+        EditMenuItemAction.Kind.MOVE_LEFT -> stringResource(R.string.mozac_menu_customize_move_left)
+        EditMenuItemAction.Kind.MOVE_RIGHT -> stringResource(R.string.mozac_menu_customize_move_right)
         EditMenuItemAction.Kind.MOVE_INTO -> stringResource(R.string.mozac_menu_customize_move_into, targetName)
         EditMenuItemAction.Kind.MOVE_OUT_OF -> stringResource(R.string.mozac_menu_customize_move_out_of, targetName)
         EditMenuItemAction.Kind.HIDE -> stringResource(R.string.mozac_menu_customize_hide_item)
         EditMenuItemAction.Kind.UNHIDE -> stringResource(R.string.mozac_menu_customize_unhide_item)
     }
 
-private fun actionIcon(kind: EditMenuItemAction.Kind): Int =
+internal fun actionIcon(kind: EditMenuItemAction.Kind): Int =
     when (kind) {
         EditMenuItemAction.Kind.MOVE_UP -> iconsR.drawable.mozac_ic_chevron_up_24
         EditMenuItemAction.Kind.MOVE_DOWN -> iconsR.drawable.mozac_ic_chevron_down_24
+        EditMenuItemAction.Kind.MOVE_LEFT -> iconsR.drawable.mozac_ic_chevron_left_24
+        EditMenuItemAction.Kind.MOVE_RIGHT -> R.drawable.mozac_menu_ic_chevron_right_ltr_24
         EditMenuItemAction.Kind.MOVE_INTO,
         EditMenuItemAction.Kind.MOVE_OUT_OF -> iconsR.drawable.mozac_ic_folder_arrow_right_24
         EditMenuItemAction.Kind.HIDE -> iconsR.drawable.mozac_ic_eye_slash_24
@@ -144,7 +148,9 @@ private fun actionAnnouncement(
 ): String =
     when (action.kind) {
         EditMenuItemAction.Kind.MOVE_UP,
-        EditMenuItemAction.Kind.MOVE_DOWN -> movedAnnouncement(row, name, action, actions)
+        EditMenuItemAction.Kind.MOVE_DOWN,
+        EditMenuItemAction.Kind.MOVE_LEFT,
+        EditMenuItemAction.Kind.MOVE_RIGHT -> movedAnnouncement(row, name, action, actions)
         EditMenuItemAction.Kind.MOVE_INTO ->
             stringResource(R.string.mozac_menu_customize_item_moved_into, name, targetName)
         EditMenuItemAction.Kind.MOVE_OUT_OF ->

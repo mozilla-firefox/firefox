@@ -141,6 +141,8 @@ internal data class EditMenuItemAction(
     enum class Kind {
         MOVE_UP,
         MOVE_DOWN,
+        MOVE_LEFT,
+        MOVE_RIGHT,
         MOVE_INTO,
         MOVE_OUT_OF,
         HIDE,

@@ -139,13 +139,13 @@ private suspend fun AwaitPointerEventScope.awaitVerticalSlopOrLongPress(
 }
 
 /** Whether the pointer of [down] is still down within the touch slop of where it went down. */
-private fun AwaitPointerEventScope.isStill(down: PointerInputChange): Boolean {
+internal fun AwaitPointerEventScope.isStill(down: PointerInputChange): Boolean {
     val change = currentEvent.changes.firstOrNull { it.id == down.id } ?: return false
     return change.pressed && (change.position - down.position).getDistance() <= viewConfiguration.touchSlop
 }
 
 /** Consume the changes of the pointer with [id] until it is lifted or the gesture is cancelled. */
-private suspend fun AwaitPointerEventScope.consumeUntilUp(id: PointerId) {
+internal suspend fun AwaitPointerEventScope.consumeUntilUp(id: PointerId) {
     do {
         val change = awaitPointerEvent().changes.firstOrNull { it.id == id }
         change?.consume()

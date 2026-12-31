@@ -39,6 +39,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
@@ -278,27 +279,28 @@ internal fun Modifier.gridPillBounds(state: GridDragState, key: String): Modifie
 }
 
 /**
- * Drag the item under the finger as soon as the user moves it, in any direction, until that finger is lifted. Other
+ * Drag the item under the finger as soon as the user moves it, in any direction, until that finger is lifted, or call
+ * [onLongPress] once the user held it for a long press without moving, after which this touch no longer drags it. Other
  * fingers are ignored.
  *
  * @param state State of dragging the items shown inside this.
+ * @param onLongPress Called with the key of the item the user long presses, while the finger is still down.
  * @param onDrop Called with the key of the dragged item and where it is dropped when the user lets go of it, unless
  *   that is nowhere.
  */
 @Composable
 internal fun Modifier.gridItemsDrag(
     state: GridDragState,
+    onLongPress: (key: String) -> Unit,
     onDrop: (key: String, target: CustomizeMenuDropTarget) -> Unit,
 ): Modifier {
+    val currentOnLongPress by rememberUpdatedState(onLongPress)
     val currentOnDrop by rememberUpdatedState(onDrop)
     return pointerInput(state) {
         awaitEachGesture {
             val down = awaitFirstDown()
             val key = state.press(down.position) ?: return@awaitEachGesture
-            val slopChange =
-                awaitTouchSlopOrCancellation(down.id) { change, _ ->
-                    if (change.id == down.id && state.start(key)) change.consume()
-                } ?: return@awaitEachGesture
+            val slopChange = awaitPickUpOrLongPress(down, key, state, currentOnLongPress) ?: return@awaitEachGesture
             try {
                 state.moveTo(slopChange.position)
                 if (dragUntilUp(down.id, state)) state.dropTarget?.let { currentOnDrop(key, it) }
@@ -307,6 +309,41 @@ internal fun Modifier.gridItemsDrag(
             }
         }
     }
+}
+
+/** Wait for the pointer of [down] to move by the touch slop, picking the item with [key] up then if it can be. */
+private suspend fun AwaitPointerEventScope.awaitPickUp(
+    down: PointerInputChange,
+    key: String,
+    state: GridDragState,
+): PointerInputChange? =
+    awaitTouchSlopOrCancellation(down.id) { change, _ ->
+        if (change.id == down.id && state.start(key)) change.consume()
+    }
+
+/**
+ * Wait for the pointer of [down] to move by the touch slop, or call [onLongPress] if it is held still for a long press,
+ * in which case this consumes the rest of the touch and returns `null`.
+ */
+private suspend fun AwaitPointerEventScope.awaitPickUpOrLongPress(
+    down: PointerInputChange,
+    key: String,
+    state: GridDragState,
+    onLongPress: (key: String) -> Unit,
+): PointerInputChange? {
+    var slop: PointerInputChange? = null
+    val isBeforeLongPress =
+        withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+            slop = awaitPickUp(down, key, state)
+            true
+        }
+    if (isBeforeLongPress != null) return slop
+    if (isStill(down) && !state.isDragging) {
+        onLongPress(key)
+        consumeUntilUp(down.id)
+        return null
+    }
+    return awaitPickUp(down, key, state)
 }
 
 /**
