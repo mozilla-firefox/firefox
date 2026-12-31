@@ -192,7 +192,8 @@ void MonitorAnonymousDecodingTask::WaitUntilFinished() {
 template <typename Func>
 void WithSingleChunkDecode(const ImageTestCase& aTestCase,
                            const Maybe<IntSize>& aOutputSize,
-                           bool aUseDecodePool, Func aResultChecker) {
+                           bool aUseDecodePool, Func aResultChecker,
+                           DecoderFlags aExtraFlags = DefaultDecoderFlags()) {
   nsCOMPtr<nsIInputStream> inputStream = LoadFile(aTestCase.mPath);
   ASSERT_TRUE(inputStream != nullptr);
 
@@ -211,7 +212,7 @@ void WithSingleChunkDecode(const ImageTestCase& aTestCase,
   // Create a decoder.
   DecoderType decoderType = DecoderFactory::GetDecoderType(aTestCase.mMimeType);
   DecoderFlags decoderFlags =
-      DefaultDecoderFlags() | DecoderFlags::FIRST_FRAME_ONLY;
+      DefaultDecoderFlags() | DecoderFlags::FIRST_FRAME_ONLY | aExtraFlags;
   RefPtr<image::Decoder> decoder = DecoderFactory::CreateAnonymousDecoder(
       decoderType, sourceBuffer, aOutputSize, decoderFlags,
       aTestCase.mSurfaceFlags);
@@ -237,6 +238,17 @@ static void CheckDecoderSingleChunk(const ImageTestCase& aTestCase,
                         [&](image::Decoder* aDecoder) {
                           CheckDecoderResults(aTestCase, aDecoder);
                         });
+}
+
+static void CheckTruncatedJPG(const ImageTestCase& aTestCase,
+                              DecoderFlags aExtraFlags) {
+  WithSingleChunkDecode(
+      aTestCase, Nothing(), /* aUseDecodePool */ false,
+      [&](image::Decoder* aDecoder) {
+        CheckDecoderResults(aTestCase, aDecoder);
+        EXPECT_TRUE(aDecoder->ShouldReportError());
+      },
+      aExtraFlags);
 }
 
 template <typename Func>
@@ -918,6 +930,186 @@ TEST_F(ImageDecoders, JPGExifOrientationDctDownscale) {
   CheckExifOrientationDownscale(ExifOrientationDownscaleJPGTestCase());
 }
 
+// The first decode of a progressive JPEG is progressive, redecodes are
+// sequential. Those are different paths through libjpeg, so test both.
+TEST_F(ImageDecoders, JPGProgressiveNoEOI) {
+  CheckTruncatedJPG(GreenProgressiveNoEOIJPGTestCase(), DefaultDecoderFlags());
+}
+
+TEST_F(ImageDecoders, JPGProgressiveNoEOIRedecode) {
+  CheckTruncatedJPG(GreenProgressiveNoEOIJPGTestCase(),
+                    DecoderFlags::IS_REDECODE);
+}
+
+TEST_F(ImageDecoders, JPGProgressiveTruncatedFirstScan) {
+  ImageTestCase testCase = GreenProgressiveTruncatedFirstScanJPGTestCase();
+
+  auto decode = [&](DecoderFlags aExtraFlags) {
+    uint32_t hash = 0;
+    WithSingleChunkDecode(
+        testCase, Nothing(), /* aUseDecodePool */ false,
+        [&](image::Decoder* aDecoder) {
+          RefPtr<SourceSurface> surface = CheckDecoderState(testCase, aDecoder);
+          ASSERT_TRUE(surface);
+          EXPECT_TRUE(aDecoder->ShouldReportError());
+
+          // The rows we have data for are green, the rest are gray. libjpeg
+          // blends between them, so only check the first and last rows.
+          EXPECT_TRUE(RowsAreSolidColor(surface, 0, 16, testCase.Color(),
+                                        testCase.Fuzz()));
+          EXPECT_TRUE(RowsAreSolidColor(
+              surface, 98, 2,
+              testCase.ChooseColor(BGRAColor(0x80, 0x80, 0x80, 0xFF)),
+              testCase.Fuzz()));
+          hash = HashDecoderOutput(aDecoder);
+          EXPECT_NE(0u, hash);
+        },
+        aExtraFlags);
+    return hash;
+  };
+
+  EXPECT_EQ(decode(DefaultDecoderFlags()), decode(DecoderFlags::IS_REDECODE));
+}
+
+// Truncate a progressive JPEG everywhere after its first scan starts, including
+// in the middle of the headers between scans.
+TEST_F(ImageDecoders, JPGProgressiveTruncatedEverywhere) {
+  ImageTestCase testCase = GreenProgressiveJPGTestCase();
+  const uint64_t kFirstScanDataOffset = 238;
+
+  nsCOMPtr<nsIInputStream> inputStream = LoadFile(testCase.mPath);
+  ASSERT_TRUE(inputStream != nullptr);
+  uint64_t length;
+  ASSERT_NS_SUCCEEDED(inputStream->Available(&length));
+  ASSERT_GT(length, kFirstScanDataOffset);
+  nsTArray<char> data;
+  data.SetLength(length);
+  uint32_t read;
+  ASSERT_NS_SUCCEEDED(inputStream->Read(data.Elements(), length, &read));
+  ASSERT_EQ(length, read);
+
+  auto decode = [&](uint64_t aLength, DecoderFlags aExtraFlags) -> uint32_t {
+    auto sourceBuffer = MakeNotNull<RefPtr<SourceBuffer>>();
+    sourceBuffer->ExpectLength(aLength);
+    EXPECT_NS_SUCCEEDED(sourceBuffer->Append(data.Elements(), aLength));
+    sourceBuffer->Complete(NS_OK);
+    RefPtr<image::Decoder> decoder = DecoderFactory::CreateAnonymousDecoder(
+        DecoderFactory::GetDecoderType(testCase.mMimeType), sourceBuffer,
+        Nothing(), DecoderFlags::FIRST_FRAME_ONLY | aExtraFlags,
+        testCase.mSurfaceFlags);
+    auto task = MakeRefPtr<AnonymousDecodingTask>(WrapNotNull(decoder),
+                                                  /* aResumable */ false);
+    task->Run();
+    RefPtr<SourceSurface> surface = CheckDecoderState(testCase, decoder);
+    return surface ? HashDecoderOutput(decoder) : 0;
+  };
+
+  for (uint64_t i = kFirstScanDataOffset; i < length; ++i) {
+    SCOPED_TRACE(i);
+    uint32_t hash = decode(i, DefaultDecoderFlags());
+    EXPECT_NE(0u, hash);
+    EXPECT_EQ(hash, decode(i, DecoderFlags::IS_REDECODE));
+  }
+}
+
+// If the last component never arrives we draw what we have in the wrong color.
+TEST_F(ImageDecoders, JPGNonInterleavedProgressiveMissingComponent) {
+  ImageTestCase testCase =
+      NonInterleavedProgressiveMissingComponentJPGTestCase();
+  CheckTruncatedJPG(testCase, DefaultDecoderFlags());
+  CheckTruncatedJPG(testCase, DecoderFlags::IS_REDECODE);
+}
+
+// The same, but the file isn't truncated, it just doesn't have the component.
+// CheckDecoderResults checks that the whole image is the wrong color we expect.
+TEST_F(ImageDecoders, JPGNonInterleavedProgressiveMissingComponentWithEOI) {
+  ImageTestCase testCase =
+      NonInterleavedProgressiveMissingComponentWithEOIJPGTestCase();
+  for (DecoderFlags flags :
+       {DefaultDecoderFlags(), DecoderFlags::IS_REDECODE}) {
+    WithSingleChunkDecode(
+        testCase, Nothing(), /* aUseDecodePool */ false,
+        [&](image::Decoder* aDecoder) {
+          CheckDecoderResults(testCase, aDecoder);
+        },
+        flags);
+  }
+}
+
+// While loading we shouldn't draw a progressive JPEG until we have some data
+// for every component, otherwise it's drawn in the wrong colors (bug 1588310).
+TEST_F(ImageDecoders, JPGNonInterleavedProgressiveSlowLoad) {
+  ImageTestCase testCase = NonInterleavedProgressiveTruncatedJPGTestCase();
+  // Each component has its own scan, this is where the second and last start.
+  const uint64_t kSecondScanOffset = 807;
+  const uint64_t kLastScanOffset = 1465;
+
+  nsCOMPtr<nsIInputStream> inputStream = LoadFile(testCase.mPath);
+  ASSERT_TRUE(inputStream != nullptr);
+  uint64_t length;
+  ASSERT_NS_SUCCEEDED(inputStream->Available(&length));
+  ASSERT_GT(length, kLastScanOffset);
+
+  auto sourceBuffer = MakeNotNull<RefPtr<SourceBuffer>>();
+  sourceBuffer->ExpectLength(length);
+  RefPtr<image::Decoder> decoder = DecoderFactory::CreateAnonymousDecoder(
+      DecoderFactory::GetDecoderType(testCase.mMimeType), sourceBuffer,
+      Nothing(), DecoderFlags::FIRST_FRAME_ONLY, testCase.mSurfaceFlags);
+  ASSERT_TRUE(decoder != nullptr);
+  auto task = MakeRefPtr<AnonymousDecodingTask>(WrapNotNull(decoder),
+                                                /* aResumable */ true);
+  task->Run();
+
+  auto checkRows = [&](int32_t aStartRow, int32_t aRowCount, BGRAColor aColor) {
+    RawAccessFrameRef frame = decoder->GetCurrentFrameRef();
+    ASSERT_TRUE(frame);
+    RefPtr<SourceSurface> surface = frame->GetSourceSurface();
+    ASSERT_TRUE(surface);
+    EXPECT_TRUE(RowsAreSolidColor(surface, aStartRow, aRowCount,
+                                  testCase.ChooseColor(aColor),
+                                  testCase.Fuzz()));
+  };
+  const BGRAColor white(0xFF, 0xFF, 0xFF, 0xFF);
+  const BGRAColor red(68, 58, 255, 0xFF);
+
+  // All of the first component, which is the brightness: nothing is drawn.
+  ASSERT_NS_SUCCEEDED(
+      sourceBuffer->AppendFromInputStream(inputStream, kSecondScanOffset));
+  SpinPendingEvents();
+  EXPECT_FALSE(decoder->GetDecodeDone());
+  checkRows(0, testCase.mSize.height, white);
+
+  // All of the first two components: still nothing is drawn.
+  ASSERT_NS_SUCCEEDED(sourceBuffer->AppendFromInputStream(
+      inputStream, kLastScanOffset - kSecondScanOffset));
+  SpinPendingEvents();
+  EXPECT_FALSE(decoder->GetDecodeDone());
+  checkRows(0, testCase.mSize.height, white);
+
+  // Part of the last component: only the rows that have it are drawn.
+  ASSERT_NS_SUCCEEDED(sourceBuffer->AppendFromInputStream(
+      inputStream, length - kLastScanOffset));
+  SpinPendingEvents();
+  EXPECT_FALSE(decoder->GetDecodeDone());
+  checkRows(0, 200, red);
+  checkRows(300, 180, white);
+
+  // No more data is coming: draw the rest without the last component.
+  sourceBuffer->Complete(NS_OK);
+  SpinPendingEvents();
+  EXPECT_TRUE(decoder->GetDecodeDone());
+  EXPECT_FALSE(decoder->HasError());
+  checkRows(0, 200, red);
+  checkRows(300, 180, BGRAColor(68, 128, 118, 0xFF));
+}
+
+// Without an EOI marker the pixels are right, but the frame was reported as
+// having transparency.
+TEST_F(ImageDecoders, JPGTrailingCommentNoEOI) {
+  CheckTruncatedJPG(GreenTrailingCommentNoEOIJPGTestCase(),
+                    DefaultDecoderFlags());
+}
+
 TEST_F(ImageDecoders, WebPLargeMultiChunk) {
   CheckDecoderMultiChunk(LargeWebPTestCase(), /* aChunkSize */ 64);
 }
@@ -1394,7 +1586,8 @@ TEST_F(ImageDecoders, CorruptJXLSingleChunk) {
 }
 #endif
 
-static void CheckTruncatedMultiScanNoLeak(const ImageTestCase& aTestCase) {
+static void CheckTruncatedMultiScanNoLeak(const ImageTestCase& aTestCase,
+                                          DecoderFlags aExtraFlags) {
   WithSingleChunkDecode(
       aTestCase, Nothing(), /* aUseDecodePool = */ false,
       [&](image::Decoder* aDecoder) {
@@ -1405,7 +1598,8 @@ static void CheckTruncatedMultiScanNoLeak(const ImageTestCase& aTestCase) {
         RefPtr<SourceSurface> surface = frame->GetSourceSurface();
         ASSERT_TRUE(surface);
         EXPECT_TRUE(IsSolidColor(surface, BGRAColor(0xFF, 0xFF, 0xFF, 0xFF)));
-      });
+      },
+      aExtraFlags);
 }
 
 TEST_F(ImageDecoders, LosslessNonInterleavedSingleChunk) {
@@ -1417,7 +1611,13 @@ TEST_F(ImageDecoders, LosslessNonInterleavedMultiChunk) {
 }
 
 TEST_F(ImageDecoders, TruncatedLosslessNonInterleavedNoLeak) {
-  CheckTruncatedMultiScanNoLeak(TruncatedLosslessNonInterleavedJPGTestCase());
+  CheckTruncatedMultiScanNoLeak(TruncatedLosslessNonInterleavedJPGTestCase(),
+                                DefaultDecoderFlags());
+}
+
+TEST_F(ImageDecoders, TruncatedLosslessNonInterleavedRedecodeNoLeak) {
+  CheckTruncatedMultiScanNoLeak(TruncatedLosslessNonInterleavedJPGTestCase(),
+                                DecoderFlags::IS_REDECODE);
 }
 
 TEST_F(ImageDecoders, CorruptSingleChunk) {

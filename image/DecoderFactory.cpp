@@ -419,7 +419,8 @@ already_AddRefed<Decoder> DecoderFactory::CreateAnonymousDecoder(
   }
 
   RefPtr<Decoder> decoder =
-      GetDecoder(aType, /* aImage = */ nullptr, /* aIsRedecode = */ false);
+      GetDecoder(aType, /* aImage = */ nullptr,
+                 bool(aDecoderFlags & DecoderFlags::IS_REDECODE));
   MOZ_ASSERT(decoder, "Should have a decoder now");
 
   // Initialize the decoder.

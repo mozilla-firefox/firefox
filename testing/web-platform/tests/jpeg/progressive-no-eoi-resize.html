@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html class="reftest-wait">
+<meta charset="utf-8">
+<title>A progressive JPEG with no end of image marker still draws after it is resized</title>
+<link rel="help" href="https://bugzilla.mozilla.org/show_bug.cgi?id=2072950">
+<link rel="match" href="progressive-no-eoi-resize-ref.html">
+<img id="img" src="progressive-no-eoi.jpg" style="width: 100px; height: 100px">
+<script>
+  document.documentElement.addEventListener("TestRendered", () => {
+    let img = document.getElementById("img");
+    img.style.width = "50px";
+    img.style.height = "50px";
+    document.documentElement.classList.remove("reftest-wait");
+  });
+</script>
+</html>

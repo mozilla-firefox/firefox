@@ -483,6 +483,14 @@ ImageTestCase GreenIconTestCase();
 ImageTestCase GreenWebPTestCase();
 ImageTestCase GreenAVIFTestCase();
 
+ImageTestCase GreenProgressiveJPGTestCase();
+ImageTestCase GreenProgressiveNoEOIJPGTestCase();
+ImageTestCase GreenProgressiveTruncatedFirstScanJPGTestCase();
+ImageTestCase GreenTrailingCommentNoEOIJPGTestCase();
+ImageTestCase NonInterleavedProgressiveMissingComponentJPGTestCase();
+ImageTestCase NonInterleavedProgressiveMissingComponentWithEOIJPGTestCase();
+ImageTestCase NonInterleavedProgressiveTruncatedJPGTestCase();
+
 ImageTestCase NonzeroReservedAVIFTestCase();
 ImageTestCase MultipleColrAVIFTestCase();
 ImageTestCase Transparent10bit420AVIFTestCase();

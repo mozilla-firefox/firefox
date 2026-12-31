@@ -155,6 +155,46 @@ nsresult nsJPEGDecoder::InitInternal() {
   return NS_OK;
 }
 
+nsresult nsJPEGDecoder::BeforeFinishInternal() {
+  if (HasError()) {
+    return NS_OK;
+  }
+
+  // If the data ended without an EOI marker then libjpeg is still waiting for
+  // more, and may not have output everything it can (or anything at all), so
+  // give it one. Don't do that if we don't have coefficient state (lossless,
+  // non-interleaved sequential) because we only want to display those if we got
+  // the whole input, and the EOI makes it look like we did.
+  bool waitingForScans =
+      mState == JPEG_START_DECOMPRESS || mState == JPEG_DECOMPRESS_PROGRESSIVE;
+  // If we'd finished normally we'd be in JPEG_SINK_NON_JPEG_TRAILER. JPEG_DONE
+  // means we have all the pixels but libjpeg is still waiting for the EOI.
+  if (mState == JPEG_DONE || (waitingForScans && mInfo.coef_bits)) {
+    // If the data ended inside a marker segment then drop the part of it that
+    // we have, otherwise libjpeg would read the EOI as the contents of the
+    // segment.
+    mBytesToSkip = 0;
+    if (mInfo.unread_marker) {
+      mInfo.unread_marker = 0;
+      mSourceMgr.bytes_in_buffer = 0;
+      mBackBufferLen = 0;
+      mBackBufferUnreadLen = 0;
+    }
+
+    static const JOCTET kEndOfImage[] = {0xFF, 0xD9};
+    ReadJPEGData(reinterpret_cast<const char*>(kEndOfImage),
+                 sizeof(kEndOfImage));
+    // That usually completes the decode as if nothing was wrong, so
+    // CompleteDecode() won't report that the image is truncated.
+    PostShouldReportError();
+  }
+
+  // JPEG_ERROR means we ran out of memory or couldn't write to the surface. If
+  // libjpeg didn't like the data then we're in JPEG_SINK_NON_JPEG_TRAILER, and
+  // we still want to display what we got before that.
+  return mState == JPEG_ERROR ? NS_ERROR_FAILURE : NS_OK;
+}
+
 nsresult nsJPEGDecoder::FinishInternal() {
   // If we're not in any sort of error case, force our state to JPEG_DONE.
   if ((mState != JPEG_DONE && mState != JPEG_SINK_NON_JPEG_TRAILER) &&
@@ -557,7 +597,9 @@ LexerTransition<nsJPEGDecoder::State> nsJPEGDecoder::ReadJPEGData(
           }
         } while ((status != JPEG_SUSPENDED) && (status != JPEG_REACHED_EOI));
 
-        if (!all_components_seen) {
+        // If there's no more data coming then display what we have, even if
+        // it's missing components.
+        if (!all_components_seen && status != JPEG_REACHED_EOI) {
           return Transition::ContinueUnbuffered(
               State::JPEG_DATA);  // I/O suspension
         }

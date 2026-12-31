@@ -553,6 +553,10 @@ class Decoder {
   // May not be called mid-frame.
   void PostDecodeDone();
 
+  // Called by decoders to report the image as corrupt or truncated to the
+  // console even though we can display it.
+  void PostShouldReportError() { mShouldReportError = true; }
+
   /**
    * Allocates a new frame, making it our current frame if successful.
    */

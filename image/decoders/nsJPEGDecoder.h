@@ -60,6 +60,7 @@ class nsJPEGDecoder : public Decoder {
   nsresult InitInternal() override;
   LexerResult DoDecode(SourceBufferIterator& aIterator,
                        IResumable* aOnResume) override;
+  nsresult BeforeFinishInternal() override;
   nsresult FinishInternal() override;
 
   Maybe<glean::impl::MemoryDistributionMetric> SpeedMetric() const override;

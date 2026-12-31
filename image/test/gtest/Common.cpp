@@ -453,6 +453,45 @@ ImageTestCase GreenAVIFTestCase() {
   return ImageTestCase("green.avif", "image/avif", IntSize(100, 100));
 }
 
+ImageTestCase GreenProgressiveJPGTestCase() {
+  return ImageTestCase("green-progressive.jpg", "image/jpeg", IntSize(100, 100),
+                       TEST_CASE_IS_FUZZY);
+}
+
+ImageTestCase GreenProgressiveNoEOIJPGTestCase() {
+  return ImageTestCase("green-progressive-no-eoi.jpg", "image/jpeg",
+                       IntSize(100, 100), TEST_CASE_IS_FUZZY);
+}
+
+ImageTestCase GreenProgressiveTruncatedFirstScanJPGTestCase() {
+  return ImageTestCase("green-progressive-truncated-first-scan.jpg",
+                       "image/jpeg", IntSize(100, 100), TEST_CASE_IS_FUZZY);
+}
+
+ImageTestCase GreenTrailingCommentNoEOIJPGTestCase() {
+  return ImageTestCase("green-trailing-comment-no-eoi.jpg", "image/jpeg",
+                       IntSize(100, 100), TEST_CASE_IS_FUZZY);
+}
+
+ImageTestCase NonInterleavedProgressiveMissingComponentJPGTestCase() {
+  ImageTestCase testCase("noninterleaved-progressive-missing-component.jpg",
+                         "image/jpeg", IntSize(640, 480), TEST_CASE_IS_FUZZY);
+  testCase.mColor = BGRAColor(68, 128, 118, 0xFF);
+  return testCase;
+}
+
+ImageTestCase NonInterleavedProgressiveMissingComponentWithEOIJPGTestCase() {
+  ImageTestCase testCase =
+      NonInterleavedProgressiveMissingComponentJPGTestCase();
+  testCase.mPath = "noninterleaved-progressive-missing-component-eoi.jpg";
+  return testCase;
+}
+
+ImageTestCase NonInterleavedProgressiveTruncatedJPGTestCase() {
+  return ImageTestCase("noninterleaved-progressive-truncated.jpg", "image/jpeg",
+                       IntSize(640, 480), TEST_CASE_IS_FUZZY);
+}
+
 ImageTestCase NonzeroReservedAVIFTestCase() {
   auto testCase = ImageTestCase("hdlr-nonzero-reserved-bug-1727033.avif",
                                 "image/avif", IntSize(1, 1));

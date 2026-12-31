@@ -64,8 +64,11 @@ HTTP == webcam-simulacrum.mjpg blue.jpg
 # codepaths.
 HTTP == webcam-simulacrum.html blue.html
 
+# Truncated in the last component's scan, so the bottom half is missing it.
 == non-interleaved_progressive-1.jpg non-interleaved_progressive-1-halfred-ref.png
-== non-interleaved_progressive-2.jpg non-interleaved_progressive-2-white-ref.png
+# Truncated in the first component's scan. That component is the brightness, so
+# we draw a black and white version of the image.
+== non-interleaved_progressive-2.jpg non-interleaved_progressive-2-gray-ref.png
 
 == red-bad-marker.jpg red.jpg
 

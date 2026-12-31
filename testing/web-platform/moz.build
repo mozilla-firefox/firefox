@@ -581,6 +581,9 @@ with Files("tests/interfaces/**"):
 with Files("tests/intersection-observer/**"):
     BUG_COMPONENT = ("Core", "Layout")
 
+with Files("tests/jpeg/**"):
+    BUG_COMPONENT = ("Core", "Graphics: ImageLib")
+
 with Files("tests/jpegxl/**"):
     BUG_COMPONENT = ("Core", "Graphics: ImageLib")
 
