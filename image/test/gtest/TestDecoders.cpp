@@ -299,8 +299,9 @@ static void CheckDecoderDelayedChunk(const ImageTestCase& aTestCase) {
 }
 
 template <typename Func>
-static void WithMultiChunkDecode(const ImageTestCase& aTestCase,
-                                 uint64_t aChunkSize, Func aResultChecker) {
+static void WithMultiChunkDecode(
+    const ImageTestCase& aTestCase, uint64_t aChunkSize, Func aResultChecker,
+    DecoderFlags aExtraFlags = DefaultDecoderFlags()) {
   nsCOMPtr<nsIInputStream> inputStream = LoadFile(aTestCase.mPath);
   ASSERT_TRUE(inputStream != nullptr);
 
@@ -314,7 +315,7 @@ static void WithMultiChunkDecode(const ImageTestCase& aTestCase,
   sourceBuffer->ExpectLength(length);
   DecoderType decoderType = DecoderFactory::GetDecoderType(aTestCase.mMimeType);
   DecoderFlags decoderFlags =
-      DefaultDecoderFlags() | DecoderFlags::FIRST_FRAME_ONLY;
+      DefaultDecoderFlags() | DecoderFlags::FIRST_FRAME_ONLY | aExtraFlags;
   RefPtr<image::Decoder> decoder = DecoderFactory::CreateAnonymousDecoder(
       decoderType, sourceBuffer, Nothing(), decoderFlags,
       aTestCase.mSurfaceFlags);
@@ -354,6 +355,18 @@ static void CheckDecoderMultiChunk(const ImageTestCase& aTestCase,
   WithMultiChunkDecode(aTestCase, aChunkSize, [&](image::Decoder* aDecoder) {
     CheckDecoderResults(aTestCase, aDecoder);
   });
+}
+
+static void CheckCompleteJPG(const ImageTestCase& aTestCase,
+                             DecoderFlags aExtraFlags) {
+  auto checkResults = [&](image::Decoder* aDecoder) {
+    CheckDecoderResults(aTestCase, aDecoder);
+    EXPECT_FALSE(aDecoder->ShouldReportError());
+  };
+  WithSingleChunkDecode(aTestCase, Nothing(), /* aUseDecodePool */ false,
+                        checkResults, aExtraFlags);
+  WithMultiChunkDecode(aTestCase, /* aChunkSize */ 1, checkResults,
+                       aExtraFlags);
 }
 
 static uint32_t HashDecoderOutput(image::Decoder* aDecoder) {
@@ -407,7 +420,9 @@ static void CheckIncrementalDecodeMatchesOneShot(
   EXPECT_EQ(singleChunkHash, multiChunkHash);
 }
 
-static void CheckDownscaleDuringDecode(const ImageTestCase& aTestCase) {
+static void CheckDownscaleDuringDecode(
+    const ImageTestCase& aTestCase,
+    DecoderFlags aExtraFlags = DefaultDecoderFlags()) {
   // This function expects that |aTestCase| consists of 25 lines of green,
   // followed by 25 lines of red, followed by 25 lines of green, followed by 25
   // more lines of red. We'll downscale it from 100x100 to 20x20.
@@ -442,7 +457,8 @@ static void CheckDownscaleDuringDecode(const ImageTestCase& aTestCase) {
         EXPECT_TRUE(RowsAreSolidColor(surface, 16, 4,
                                       aTestCase.ChooseColor(BGRAColor::Red()),
                                       /* aFuzz = */ 27));
-      });
+      },
+      aExtraFlags);
 }
 
 static void CheckExifOrientationDownscale(const ImageTestCase& aTestCase) {
@@ -932,6 +948,23 @@ TEST_F(ImageDecoders, JPGExifOrientationDctDownscale) {
 
 // The first decode of a progressive JPEG is progressive, redecodes are
 // sequential. Those are different paths through libjpeg, so test both.
+TEST_F(ImageDecoders, JPGProgressive) {
+  CheckCompleteJPG(GreenProgressiveJPGTestCase(), DefaultDecoderFlags());
+}
+
+TEST_F(ImageDecoders, JPGProgressiveRedecode) {
+  CheckCompleteJPG(GreenProgressiveJPGTestCase(), DecoderFlags::IS_REDECODE);
+}
+
+TEST_F(ImageDecoders, JPGProgressiveDownscaleDuringDecode) {
+  CheckDownscaleDuringDecode(DownscaledProgressiveJPGTestCase());
+}
+
+TEST_F(ImageDecoders, JPGProgressiveDownscaleDuringDecodeRedecode) {
+  CheckDownscaleDuringDecode(DownscaledProgressiveJPGTestCase(),
+                             DecoderFlags::IS_REDECODE);
+}
+
 TEST_F(ImageDecoders, JPGProgressiveNoEOI) {
   CheckTruncatedJPG(GreenProgressiveNoEOIJPGTestCase(), DefaultDecoderFlags());
 }
@@ -1101,6 +1134,37 @@ TEST_F(ImageDecoders, JPGNonInterleavedProgressiveSlowLoad) {
   EXPECT_FALSE(decoder->HasError());
   checkRows(0, 200, red);
   checkRows(300, 180, BGRAColor(68, 128, 118, 0xFF));
+}
+
+TEST_F(ImageDecoders, JPGNonInterleavedProgressiveTruncated) {
+  ImageTestCase testCase = NonInterleavedProgressiveTruncatedJPGTestCase();
+
+  auto decode = [&](DecoderFlags aExtraFlags) {
+    uint32_t hash = 0;
+    WithSingleChunkDecode(
+        testCase, Nothing(), /* aUseDecodePool */ false,
+        [&](image::Decoder* aDecoder) {
+          RefPtr<SourceSurface> surface = CheckDecoderState(testCase, aDecoder);
+          ASSERT_TRUE(surface);
+          EXPECT_TRUE(aDecoder->ShouldReportError());
+
+          // The last component is missing from the bottom half.
+          EXPECT_TRUE(RowsAreSolidColor(
+              surface, 0, 200,
+              testCase.ChooseColor(BGRAColor(68, 58, 255, 0xFF)),
+              testCase.Fuzz()));
+          EXPECT_TRUE(RowsAreSolidColor(
+              surface, 300, 180,
+              testCase.ChooseColor(BGRAColor(68, 128, 118, 0xFF)),
+              testCase.Fuzz()));
+          hash = HashDecoderOutput(aDecoder);
+          EXPECT_NE(0u, hash);
+        },
+        aExtraFlags);
+    return hash;
+  };
+
+  EXPECT_EQ(decode(DefaultDecoderFlags()), decode(DecoderFlags::IS_REDECODE));
 }
 
 // Without an EOI marker the pixels are right, but the frame was reported as
@@ -1608,6 +1672,11 @@ TEST_F(ImageDecoders, LosslessNonInterleavedSingleChunk) {
 
 TEST_F(ImageDecoders, LosslessNonInterleavedMultiChunk) {
   CheckDecoderMultiChunk(LosslessNonInterleavedJPGTestCase());
+}
+
+TEST_F(ImageDecoders, LosslessNonInterleavedRedecode) {
+  CheckCompleteJPG(LosslessNonInterleavedJPGTestCase(),
+                   DecoderFlags::IS_REDECODE);
 }
 
 TEST_F(ImageDecoders, TruncatedLosslessNonInterleavedNoLeak) {

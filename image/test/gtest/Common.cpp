@@ -984,6 +984,11 @@ ImageTestCase DownscaledJPGTestCase() {
                        IntSize(20, 20));
 }
 
+ImageTestCase DownscaledProgressiveJPGTestCase() {
+  return ImageTestCase("downscaled-progressive.jpg", "image/jpeg",
+                       IntSize(100, 100), IntSize(20, 20));
+}
+
 ImageTestCase DownscaledBMPTestCase() {
   return ImageTestCase("downscaled.bmp", "image/bmp", IntSize(100, 100),
                        IntSize(20, 20));

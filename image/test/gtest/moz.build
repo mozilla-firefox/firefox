@@ -44,6 +44,7 @@ TEST_HARNESS_FILES.gtest += [
     "corrupt.jpg",
     "corrupt.jxl",
     "downscaled-lossy.webp",
+    "downscaled-progressive.jpg",
     "downscaled.avif",
     "downscaled.bmp",
     "downscaled.gif",
