@@ -24,3 +24,5 @@ BROWSER_CHROME_MANIFESTS += [
 ]
 
 XPCSHELL_TESTS_MANIFESTS += ["tests/xpcshell/xpcshell.toml"]
+
+MARIONETTE_MANIFESTS += ["tests/marionette/manifest.toml"]
