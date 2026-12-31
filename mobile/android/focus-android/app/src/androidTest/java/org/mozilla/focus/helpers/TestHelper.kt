@@ -301,9 +301,6 @@ object TestHelper {
         mDevice.findObject(UiSelector().resourceId(AddToHomescreenDialogTestTags.CANCEL).enabled(true))
 
     @JvmField
-    var securityInfoIcon = mDevice.findObject(UiSelector().resourceId(packageName + ":id/security_info").enabled(true))
-
-    @JvmField
     var identityState =
         mDevice.findObject(UiSelector().resourceId(packageName + ":id/site_identity_state").enabled(true))
 

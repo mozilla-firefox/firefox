@@ -4,80 +4,144 @@
 
 package org.mozilla.focus.settings.privacy
 
-import android.view.View
-import android.view.ViewGroup
-import android.view.accessibility.AccessibilityNodeInfo
-import android.widget.Button
+import android.os.Looper
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.isVisible
-import mozilla.components.support.ktx.android.content.pixelSizeFor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mozilla.focus.R
 import org.mozilla.focus.TestFocusApplication
+import org.mozilla.focus.engine.EngineSharedPreferencesListener.TrackerChanged
+import org.mozilla.focus.ext.settings
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = TestFocusApplication::class, qualifiers = "en")
 class TrackingProtectionPanelTest {
 
+    @get:Rule val composeTestRule = createEmptyComposeRule()
+
     private var connectionInfoRequests = 0
+    private val protectionToggles = mutableListOf<Boolean>()
+
+    /** Each tracker policy update, with whether the tracker was blocked in the preferences when it was made. */
+    private val policyUpdates = mutableListOf<PolicyUpdate>()
 
     @Test
     fun `GIVEN the certificate details link is shown THEN it replaces the connection security row`() {
-        val panel = createPanel(showCertificateDetailsLink = true)
+        createPanel(showCertificateDetailsLink = true)
 
-        assertTrue(panel.isShown(R.id.secure_connection_link))
-        assertFalse(panel.isShown(R.id.security_info))
+        node(TrackingProtectionPanelTestTags.SECURE_CONNECTION_LINK).assertExists()
+        node(TrackingProtectionPanelTestTags.SECURITY_INFO).assertDoesNotExist()
     }
 
     @Test
     fun `GIVEN the certificate details link is not shown THEN the connection security row is shown instead`() {
-        val panel = createPanel(showCertificateDetailsLink = false)
+        createPanel(showCertificateDetailsLink = false)
 
-        assertFalse(panel.isShown(R.id.secure_connection_link))
-        assertTrue(panel.isShown(R.id.security_info))
+        node(TrackingProtectionPanelTestTags.SECURE_CONNECTION_LINK).assertDoesNotExist()
+        node(TrackingProtectionPanelTestTags.SECURITY_INFO).assertExists()
     }
 
     @Test
     fun `WHEN the website presents a QWAC THEN the drag handle has more space under it`() {
         val panel = createPanel(showCertificateDetailsLink = true)
-        assertTrue(panel.isShown(R.id.drag_handle))
-        assertEquals(panel.dimension(R.dimen.bottom_sheet_drag_handle_bottom_margin), panel.dragHandleBottomMargin())
+        assertEquals(dimension(R.dimen.bottom_sheet_drag_handle_bottom_margin), dragHandleBottomSpace(), DP_TOLERANCE)
 
         panel.updateQwacStatus(isQwac = true)
+        composeTestRule.waitForIdle()
 
         assertEquals(
-            panel.dimension(R.dimen.bottom_sheet_drag_handle_bottom_margin_qwac),
-            panel.dragHandleBottomMargin(),
+            dimension(R.dimen.bottom_sheet_drag_handle_bottom_margin_qwac),
+            dragHandleBottomSpace(),
+            DP_TOLERANCE,
         )
     }
 
     @Test
     fun `WHEN the certificate details link is clicked THEN the certificate details are opened`() {
-        val panel = createPanel(showCertificateDetailsLink = true)
+        createPanel(showCertificateDetailsLink = true)
 
-        panel.findViewById<View>(R.id.secure_connection_link)!!.performClick()
+        node(TrackingProtectionPanelTestTags.SECURE_CONNECTION_LINK).performSemanticsAction(SemanticsActions.OnClick)
+
+        assertEquals(1, connectionInfoRequests)
+    }
+
+    @Test
+    fun `WHEN the connection security row is clicked THEN the connection details are opened`() {
+        createPanel(showCertificateDetailsLink = false)
+
+        node(TrackingProtectionPanelTestTags.SECURITY_INFO).performSemanticsAction(SemanticsActions.OnClick)
 
         assertEquals(1, connectionInfoRequests)
     }
 
     @Test
     fun `THEN the certificate details link is announced as a button that views the certificate details`() {
-        val panel = createPanel(showCertificateDetailsLink = true)
-        val link = panel.findViewById<View>(R.id.secure_connection_link)!!
+        createPanel(showCertificateDetailsLink = true)
 
-        val info = link.createAccessibilityNodeInfo()
-
-        assertEquals(Button::class.java.name, info.className)
+        val link = node(TrackingProtectionPanelTestTags.SECURE_CONNECTION_LINK)
+        link.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
         assertEquals(
-            panel.context.getString(R.string.connection_details_view_certificate_details),
-            info.actionList.first { it.id == AccessibilityNodeInfo.ACTION_CLICK }.label,
+            testContext.getString(R.string.connection_details_view_certificate_details),
+            link.fetchSemanticsNode().config.getOrNull(SemanticsActions.OnClick)?.label,
+        )
+    }
+
+    @Test
+    fun `WHEN the protection row is toggled THEN tracking protection is toggled and the panel is dismissed`() {
+        val panel = createPanel(showCertificateDetailsLink = false)
+
+        node(TrackingProtectionPanelTestTags.ENHANCED_TRACKING).performSemanticsAction(SemanticsActions.OnClick)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(listOf(false), protectionToggles)
+        assertFalse(panel.isShowing)
+    }
+
+    @Test
+    fun `WHEN a tracker row is toggled THEN the preference is written before the tracking protection policy is updated`() {
+        testContext.settings.setBlockAdTrackers(true)
+        createPanel(showCertificateDetailsLink = false)
+
+        node(TrackingProtectionPanelTestTags.ADVERTISING).performSemanticsAction(SemanticsActions.OnClick)
+
+        assertEquals(
+            listOf(PolicyUpdate(TrackerChanged.ADVERTISING.tracker, enabled = false, blockedInPreferences = false)),
+            policyUpdates,
+        )
+        node(TrackingProtectionPanelTestTags.ADVERTISING).assertIsOff()
+    }
+
+    @Test
+    fun `WHEN the other trackers row is toggled THEN the content tracker policy is updated`() {
+        testContext.settings.setBlockOtherTrackers(false)
+        createPanel(showCertificateDetailsLink = false)
+
+        node(TrackingProtectionPanelTestTags.CONTENT).performSemanticsAction(SemanticsActions.OnClick)
+
+        assertEquals(
+            listOf(PolicyUpdate(TrackerChanged.CONTENT.tracker, enabled = true, blockedInPreferences = true)),
+            policyUpdates,
         )
     }
 
@@ -90,7 +154,6 @@ class TrackingProtectionPanelTest {
 
         return TrackingProtectionPanel(
                 context = activity,
-                lifecycleOwner = activity,
                 siteInfo =
                     SiteSecurityInfo(
                         tabUrl = "https://www.mozilla.org",
@@ -101,22 +164,50 @@ class TrackingProtectionPanelTest {
                     ),
                 interactor =
                     object : TrackingProtectionPanelInteractor {
-                        override fun toggleTrackingProtection(enabled: Boolean) = Unit
+                        override fun toggleTrackingProtection(enabled: Boolean) {
+                            protectionToggles.add(enabled)
+                        }
 
-                        override fun updateTrackingProtectionPolicy(tracker: String?, enabled: Boolean) = Unit
+                        override fun updateTrackingProtectionPolicy(tracker: String?, enabled: Boolean) {
+                            policyUpdates.add(PolicyUpdate(tracker, enabled, isBlockedInPreferences(tracker)))
+                        }
 
                         override fun showConnectionInfo() {
                             connectionInfoRequests++
                         }
                     },
             )
-            .also { it.show() }
+            .also {
+                it.show()
+                shadowOf(Looper.getMainLooper()).idle()
+            }
     }
 
-    private fun TrackingProtectionPanel.isShown(id: Int) = findViewById<View>(id)!!.isVisible
+    private fun isBlockedInPreferences(tracker: String?): Boolean? {
+        val settings = testContext.settings
+        return when (tracker) {
+            TrackerChanged.ADVERTISING.tracker -> settings.shouldBlockAdTrackers()
+            TrackerChanged.ANALYTICS.tracker -> settings.shouldBlockAnalyticTrackers()
+            TrackerChanged.SOCIAL.tracker -> settings.shouldBlockSocialTrackers()
+            TrackerChanged.CONTENT.tracker -> settings.shouldBlockOtherTrackers()
+            else -> null
+        }
+    }
 
-    private fun TrackingProtectionPanel.dimension(id: Int) = context.pixelSizeFor(id)
+    private fun node(tag: String) = composeTestRule.onNodeWithTag(tag)
 
-    private fun TrackingProtectionPanel.dragHandleBottomMargin() =
-        (findViewById<View>(R.id.drag_handle_bar)!!.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin
+    private fun dimension(id: Int): Float =
+        testContext.resources.getDimension(id) / testContext.resources.displayMetrics.density
+
+    /** The space under the drag handle bar, in dp: the drag handle's height minus the bar and the space above it. */
+    private fun dragHandleBottomSpace(): Float =
+        (node(PanelDragHandleTestTags.DRAG_HANDLE).getUnclippedBoundsInRoot().height - DRAG_HANDLE_BAR_AND_TOP_SPACE)
+            .value
+
+    private data class PolicyUpdate(val tracker: String?, val enabled: Boolean, val blockedInPreferences: Boolean?)
+
+    private companion object {
+        const val DP_TOLERANCE = 0.5f
+        val DRAG_HANDLE_BAR_AND_TOP_SPACE = 12.dp
+    }
 }

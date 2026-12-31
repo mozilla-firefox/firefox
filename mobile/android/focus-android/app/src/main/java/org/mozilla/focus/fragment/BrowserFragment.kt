@@ -1031,7 +1031,6 @@ class BrowserFragment : BaseFragment(), UserInteractionHandler, AccessibilityMan
         trackingProtectionPanel =
             TrackingProtectionPanel(
                     context = requireContext(),
-                    lifecycleOwner = this,
                     siteInfo =
                         SiteSecurityInfo(
                             tabUrl = tab.content.url,

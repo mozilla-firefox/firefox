@@ -6,32 +6,29 @@ package org.mozilla.focus.settings.privacy
 
 import android.content.Context
 import android.view.View
-import android.widget.Button
 import android.widget.FrameLayout
-import androidx.appcompat.content.res.AppCompatResources
-import androidx.core.view.AccessibilityDelegateCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
-import androidx.core.view.isVisible
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.setViewTreeLifecycleOwner
-import androidx.savedstate.SavedStateRegistryOwner
-import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
 import com.google.android.material.R as materialR
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import java.text.NumberFormat
 import java.util.Locale
-import mozilla.components.browser.icons.IconRequest
-import mozilla.components.support.ktx.android.view.putCompoundDrawablesRelativeWithIntrinsicBounds
+import mozilla.components.browser.icons.compose.Loader
+import mozilla.components.browser.icons.compose.WithIcon
 import mozilla.components.support.ktx.kotlin.tryGetHostFromUrl
-import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.focus.R
-import org.mozilla.focus.databinding.DialogTrackingProtectionSheetBinding
 import org.mozilla.focus.engine.EngineSharedPreferencesListener.TrackerChanged
 import org.mozilla.focus.ext.components
 import org.mozilla.focus.ext.installedDate
 import org.mozilla.focus.ext.settings
+import org.mozilla.focus.ui.theme.FocusTheme
+import org.mozilla.focus.utils.Settings
 
 /**
  * Site state passed to [TrackingProtectionPanel].
@@ -72,46 +69,54 @@ interface TrackingProtectionPanelInteractor {
     fun showConnectionInfo()
 }
 
-/** A bottom sheet panel that displays tracking protection details and settings for the current site. */
+/**
+ * A bottom sheet panel that displays tracking protection details and settings for the current site.
+ *
+ * @param context The [Context] used to create the panel.
+ * @param siteInfo The state of the current website.
+ * @param interactor The callbacks invoked by the panel.
+ */
 class TrackingProtectionPanel(
     context: Context,
-    private val lifecycleOwner: LifecycleOwner,
-    private val siteInfo: SiteSecurityInfo,
+    siteInfo: SiteSecurityInfo,
     private val interactor: TrackingProtectionPanelInteractor,
 ) : BottomSheetDialog(context) {
 
-    private var binding = DialogTrackingProtectionSheetBinding.inflate(layoutInflater, null, false)
+    private var uiState by mutableStateOf(createUiState(siteInfo))
 
     init {
-        initWindow()
-        setContentView(binding.root)
+        val icons = context.components.icons
+        setContentView(
+            ComposeView(context).apply {
+                setContent {
+                    FocusTheme {
+                        TrackingProtectionPanelContent(
+                            state = uiState,
+                            onConnectionClick = interactor::showConnectionInfo,
+                            onTrackingProtectionToggle = ::toggleTrackingProtection,
+                            onTrackerToggle = ::toggleTracker,
+                            favicon = {
+                                icons.Loader(url = siteInfo.tabUrl, isPrivate = true) {
+                                    WithIcon { icon ->
+                                        Image(
+                                            painter = icon.painter,
+                                            contentDescription = null,
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                    }
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+        )
         expand()
-        updateTitle()
-        updateConnectionState()
-        updateTrackingProtection()
-        updateTrackersBlocked()
-        updateTrackersState()
-        setListeners()
-    }
-
-    private fun initWindow() {
-        this.window?.decorView?.let {
-            it.setViewTreeLifecycleOwner(lifecycleOwner)
-            it.setViewTreeSavedStateRegistryOwner(lifecycleOwner as SavedStateRegistryOwner)
-        }
     }
 
     private fun expand() {
         val bottomSheet = findViewById<View>(materialR.id.design_bottom_sheet) as FrameLayout
         BottomSheetBehavior.from(bottomSheet).state = BottomSheetBehavior.STATE_EXPANDED
-    }
-
-    private fun updateTitle() {
-        binding.siteTitle.text = siteInfo.tabUrl.tryGetHostFromUrl()
-        context.components.icons.loadIntoView(
-            binding.siteFavicon,
-            IconRequest(siteInfo.tabUrl, isPrivate = true),
-        )
     }
 
     /**
@@ -120,115 +125,56 @@ class TrackingProtectionPanel(
      * @param isQwac Whether the current website presents a QWAC.
      */
     fun updateQwacStatus(isQwac: Boolean) {
-        binding.dragHandle.updateSpacing(isQwac)
+        uiState = uiState.copy(isQwac = isQwac)
     }
 
-    private fun updateConnectionState() {
-        binding.secureConnectionLink.isVisible = siteInfo.showCertificateDetailsLink
-        binding.securityInfo.isVisible = !siteInfo.showCertificateDetailsLink
-        ViewCompat.setAccessibilityDelegate(
-            binding.secureConnectionLink,
-            object : AccessibilityDelegateCompat() {
-                override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
-                    super.onInitializeAccessibilityNodeInfo(host, info)
-                    info.className = Button::class.java.name
-                }
-            },
-        )
-        ViewCompat.replaceAccessibilityAction(
-            binding.secureConnectionLink,
-            AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
-            context.getString(R.string.connection_details_view_certificate_details),
-            null,
-        )
-
-        binding.securityInfo.text =
-            context.getString(
-                if (siteInfo.isConnectionSecure) R.string.secure_connection else R.string.insecure_connection
-            )
-        binding.securityInfo.putCompoundDrawablesRelativeWithIntrinsicBounds(
-            start =
-                AppCompatResources.getDrawable(
-                    context,
-                    if (siteInfo.isConnectionSecure) {
-                        iconsR.drawable.mozac_ic_lock_24
-                    } else {
-                        iconsR.drawable.mozac_ic_warning_fill_24
-                    },
-                ),
-            end = AppCompatResources.getDrawable(context, iconsR.drawable.mozac_ic_chevron_right_24),
-            top = null,
-            bottom = null,
-        )
-    }
-
-    private fun updateTrackingProtection() {
-        binding.enhancedTracking.apply {
-            updateDescription(
-                context.getString(
-                    if (siteInfo.isTrackingProtectionOn) {
-                        R.string.enhanced_tracking_protection_state_on
-                    } else {
-                        R.string.enhanced_tracking_protection_state_off
-                    }
-                )
-            )
-            updateIcon(
-                icon =
-                    if (siteInfo.isTrackingProtectionOn) {
-                        iconsR.drawable.mozac_ic_shield_24
-                    } else {
-                        iconsR.drawable.mozac_ic_shield_slash_24
-                    },
-                iconContentDescription = context.getString(R.string.enhanced_tracking_protection),
-            )
-            binding.switchWidget.isChecked = siteInfo.isTrackingProtectionOn
-        }
-    }
-
-    private fun updateTrackersBlocked() {
-        binding.trackersCount.text =
-            NumberFormat.getIntegerInstance(Locale.getDefault()).format(siteInfo.blockedTrackersCount)
-        binding.trackersCountNote.text = context.getString(R.string.trackers_count_note, context.installedDate)
-    }
-
-    private fun updateTrackersState() {
+    private fun createUiState(siteInfo: SiteSecurityInfo): TrackingProtectionPanelUiState {
         val settings = context.settings
-        with(binding) {
-            listOf(advertising, analytics, social, content, trackersAndScriptsHeading).forEach {
-                it.isVisible = siteInfo.isTrackingProtectionOn
-            }
-            advertising.isChecked = settings.shouldBlockAdTrackers()
-            analytics.isChecked = settings.shouldBlockAnalyticTrackers()
-            social.isChecked = settings.shouldBlockSocialTrackers()
-            content.isChecked = settings.shouldBlockOtherTrackers()
-        }
+        return TrackingProtectionPanelUiState(
+            host = siteInfo.tabUrl.tryGetHostFromUrl(),
+            showCertificateDetailsLink = siteInfo.showCertificateDetailsLink,
+            isConnectionSecure = siteInfo.isConnectionSecure,
+            isTrackingProtectionOn = siteInfo.isTrackingProtectionOn,
+            blockedTrackers = TrackerCategory.entries.filterTo(mutableSetOf()) { settings.shouldBlock(it) },
+            trackersCount = NumberFormat.getIntegerInstance(Locale.getDefault()).format(siteInfo.blockedTrackersCount),
+            trackersCountNote = context.getString(R.string.trackers_count_note, context.installedDate),
+        )
     }
 
-    private fun setListeners() {
-        with(binding) {
-            enhancedTracking.binding.switchWidget.setOnCheckedChangeListener { _, isChecked ->
-                interactor.toggleTrackingProtection(isChecked)
-                dismiss()
-            }
-            advertising.onClickListener {
-                interactor.updateTrackingProtectionPolicy(TrackerChanged.ADVERTISING.tracker, advertising.isChecked)
-            }
-            analytics.onClickListener {
-                interactor.updateTrackingProtectionPolicy(TrackerChanged.ANALYTICS.tracker, analytics.isChecked)
-            }
-            social.onClickListener {
-                interactor.updateTrackingProtectionPolicy(TrackerChanged.SOCIAL.tracker, social.isChecked)
-            }
-            content.onClickListener {
-                interactor.updateTrackingProtectionPolicy(TrackerChanged.CONTENT.tracker, content.isChecked)
-            }
-            securityInfo.setOnClickListener {
-                interactor.showConnectionInfo()
-            }
-            secureConnectionLink.setOnClickListener {
-                interactor.showConnectionInfo()
-            }
-        }
+    private fun toggleTrackingProtection(enabled: Boolean) {
+        interactor.toggleTrackingProtection(enabled)
+        dismiss()
+    }
+
+    private fun toggleTracker(category: TrackerCategory, enabled: Boolean) {
+        // The engine policy is rebuilt from the preferences, so they must be written before the interactor is called.
+        context.settings.setBlock(category, enabled)
+        val blockedTrackers = if (enabled) uiState.blockedTrackers + category else uiState.blockedTrackers - category
+        uiState = uiState.copy(blockedTrackers = blockedTrackers)
+        interactor.updateTrackingProtectionPolicy(category.trackerChanged().tracker, enabled)
     }
 }
+
+private fun Settings.shouldBlock(category: TrackerCategory): Boolean =
+    when (category) {
+        TrackerCategory.ADVERTISING -> shouldBlockAdTrackers()
+        TrackerCategory.ANALYTICS -> shouldBlockAnalyticTrackers()
+        TrackerCategory.SOCIAL -> shouldBlockSocialTrackers()
+        TrackerCategory.CONTENT -> shouldBlockOtherTrackers()
+    }
+
+private fun Settings.setBlock(category: TrackerCategory, enabled: Boolean) =
+    when (category) {
+        TrackerCategory.ADVERTISING -> setBlockAdTrackers(enabled)
+        TrackerCategory.ANALYTICS -> setBlockAnalyticTrackers(enabled)
+        TrackerCategory.SOCIAL -> setBlockSocialTrackers(enabled)
+        TrackerCategory.CONTENT -> setBlockOtherTrackers(enabled)
+    }
+
+private fun TrackerCategory.trackerChanged(): TrackerChanged =
+    when (this) {
+        TrackerCategory.ADVERTISING -> TrackerChanged.ADVERTISING
+        TrackerCategory.ANALYTICS -> TrackerChanged.ANALYTICS
+        TrackerCategory.SOCIAL -> TrackerChanged.SOCIAL
+        TrackerCategory.CONTENT -> TrackerChanged.CONTENT
+    }
