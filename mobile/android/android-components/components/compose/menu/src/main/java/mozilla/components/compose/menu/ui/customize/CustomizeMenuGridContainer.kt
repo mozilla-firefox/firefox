@@ -40,6 +40,7 @@ import mozilla.components.ui.icons.R as iconsR
  * @param modifier The modifier to apply to this layout.
  * @param contentAlpha Alpha applied to content.
  * @param showTitles Whether to show the titles of the items.
+ * @param hasSmallEndCorners Whether to use small corners at the end side, as when another box is joined to the grid.
  */
 @Composable
 internal fun CustomizeMenuGridContainer(
@@ -47,6 +48,7 @@ internal fun CustomizeMenuGridContainer(
     modifier: Modifier = Modifier,
     contentAlpha: Float = 1f,
     showTitles: Boolean = true,
+    hasSmallEndCorners: Boolean = false,
 ) {
     val displayedItems = remember(items) { items.displayedInGrid() }
     Row(
@@ -54,13 +56,14 @@ internal fun CustomizeMenuGridContainer(
             modifier
                 .fillMaxWidth()
                 .height(IntrinsicSize.Min)
-                .clip(MaterialTheme.shapes.extraLarge)
+                .clip(MaterialTheme.shapes.extraLarge.withSmallEndCorners(hasSmallEndCorners))
                 .menuGridGroupSemantics(displayedItems.size),
         horizontalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static25),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         displayedItems.forEachIndexed { index, item ->
             val icon = item.icon ?: return@forEachIndexed
+            val shape = getGridItemShape(index, displayedItems.size)
 
             MenuGridItem(
                 title = if (showTitles) item.title.text else null,
@@ -72,7 +75,8 @@ internal fun CustomizeMenuGridContainer(
                 index = index,
                 state = item.state,
                 showContainer = true,
-                shape = getGridItemShape(index, displayedItems.size),
+                shape = if (index == displayedItems.lastIndex) shape.withSmallEndCorners(hasSmallEndCorners) else shape,
+                singleLineTitle = true,
             )
         }
     }

@@ -164,6 +164,7 @@ private fun CustomizeMenuGroup(
                 modifier = groupModifier,
                 contentAlpha = contentAlpha,
                 showTitles = group.showTitles,
+                hasSmallEndCorners = hasSmallEndCorners,
             )
 
         is MenuItemsGroup.Row ->

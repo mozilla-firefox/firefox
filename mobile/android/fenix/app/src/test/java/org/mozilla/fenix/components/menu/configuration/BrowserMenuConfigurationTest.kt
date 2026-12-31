@@ -24,17 +24,21 @@ import org.mozilla.fenix.components.menu.configuration.BrowserMenuConfiguration.
 import org.mozilla.fenix.components.menu.configuration.BrowserMenuConfiguration.VPN_GROUP_ID
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Back
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Bookmark
+import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Bookmarks
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.CustomizeHomepage
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.CustomizeMenuBanner
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.DefaultBrowserBanner
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.DesktopSite
+import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Downloads
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Extensions
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.FindInPage
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Forward
+import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.History
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.More
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.NewPrivateTab
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.NewTab
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.OpenInApp
+import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Passwords
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Print
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Refresh
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Share
@@ -665,7 +669,7 @@ class BrowserMenuConfigurationTest {
     }
 
     @Test
-    fun `WHEN getting the default items of the sections THEN return the tools, accounts and settings, and new tab items with the ids they are saved with`() {
+    fun `WHEN getting the default items of the sections THEN return the items of every named section with the ids they are saved with`() {
         assertEquals(
             mapOf(
                 TOOLS_GROUP_ID to
@@ -708,9 +712,93 @@ class BrowserMenuConfigurationTest {
                         items = listOf(CustomizedItemInfo("new_tab"), CustomizedItemInfo("new_private_tab")),
                         hiddenItems = emptyList(),
                     ),
+                PAGE_CONTROLS_GROUP_ID to
+                    CustomizedSectionInfo(
+                        sectionId = PAGE_CONTROLS_GROUP_ID,
+                        items =
+                            listOf(
+                                CustomizedItemInfo("back"),
+                                CustomizedItemInfo("forward"),
+                                CustomizedItemInfo("share"),
+                                CustomizedItemInfo("refresh"),
+                            ),
+                        hiddenItems = emptyList(),
+                    ),
+                LIBRARY_GROUP_ID to
+                    CustomizedSectionInfo(
+                        sectionId = LIBRARY_GROUP_ID,
+                        items =
+                            listOf(
+                                CustomizedItemInfo("history"),
+                                CustomizedItemInfo("bookmarks"),
+                                CustomizedItemInfo("downloads"),
+                                CustomizedItemInfo("passwords"),
+                            ),
+                        hiddenItems = emptyList(),
+                    ),
             ),
             BrowserMenuConfiguration.defaultSectionsInfo(),
         )
+    }
+
+    @Test
+    fun `GIVEN the user hid Downloads WHEN building the browser menu THEN the library section shows the other items and a downloads notification does not highlight the menu button`() {
+        val libraryInfo =
+            CustomizedSectionInfo(
+                sectionId = LIBRARY_GROUP_ID,
+                items =
+                    listOf(
+                        CustomizedItemInfo(History.id),
+                        CustomizedItemInfo(Bookmarks.id),
+                        CustomizedItemInfo(Passwords.id),
+                    ),
+                hiddenItems = listOf(CustomizedItemInfo(Downloads.id)),
+            )
+        val itemsInfo = mapOf(LIBRARY_GROUP_ID to libraryInfo)
+
+        val sections =
+            BrowserMenuConfiguration.customizableSections(
+                isToolbarAtBottom = false,
+                isExpandedToolbarEnabled = false,
+                customizedSectionsInfo = itemsInfo,
+            )
+
+        assertEquals(listOf(History, Bookmarks, Passwords), sections.first { it.id == LIBRARY_GROUP_ID }.items)
+        assertTrue(
+            BrowserMenuConfiguration.isCustomized(
+                customizationInfo = null,
+                isToolbarAtBottom = false,
+                isExpandedToolbarEnabled = false,
+                customizedSectionsInfo = itemsInfo,
+            )
+        )
+        assertFalse(
+            BrowserMenuConfiguration.hasNotificationToShow(
+                listOf(SupportedMenuNotifications.Downloads),
+                customizationInfo = null,
+                customizedSectionsInfo = itemsInfo,
+            )
+        )
+    }
+
+    @Test
+    fun `GIVEN the user reordered the navigation items WHEN building the browser menu THEN show them in the saved order`() {
+        val reordered = listOf(Refresh, Back, Share, Forward)
+        val navigationInfo =
+            CustomizedSectionInfo(
+                sectionId = PAGE_CONTROLS_GROUP_ID,
+                items = reordered.map { CustomizedItemInfo(it.id) },
+                hiddenItems = emptyList(),
+            )
+
+        val sections =
+            BrowserMenuConfiguration.customizableSections(
+                isToolbarAtBottom = false,
+                isExpandedToolbarEnabled = false,
+                customizedSectionsInfo = mapOf(PAGE_CONTROLS_GROUP_ID to navigationInfo),
+            )
+
+        assertEquals(reordered, sections.first { it.id == PAGE_CONTROLS_GROUP_ID }.items)
     }
 
     @Test

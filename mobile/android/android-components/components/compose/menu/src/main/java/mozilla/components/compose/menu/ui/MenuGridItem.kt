@@ -43,6 +43,7 @@ import mozilla.components.ui.icons.R as iconsR
  * @param onLongClickEvent Optional [MenuEvent] to dispatch when the menu item is long-clicked.
  * @param showContainer Whether the menu item should be shown inside a styled container.
  * @param shape The [Shape] to clip the background into.
+ * @param singleLineTitle Whether the title is kept to one line, ellipsized, instead of wrapping to two lines.
  */
 @Composable
 internal fun MenuGridItem(
@@ -57,6 +58,7 @@ internal fun MenuGridItem(
     onLongClickEvent: MenuEvent? = null,
     showContainer: Boolean = false,
     shape: Shape = RectangleShape,
+    singleLineTitle: Boolean = false,
 ) {
     val description = contentDescription?.value
     val backgroundColor =
@@ -94,7 +96,7 @@ internal fun MenuGridItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = if (title != null) Arrangement.Top else Arrangement.Center,
     ) {
-        MenuGridItemContent(title, icon, state)
+        MenuGridItemContent(title, icon, state, singleLineTitle)
     }
 }
 

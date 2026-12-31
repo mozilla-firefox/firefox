@@ -20,9 +20,11 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyChild
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -32,7 +34,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import mozilla.components.compose.base.R as baseR
@@ -58,6 +62,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
 class CustomizeMenuContentTest {
@@ -1065,20 +1070,32 @@ class CustomizeMenuContentTest {
     }
 
     @Test
+    fun `GIVEN a section of icons whose items can be edited THEN it has the button editing them`() {
+        setContent(menuState(shown = listOf(grid(listOf("Icon 1", "Icon 2"))), editableIds = setOf("grid")))
+
+        composeTestRule
+            .onAllNodes(hasTestTag(EDIT_GROUP_ITEMS_BUTTON_TAG) and sectionAncestor("Icon 1"), useUnmergedTree = true)
+            .assertCountEquals(1)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `GIVEN a section of icons with titles THEN its items are 68dp tall and a too long title is one line ending with an ellipsis`() {
+        val longTitle = "A title much too long for its item"
+        setContent(menuState(shown = listOf(grid(listOf(longTitle, "Icon 2", "Icon 3"))), editableIds = setOf("grid")))
+
+        listOf(longTitle, "Icon 2").forEach {
+            composeTestRule.onNode(hasAnyChild(hasText(it)), useUnmergedTree = true).assertHeightIsEqualTo(68.dp)
+        }
+        val layouts = mutableListOf<TextLayoutResult>()
+        sectionText(longTitle).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { assertTrue(it(layouts)) }
+        assertEquals(1, layouts.single().lineCount)
+        assertTrue(layouts.single().isLineEllipsized(0))
+    }
+
+    @Test
     fun `GIVEN a section of icons without titles THEN its items are 48dp tall`() {
-        val iconsSection =
-            MenuItemsGroup.Grid(
-                id = "icons",
-                items =
-                    (1..5).map {
-                        StandardMenuItem(
-                            title = MenuItemTitle(Text.String("Icon $it")),
-                            icon = MenuItemIconRes(iconsR.drawable.mozac_ic_settings_24),
-                        )
-                    },
-                showTitles = false,
-            )
-        setContent(menuState(shown = listOf(iconsSection)))
+        setContent(menuState(shown = listOf(grid((1..5).map { "Icon $it" }, showTitles = false))))
 
         composeTestRule.onNodeWithContentDescription("Icon 1", useUnmergedTree = true).assertHeightIsEqualTo(48.dp)
     }
@@ -1273,6 +1290,19 @@ class CustomizeMenuContentTest {
         )
 
     private fun row(title: String) = row(id = title, title)
+
+    private fun grid(titles: List<String>, showTitles: Boolean = true) =
+        MenuItemsGroup.Grid(
+            id = "grid",
+            items =
+                titles.map { title ->
+                    StandardMenuItem(
+                        title = MenuItemTitle(Text.String(title)),
+                        icon = MenuItemIconRes(iconsR.drawable.mozac_ic_settings_24),
+                    )
+                },
+            showTitles = showTitles,
+        )
 
     private fun row(id: String, vararg titles: String) =
         MenuItemsGroup.Row(

@@ -4,24 +4,27 @@
 
 package mozilla.components.compose.menu.ui
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
-import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import mozilla.components.compose.base.text.Text
@@ -29,10 +32,12 @@ import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.compose.menu.store.MenuEvent
 import mozilla.components.ui.icons.R as iconsR
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
 class MenuGridItemTest {
@@ -172,10 +177,41 @@ class MenuGridItemTest {
     }
 
     @Test
-    fun `GIVEN an item in its container with a title THEN it keeps space above and below its content`() {
-        setItem(showContainer = true)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `GIVEN an item in its container with a single line title THEN it is 68dp tall`() {
+        setItem(showContainer = true, singleLineTitle = true)
 
-        composeTestRule.onNodeWithTag(ITEM_TAG).assertHeightIsAtLeast(52.dp)
+        composeTestRule.onNodeWithTag(ITEM_TAG).assertHeightIsEqualTo(68.dp)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `GIVEN a title longer than the item and kept to a single line THEN it is one line ending with an ellipsis`() {
+        setItem(title = Text.String(LONG_TITLE), modifier = Modifier.width(NARROW_WIDTH), singleLineTitle = true)
+
+        val layout = titleLayout()
+        assertEquals(1, layout.lineCount)
+        assertTrue(layout.isLineEllipsized(0))
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `GIVEN a title longer than the item and not kept to a single line THEN it wraps to two lines`() {
+        setItem(title = Text.String(LONG_TITLE), modifier = Modifier.width(NARROW_WIDTH))
+
+        val layout = titleLayout()
+        assertEquals(2, layout.lineCount)
+        assertFalse(layout.isLineEllipsized(1))
+    }
+
+    private fun titleLayout(): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        composeTestRule.onNodeWithText(LONG_TITLE, useUnmergedTree = true).performSemanticsAction(
+            SemanticsActions.GetTextLayoutResult
+        ) {
+            assertTrue(it(results))
+        }
+        return results.single()
     }
 
     private fun setItem(
@@ -184,6 +220,8 @@ class MenuGridItemTest {
         state: MenuItemState = MenuItemState.DEFAULT,
         title: Text? = Text.String(TITLE),
         showContainer: Boolean = false,
+        modifier: Modifier = Modifier,
+        singleLineTitle: Boolean = false,
     ) {
         composeTestRule.setContent {
             AcornTheme {
@@ -192,11 +230,12 @@ class MenuGridItemTest {
                     icon = MenuItemIconRes(iconsR.drawable.mozac_ic_settings_24),
                     onClickEvent = onClickEvent,
                     onInteraction = { events += it },
-                    modifier = Modifier.testTag(ITEM_TAG),
+                    modifier = modifier.testTag(ITEM_TAG),
                     contentDescription = null,
                     state = state,
                     onLongClickEvent = onLongClickEvent,
                     showContainer = showContainer,
+                    singleLineTitle = singleLineTitle,
                 )
             }
         }
@@ -208,6 +247,8 @@ class MenuGridItemTest {
 
     private companion object {
         const val TITLE = "Item"
+        const val LONG_TITLE = "Manage all of the extensions"
         const val ITEM_TAG = "menuGridItem"
+        val NARROW_WIDTH = 70.dp
     }
 }

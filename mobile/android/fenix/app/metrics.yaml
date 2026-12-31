@@ -11701,15 +11701,18 @@ customize_menu:
       section:
         type: string
         description: |
-          The id of the section whose items are edited. One of: tools, accounts_and_settings, tabs_controls.
+          The id of the section whose items are edited. One of: tools, accounts_and_settings, tabs_controls,
+          page_controls, library.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2094049
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106247
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106248
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2109386
     data_reviews:
       - https://phabricator.services.mozilla.com/D346480
       - https://phabricator.services.mozilla.com/D353097
       - https://phabricator.services.mozilla.com/D353117
+      - https://phabricator.services.mozilla.com/D355449
     data_sensitivity:
       - interaction
     notification_emails:
@@ -11729,23 +11732,26 @@ customize_menu:
       section:
         type: string
         description: |
-          The id of the section whose items are edited. One of: tools, accounts_and_settings, tabs_controls.
+          The id of the section whose items are edited. One of: tools, accounts_and_settings, tabs_controls,
+          page_controls, library.
       shown_items:
         type: string
         description: |
           Comma separated names of the items the screen lists as shown, from top to bottom, as one flat list where the
           shown items inside More come right after More (1-based placement by position). More is listed even when none
-          of its items is shown. Each name is one of: bookmark, find_in_page, desktop_site, extensions, more,
-          translate, summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group,
-          open_in_app, save_as_pdf, print, new_tab, new_private_tab, mozilla_account, settings.
+          of its items is shown. Each name is one of: bookmark, find_in_page, desktop_site, extensions, more, translate,
+          summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group, open_in_app,
+          save_as_pdf, print, new_tab, new_private_tab, mozilla_account, settings, back, forward, share, refresh,
+          history, bookmarks, downloads, passwords.
       hidden_items:
         type: string
         description: |
           Comma separated names of the items the user removed from the menu, from top to bottom, top level only: a
           hidden More is listed and its items are not (the screen shows it collapsed), and an item the user hid on its
           own is listed. Each name is one of: bookmark, find_in_page, desktop_site, extensions, more, translate,
-          summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group,
-          open_in_app, save_as_pdf, print, new_tab, new_private_tab, mozilla_account, settings.
+          summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group, open_in_app,
+          save_as_pdf, print, new_tab, new_private_tab, mozilla_account, settings, back, forward, share, refresh,
+          history, bookmarks, downloads, passwords.
       more_items:
         type: string
         description: |
@@ -11753,15 +11759,18 @@ customize_menu:
           inside it today. Tells which entries of `shown_items` are inside More and which are directly in the section.
           Each name is one of: bookmark, find_in_page, desktop_site, extensions, more, translate, summarize_page,
           move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group, open_in_app, save_as_pdf,
-          print, new_tab, new_private_tab, mozilla_account, settings.
+          print, new_tab, new_private_tab, mozilla_account, settings, back, forward, share, refresh, history, bookmarks,
+          downloads, passwords.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2094049
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106247
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106248
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2109386
     data_reviews:
       - https://phabricator.services.mozilla.com/D346481
       - https://phabricator.services.mozilla.com/D353097
       - https://phabricator.services.mozilla.com/D353117
+      - https://phabricator.services.mozilla.com/D355449
     data_sensitivity:
       - interaction
     notification_emails:
@@ -11778,15 +11787,18 @@ customize_menu:
       section:
         type: string
         description: |
-          The id of the section whose items are edited. One of: tools, accounts_and_settings, tabs_controls.
+          The id of the section whose items are edited. One of: tools, accounts_and_settings, tabs_controls,
+          page_controls, library.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2094049
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106247
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106248
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2109386
     data_reviews:
       - https://phabricator.services.mozilla.com/D346482
       - https://phabricator.services.mozilla.com/D353097
       - https://phabricator.services.mozilla.com/D353117
+      - https://phabricator.services.mozilla.com/D355449
     data_sensitivity:
       - interaction
     notification_emails:
@@ -11804,15 +11816,18 @@ customize_menu:
       section:
         type: string
         description: |
-          The id of the section whose items are edited. One of: tools, accounts_and_settings, tabs_controls.
+          The id of the section whose items are edited. One of: tools, accounts_and_settings, tabs_controls,
+          page_controls, library.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2094049
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106247
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106248
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2109386
     data_reviews:
       - https://phabricator.services.mozilla.com/D346482
       - https://phabricator.services.mozilla.com/D353097
       - https://phabricator.services.mozilla.com/D353117
+      - https://phabricator.services.mozilla.com/D355449
     data_sensitivity:
       - interaction
     notification_emails:
@@ -11830,13 +11845,15 @@ customize_menu:
       section:
         type: string
         description: |
-          The id of the section whose items are edited. One of: tools, accounts_and_settings, tabs_controls.
+          The id of the section whose items are edited. One of: tools, accounts_and_settings, tabs_controls,
+          page_controls, library.
       item:
         type: string
         description: |
           The name of the item that could not be moved. One of: bookmark, find_in_page, desktop_site, extensions, more,
           translate, summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group,
-          open_in_app, save_as_pdf, print, new_tab, new_private_tab, mozilla_account, settings.
+          open_in_app, save_as_pdf, print, new_tab, new_private_tab, mozilla_account, settings, back, forward, share,
+          refresh, history, bookmarks, downloads, passwords.
       reason:
         type: string
         description: |
@@ -11850,10 +11867,12 @@ customize_menu:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2094049
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106247
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106248
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2109386
     data_reviews:
       - https://phabricator.services.mozilla.com/D346483
       - https://phabricator.services.mozilla.com/D353097
       - https://phabricator.services.mozilla.com/D353117
+      - https://phabricator.services.mozilla.com/D355449
     data_sensitivity:
       - interaction
     notification_emails:
@@ -11874,23 +11893,27 @@ customize_menu:
       section:
         type: string
         description: |
-          The id of the section whose items are edited. One of: tools, accounts_and_settings, tabs_controls.
+          The id of the section whose items are edited. One of: tools, accounts_and_settings, tabs_controls,
+          page_controls, library.
       item:
         type: string
         description: |
           The name of the moved item. One of: bookmark, find_in_page, desktop_site, extensions, more, translate,
-          summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group,
-          open_in_app, save_as_pdf, print, new_tab, new_private_tab, mozilla_account, settings.
+          summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group, open_in_app,
+          save_as_pdf, print, new_tab, new_private_tab, mozilla_account, settings, back, forward, share, refresh,
+          history, bookmarks, downloads, passwords.
       from_container:
         type: string
         description: |
-          Where the item was before the move: the section id (`tools`, `accounts_and_settings` or `tabs_controls`) when
-          directly in the section (shown or hidden), or the id of the item it was inside of (`more`).
+          Where the item was before the move: the section id (`tools`, `accounts_and_settings`, `tabs_controls`,
+          `page_controls` or `library`) when directly in the section (shown or hidden), or the id of the item it was
+          inside of (`more`).
       to_container:
         type: string
         description: |
-          Where the item is after the move: the section id (`tools`, `accounts_and_settings` or `tabs_controls`) when
-          directly in the section (shown or hidden), or the id of the item it is inside of (`more`).
+          Where the item is after the move: the section id (`tools`, `accounts_and_settings`, `tabs_controls`,
+          `page_controls` or `library`) when directly in the section (shown or hidden), or the id of the item it is
+          inside of (`more`).
       position:
         type: quantity
         description: |
@@ -11906,10 +11929,12 @@ customize_menu:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2094049
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106247
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106248
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2109386
     data_reviews:
       - https://phabricator.services.mozilla.com/D346484
       - https://phabricator.services.mozilla.com/D353097
       - https://phabricator.services.mozilla.com/D353117
+      - https://phabricator.services.mozilla.com/D355449
     data_sensitivity:
       - interaction
     notification_emails:
@@ -11928,23 +11953,26 @@ customize_menu:
       section:
         type: string
         description: |
-          The id of the section whose items are edited. One of: tools, accounts_and_settings, tabs_controls.
+          The id of the section whose items are edited. One of: tools, accounts_and_settings, tabs_controls,
+          page_controls, library.
       item:
         type: string
         description: |
           The name of the hidden item. One of: bookmark, find_in_page, desktop_site, extensions, more, translate,
-          summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group,
-          open_in_app, save_as_pdf, print, new_tab, new_private_tab, mozilla_account, settings.
+          summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group, open_in_app,
+          save_as_pdf, print, new_tab, new_private_tab, mozilla_account, settings, back, forward, share, refresh,
+          history, bookmarks, downloads, passwords.
       from_container:
         type: string
         description: |
-          Where the item was before being hidden: the section id (`tools`, `accounts_and_settings` or `tabs_controls`)
-          when directly in the section, or the id of the item it was inside of (`more`).
+          Where the item was before being hidden: the section id (`tools`, `accounts_and_settings`, `tabs_controls`,
+          `page_controls` or `library`) when directly in the section, or the id of the item it was inside of (`more`).
       to_container:
         type: string
         description: |
-          Where the item is after being hidden: the section id (`tools`, `accounts_and_settings` or `tabs_controls`)
-          when at the hidden top level, or the id of the hidden item it was moved into (`more`).
+          Where the item is after being hidden: the section id (`tools`, `accounts_and_settings`, `tabs_controls`,
+          `page_controls` or `library`) when at the hidden top level, or the id of the hidden item it was moved into
+          (`more`).
       position:
         type: quantity
         description: |
@@ -11955,10 +11983,12 @@ customize_menu:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2094049
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106247
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106248
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2109386
     data_reviews:
       - https://phabricator.services.mozilla.com/D346485
       - https://phabricator.services.mozilla.com/D353097
       - https://phabricator.services.mozilla.com/D353117
+      - https://phabricator.services.mozilla.com/D355449
     data_sensitivity:
       - interaction
     notification_emails:
@@ -11977,23 +12007,26 @@ customize_menu:
       section:
         type: string
         description: |
-          The id of the section whose items are edited. One of: tools, accounts_and_settings, tabs_controls.
+          The id of the section whose items are edited. One of: tools, accounts_and_settings, tabs_controls,
+          page_controls, library.
       item:
         type: string
         description: |
           The name of the unhidden item. One of: bookmark, find_in_page, desktop_site, extensions, more, translate,
-          summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group,
-          open_in_app, save_as_pdf, print, new_tab, new_private_tab, mozilla_account, settings.
+          summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group, open_in_app,
+          save_as_pdf, print, new_tab, new_private_tab, mozilla_account, settings, back, forward, share, refresh,
+          history, bookmarks, downloads, passwords.
       from_container:
         type: string
         description: |
-          Where the item was before being shown again: the section id (`tools`, `accounts_and_settings` or
-          `tabs_controls`) when at the hidden top level, or the id of the hidden item it was inside of (`more`).
+          Where the item was before being shown again: the section id (`tools`, `accounts_and_settings`,
+          `tabs_controls`, `page_controls` or `library`) when at the hidden top level, or the id of the hidden item it
+          was inside of (`more`).
       to_container:
         type: string
         description: |
-          Where the item is after being shown again: the section id (`tools`, `accounts_and_settings` or
-          `tabs_controls`) when directly in the section, or the id of the item it was moved into (`more`).
+          Where the item is after being shown again: the section id (`tools`, `accounts_and_settings`, `tabs_controls`,
+          `page_controls` or `library`) when directly in the section, or the id of the item it was moved into (`more`).
       position:
         type: quantity
         description: |
@@ -12003,10 +12036,12 @@ customize_menu:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2094049
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106247
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106248
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2109386
     data_reviews:
       - https://phabricator.services.mozilla.com/D346486
       - https://phabricator.services.mozilla.com/D353097
       - https://phabricator.services.mozilla.com/D353117
+      - https://phabricator.services.mozilla.com/D355449
     data_sensitivity:
       - interaction
     notification_emails:

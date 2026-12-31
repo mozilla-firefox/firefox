@@ -87,7 +87,8 @@ class EditMenuItemsMiddleware(
     private fun showItems(store: Store<CustomizableMenuItemsState, CustomizableMenuItemsAction>) = scope.launch {
         val sectionInfo =
             repository.customizedSectionsInfo.filterNotNull().first()[sectionId]
-                ?: BrowserMenuConfiguration.defaultSectionsInfo().getValue(sectionId)
+                ?: BrowserMenuConfiguration.defaultSectionsInfo()[sectionId]
+                ?: return@launch
 
         store.dispatch(
             Update(

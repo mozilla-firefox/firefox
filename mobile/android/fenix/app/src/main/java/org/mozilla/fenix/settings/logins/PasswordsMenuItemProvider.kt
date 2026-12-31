@@ -32,20 +32,13 @@ class PasswordsMenuItemProvider(
     private val target: MenuTarget,
 ) : MenuItemProvider {
     override val itemsFlow: StateFlow<List<MenuItem>> =
-        if (target == MenuTarget.CustomizeMenu) {
-            MutableStateFlow(listOf(DEFAULT_MENU_ITEM))
-        } else if (target == MenuTarget.Preview) {
-            MutableStateFlow(listOf(DEFAULT_MENU_ITEM.copy(onClickEvent = MenuAction.Navigate.Passwords)))
-        } else {
-            MutableStateFlow(
-                listOfNotNull(
-                    when (isAutofillSupported) {
-                        true -> DEFAULT_MENU_ITEM.copy(onClickEvent = MenuAction.Navigate.Passwords)
-                        false -> null
-                    }
-                )
-            )
-        }
+        MutableStateFlow(
+            when {
+                !isAutofillSupported -> emptyList()
+                target == MenuTarget.CustomizeMenu -> listOf(DEFAULT_MENU_ITEM)
+                else -> listOf(DEFAULT_MENU_ITEM.copy(onClickEvent = MenuAction.Navigate.Passwords))
+            }
+        )
 
     override fun handles(event: MenuEvent) = target != MenuTarget.Preview && (event == MenuAction.Navigate.Passwords)
 

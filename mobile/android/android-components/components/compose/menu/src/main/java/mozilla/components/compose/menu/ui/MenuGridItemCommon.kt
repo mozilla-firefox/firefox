@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import mozilla.components.compose.base.badge.BADGE_SIZE_SMALL
 import mozilla.components.compose.base.badge.BadgedIcon
 import mozilla.components.compose.base.text.Text
@@ -44,12 +45,14 @@ import mozilla.components.compose.menu.store.MenuEvent
  *   shown below the icon if it is empty.
  * @param icon The [MenuItemIcon] of the menu item.
  * @param state The [MenuItemState] of the menu item, which determines the colors.
+ * @param singleLineTitle Whether the title is kept to one line, ellipsized, instead of wrapping to two lines.
  */
 @Composable
 internal fun MenuGridItemContent(
     title: Text?,
     icon: MenuItemIcon,
     state: MenuItemState,
+    singleLineTitle: Boolean = false,
 ) {
     val badgedIcon: @Composable () -> Unit = {
         BadgedIcon(
@@ -81,7 +84,8 @@ internal fun MenuGridItemContent(
                 text = title.value,
                 style = AcornTheme.typography.caption.copy(hyphens = Hyphens.Auto),
                 color = state.contentColor,
-                maxLines = 2,
+                overflow = if (singleLineTitle) TextOverflow.Ellipsis else TextOverflow.Clip,
+                maxLines = if (singleLineTitle) 1 else 2,
                 softWrap = true,
                 textAlign = TextAlign.Center,
             )

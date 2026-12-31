@@ -38,7 +38,7 @@ class PasswordsMenuItemProviderTest {
 
     @Test
     fun `GIVEN target is CustomizeMenu WHEN building the menu item THEN provide item without click event`() {
-        val provider = PasswordsMenuItemProvider(isAutofillSupported = false, target = MenuTarget.CustomizeMenu)
+        val provider = PasswordsMenuItemProvider(isAutofillSupported = true, target = MenuTarget.CustomizeMenu)
 
         assertEquals(
             StandardMenuItem(
@@ -56,6 +56,24 @@ class PasswordsMenuItemProviderTest {
         val provider = PasswordsMenuItemProvider(isAutofillSupported = false, target = MenuTarget.BrowserTab)
 
         assertTrue(provider.itemsFlow.value.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN autofill is not supported WHEN customizing or previewing the menu THEN offer no item`() {
+        listOf(MenuTarget.CustomizeMenu, MenuTarget.Preview).forEach { target ->
+            val provider = PasswordsMenuItemProvider(isAutofillSupported = false, target = target)
+
+            assertTrue(provider.itemsFlow.value.isEmpty())
+        }
+    }
+
+    @Test
+    fun `GIVEN autofill is supported WHEN customizing or previewing the menu THEN offer the item`() {
+        listOf(MenuTarget.CustomizeMenu, MenuTarget.Preview).forEach { target ->
+            val provider = PasswordsMenuItemProvider(isAutofillSupported = true, target = target)
+
+            assertEquals(1, provider.itemsFlow.value.size)
+        }
     }
 
     @Test
