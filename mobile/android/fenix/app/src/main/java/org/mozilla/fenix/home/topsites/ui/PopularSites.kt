@@ -10,6 +10,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,9 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -33,7 +31,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -55,10 +57,6 @@ import org.mozilla.fenix.theme.FirefoxTheme
 private const val BADGE_SIZE = 16
 private const val PREVIEW_SITE_COUNT = 8
 
-// Fixed height of a single popular site cell:
-// Favicon card (60dp) + Spacing (static100, 8dp) + Title (2 lines, ~36dp).
-private val POPULAR_SITES_ITEM_HEIGHT = 104.dp
-
 @Composable
 internal fun PopularSites(
     sites: List<PopularSite>,
@@ -77,22 +75,38 @@ internal fun PopularSites(
 
             Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
-            val rowCount = (sites.size + TOP_SITES_PER_ROW - 1) / TOP_SITES_PER_ROW
-            val rowSpacing = FirefoxTheme.layout.space.static100
-            val gridHeight = POPULAR_SITES_ITEM_HEIGHT * rowCount + rowSpacing * (rowCount - 1).coerceAtLeast(0)
+            val rows = sites.chunked(TOP_SITES_PER_ROW)
 
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(TOP_SITES_PER_ROW),
-                modifier = Modifier.fillMaxWidth().height(gridHeight),
-                verticalArrangement = Arrangement.spacedBy(rowSpacing),
-                horizontalArrangement = Arrangement.Center,
-                userScrollEnabled = false,
+            Column(
+                modifier =
+                    Modifier.semantics {
+                        collectionInfo = CollectionInfo(rowCount = rows.size, columnCount = TOP_SITES_PER_ROW)
+                    },
+                verticalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static100),
             ) {
-                items(sites) { site ->
-                    PopularSiteItem(
-                        site = site,
-                        onClick = { onClick(site) },
-                    )
+                rows.forEachIndexed { rowIndex, rowSites ->
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        rowSites.forEachIndexed { columnIndex, site ->
+                            PopularSiteItem(
+                                site = site,
+                                onClick = { onClick(site) },
+                                modifier =
+                                    Modifier.weight(1f).semantics {
+                                        collectionItemInfo =
+                                            CollectionItemInfo(
+                                                rowIndex = rowIndex,
+                                                rowSpan = 1,
+                                                columnIndex = columnIndex,
+                                                columnSpan = 1,
+                                            )
+                                    },
+                            )
+                        }
+                        // Keep columns aligned when the last row isn't full.
+                        repeat(TOP_SITES_PER_ROW - rowSites.size) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
                 }
             }
         }
@@ -103,10 +117,12 @@ internal fun PopularSites(
 private fun PopularSiteItem(
     site: PopularSite,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(
         modifier =
-            Modifier.clickable(
+            modifier
+                .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     role = Role.Button,
