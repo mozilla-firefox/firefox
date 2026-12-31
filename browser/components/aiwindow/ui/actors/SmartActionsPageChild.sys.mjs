@@ -6,9 +6,13 @@
 const DECLARATIONS =
   'link[rel~="canonical" i], meta[name], meta[property], script[type="application/ld+json"]';
 
+// How long a jump has to start scrolling, after which it counts as not found,
+// and how long it can stay still before it counts as over.
+const SCROLL_WAIT_MS = 1000;
+
 /**
- * Watches the pages the suggestions toolbar finds actions for, and finds what
- * its jumps can go to.
+ * Watches the pages the suggestions toolbar finds actions for, finds what its
+ * jumps can go to, and measures how far they scroll.
  */
 export class SmartActionsPageChild extends JSWindowActorChild {
   receiveMessage({ data, name }) {
@@ -17,6 +21,8 @@ export class SmartActionsPageChild extends JSWindowActorChild {
         return this.#declaresMore(data);
       case "SmartActionsPage:KeepFound":
         return data.filter(hash => this.#hasTarget(hash));
+      case "SmartActionsPage:Scroll":
+        return this.#watchScroll();
       case "SmartActionsPage:Status":
         return this.#status();
     }
@@ -96,5 +102,40 @@ export class SmartActionsPageChild extends JSWindowActorChild {
           element => element.localName == "a"
         )
     );
+  }
+
+  /**
+   * @returns {Promise<?{distance: number, percent: number}>} How far the page
+   *   scrolls next, in CSS pixels, and where it ends as a percentage of how
+   *   far it can scroll. Null when the user leaves before it scrolls, or when
+   *   it can't scroll itself, like one that scrolls inside an element.
+   */
+  #watchScroll() {
+    const win = this.contentWindow;
+    const from = win.scrollY;
+    return new Promise(resolve => {
+      const done = (/** @type {?Event} */ event) => {
+        win.clearInterval(timer);
+        win.removeEventListener("pagehide", done);
+        win.removeEventListener("scrollend", done);
+        resolve(
+          win.scrollMaxY && (event?.type != "pagehide" || win.scrollY != from)
+            ? {
+                distance: Math.round(Math.abs(win.scrollY - from)),
+                percent: Math.round((100 * win.scrollY) / win.scrollMaxY),
+              }
+            : null
+        );
+      };
+      let last = from;
+      const timer = win.setInterval(() => {
+        if (win.scrollY == last) {
+          done();
+        }
+        last = win.scrollY;
+      }, SCROLL_WAIT_MS);
+      win.addEventListener("pagehide", done);
+      win.addEventListener("scrollend", done);
+    });
   }
 }

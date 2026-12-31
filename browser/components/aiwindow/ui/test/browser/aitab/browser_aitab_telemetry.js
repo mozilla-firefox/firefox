@@ -119,6 +119,11 @@ describe("AI Tab telemetry", () => {
             "The ready view is recorded"
           );
           Assert.equal(
+            view.extra.origin_id,
+            READY_PAGE.convId,
+            "With the chat that made the page"
+          );
+          Assert.equal(
             view.extra.font,
             "unavailable",
             "No heading font bytes leaves the face uninstalled"
@@ -191,6 +196,7 @@ describe("AI Tab telemetry", () => {
             2,
             "The open and the later switch are recorded"
           );
+          Assert.equal(clicks[0].extra.origin_id, READY_PAGE.convId);
           Assert.equal(clicks[0].extra.component_type, "Header");
           Assert.equal(clicks[0].extra.result, "new");
           Assert.equal(clicks[1].extra.result, "switch");
@@ -241,9 +247,11 @@ describe("AI Tab telemetry", () => {
             gBrowser.getTabForBrowser(second)
           );
           await deletePageThroughActor(second);
-          Assert.equal(
-            Glean.smartWindow.aitabDelete.testGetValue().length,
-            1,
+          Assert.deepEqual(
+            Glean.smartWindow.aitabDelete
+              .testGetValue()
+              .map(({ extra }) => extra),
+            [{ origin_id: READY_PAGE.convId }],
             "Only a delete that removes a stored page is recorded"
           );
         });

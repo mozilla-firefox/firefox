@@ -25,6 +25,15 @@ export class SmartActionsPageParent extends JSWindowActorParent {
   }
 
   /**
+   * @returns {Promise<?{distance: number, percent: number}>} How far the page
+   *   scrolls next, in CSS pixels, and where it ends as a percentage of how
+   *   far it can scroll, or null when that can't be measured.
+   */
+  scroll() {
+    return this.sendQuery("SmartActionsPage:Scroll");
+  }
+
+  /**
    * @returns {Promise<?number>} The HTTP status the page loaded with, or null
    *   for one the site changed to without loading it.
    */

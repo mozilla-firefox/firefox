@@ -146,6 +146,7 @@ function queueLocalStateUpdate(update) {
 export class AITabParent extends JSWindowActorParent {
   #headingFontPromise = null;
   #tab;
+  #pageOriginId;
   #pageUuid;
   #latestPageRefresh;
   #initialPageLoad;
@@ -353,6 +354,9 @@ export class AITabParent extends JSWindowActorParent {
 
     const { pageName, url } = currentPage;
     const pageData = await AITabStore.getBySlug(pageName);
+    if (pageData) {
+      this.#pageOriginId = pageData.convId;
+    }
 
     return { pageData, pageName, url };
   }
@@ -587,7 +591,7 @@ export class AITabParent extends JSWindowActorParent {
       if (await lazy.AITab.deletePage(pageName, { historyUrls: [url] })) {
         this.#latestPageRefresh = undefined;
         this.#pageUuid = undefined;
-        Glean.smartWindow.aitabDelete.record();
+        Glean.smartWindow.aitabDelete.record({ origin_id: this.#pageOriginId });
       }
 
       // Deferred so the reply reaches content before the tab navigates away.
@@ -737,7 +741,11 @@ export class AITabParent extends JSWindowActorParent {
       result = "error";
     }
 
-    Glean.smartWindow.aitabLinkClick.record({ component_type, result });
+    Glean.smartWindow.aitabLinkClick.record({
+      component_type,
+      origin_id: this.#pageOriginId,
+      result,
+    });
   }
 
   /**
@@ -753,7 +761,11 @@ export class AITabParent extends JSWindowActorParent {
     const known = ["ready", "unavailable", "error"];
     const outcome = known.includes(data?.outcome) ? data.outcome : "error";
     const font = known.includes(data?.font) ? data.font : "error";
-    Glean.smartWindow.aitabView.record({ outcome, font });
+    Glean.smartWindow.aitabView.record({
+      font,
+      origin_id: this.#pageOriginId,
+      outcome,
+    });
   }
 
   /**

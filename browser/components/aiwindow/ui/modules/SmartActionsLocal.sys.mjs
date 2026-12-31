@@ -12,6 +12,7 @@ import {
   ACTION_TYPES,
   actionLabel,
   jumpAction,
+  makeSmartPage,
   SMART_PAGE_ACTION,
   smartPageSuggestion,
   watchSuggestion,
@@ -30,8 +31,6 @@ import {
 
 const lazy = XPCOMUtils.declareLazy({
   AITab: "moz-src:///browser/components/aiwindow/models/aitab/AITab.sys.mjs",
-  AIWindow:
-    "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
   AIWindowUI:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindowUI.sys.mjs",
   AutoTabGroupingSuggestions:
@@ -145,7 +144,10 @@ function journeyAction(browser, onChange) {
     l10nId: "smart-actions-resume-journey",
     label: journey.content.headline,
     previewIcons: entry.previewIcons,
-    run: () => lazy.AIWindowUI.resumeJourneyInSidebar(win, journey),
+    run: async () => ({
+      chat_id: await lazy.AIWindowUI.resumeJourneyInSidebar(win, journey),
+    }),
+    telemetry: { tab_count: journey.content.previewTabs.length },
     type: "resume",
   };
 }
@@ -269,6 +271,7 @@ function groupAction(browser, info, pages, onChange) {
       );
       return { group_id: id, tab_count: tabCount };
     },
+    telemetry: { tab_count: tabs.length },
   };
 }
 
@@ -352,12 +355,12 @@ function compareAction(browser, info, pages, onChange) {
     ...l10n,
     // The tabs can change while the button shows the same count.
     run: async () =>
-      lazy.AIWindow.createAITab(
+      makeSmartPage(
         win,
         pageUrls([...sameKindPages(win, info.kind, onChange).keys()]),
-        "toolbar",
         { title: await actionLabel(win.document, l10n) }
       ),
+    telemetry: { tab_count: count },
   };
 }
 
@@ -409,6 +412,7 @@ function backToResultsAction(browser) {
       browser.gotoIndex(index);
       browser.focus();
     },
+    telemetry: { pages_back: pages.indexOf(index) },
     type: "back_to_results",
   };
 }

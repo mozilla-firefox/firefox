@@ -154,7 +154,7 @@ describe("Smart actions toolbar local actions", () => {
     );
   });
 
-  it("jumps to a recipe's first ingredient when its steps have no anchor", async () => {
+  it("jumps to an ingredient the page shows when a recipe's steps have no anchor", async () => {
     await loadInTab(page.tab, kindUrl("recipe-without-anchors"));
     await waitForLocalActions(page.win, [
       "smart-actions-smart-page-recipe",
@@ -166,7 +166,7 @@ describe("Smart actions toolbar local actions", () => {
     await SpecialPowers.spawn(page.tab.linkedBrowser, [], () =>
       ContentTaskUtils.waitForCondition(
         () => content.scrollY > 0,
-        "Waiting to scroll to the first ingredient"
+        "Waiting to scroll to the ingredient"
       )
     );
   });
@@ -395,6 +395,17 @@ describe("Smart actions toolbar local actions", () => {
 
   it("offers nothing for a page listing several recipes", async () => {
     await loadInTab(page.tab, kindUrl("two-recipes"));
+
+    await readMetadata(page.tab);
+    Assert.deepEqual(
+      toolbarIds(page.win),
+      SUGGEST,
+      "Only the suggest button shows"
+    );
+  });
+
+  it("offers nothing for search results rated as a product", async () => {
+    await loadInTab(page.tab, kindUrl("search-results"));
 
     await readMetadata(page.tab);
     Assert.deepEqual(

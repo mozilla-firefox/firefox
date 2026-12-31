@@ -41,6 +41,8 @@ const VIEW_TITLE_L10N_IDS = {
  * @typedef {object} CreateFormOptions
  * @property {string} [condition] - What the form suggests watching for.
  * @property {string} [name] - What the form suggests calling the task.
+ * @property {(id: string) => void} [onCreated] - Gets the id of the task made
+ *   from the form.
  * @property {string} [source] - Where the form was opened from, for telemetry.
  */
 
@@ -92,20 +94,24 @@ export const MonitorPanel = {
    *
    * @param {ChromeWindow} win
    * @param {CreateFormOptions} [options]
+   * @returns {?Promise<string>} The id of the task made from the form, pending
+   *   for good when none is.
    */
   showCreateForm(win, options) {
     const doc = win?.document;
     if (!doc) {
-      return;
+      return null;
     }
 
+    const { promise, resolve } = Promise.withResolvers();
+    const formOptions = { ...options, onCreated: resolve };
     const existing = this._getOpenPanel(doc);
     if (existing) {
-      this._openCreateView(existing, win, options);
-      return;
+      this._openCreateView(existing, win, formOptions);
+    } else {
+      this.showMonitorPanel(win, { ...formOptions, create: true });
     }
-
-    this.showMonitorPanel(win, { ...options, create: true });
+    return promise;
   },
 
   /**
@@ -362,11 +368,12 @@ export const MonitorPanel = {
   _openCreateView(
     panel,
     win,
-    { condition, name, source = "toolbar_panel" } = {}
+    { condition, name, onCreated, source = "toolbar_panel" } = {}
   ) {
     // A draft fills in the form again, so it keeps where it was started.
     if (!panel._contents.draft) {
       panel._createSource = source;
+      panel._onCreated = onCreated;
     }
     panel._contents.agent = {
       condition,
@@ -443,6 +450,8 @@ export const MonitorPanel = {
    */
   async _onCreateSubmit(panel, detail) {
     const { monitorName, condition, watchUrls, schedule } = detail;
+    // The form can open again for another task meanwhile.
+    const { _onCreated: onCreated } = panel;
     let id;
     try {
       id = await lazy.MonitorAgent.createMonitor({
@@ -456,6 +465,7 @@ export const MonitorPanel = {
       console.error("Failed to create monitor:", error);
       return;
     }
+    onCreated?.(id);
     if (!panel.isConnected) {
       return;
     }

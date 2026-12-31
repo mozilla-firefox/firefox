@@ -279,6 +279,19 @@ async function declaresMore(browser, ms) {
 
 /**
  * @param {MozBrowser} browser
+ * @returns {string} The page's kind or "none", without reading it.
+ */
+export function knownPageKind(browser) {
+  const entry = declaredInfos.get(browser);
+  return (
+    (entry?.key == pageDocumentKey(browser) &&
+      withUrlKind(browser, entry.info).kind) ||
+    "none"
+  );
+}
+
+/**
+ * @param {MozBrowser} browser
  * @param {PageInfo} info - What the page declares.
  * @returns {PageInfo} The kind known from the URL takes precedence, except over
  *   one with a price or stock of its own.

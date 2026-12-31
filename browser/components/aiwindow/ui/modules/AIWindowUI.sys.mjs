@@ -836,10 +836,11 @@ export const AIWindowUI = {
    * @param {Window} win
    * @param {{memory: object, content: object}} journey - The journey matching
    *   the page, from JourneyManager.matchJourneyForUrls.
+   * @returns {Promise<?string | undefined>} The id of the chat, if one started.
    */
   async resumeJourneyInSidebar(win, journey) {
     await this.openSidebar(win);
-    await this._getSidebarAiWindow(win)?.resumeJourney(journey);
+    return this._getSidebarAiWindow(win)?.resumeJourney(journey);
   },
 
   /**

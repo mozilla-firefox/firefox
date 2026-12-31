@@ -16,6 +16,7 @@ import { readStructuredMetadata } from "moz-src:///browser/components/aiwindow/u
 /**
  * @import { PageInfo } from "moz-src:///browser/components/aiwindow/ui/modules/PageFacts.sys.mjs"
  * @import { StructuredMetadata } from "moz-src:///toolkit/components/pageextractor/PageExtractor.d.ts"
+ * @import { TokenUsage } from "moz-src:///browser/components/aiwindow/ui/modules/ChatConversation.sys.mjs"
  */
 
 /**
@@ -30,20 +31,28 @@ import { readStructuredMetadata } from "moz-src:///browser/components/aiwindow/u
  * @typedef {object} SuggestionRequest
  * @property {?string} [answer] - The model's answer as it came, with any
  *   suggestions that were dropped.
+ * @property {number} [answered] - How many suggestions that had, if it could
+ *   be read.
  * @property {number} [durationMs] - How long reading the page and asking
  *   took.
  * @property {string} [error] - Why the request failed.
+ * @property {string} [flowId] - Joins the request to its
+ *   firefox_ai_runtime engine_run telemetry.
  * @property {boolean} loading - Whether it's still waiting to be sent or for
  *   the answer.
  * @property {?string} [model] - The model asked.
  * @property {?string} [pageKind] - The page's kind when asked, if known.
+ * @property {string} [promptVersion] - The prompt's params version, if any.
  * @property {SentPrompt} [sent] - What the model was sent, page content
  *   included.
  * @property {?("error_page"|"rate_limited"|"sensitive")} [skipped] - Why the
  *   model wasn't asked.
+ * @property {"page_info"|"prompt"|"engine"|"token"|"model"} [step] - The last
+ *   step it got to.
  * @property {Suggestion[]} [suggestions] - The answer.
  * @property {string[]} [types] - The action types the model could suggest
  *   when asked.
+ * @property {?TokenUsage} [usage] - The tokens it took, if the model said.
  * @property {number} [windowId] - The document it's about.
  */
 
@@ -400,6 +409,7 @@ export async function generateFromPrompt(
     types,
   }
 ) {
+  request.step = "prompt";
   // Limit of each placeholder the prompt uses, if it has one.
   const used = new Map();
   const template = prompt.replace(
@@ -445,8 +455,11 @@ export async function generateFromPrompt(
   }
   signal.throwIfAborted();
   const message = lazy.renderPrompt(template, values);
-  // TODO: Bug 2092649 - proper prompt feature instead of pref and chat model
+  // TODO: Bug 2093449 - proper prompt feature instead of pref and chat model
+  request.step = "engine";
+  request.flowId = crypto.randomUUID();
   const conversation = await lazy.buildConversation(lazy.MODEL_FEATURES.CHAT, {
+    flowId: request.flowId,
     maxRetries: 0,
   });
   request.model = conversation.engine.model;
@@ -476,7 +489,9 @@ export async function generateFromPrompt(
     template,
     values,
   };
+  request.step = "token";
   const token = await lazy.AuthProvider.getToken();
+  request.step = "model";
   const result = await conversation
     .run({ inferenceParams, signal, token })
     .catch(error => {
@@ -484,10 +499,12 @@ export async function generateFromPrompt(
       throw error;
     });
   request.answer = result?.finalOutput ?? null;
+  request.usage = result?.usage;
   const actions = lazy.parseAndExtractJSON(result, {})?.actions;
   if (!Array.isArray(actions)) {
     return [];
   }
+  request.answered = actions.length;
   return actions
     .filter(
       action =>

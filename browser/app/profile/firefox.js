@@ -2509,6 +2509,8 @@ pref("browser.smartwindow.actionsToolbar.enabled", false);
 pref("browser.smartwindow.actionsToolbar.experimental", false);
 pref("browser.smartwindow.actionsToolbar.experimentalMenu", false);
 #endif
+pref("browser.smartwindow.actionsToolbar.history", true);
+pref("browser.smartwindow.actionsToolbar.historySeenMs", 1000);
 pref("browser.smartwindow.actionsToolbar.localActions", true);
 pref("browser.smartwindow.actionsToolbar.logLevel", "Error");
 pref("browser.smartwindow.actionsToolbar.maxLabelLength", 100);

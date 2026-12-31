@@ -10,7 +10,9 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 import { AIWINDOW_EVENT } from "moz-src:///browser/components/aiwindow/ui/modules/AIWindowConstants.sys.mjs";
 import {
   ACTION_TYPES,
+  actionKey,
   actionLabel,
+  isLoading,
   suggestionTypes,
 } from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsCatalog.sys.mjs";
 import {
@@ -19,6 +21,7 @@ import {
   offersJourneys,
 } from "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsLocal.sys.mjs";
 import {
+  pageDocumentKey,
   pageInfo,
   pageInfoRead,
   waitingForPageInfo,
@@ -46,6 +49,14 @@ const TAB_EVENTS = [
 ];
 const TOOLBAR_ID = "smart-actions-toolbar";
 
+/** @type {ToolbarAction} The sidebar's own journey starter, for telemetry. */
+const SIDEBAR_JOURNEY = {
+  l10nId: "smart-actions-resume-journey",
+  run: () => {},
+  source: "local",
+  type: "resume",
+};
+
 const lazy = XPCOMUtils.declareLazy({
   AIWindow:
     "moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs",
@@ -62,6 +73,8 @@ const lazy = XPCOMUtils.declareLazy({
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
   skipReason:
     "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsSuggestions.sys.mjs",
+  SmartActionsGlean:
+    "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsGlean.sys.mjs",
   SmartActionsMenu:
     "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsMenu.sys.mjs",
   SuggestionRequests:
@@ -174,6 +187,13 @@ class ToolbarWindow {
    * @type {?string}
    */
   drawnPage = null;
+  /**
+   * The document on view, in the bar or the sidebar, with the request it had
+   * when it came into view, whose suggestions were asked for earlier.
+   *
+   * @type {?{key: string, request: ?SuggestionRequest}}
+   */
+  view = null;
 
   /**
    * @param {ChromeWindow} win
@@ -252,6 +272,19 @@ class ToolbarWindow {
 
   /**
    * @param {string} page
+   * @param {MozBrowser} browser - The browser showing the page.
+   * @returns {ToolbarWindow["view"]} The page's view, begun unless it's on.
+   */
+  enterView(page, browser) {
+    const key = pageDocumentKey(browser);
+    if (this.view?.key != key) {
+      this.view = { key, request: this.requests.get(page) };
+    }
+    return this.view;
+  }
+
+  /**
+   * @param {string} page
    * @param {Suggestion[]} suggestions - The model's suggestions available to
    *   the sidebar.
    */
@@ -303,6 +336,7 @@ class ToolbarWindow {
   reset({ keepAnswers = false } = {}) {
     this.#requests?.clear({ keepAnswers });
     this.#sidebarAllocation = null;
+    this.view = null;
     this.page = null;
   }
 
@@ -427,7 +461,7 @@ function runAction(browser, action, event) {
   if (action.busy) {
     return null;
   }
-  const key = action.l10nId ?? action.label;
+  const key = actionKey(action);
   if (!runningActions.has(browser)) {
     runningActions.set(browser, new Set());
   }
@@ -462,8 +496,14 @@ function addOptions(doc) {
   };
   popup.addEventListener("popupshowing", event => {
     if (event.target == popup) {
-      popup.replaceChildren(lazy.SmartActionsMenu.createOptionsItems(popup));
-      setOpen(popup.anchorNode == button);
+      const fromButton = popup.anchorNode == button;
+      popup.replaceChildren(
+        lazy.SmartActionsMenu.createOptionsItems(
+          popup,
+          fromButton ? "options_button" : "context"
+        )
+      );
+      setOpen(fromButton);
     }
   });
   popup.addEventListener("popuphidden", event => {
@@ -508,6 +548,7 @@ function contextKey(browser) {
  * @returns {Promise<Suggestion[]>}
  */
 async function requestSuggestions(tab, signal, request) {
+  request.step = "page_info";
   // The prompt names the local actions, which can arrive with the page's
   // read, and reuses what that read found.
   const metadata = lazy.showLocalActions
@@ -673,18 +714,35 @@ function suggest(
       request.skipped = await lazy.skipReason(browser, automatic);
       if (request.skipped) {
         lazy.console.debug("Not asking the model:", request.skipped);
+        lazy.SmartActionsGlean.recordRequest(request, {
+          aborted: signal.aborted,
+          automatic,
+        });
         return [];
       }
       const start = ChromeUtils.now();
+      let failure;
+      let suggestions;
       try {
-        return await requestSuggestions(tab, signal, request);
+        suggestions = await requestSuggestions(tab, signal, request);
+        return suggestions;
       } catch (error) {
+        failure = error;
         if (!signal.aborted) {
           lazy.console.error("Failed to suggest smart actions:", error);
         }
         throw error;
       } finally {
         request.durationMs = Math.round(ChromeUtils.now() - start);
+        lazy.SmartActionsGlean.recordRequest(request, {
+          // A tab that closes or moves on doesn't always cancel its request.
+          aborted:
+            signal.aborted ||
+            tab.linkedBrowser?.innerWindowID != request.windowId,
+          automatic,
+          error: failure,
+          suggestions,
+        });
       }
     },
     delayMs
@@ -696,9 +754,10 @@ function suggest(
 /**
  * @param {ChromeWindow} win
  * @param {Suggestion[]} suggestions
+ * @param {?SuggestionRequest} request - The one that got them, if any.
  * @returns {ToolbarAction[]}
  */
-function modelActions(win, suggestions) {
+function modelActions(win, suggestions, request) {
   // Built for the page shown now, so the title has had time to load.
   return suggestions.map(suggestion => ({
     ...ACTION_TYPES[suggestion.type].build(
@@ -708,6 +767,7 @@ function modelActions(win, suggestions) {
     ),
     source: "model",
     suggestion,
+    telemetry: { flow_id: request.flowId, model: request.model },
     tooltipId: ACTION_TYPES[suggestion.type].tooltipId,
   }));
 }
@@ -761,6 +821,47 @@ function requestAction(state, request) {
 }
 
 /**
+ * @param {MouseEvent} event - A click on a moz-button.
+ * @returns {"keyboard"|"pointer"} How it was clicked, since a keyboard
+ *   activation's click has no detail.
+ */
+function clickInput(event) {
+  return event.detail ? "pointer" : "keyboard";
+}
+
+/**
+ * Runs an action for a click and records both.
+ *
+ * @param {MozBrowser} browser - The browser whose page the action is for.
+ * @param {ToolbarAction} action
+ * @param {MouseEvent} event - The click.
+ * @param {object} click
+ * @param {number} [click.count] - How many actions show, when known.
+ * @param {number} [click.position] - The action's position, from 1, when known.
+ * @param {"bar"|"sidebar"} click.surface - Where it was clicked.
+ * @returns {?Promise<unknown>} The action's result, if started.
+ */
+function clickAction(browser, action, event, { count, position, surface }) {
+  // The sidebar's starters run their action as a plain click.
+  const run = runAction(browser, action, surface == "bar" ? event : undefined);
+  // Not while it's busy or still running from the last click.
+  if (run) {
+    lazy.SmartActionsGlean.recordClick(
+      action,
+      {
+        browser,
+        count,
+        input: clickInput(event),
+        position,
+        surface,
+      },
+      run
+    );
+  }
+  return run;
+}
+
+/**
  * @param {Document} doc
  * @returns {MozButton} A toolbar button running its current action.
  */
@@ -777,7 +878,14 @@ function createButton(doc) {
     ) {
       return;
     }
-    runAction(doc.defaultView.gBrowser.selectedBrowser, action, event);
+    const buttons = [
+      ...button.parentNode.querySelectorAll(":scope > moz-button"),
+    ].filter(({ smartAction }) => !isLoading(smartAction));
+    clickAction(doc.defaultView.gBrowser.selectedBrowser, action, event, {
+      count: buttons.length,
+      position: buttons.indexOf(button) + 1,
+      surface: "bar",
+    });
   };
   button.addEventListener("click", onClick);
   button.addEventListener("auxclick", onClick);
@@ -905,20 +1013,19 @@ async function render(win, actions, { keepFocused = false } = {}) {
     return false;
   }
   const buttons = [...toolbar.querySelectorAll(":scope > moz-button")];
-  const keyOf = action => action.l10nId ?? action.label;
   const kept =
     keepFocused &&
     buttons.find(button => button.contains(doc.activeElement))?.smartAction;
   if (
     kept?.suggestion &&
-    !actions.some(action => keyOf(action) == keyOf(kept))
+    !actions.some(action => actionKey(action) == actionKey(kept))
   ) {
     toolbar.addEventListener("focusout", redrawOnceLeft);
     return false;
   }
   const previous = win.gReduceMotion
     ? null
-    : new Set(buttons.map(button => keyOf(button.smartAction)));
+    : new Set(buttons.map(button => actionKey(button.smartAction)));
   let entering = 0;
   // Creating a window's first moz-button imports its module, which runs
   // pending promise jobs, so a newer draw can run meanwhile and wins.
@@ -940,13 +1047,13 @@ async function render(win, actions, { keepFocused = false } = {}) {
   }
 
   const focused = buttons.find(button => button.contains(doc.activeElement));
-  const focusedKey = focused && keyOf(focused.smartAction);
+  const focusedKey = focused && actionKey(focused.smartAction);
   actions.forEach((action, index) => {
     const button = buttons[index];
     button.tabIndex = lazy.toolbarKeyNav ? -1 : 0;
     updateJourneyPreview(button, action);
-    const key = keyOf(action);
-    if (button.smartAction && keyOf(button.smartAction) != key) {
+    const key = actionKey(action);
+    if (button.smartAction && actionKey(button.smartAction) != key) {
       button.entranceAnimation?.cancel();
     }
     if (
@@ -1000,16 +1107,16 @@ async function render(win, actions, { keepFocused = false } = {}) {
     ]);
   } else if (hadFocus) {
     focusAvailableAction(win, buttons.slice(0, actions.length).reverse());
-  } else if (focused && keyOf(focused.smartAction) != focusedKey) {
+  } else if (focused && actionKey(focused.smartAction) != focusedKey) {
     // An action showing up before the focused one, like one from metadata
     // read late, moves it to the next button, and the focus follows it.
     const replacement = [
       ...toolbar.querySelectorAll(":scope > moz-button"),
-    ].find(button => keyOf(button.smartAction) == focusedKey);
+    ].find(button => actionKey(button.smartAction) == focusedKey);
     replacement?.updateComplete.then(() => {
       if (
         doc.activeElement === focused &&
-        keyOf(replacement.smartAction) === focusedKey
+        actionKey(replacement.smartAction) === focusedKey
       ) {
         replacement.focus();
       }
@@ -1038,6 +1145,7 @@ export const SmartActionsToolbar = {
     lazy.blockedKinds;
     lazy.experimental;
     lazy.modelTypes;
+    lazy.SmartActionsGlean.observeSettings();
     windowStates.set(win, new ToolbarWindow(win));
     addOptions(win.document);
     this.update(win);
@@ -1123,10 +1231,15 @@ export const SmartActionsToolbar = {
       }
     }
     if (!page) {
+      // While the bar is hidden, only the sidebar follows what's on view.
+      if (listen || !lazy.AIWindowUI.isSidebarOpen(win)) {
+        state.view = null;
+      }
       render(win);
       return;
     }
     const request = state.requests.get(page);
+    const view = state.enterView(page, browser);
     // A page left waiting by a pause asks once the pause ends.
     if (
       lazy.autoSuggest &&
@@ -1151,7 +1264,7 @@ export const SmartActionsToolbar = {
       );
       return;
     }
-    const actions = [...local, ...modelActions(win, bar)];
+    const actions = [...local, ...modelActions(win, bar, request)];
     if (!bar.length && !sidebar.length && askableTypes(win).length) {
       actions.push(requestAction(state, request));
     }
@@ -1161,6 +1274,11 @@ export const SmartActionsToolbar = {
       return;
     }
     state.drawnPage = page;
+    lazy.SmartActionsGlean.recordShown(win, view, actions, {
+      buttons: [
+        ...win.document.querySelectorAll(`#${TOOLBAR_ID} > moz-button`),
+      ],
+    });
     if (request?.suggestions && !request.skipped && !request.error) {
       state.publishSidebarAllocation(page, sidebar);
     }
@@ -1188,13 +1306,55 @@ export const SmartActionsToolbar = {
   },
 
   /**
+   * Records a click on the sidebar's own journey starter, which stands in for
+   * the bar's journey while page suggestions show in the sidebar.
+   *
+   * @param {ChromeWindow} win
+   * @param {string} [chatId] - The chat it continues in.
+   */
+  recordSidebarJourneyClick(win, chatId) {
+    const browser = win.gBrowser.selectedBrowser;
+    if (this.suggestionsMode(win) == "sidebar" && contextKey(browser)) {
+      lazy.SmartActionsGlean.recordClick(
+        { ...SIDEBAR_JOURNEY, telemetry: { chat_id: chatId } },
+        { browser, surface: "sidebar" }
+      );
+    }
+  },
+
+  /**
+   * Records the starters the sidebar drew for the selected tab, or that it
+   * switched to one without any for its page.
+   *
+   * @param {ChromeWindow} win
+   * @param {object[]} starters - From startersForSidebar, and its own.
+   */
+  recordSidebarShown(win, starters) {
+    const state = windowStates.get(win);
+    const browser = win.gBrowser.selectedBrowser;
+    const page = contextKey(browser);
+    if (!state || !lazy.AIWindowUI.isSidebarOpen(win)) {
+      return;
+    }
+    if (!page) {
+      state.view = null;
+      return;
+    }
+    const view = state.enterView(page, browser);
+    const countsJourney = this.suggestionsMode(win) == "sidebar";
+    const actions = starters.flatMap(({ shown, type }) =>
+      type == "resume" && countsJourney ? SIDEBAR_JOURNEY : (shown ?? [])
+    );
+    lazy.SmartActionsGlean.recordShown(win, view, actions, {
+      surface: "sidebar",
+    });
+  },
+
+  /**
    * @param {"toolbar"|"sidebar"} mode - Where to show page suggestions.
    */
   setSuggestionsMode(mode) {
-    Services.prefs.setBoolPref(
-      "browser.smartwindow.actionsToolbar.visible",
-      mode == "toolbar"
-    );
+    lazy.SmartActionsGlean.setVisible(mode == "toolbar", "sidebar_menu");
   },
 
   /**
@@ -1216,9 +1376,13 @@ export const SmartActionsToolbar = {
    */
   async startersForSidebar(win, tab) {
     const state = windowStates.get(win);
+    if (!state) {
+      return [];
+    }
     const browser = tab.linkedBrowser;
     const page = contextKey(browser);
-    if (!state || !page) {
+    if (!page) {
+      state.view = null;
       return [];
     }
     const windowId = browser.innerWindowID;
@@ -1227,6 +1391,7 @@ export const SmartActionsToolbar = {
       state.requests.forget(page);
     }
     const request = state.requests.get(page);
+    const view = state.enterView(page, browser);
     if (request?.loading) {
       await state.requests.settled(page);
     } else if (
@@ -1239,11 +1404,12 @@ export const SmartActionsToolbar = {
     if (contextKey(browser) !== page || browser.innerWindowID !== windowId) {
       return [];
     }
-    const { local, sidebar } = allocateSuggestions(
-      browser,
-      state.requests.get(page)
-    );
-    const model = modelActions(win, sidebar);
+    if (tab != win.gBrowser.selectedTab && state.view === view) {
+      state.view = null;
+    }
+    const answered = state.requests.get(page);
+    const { local, sidebar } = allocateSuggestions(browser, answered);
+    const model = modelActions(win, sidebar, answered);
     // The sidebar renders its own journey starter.
     const actions = lazy.visible
       ? model
@@ -1258,7 +1424,9 @@ export const SmartActionsToolbar = {
       actions.map(async action => ({
         iconSrc: allChats ? undefined : action.iconSrc,
         popup: action.popup,
-        run: () => runAction(browser, action),
+        run: (/** @type {MouseEvent} */ event) =>
+          clickAction(browser, action, event, { surface: "sidebar" }),
+        shown: action,
         text: await actionLabel(document, action),
         type: "action",
       }))
@@ -1293,7 +1461,7 @@ export const SmartActionsToolbar = {
         button => ({
           label: button.label ?? button.smartAction.label,
           source: button.smartAction.source,
-          type: button.smartAction.suggestion?.type ?? button.smartAction.type,
+          type: button.smartAction.type,
         })
       ),
       page: state?.page,

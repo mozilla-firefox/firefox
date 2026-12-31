@@ -401,13 +401,20 @@ smart_window:
       whether the heading face was installed at that point.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2069135
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2104004
     data_reviews:
       - https://phabricator.services.mozilla.com/D329058
+      - https://phabricator.services.mozilla.com/D351794
     data_sensitivity:
       - interaction
     notification_emails: *emails
     expires: never
     extra_keys:
+      origin_id: &aitab_origin_id
+        type: string
+        description: >
+          The chat_id of the chat that made the page, or a random id for one made
+          without a chat, like from the suggestions toolbar. Revisions keep it
       outcome:
         type: string
         description: >
@@ -425,13 +432,16 @@ smart_window:
       The user opens a link from a generated page.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2069135
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2104004
     data_reviews:
       - https://phabricator.services.mozilla.com/D329058
+      - https://phabricator.services.mozilla.com/D351794
     data_sensitivity:
       - interaction
     notification_emails: *emails
     expires: never
     extra_keys:
+      origin_id: *aitab_origin_id
       component_type:
         type: string
         description: >
@@ -448,12 +458,16 @@ smart_window:
       The user deletes a generated page that was still stored.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2069135
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2104004
     data_reviews:
       - https://phabricator.services.mozilla.com/D329058
+      - https://phabricator.services.mozilla.com/D351794
     data_sensitivity:
       - interaction
     notification_emails: *emails
     expires: never
+    extra_keys:
+      origin_id: *aitab_origin_id
 
   memory_removed_panel:
     type: event
@@ -4608,3 +4622,520 @@ smart_window:
     notification_emails: *emails
     expires: never
     extra_keys: *aitab_complete_extra_keys
+
+  # Suggestions toolbar
+  actions_toolbar_blocked_actions:
+    type: string_list
+    lifetime: application
+    description: |
+      The action types a rollout turned off in the suggestions toolbar, as set
+      by the `browser.smartwindow.actionsToolbar.blockedActions` pref.
+    bugs: &actions_toolbar_bugs
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2104004
+    data_reviews: &actions_toolbar_data_reviews
+      - https://phabricator.services.mozilla.com/D351794
+    data_sensitivity:
+      - interaction
+    notification_emails: *emails
+    expires: never
+
+  actions_toolbar_blocked_kinds:
+    type: string_list
+    lifetime: application
+    description: |
+      The kinds of page a rollout turned the suggestions toolbar's own actions
+      off for, as set by the
+      `browser.smartwindow.actionsToolbar.blockedKinds` pref.
+    bugs: *actions_toolbar_bugs
+    data_reviews: *actions_toolbar_data_reviews
+    data_sensitivity:
+      - interaction
+    notification_emails: *emails
+    expires: never
+
+  actions_toolbar_click:
+    type: event
+    description: |
+      Recorded when a suggestions toolbar button is clicked.
+    bugs: *actions_toolbar_bugs
+    data_reviews: &actions_toolbar_event_data_reviews
+      - https://phabricator.services.mozilla.com/D351794
+    data_sensitivity:
+      - interaction
+    notification_emails: *emails
+    expires: never
+    extra_keys:
+      chat_id: *chat_id
+      count: &actions_toolbar_count
+        type: quantity
+        unit: count
+        description: >
+          How many buttons show, leaving out the one waiting for an answer
+      flow_id: &actions_toolbar_flow_id
+        type: string
+        description: >
+          For a model's suggestion, the flow_id of the actions_toolbar_request
+          that got it
+      group_id:
+        type: string
+        description: >
+          For group, the id of the tab group it made, as in tabgroup.save and
+          tabgroup.delete. It's the time it was made and a random number. Absent
+          when it made none
+      impression_id:
+        type: string
+        description: >
+          For a search, the results page's id, as in the serp events. Absent
+          when it opened in the background or in another window, didn't start
+          loading within five seconds, or search telemetry doesn't know the
+          search engine
+      input:
+        type: string
+        description: >
+          keyboard or pointer, from the click's detail. A screen reader's
+          activation can count as pointer
+      length:
+        type: quantity
+        unit: characters
+        description: >
+          For a model's suggestion, the number of characters in its label,
+          which a chat, search, Smart Page or watch enters for the user
+      model: &actions_toolbar_model
+        type: string
+        description: >
+          For a model's suggestion, the model that gave it
+      pages_back:
+        type: quantity
+        unit: page
+        description: >
+          For back_to_results, how many pages back the search results were
+      position: *position
+      repeated:
+        type: boolean
+        description: >
+          For a chat, whether the sidebar's chat already had the question
+          from this page, so it scrolled back to it instead of asking again
+      scroll_percent:
+        type: quantity
+        unit: percent
+        description: >
+          For a jump, where the page ended up, as a percentage of how far it
+          can scroll. Absent like scroll_px
+      scroll_px:
+        type: quantity
+        unit: pixel
+        description: >
+          For a jump, how far the page scrolled in CSS pixels, either way. 0
+          when it didn't scroll within a second, like when the section or
+          text wasn't found. Absent when it couldn't be measured, like when
+          the user left the page before it scrolled or the page scrolls
+          inside an element
+      shown_ms:
+        type: quantity
+        unit: millisecond
+        description: >
+          How long since the buttons on this surface were last recorded as
+          shown
+      source:
+        type: string
+        description: >
+          local, model or suggest, as in actions_toolbar_shown's sources
+      surface: &actions_toolbar_surface
+        type: string
+        description: >
+          bar, or sidebar for the toolbar's actions shown as the sidebar's
+          starters and the sidebar's own journey starter while page
+          suggestions show there
+      tab_count:
+        type: quantity
+        unit: tab
+        description: >
+          For group, compare and resume, how many tabs it groups, compares or
+          brings back. Absent for the sidebar's own journey starter
+      type: &actions_toolbar_type
+        type: string
+        description: >
+          The button's type, as in actions_toolbar_shown's types
+      where:
+        type: string
+        description: >
+          For a search, where the results opened: current, tab, tabshifted
+          or window, from the click's modifiers and the toolbar's setting
+
+  actions_toolbar_click_failed:
+    type: event
+    description: |
+      Recorded when what a click on a suggestions toolbar button started fails,
+      like a journey that can't be opened. The click has its own event, and a
+      Smart Page that can't be generated is in aitab_create_complete.
+    bugs: *actions_toolbar_bugs
+    data_reviews: *actions_toolbar_event_data_reviews
+    data_sensitivity:
+      - technical
+      - interaction
+    notification_emails: *emails
+    expires: never
+    extra_keys:
+      error:
+        type: string
+        description: >
+          The name of the error it failed with, e.g. TypeError. Never its
+          message
+      filename:
+        type: string
+        description: >
+          For an error, the file in Firefox it came from. Absent when it isn't
+          one of Firefox's own
+      lineno:
+        type: quantity
+        unit: count
+        description: >
+          The line in that file, when there is one
+      source: &actions_toolbar_local_or_model
+        type: string
+        description: >
+          local or model, as in actions_toolbar_shown's sources
+      surface: *actions_toolbar_surface
+      type: *actions_toolbar_type
+
+  actions_toolbar_click_share:
+    type: labeled_quantity
+    unit: percent
+    lifetime: application
+    labels:
+      - back_to_results
+      - chat
+      - group
+      - jump
+      - resume
+      - search
+      - smart_page
+      - watch
+    description: |
+      About how many of the last pages with each type of suggestion in the
+      toolbar had one of them clicked, however long ago they were. Each page
+      counts 10% less than the one after it, starting from 10%. The device
+      keeps it from one session to the next, until the user clears all their
+      history or blocks Smart Window, which puts it back to 10%. Absent for
+      types it hasn't shown, and until the toolbar shows suggestions in the
+      session.
+    bugs: *actions_toolbar_bugs
+    data_reviews: *actions_toolbar_data_reviews
+    data_sensitivity:
+      - interaction
+    notification_emails: *emails
+    expires: never
+
+  actions_toolbar_created:
+    type: event
+    description: |
+      Recorded when a click on a suggestions toolbar button has made something
+      with events of its own: a watch, once its form is submitted, or a Smart
+      Page, once it's ready.
+    bugs: *actions_toolbar_bugs
+    data_reviews: *actions_toolbar_event_data_reviews
+    data_sensitivity:
+      - interaction
+    notification_emails: *emails
+    expires: never
+    extra_keys:
+      action_id:
+        type: string
+        description: >
+          For a watch, its id, as in the agentic_action events
+      flow_id: *actions_toolbar_flow_id
+      origin_id:
+        type: string
+        description: >
+          For a Smart Page, the origin_id its aitab_view events have
+      source: *actions_toolbar_local_or_model
+      surface: *actions_toolbar_surface
+      type: *actions_toolbar_type
+
+  actions_toolbar_disabled_actions:
+    type: string_list
+    lifetime: application
+    description: |
+      The action types the user turned off in Customize Suggestions, as set
+      by the `browser.smartwindow.actionsToolbar.disabledActions` pref.
+    bugs: *actions_toolbar_bugs
+    data_reviews: *actions_toolbar_data_reviews
+    data_sensitivity:
+      - interaction
+    notification_emails: *emails
+    expires: never
+
+  actions_toolbar_model_types:
+    type: string_list
+    lifetime: application
+    description: |
+      The action types the model can suggest in the suggestions toolbar, as set
+      by the `browser.smartwindow.actionsToolbar.modelTypes` pref. The
+      experimental setting allows all of them.
+    bugs: *actions_toolbar_bugs
+    data_reviews: *actions_toolbar_data_reviews
+    data_sensitivity:
+      - interaction
+    notification_emails: *emails
+    expires: never
+
+  actions_toolbar_request:
+    type: event
+    description: |
+      Recorded when the suggestions toolbar finishes asking the model for a
+      page's suggestions, or decides not to ask.
+    bugs: *actions_toolbar_bugs
+    data_reviews: *actions_toolbar_event_data_reviews
+    data_sensitivity:
+      - technical
+      - interaction
+    notification_emails: *emails
+    expires: never
+    extra_keys:
+      answered:
+        type: quantity
+        unit: count
+        description: >
+          How many suggestions the model's answer had, before leaving out ones
+          the toolbar can't use. Absent when there was no answer it could read
+      automatic:
+        type: boolean
+        description: >
+          Whether it asked on its own rather than for a click
+      cached_input_tokens:
+        type: quantity
+        unit: tokens
+        description: >
+          How many of the input tokens the service read from its prompt cache,
+          when it says
+      duration_ms:
+        type: quantity
+        unit: ms
+        description: >
+          How long reading the page and asking took, 0 when it didn't ask
+      error:
+        type: string
+        description: >
+          The name of the error it failed with, e.g. TypeError, for an error
+          result. Never its message
+      error_type:
+        type: string
+        description: >
+          Why it failed, for an error result: prompt_unavailable (Remote
+          Settings has no prompt or model config for it yet), rate_limited,
+          transient (a network error, timeout or server error worth
+          retrying), server_rejected (another HTTP error) or firefox_internal
+      failed_step:
+        type: string
+        description: >
+          The step it failed at, for an error result: page_info (reading what
+          the page declares), prompt (loading it and filling it in with the
+          page's data), engine (creating it), token (getting the account's) or
+          model (asking it)
+      filename:
+        type: string
+        description: >
+          The file in Firefox the error came from, for an error result. One
+          from the model's service names the file that passes it on. Absent
+          when it isn't one of Firefox's own
+      flow_id:
+        type: string
+        description: >
+          Joins the firefox.ai.runtime engine_run event of the request. Absent
+          when it ended before creating the engine
+      http_status:
+        type: quantity
+        unit: count
+        description: >
+          The HTTP status the service refused with, for an error result, like
+          400 or 500
+      input_tokens:
+        type: quantity
+        unit: tokens
+        description: >
+          How many tokens the model was sent, when the service says
+      lineno:
+        type: quantity
+        unit: count
+        description: >
+          The line in that file, when there is one
+      model:
+        type: string
+        description: >
+          The model it asked, as in engine_run's model_id. Absent when the
+          request ended before creating the engine
+      output_tokens:
+        type: quantity
+        unit: tokens
+        description: >
+          How many tokens the model answered with, when the service says
+      prompt_version:
+        type: string
+        description: >
+          The version of the Remote Settings params record naming the prompt's
+          modules. Empty for a custom prompt or when the request ended before
+          loading one.
+      result:
+        type: string
+        description: >
+          suggested, empty (an answer without suggestions), error, aborted
+          (the page was left first) or skipped
+      skip_reason:
+        type: string
+        description: >
+          Why it didn't ask, when skipped: error_page (the page loaded with an
+          HTTP error, like a site's check for bots), rate_limited (MLPA asked
+          to wait) or sensitive (the page's title or URL looks sensitive, which
+          is often wrong)
+      suggestions:
+        type: quantity
+        unit: count
+        description: >
+          How many usable suggestions the answer had
+
+  actions_toolbar_menu_command:
+    type: event
+    description: |
+      Recorded when an item in one of the suggestions toolbar's menus is
+      chosen, including its experimental items.
+    bugs: *actions_toolbar_bugs
+    data_reviews: *actions_toolbar_data_reviews
+    data_sensitivity:
+      - interaction
+    notification_emails: *emails
+    expires: never
+    extra_keys:
+      checked:
+        type: boolean
+        description: >
+          Whether a checkbox or radio item is now checked, unset for other
+          items
+      id:
+        type: string
+        description: >
+          The item's Fluent id, or placeholder: and the name of a prompt
+          placeholder in the experimental prompt menu
+      menu: &actions_toolbar_menu
+        type: string
+        description: >
+          Which menu: options_button (the bar's … button), context (a
+          right-click on the bar) or toolbar_menu (Suggestions Toolbar in the
+          menu listing the toolbars)
+
+  actions_toolbar_menu_shown:
+    type: event
+    description: |
+      Recorded when one of the suggestions toolbar's menus opens.
+    bugs: *actions_toolbar_bugs
+    data_reviews: *actions_toolbar_data_reviews
+    data_sensitivity:
+      - interaction
+    notification_emails: *emails
+    expires: never
+    extra_keys:
+      button:
+        type: string
+        description: >
+          The source of the button a right-click opened it on, local, model
+          or suggest, or none
+      experimental:
+        type: boolean
+        description: >
+          Whether it includes the experimental items
+      menu: *actions_toolbar_menu
+
+  actions_toolbar_settings:
+    type: labeled_boolean
+    lifetime: application
+    labels:
+      - auto_suggest
+      - continue_chat
+      - enabled
+      - experimental
+      - experimental_menu
+      - local_actions
+      - move_chats_to_sidebar
+      - open_search_in_tab
+      - sidebar_menu
+      - visible
+    description: |
+      Whether each setting that changes what people see in the suggestions
+      toolbar is on, whoever set it. Each label is the
+      `browser.smartwindow.actionsToolbar.*` pref of the same name.
+    bugs: *actions_toolbar_bugs
+    data_reviews: *actions_toolbar_data_reviews
+    data_sensitivity:
+      - interaction
+    notification_emails: *emails
+    expires: never
+
+  actions_toolbar_shown:
+    type: event
+    description: |
+      Recorded when the suggestions toolbar shows a different set of buttons
+      for the page, like the button asking for suggestions and then the
+      suggestions themselves. While the model answers, it's the ones beside
+      the button waiting for it.
+    bugs: *actions_toolbar_bugs
+    data_reviews: *actions_toolbar_event_data_reviews
+    data_sensitivity:
+      - interaction
+    notification_emails: *emails
+    expires: never
+    extra_keys:
+      cached:
+        type: boolean
+        description: >
+          Whether the model's suggestions are ones asked for on an earlier
+          view of the page, rather than a new request
+      count: *actions_toolbar_count
+      cut_off:
+        type: quantity
+        unit: count
+        description: >
+          For the bar, how many buttons show only a part of their label because
+          they don't all fit. Absent when they changed before it was measured
+      flow_id: *actions_toolbar_flow_id
+      lengths:
+        type: string
+        description: >
+          When any is a model's suggestion, the comma-separated number of
+          characters in each button's label in order, empty for other buttons
+      model: *actions_toolbar_model
+      same_page:
+        type: boolean
+        description: >
+          Whether others were already recorded on this surface in the same
+          view of the page, so buttons in both sets were seen once
+      sources:
+        type: string
+        description: >
+          Comma-separated source of each button in order: local (found on the
+          device), model, or suggest (the button asking for suggestions)
+      surface: *actions_toolbar_surface
+      types:
+        type: string
+        description: >
+          Comma-separated type of each button in order, like chat, search,
+          smart_page, watch or jump, or suggest
+
+  actions_toolbar_visibility:
+    type: event
+    description: |
+      Recorded when the suggestions toolbar is set to always or never show.
+    bugs: *actions_toolbar_bugs
+    data_reviews: *actions_toolbar_data_reviews
+    data_sensitivity:
+      - interaction
+    notification_emails: *emails
+    expires: never
+    extra_keys:
+      source:
+        type: string
+        description: >
+          Which control set it, toolbar_menu, options_menu or sidebar_menu, or
+          other for Settings and anything else changing the pref
+      visible:
+        type: boolean
+        description: >
+          Whether the bar now shows

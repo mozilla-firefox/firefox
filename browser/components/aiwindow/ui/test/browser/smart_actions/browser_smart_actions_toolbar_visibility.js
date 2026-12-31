@@ -16,6 +16,8 @@ describe("Smart actions toolbar in the toolbar menu", () => {
 
   it("hides from its options and shows again from the toolbar menu", async () => {
     await waitForSuggestButton(page.win);
+    Services.fog.testResetFOG();
+
     const menu = await openOptions(
       page.win,
       page.win.document.getElementById("smart-actions-toolbar-options")
@@ -43,6 +45,38 @@ describe("Smart actions toolbar in the toolbar menu", () => {
     await chooseVisibility(await openToolbarMenu(page.win, reload), "always");
     Assert.ok(Services.prefs.getBoolPref(VISIBLE_PREF), "Set to always show");
     await waitForSuggestButton(page.win);
+    Assert.deepEqual(
+      recorded("actionsToolbarVisibility"),
+      [
+        { source: "options_menu", visible: "false" },
+        { source: "toolbar_menu", visible: "true" },
+      ],
+      "Each choice is recorded with the menu it was made from"
+    );
+    Assert.deepEqual(
+      recorded("actionsToolbarMenuShown"),
+      [
+        { button: "none", experimental: "false", menu: "options_button" },
+        { button: "none", experimental: "false", menu: "toolbar_menu" },
+      ],
+      "Opening each menu is recorded"
+    );
+    Assert.deepEqual(
+      recorded("actionsToolbarMenuCommand"),
+      [
+        {
+          checked: "true",
+          id: "smart-actions-never-show",
+          menu: "options_button",
+        },
+        {
+          checked: "true",
+          id: "smart-actions-always-show",
+          menu: "toolbar_menu",
+        },
+      ],
+      "Each choice is recorded by its Fluent id"
+    );
   });
 
   it("offers Suggestions Toolbar on right-click", async () => {

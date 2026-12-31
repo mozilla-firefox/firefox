@@ -254,6 +254,20 @@ interface GleanImpl {
 
   smartWindow: {
     accumulatedTimeToFirstChunk: GleanEventWithExtras<{ chat_id?: string, context_length?: string|number, context_message_count?: string|number, duration?: string|number, location?: string, message_seq?: string|number, model?: string, model_request_count?: string|number, output_tokens?: string|number, request_id?: string, tool_call_count?: string|number, turn_index?: string|number }>;
+    actionsToolbarBlockedActions: GleanStringList;
+    actionsToolbarBlockedKinds: GleanStringList;
+    actionsToolbarClick: GleanEventWithExtras<{ chat_id?: string, count?: string|number, flow_id?: string, group_id?: string, impression_id?: string, input?: string, length?: string|number, model?: string, pages_back?: string|number, position?: string|number, repeated?: string|boolean, scroll_percent?: string|number, scroll_px?: string|number, shown_ms?: string|number, source?: string, surface?: string, tab_count?: string|number, type?: string, where?: string }>;
+    actionsToolbarClickFailed: GleanEventWithExtras<{ error?: string, filename?: string, lineno?: string|number, source?: string, surface?: string, type?: string }>;
+    actionsToolbarClickShare: Record<"back_to_results"|"chat"|"group"|"jump"|"resume"|"search"|"smart_page"|"watch", GleanQuantity>;
+    actionsToolbarCreated: GleanEventWithExtras<{ action_id?: string, flow_id?: string, origin_id?: string, source?: string, surface?: string, type?: string }>;
+    actionsToolbarDisabledActions: GleanStringList;
+    actionsToolbarMenuCommand: GleanEventWithExtras<{ checked?: string|boolean, id?: string, menu?: string }>;
+    actionsToolbarMenuShown: GleanEventWithExtras<{ button?: string, experimental?: string|boolean, menu?: string }>;
+    actionsToolbarModelTypes: GleanStringList;
+    actionsToolbarRequest: GleanEventWithExtras<{ answered?: string|number, automatic?: string|boolean, cached_input_tokens?: string|number, duration_ms?: string|number, error?: string, error_type?: string, failed_step?: string, filename?: string, flow_id?: string, http_status?: string|number, input_tokens?: string|number, lineno?: string|number, model?: string, output_tokens?: string|number, prompt_version?: string, result?: string, skip_reason?: string, suggestions?: string|number }>;
+    actionsToolbarSettings: Record<"auto_suggest"|"continue_chat"|"enabled"|"experimental"|"experimental_menu"|"local_actions"|"move_chats_to_sidebar"|"open_search_in_tab"|"sidebar_menu"|"visible", GleanBoolean>;
+    actionsToolbarShown: GleanEventWithExtras<{ cached?: string|boolean, count?: string|number, cut_off?: string|number, flow_id?: string, lengths?: string, model?: string, same_page?: string|boolean, sources?: string, surface?: string, types?: string }>;
+    actionsToolbarVisibility: GleanEventWithExtras<{ source?: string, visible?: string|boolean }>;
     addTabsClick: GleanEventWithExtras<{ chat_id?: string, location?: string, message_seq?: string|number, tabs_available?: string|number, tabs_preselected?: string|number }>;
     addTabsSelection: GleanEventWithExtras<{ chat_id?: string, location?: string, mention_type?: string, message_seq?: string|number, tabs_available?: string|number, tabs_preselected?: string|number, tabs_selected?: string|number }>;
     agentActiveActions: Record<"monitor", GleanQuantity>;
@@ -276,12 +290,12 @@ interface GleanImpl {
     aitabCardStateChanged: GleanEventWithExtras<{ card_state?: string, chat_id?: string }>;
     aitabCreateComplete: GleanEventWithExtras<{ components_converted?: string, components_used?: string, error?: string, filename?: string, how_initiated?: string, is_success?: string|boolean, lineno?: string|number, num_chars_out?: string|number, num_chars_read?: string|number, retry_reason?: string, seconds_elapsed?: string|number }>;
     aitabCreateInitiate: GleanEventWithExtras<{ how_initiated?: string, num_tabs?: string|number, num_tabs_total_attempted?: string|number, raw_content_len?: string|number }>;
-    aitabDelete: GleanEventNoExtras;
+    aitabDelete: GleanEventWithExtras<{ origin_id?: string }>;
     aitabEditComplete: GleanEventWithExtras<{ components_converted?: string, components_used?: string, error?: string, filename?: string, how_initiated?: string, is_success?: string|boolean, lineno?: string|number, num_chars_out?: string|number, num_chars_read?: string|number, retry_reason?: string, seconds_elapsed?: string|number }>;
     aitabEditInitiate: GleanEventWithExtras<{ how_initiated?: string, num_tabs?: string|number, raw_content_len?: string|number }>;
-    aitabLinkClick: GleanEventWithExtras<{ component_type?: string, result?: string }>;
+    aitabLinkClick: GleanEventWithExtras<{ component_type?: string, origin_id?: string, result?: string }>;
     aitabOpen: GleanEventWithExtras<{ card_state?: string, chat_id?: string, open_target?: string }>;
-    aitabView: GleanEventWithExtras<{ font?: string, outcome?: string }>;
+    aitabView: GleanEventWithExtras<{ font?: string, origin_id?: string, outcome?: string }>;
     authImpl: GleanString;
     authImplSwitched: GleanEventWithExtras<{ from?: string, reason?: string, to?: string }>;
     autoTabGroupAccepted: GleanEventWithExtras<{ grouped_id?: string|number, grouped_tabs?: string|number, source?: string }>;

@@ -77,7 +77,12 @@ add_task(function test_recipe_without_anchor() {
     info([
       {
         "@type": "Recipe",
-        recipeIngredient: ["2 cups dried pinto beans", "1 onion"],
+        recipeIngredient: [
+          "1.5 teaspoons cumin",
+          "Salt",
+          "2 cups dried pinto beans",
+          "1 onion",
+        ],
         recipeInstructions: [
           {
             "@type": "HowToStep",
@@ -88,7 +93,7 @@ add_task(function test_recipe_without_anchor() {
       },
     ]).steps,
     "2 cups dried pinto beans",
-    "Jumps to the first ingredient when no step is on this page"
+    "Jumps to the first with a whole amount when no step is on this page"
   );
 });
 
@@ -121,6 +126,39 @@ add_task(function test_several_items() {
     ]),
     { kind: null },
     "A page listing several recipes is about none of them"
+  );
+});
+
+add_task(function test_search_results() {
+  const NEXT_PAGE = "https://example.com/paesano";
+  const rated = {
+    "@type": "Product",
+    name: "Best Italian Restaurant near San Jose",
+    aggregateRating: { "@type": "AggregateRating", ratingValue: "4.2" },
+  };
+  const results = [{ "@type": "SearchResultsPage" }, rated];
+  const productTag = [{ name: "og:type", value: "product" }];
+
+  Assert.deepEqual(
+    info(results, productTag),
+    { kind: null },
+    "A page of search results isn't about the product that has their rating"
+  );
+
+  const declaredOn = new Map();
+  declaredInfo(metadata(results), PAGE, declaredOn);
+  Assert.strictEqual(
+    declaredInfo(metadata(results), NEXT_PAGE, declaredOn),
+    null,
+    "The product is out of date on the page after the results"
+  );
+
+  declaredOn.clear();
+  declaredInfo(metadata([rated]), PAGE, declaredOn);
+  Assert.strictEqual(
+    declaredInfo(metadata(results), NEXT_PAGE, declaredOn),
+    null,
+    "So is one from the page before the results"
   );
 });
 

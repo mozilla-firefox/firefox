@@ -20,6 +20,9 @@ support-files = ["smart_actions_page.sjs"]
 
 ["browser_smart_actions_toolbar_hiding.js"]
 
+["browser_smart_actions_toolbar_history.js"]
+support-files = ["smart_actions_page.sjs"]
+
 ["browser_smart_actions_toolbar_journeys.js"]
 
 ["browser_smart_actions_toolbar_kinds.js"]
@@ -34,5 +37,8 @@ support-files = ["smart_actions_page.sjs"]
 support-files = ["test_smart_actions_toolbar_page.html"]
 
 ["browser_smart_actions_toolbar_sidebar.js"]
+
+["browser_smart_actions_toolbar_telemetry.js"]
+support-files = ["smart_actions_page.sjs"]
 
 ["browser_smart_actions_toolbar_visibility.js"]

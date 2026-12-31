@@ -18,7 +18,8 @@ const ITEMS = {
   "recipe-without-anchors": {
     "@type": "Recipe",
     name: "Stew",
-    recipeIngredient: ["2 cups dried pinto beans"],
+    // The page doesn't show the first one.
+    recipeIngredient: ["1.5 teaspoons cumin", "2 cups dried pinto beans"],
     recipeInstructions: [{ "@type": "HowToStep", text: "Simmer the beans." }],
   },
   "how-to": {
@@ -121,6 +122,24 @@ const ITEMS = {
     "@graph": [
       { "@type": "VacationRental", name: "Cottage" },
       { "@type": "Product", name: "Cottage" },
+    ],
+  },
+  // Like a Yelp search, which declares a product to give its results a rating.
+  "search-results": {
+    "@graph": [
+      {
+        "@type": "SearchResultsPage",
+        mainEntity: { "@type": "ItemList", itemListElement: [] },
+      },
+      {
+        "@type": "Product",
+        name: "Best Italian Restaurant near San Jose, CA",
+        aggregateRating: {
+          "@type": "AggregateRating",
+          ratingValue: "4.2",
+          reviewCount: "13920",
+        },
+      },
     ],
   },
   // Like a ticket seller's page, which also declares the event as a product.

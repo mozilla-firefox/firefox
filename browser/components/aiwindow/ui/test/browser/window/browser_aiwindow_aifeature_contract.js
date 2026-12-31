@@ -3,12 +3,18 @@
 
 "use strict";
 
+const { SmartActionsHistory } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsHistory.sys.mjs"
+);
+
 const PREF_AI_CONTROL_DEFAULT = "browser.ai.control.default";
 const PREF_AI_CONTROL_SMARTWINDOW = "browser.ai.control.smartWindow";
 const PREF_SMARTWINDOW_CONSENT_TIME = "browser.smartwindow.tos.consentTime";
 const CONSENT_TIME = 1770830464;
 
 describe("Smart Window as an AI Controls feature", () => {
+  const sandbox = useSandbox();
+
   it("has the expected id and capabilities", () => {
     Assert.equal(
       AIWindow.id,
@@ -76,12 +82,18 @@ describe("Smart Window as an AI Controls feature", () => {
     });
 
     it("block() sets the blocked state", async () => {
+      const clear = sandbox.spy(SmartActionsHistory, "clear");
+
       await AIWindow.block();
 
       Assert.equal(
         AIWindow.aiControlState,
         "blocked",
         "block() sets the blocked state"
+      );
+      Assert.ok(
+        clear.calledOnce,
+        "It forgets which suggestions the user clicks"
       );
     });
 
