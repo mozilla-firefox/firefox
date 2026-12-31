@@ -34,8 +34,6 @@ const REFUSAL_CODES = new Map([
 const lazy = XPCOMUtils.declareLazy({
   AccessService:
     "moz-src:///browser/components/aiwindow/models/AccessService.sys.mjs",
-  AuthProvider:
-    "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs",
   openAIEngine:
     "moz-src:///browser/components/aiwindow/models/openAIEngine.sys.mjs",
   AccessSpotlight:
@@ -276,16 +274,6 @@ export class GuestAuthProviderImpl extends AuthProviderImpl {
   }
 
   async signIn(browser) {
-    if (
-      !(
-        lazy.AuthProvider.hasToUConsent &&
-        lazy.AuthProvider.hasFirefoxToUConsent
-      ) &&
-      !(await lazy.AccessSpotlight.showTermsOfUse(browser))
-    ) {
-      return false;
-    }
-
     const origin = new URL(lazy.openAIEngine.endpoint).origin;
     const state = crypto.randomUUID();
     const query = `?state=${encodeURIComponent(state)}`;

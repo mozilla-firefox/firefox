@@ -15,6 +15,10 @@ const { GuestAuthProviderImpl } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/auth/GuestAuthProviderImpl.sys.mjs"
 );
 
+const { AccessSpotlight } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/modules/AccessSpotlight.sys.mjs"
+);
+
 const PREF_CONSENT_TIME = "browser.smartwindow.tos.consentTime";
 const PREF_CONSENT_SOURCE = "browser.smartwindow.tos.consentSource";
 const CONSENT_TIME = 1735689600;
@@ -154,7 +158,7 @@ describe("AuthProvider.maybeSignIn", () => {
     usePrefs([[PREF_CONSENT_TIME, 0]]);
 
     it("asks a signed-out user to sign in for reason both", async () => {
-      const runSignInFlow = stubAuthProvider(sb, {
+      const { runSignInFlow } = stubAuthProvider(sb, {
         signedIn: false,
         didSignIn: false,
       });
@@ -168,37 +172,49 @@ describe("AuthProvider.maybeSignIn", () => {
       );
     });
 
-    it("asks a signed-in user to sign in for reason no_consent", async () => {
-      const runSignInFlow = stubAuthProvider(sb, {
+    it("shows the ToU Spotlight to a signed-in user instead of signing in", async () => {
+      const { runSignInFlow, showToU } = stubAuthProvider(sb, {
         signedIn: true,
-        didSignIn: false,
       });
 
-      await AuthProvider.maybeSignIn(gBrowser.selectedBrowser);
-
-      Assert.equal(
-        runSignInFlow.getCall(0).args[1].reason,
-        "no_consent",
-        "reason is no_consent with consentTime 0 and signedIn true"
+      const hasAccess = await AuthProvider.maybeSignIn(
+        gBrowser.selectedBrowser
       );
+
+      Assert.ok(hasAccess, "Access is granted after accepting the ToU");
+      Assert.ok(showToU.calledOnce, "The ToU Spotlight is shown");
+      Assert.ok(runSignInFlow.notCalled, "No sign-in flow is started");
+      Assert.ok(AuthProvider.hasToUConsent, "ToU consent is recorded");
     });
 
-    it("grants access and records consent after the user signs in", async () => {
-      const runSignInFlow = stubAuthProvider(sb, { signedIn: true });
+    it("denies access when a signed-in user declines the ToU", async () => {
+      const { runSignInFlow, showToU } = stubAuthProvider(sb, {
+        signedIn: true,
+        acceptToU: false,
+      });
+
+      const hasAccess = await AuthProvider.maybeSignIn(
+        gBrowser.selectedBrowser
+      );
+
+      Assert.ok(!hasAccess, "Access is denied");
+      Assert.ok(showToU.calledOnce, "The ToU Spotlight is shown");
+      Assert.ok(runSignInFlow.notCalled, "No sign-in flow is started");
+      Assert.ok(!AuthProvider.hasToUConsent, "ToU consent is not recorded");
+    });
+
+    it("lets the account sign-in flow ask a signed-out user for the ToU", async () => {
+      const { runSignInFlow, showToU } = stubAuthProvider(sb);
 
       const hasAccess = await AuthProvider.maybeSignIn(
         gBrowser.selectedBrowser
       );
 
       Assert.ok(hasAccess, "Access is granted after signing in");
+      Assert.ok(showToU.notCalled, "The ToU Spotlight is not shown");
       Assert.ok(
         runSignInFlow.calledOnce,
         "runSignInFlow should be called once"
-      );
-      Assert.equal(
-        runSignInFlow.getCall(0).args[1].reason,
-        "no_consent",
-        "runSignInFlow is given the denial reason"
       );
       Assert.ok(
         AuthProvider.hasToUConsent,
@@ -216,13 +232,69 @@ describe("AuthProvider.maybeSignIn", () => {
       Assert.ok(!hasAccess, "Access is denied");
       Assert.ok(!AuthProvider.hasToUConsent, "ToU consent is not recorded");
     });
+
+    describe("with the guest provider", () => {
+      beforeEach(() => {
+        AuthProvider.setImpl(new GuestAuthProviderImpl());
+      });
+
+      afterEach(() => {
+        AuthProvider.setImpl(new FxaAuthProviderImpl());
+      });
+
+      it("shows the ToU Spotlight to a signed-in user instead of signing in", async () => {
+        const { runSignInFlow, showToU } = stubAuthProvider(sb, {
+          signedIn: true,
+        });
+
+        const hasAccess = await AuthProvider.maybeSignIn(
+          gBrowser.selectedBrowser
+        );
+
+        Assert.ok(hasAccess, "Access is granted after accepting the ToU");
+        Assert.ok(showToU.calledOnce, "The ToU Spotlight is shown");
+        Assert.ok(runSignInFlow.notCalled, "No sign-in flow is started");
+        Assert.ok(AuthProvider.hasToUConsent, "ToU consent is recorded");
+      });
+
+      it("shows the ToU Spotlight before the sign-in flow", async () => {
+        const { runSignInFlow, showToU } = stubAuthProvider(sb);
+
+        const hasAccess = await AuthProvider.maybeSignIn(
+          gBrowser.selectedBrowser
+        );
+
+        Assert.ok(hasAccess, "Access is granted");
+        Assert.ok(showToU.calledOnce, "The ToU Spotlight is shown");
+        Assert.ok(
+          showToU.calledBefore(runSignInFlow),
+          "The ToU Spotlight is shown before the sign-in flow"
+        );
+        Assert.ok(AuthProvider.hasToUConsent, "ToU consent is recorded");
+      });
+
+      it("starts no sign-in flow when a signed-out user declines the ToU", async () => {
+        const { runSignInFlow, showToU } = stubAuthProvider(sb, {
+          acceptToU: false,
+        });
+
+        const hasAccess = await AuthProvider.maybeSignIn(
+          gBrowser.selectedBrowser
+        );
+
+        Assert.ok(!hasAccess, "Access is denied");
+        Assert.ok(showToU.calledOnce, "The ToU Spotlight is shown");
+        Assert.ok(runSignInFlow.notCalled, "No sign-in flow is started");
+        Assert.ok(!AuthProvider.hasToUConsent, "ToU consent is not recorded");
+      });
+    });
   });
 
   describe("with Terms of Use consent", () => {
     usePrefs([[PREF_CONSENT_TIME, CONSENT_TIME]]);
 
     it("asks a signed-out user to sign in for reason signed_out", async () => {
-      const runSignInFlow = stubAuthProvider(sb, {
+      const { runSignInFlow } = stubAuthProvider(sb, {
         signedIn: false,
         didSignIn: false,
       });
@@ -237,7 +309,9 @@ describe("AuthProvider.maybeSignIn", () => {
     });
 
     it("allows a signed-in user without starting a sign-in flow", async () => {
-      const runSignInFlow = stubAuthProvider(sb, { signedIn: true });
+      const { runSignInFlow, showToU } = stubAuthProvider(sb, {
+        signedIn: true,
+      });
 
       const hasAccess = await AuthProvider.maybeSignIn(
         gBrowser.selectedBrowser
@@ -245,31 +319,18 @@ describe("AuthProvider.maybeSignIn", () => {
 
       Assert.ok(hasAccess, "Access is allowed");
       Assert.ok(runSignInFlow.notCalled, "No sign-in flow is started");
+      Assert.ok(showToU.notCalled, "The ToU Spotlight is not shown");
+      Assert.equal(
+        Services.prefs.getIntPref(PREF_CONSENT_TIME),
+        CONSENT_TIME,
+        "The ToU consent time is not rewritten"
+      );
       Assert.equal(
         Glean.smartWindow.signinFlowStarted.testGetValue(),
         null,
         "No signin_flow_started is recorded"
       );
     });
-  });
-});
-
-describe("AuthProvider.promptSignIn", () => {
-  usePrefs([[PREF_CONSENT_TIME, CONSENT_TIME]]);
-  const sb = useSandbox();
-
-  it("runs the sign-in flow for reason none when the user has access", async () => {
-    const runSignInFlow = stubAuthProvider(sb, { signedIn: true });
-
-    const didSignIn = await AuthProvider.promptSignIn(gBrowser.selectedBrowser);
-
-    Assert.ok(didSignIn, "Sign-in succeeds");
-    Assert.ok(runSignInFlow.calledOnce, "runSignInFlow should be called once");
-    Assert.equal(
-      runSignInFlow.getCall(0).args[1].reason,
-      "none",
-      "reason is none when the user already has access"
-    );
   });
 });
 
@@ -403,11 +464,19 @@ function stubSignInFlow(sb, { canConnect = true, flow = true } = {}) {
  * @param {object} [options]
  * @param {boolean} [options.signedIn] What isSignedIn resolves to
  * @param {boolean} [options.didSignIn] What runSignInFlow resolves to
- * @returns {object} The runSignInFlow stub
+ * @param {boolean} [options.acceptToU] What AccessSpotlight.showTermsOfUse
+ *   resolves to
+ * @returns {object} The runSignInFlow and AccessSpotlight.showTermsOfUse stubs
  */
-function stubAuthProvider(sb, { signedIn = false, didSignIn = true } = {}) {
+function stubAuthProvider(
+  sb,
+  { signedIn = false, didSignIn = true, acceptToU = true } = {}
+) {
   sb.stub(AuthProvider, "isSignedIn").resolves(signedIn);
-  return sb.stub(AuthProvider, "runSignInFlow").resolves(didSignIn);
+  return {
+    runSignInFlow: sb.stub(AuthProvider, "runSignInFlow").resolves(didSignIn),
+    showToU: sb.stub(AccessSpotlight, "showTermsOfUse").resolves(acceptToU),
+  };
 }
 
 /**

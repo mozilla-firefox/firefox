@@ -81,6 +81,15 @@ export class AuthProviderImpl extends EventTarget {
   }
 
   /**
+   * Whether the sign-in flow asks the user to accept the Terms of Use.
+   *
+   * @type {boolean}
+   */
+  get signInIncludesToU() {
+    return false;
+  }
+
+  /**
    * Shows the sign-in flow.
    *
    * @param {Browser} _browser

@@ -16,6 +16,8 @@ const PREF_GUEST_REFUSAL = "browser.smartwindow.auth.guest.refusal";
 const lazy = XPCOMUtils.declareLazy({
   AccessService:
     "moz-src:///browser/components/aiwindow/models/AccessService.sys.mjs",
+  AccessSpotlight:
+    "moz-src:///browser/components/aiwindow/ui/modules/AccessSpotlight.sys.mjs",
   bypassFirefoxToU: { pref: "termsofuse.bypassNotification" },
   FxaAuthProviderImpl:
     "moz-src:///browser/components/aiwindow/models/auth/FxaAuthProviderImpl.sys.mjs",
@@ -260,20 +262,6 @@ class AuthProviderSingleton extends EventTarget {
   }
 
   /**
-   * Describes why Smart Window access was denied, which is what makes the
-   * sign-in flow necessary. Recorded as the reason key on signin_flow_started.
-   *
-   * @param {boolean} signedIn Whether the user is signed in to their account
-   * @returns {string} One of signed_out, no_consent, both, or none
-   */
-  #denialReason(signedIn) {
-    if (this.hasToUConsent) {
-      return signedIn ? "none" : "signed_out";
-    }
-    return signedIn ? "no_consent" : "both";
-  }
-
-  /**
    * Whether the user can use Smart Window without going through the sign-in
    * flow: they have consented to the Terms of Use and are signed in.
    *
@@ -284,36 +272,37 @@ class AuthProviderSingleton extends EventTarget {
   }
 
   /**
-   * Runs the sign-in flow unless the user already has access.
+   * Asks for Terms of Use consent if missing and runs the sign-in flow if the
+   * user is signed out.
    *
    * @param {Browser} browser
    * @returns {Promise<boolean>} Whether the user has access afterwards
    */
   async maybeSignIn(browser) {
-    if (await this.hasAccess()) {
-      return true;
-    }
-    return this.promptSignIn(browser);
-  }
-
-  /**
-   * Runs the sign-in flow regardless of the current sign-in state, and records
-   * Terms of Use consent once the user signs in.
-   *
-   * @param {Browser} browser
-   * @returns {Promise<boolean>} Whether the user signed in successfully
-   */
-  async promptSignIn(browser) {
+    const impl = await this.#selector.getImpl();
     const signedIn = await this.isSignedIn();
 
-    const didSignIn = await this.runSignInFlow(browser, {
-      reason: this.#denialReason(signedIn),
-    });
-    if (!didSignIn) {
-      lazy.log.error("User did not sign in successfully.");
+    // Guests also need the Firefox Terms of Use before getting a token.
+    const needsToU = impl.signInIncludesToU
+      ? signedIn && !this.hasToUConsent
+      : !(this.hasToUConsent && this.hasFirefoxToUConsent);
+    if (needsToU && !(await lazy.AccessSpotlight.showTermsOfUse(browser))) {
       return false;
     }
-    this.recordToUConsent();
+
+    if (!signedIn) {
+      const didSignIn = await this.runSignInFlow(browser, {
+        reason: this.hasToUConsent ? "signed_out" : "both",
+      });
+      if (!didSignIn) {
+        lazy.log.error("User did not sign in successfully.");
+        return false;
+      }
+    }
+
+    if (!this.hasToUConsent) {
+      this.recordToUConsent();
+    }
     return true;
   }
 }

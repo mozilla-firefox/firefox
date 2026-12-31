@@ -148,7 +148,7 @@ describe("signing in from a guest chat error", () => {
     const fxaSignInFlow = sb
       .stub(SpecialMessageActions, "fxaSignInFlow")
       .resolves(true);
-    const promptSignIn = sb.stub(AuthProvider, "promptSignIn").resolves(true);
+    const maybeSignIn = sb.stub(AuthProvider, "maybeSignIn").resolves(true);
 
     Assert.ok(
       await AIWindow.launchSignInFlow(gBrowser, { mozillaAccount: true }),
@@ -159,7 +159,7 @@ describe("signing in from a guest chat error", () => {
       fxaSignInFlow.firstCall.args[0].extraParams.service,
       "smartwindow"
     );
-    Assert.ok(promptSignIn.notCalled, "Guest sign-in is not run again");
+    Assert.ok(maybeSignIn.notCalled, "Guest sign-in is not run again");
     Assert.equal(
       Glean.smartWindow.signinFlowStarted.testGetValue()?.[0].extra.reason,
       "signed_out",
@@ -175,23 +175,23 @@ describe("signing in from a guest chat error", () => {
   it("gets a new guest token when a guest has none", async () => {
     sb.stub(AuthProvider, "currentProviderName").get(() => "guest");
     const fxaSignInFlow = sb.stub(SpecialMessageActions, "fxaSignInFlow");
-    const promptSignIn = sb.stub(AuthProvider, "promptSignIn").resolves(true);
+    const maybeSignIn = sb.stub(AuthProvider, "maybeSignIn").resolves(true);
 
     Assert.ok(await AIWindow.launchSignInFlow(gBrowser), "Signed in");
-    Assert.ok(promptSignIn.calledOnce, "Guest sign-in runs");
+    Assert.ok(maybeSignIn.calledOnce, "Guest sign-in runs");
     Assert.ok(fxaSignInFlow.notCalled, "The account sign-in doesn't start");
   });
 
   it("uses the usual sign-in for account users", async () => {
     sb.stub(AuthProvider, "currentProviderName").get(() => "fxa");
     const fxaSignInFlow = sb.stub(SpecialMessageActions, "fxaSignInFlow");
-    const promptSignIn = sb.stub(AuthProvider, "promptSignIn").resolves(true);
+    const maybeSignIn = sb.stub(AuthProvider, "maybeSignIn").resolves(true);
 
     Assert.ok(
       await AIWindow.launchSignInFlow(gBrowser, { mozillaAccount: true }),
       "Signed in"
     );
-    Assert.ok(promptSignIn.calledOnce, "The usual sign-in runs");
+    Assert.ok(maybeSignIn.calledOnce, "The usual sign-in runs");
     Assert.ok(fxaSignInFlow.notCalled);
   });
 });

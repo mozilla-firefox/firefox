@@ -66,8 +66,11 @@ class FxaSignedInWatcherSingleton extends EventTarget {
     this.#initPromise ??= (async () => {
       Services.obs.addObserver(this.#onUIStateUpdate, lazy.UIState.ON_UPDATE);
       try {
-        const user = await lazy.getFxAccountsSingleton().getSignedInUser();
-        this.#setSignedIn(!!user?.verified);
+        const fxAccounts = lazy.getFxAccountsSingleton();
+        const user = await fxAccounts.getSignedInUser();
+        this.#setSignedIn(
+          !!user?.verified && (await fxAccounts.hasLocalSession())
+        );
       } catch (error) {
         lazy.log.error("Error checking the account state:", error);
       }

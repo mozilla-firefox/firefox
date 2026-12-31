@@ -21,6 +21,8 @@ firefox-appdir = "browser"
 
 ["test_ConversationSuggestions.js"]
 
+["test_FxaAuthProviderImpl.js"]
+
 ["test_FxaSignedInWatcher.js"]
 
 ["test_MLPAErrors.js"]

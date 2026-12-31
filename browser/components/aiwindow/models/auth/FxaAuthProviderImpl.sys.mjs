@@ -16,11 +16,6 @@ const lazy = XPCOMUtils.declareLazy({
   ONLOGOUT_NOTIFICATION: "resource://gre/modules/FxAccountsCommon.sys.mjs",
   SpecialMessageActions:
     "resource://messaging-system/lib/SpecialMessageActions.sys.mjs",
-  log: () =>
-    console.createInstance({
-      logModule: "FxaAuthProviderImpl",
-      maxLogLevelPref: "browser.smartwindow.auth.logLevel",
-    }),
 });
 
 let _tokenOverride = null;
@@ -86,17 +81,15 @@ export class FxaAuthProviderImpl extends AuthProviderImpl {
   }
 
   async isSignedIn() {
-    try {
-      const fxAccounts = lazy.getFxAccountsSingleton();
-      return !!(await fxAccounts.getSignedInUser());
-    } catch (error) {
-      lazy.log.error("Error checking sign-in status:", error);
-      return false;
-    }
+    return lazy.FxaSignedInWatcher.isFxaSignedIn();
   }
 
   async canSignIn() {
     return lazy.FxAccounts.canConnectAccount();
+  }
+
+  get signInIncludesToU() {
+    return true;
   }
 
   async signIn(browser) {

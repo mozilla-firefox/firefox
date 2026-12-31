@@ -1044,7 +1044,7 @@ export const AIWindow = {
       if (mozillaAccount && lazy.AuthProvider.currentProviderName === "guest") {
         return await lazy.AuthProvider.promptMozillaAccountSignIn(browser);
       }
-      return await lazy.AuthProvider.promptSignIn(browser);
+      return await lazy.AuthProvider.maybeSignIn(browser);
     } catch (e) {
       console.error("Error launching sign-in flow:", e);
       return false;
