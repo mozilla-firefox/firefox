@@ -667,7 +667,8 @@ nsresult nsHTTPCompressConv::ZstdHandler(nsIInputStream* stream, void* closure,
   }
 
   if (!self->mZstd->mOutBuffer) {
-    self->mZstd->mOutBuffer = MakeUniqueFallible<uint8_t[]>(kOutSize);
+    self->mZstd->mOutBuffer =
+        MakeUniqueForOverwriteFallible<uint8_t[]>(kOutSize);
     if (!self->mZstd->mOutBuffer) {
       self->mZstd->mStatus = NS_ERROR_OUT_OF_MEMORY;
       return self->mZstd->mStatus;
