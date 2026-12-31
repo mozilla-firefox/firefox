@@ -44,9 +44,9 @@ function getBar(reportId, win = window) {
   );
 }
 
-function waitForBar(reportId, check = () => true) {
+function waitForBar(reportId, check = () => true, win = window) {
   return TestUtils.waitForCondition(() => {
-    const bar = getBar(reportId);
+    const bar = getBar(reportId, win);
     return bar && check(bar) && bar;
   }, `Waiting for the bar of ${reportId}`);
 }
@@ -382,5 +382,86 @@ describe("ResearchNotifications", () => {
       "The other window shows no bar"
     );
     await BrowserTestUtils.closeWindow(otherWindow);
+  });
+
+  describe("with the notification click delay enabled", () => {
+    // The test profile turns the delay off, and a window's notification box
+    // reads it once, so a new window stands in for a release build. Buttons
+    // take focus on click as they do on Windows and Linux.
+    usePrefs([
+      ["security.notification_enable_delay", 500],
+      ["accessibility.mouse_focuses_formcontrol", 1],
+    ]);
+    let gWindow;
+
+    beforeEach(async () => {
+      gWindow = await BrowserTestUtils.openNewBrowserWindow();
+    });
+
+    afterEach(async () => {
+      await BrowserTestUtils.closeWindow(gWindow);
+    });
+
+    /**
+     * Shows a bar for `report` in the test window, then focuses a field in
+     * another document of the window, as the smartbar is, once the bar
+     * accepts clicks.
+     *
+     * @param {object} report
+     * @returns {Promise<Element>} The bar
+     */
+    async function showBarWithFocusElsewhere(report) {
+      const browser = gWindow.gBrowser.selectedBrowser;
+      BrowserTestUtils.startLoadingURIString(browser, "about:preferences");
+      await BrowserTestUtils.browserLoaded(browser);
+      gReports.set(report.reportId, report);
+      ResearchNotifications.track(gWindow, report.reportId);
+      const bar = await waitForBar(report.reportId, undefined, gWindow);
+      await TestUtils.waitForCondition(
+        () => !bar._clickjackingDelayActive,
+        "Waiting for the bar to accept clicks"
+      );
+      const field = browser.contentDocument.getElementById("searchInput");
+      if (!field.matches(":focus-within")) {
+        const focused = BrowserTestUtils.waitForEvent(field, "focusin");
+        field.focus();
+        await focused;
+      }
+      return bar;
+    }
+
+    it("opens the Tasks page on the first click", async () => {
+      const switchStub = sandbox.stub(URILoadingHelper, "switchToTabHavingURI");
+      const bar = await showBarWithFocusElsewhere(RUNNING_REPORT);
+
+      EventUtils.synthesizeMouseAtCenter(
+        getButton(bar, "smartwindow-research-notification-manage"),
+        {},
+        gWindow
+      );
+
+      Assert.ok(
+        switchStub.calledOnceWith(gWindow, "about:smartwindowtasks", true),
+        "One click switches to the Tasks page"
+      );
+    });
+
+    it("runs a button on the first click", async () => {
+      const bar = await showBarWithFocusElsewhere({
+        ...RUNNING_REPORT,
+        status: "failed",
+      });
+
+      EventUtils.synthesizeMouseAtCenter(
+        getButton(bar, "smartwindow-research-notification-try-again"),
+        {},
+        gWindow
+      );
+
+      Assert.ok(
+        ResearchAgent.retry.calledOnceWith(RUNNING_REPORT.reportId),
+        "One click tries again"
+      );
+    });
   });
 });

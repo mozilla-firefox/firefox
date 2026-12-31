@@ -315,6 +315,18 @@ export class ResearchNotifications {
       },
       true
     );
+    // Clicking the link, or a button on Windows and Linux, would focus it.
+    // Focus moving in from another document, such as the smartbar, focuses the
+    // window, which restarts the bar's click delay and drops the click.
+    bar.addEventListener(
+      "mousedown",
+      event => {
+        if (event.target.matches(".notification-link, .notification-button")) {
+          event.preventDefault();
+        }
+      },
+      true
+    );
     if (entry.status !== status || !this.#reports.has(reportId)) {
       bar.close();
       return;
