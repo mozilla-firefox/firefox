@@ -124,7 +124,6 @@
 
 #if defined(MOZ_WIDGET_ANDROID) && defined(FFVPX_VERSION)
 #  include "AnnexB.h"
-#  include "MediaCodecDecodeSupport.h"
 #  include "mozilla/MediaDrmRemoteCDMParent.h"
 #endif
 
@@ -1022,22 +1021,6 @@ FFmpegVideoDecoder<LIBAV_VER>::FFmpegVideoDecoder(
   // initialization.
   mExtraData = new MediaByteBuffer;
   mExtraData->AppendElements(*aConfig.mExtraData);
-#if defined(MOZ_USE_HWDECODE) && defined(MOZ_WIDGET_ANDROID)
-  // H264 and HEVC are decoded with MediaCodec even if hardware decoding is not
-  // allowed.
-  switch (mCodecID) {
-    case AV_CODEC_ID_H264:
-      mPreferSoftwareMediaCodec =
-          aDisableHardwareDecoding || !gfx::gfxVars::UseH264HwDecode();
-      break;
-    case AV_CODEC_ID_HEVC:
-      mPreferSoftwareMediaCodec =
-          aDisableHardwareDecoding || !gfx::gfxVars::UseHEVCHwDecode();
-      break;
-    default:
-      break;
-  }
-#endif
 }
 
 RefPtr<PlatformDecoderModule::CreateDecoderPromise>
@@ -1172,7 +1155,7 @@ RefPtr<MediaDataDecoder::InitPromise> FFmpegVideoDecoder<LIBAV_VER>::Init() {
              IsHardwareAccelerated());
   // FFmpegDecoderModule::CreateDecoderAsync already did HW decoder
   // initialization via InitHWDecoderIfAllowed.
-  if (UsesHWDeviceContext()) {
+  if (IsHardwareAccelerated()) {
     return InitPromise::CreateAndResolve(TrackInfo::kVideoTrack, __func__);
   }
   MediaResult rv = InitSWDecoder(nullptr);
@@ -1435,7 +1418,7 @@ int FFmpegVideoDecoder<LIBAV_VER>::GetVideoBuffer(
   // Pre-allocation is only for sw decoding. During decoding, ffmpeg decoder
   // will need to reference decoded frames, if those frames are on shmem buffer,
   // then it would cause a need to read CPU data from GPU, which is slow.
-  if (UsesHWDeviceContext()) {
+  if (IsHardwareAccelerated()) {
     return AVERROR(EINVAL);
   }
 
@@ -1730,7 +1713,7 @@ MediaResult FFmpegVideoDecoder<LIBAV_VER>::DoDecode(
 
 #ifdef MOZ_FFMPEG_USE_INPUT_INFO_MAP
 #  ifdef MOZ_WIDGET_ANDROID
-  if (UsesHWDeviceContext())
+  if (IsHardwareAccelerated())
 #  endif
   {
     InsertInputInfo(aSample);
@@ -1831,7 +1814,7 @@ MediaResult FFmpegVideoDecoder<LIBAV_VER>::DoDecode(
     int64_t timecode = -1;
     gfx::IntSize display = mInfo.mDisplay;
 #  ifdef MOZ_USE_HWDECODE
-    if (UsesHWDeviceContext()) {
+    if (IsHardwareAccelerated()) {
 #    ifdef MOZ_WIDGET_GTK
       mDecodeStats.UpdateDecodeTimes(duration);
       if (mDecodeStats.IsDecodingSlow() &&
@@ -2649,7 +2632,7 @@ MediaResult FFmpegVideoDecoder<LIBAV_VER>::CreateImageForFrame(
     int64_t aOffset, int64_t aPts, int64_t aDuration, int64_t aTimecode,
     const gfx::IntSize& aDisplay, MediaDataDecoder::DecodedData& aResults) {
 #  ifdef MOZ_USE_HWDECODE
-  if (UsesHWDeviceContext()) {
+  if (IsHardwareAccelerated()) {
 #    ifdef MOZ_WIDGET_GTK
     MediaResult rv;
     if (mUsingV4L2) {
@@ -2813,7 +2796,7 @@ void FFmpegVideoDecoder<LIBAV_VER>::ProcessShutdown() {
   }
 #endif
 #if defined(MOZ_USE_HWDECODE) && defined(MOZ_WIDGET_GTK)
-  if (UsesHWDeviceContext()) {
+  if (IsHardwareAccelerated()) {
 #  ifdef MOZ_USE_HWDECODE_VULKAN
     if (mVulkanDecoder.mDevice) {
       mVulkanDecoder.Cleanup();
@@ -2827,7 +2810,7 @@ void FFmpegVideoDecoder<LIBAV_VER>::ProcessShutdown() {
 #  endif
 #endif
 #ifdef MOZ_ENABLE_D3D11VA
-  if (UsesHWDeviceContext()) {
+  if (IsHardwareAccelerated()) {
     AVHWDeviceContext* hwctx =
         reinterpret_cast<AVHWDeviceContext*>(mD3D11VADeviceContext->data);
     AVD3D11VADeviceContext* d3d11vactx =
@@ -2839,7 +2822,8 @@ void FFmpegVideoDecoder<LIBAV_VER>::ProcessShutdown() {
 #endif
 }
 
-bool FFmpegVideoDecoder<LIBAV_VER>::UsesHWDeviceContext() const {
+bool FFmpegVideoDecoder<LIBAV_VER>::IsHardwareAccelerated(
+    nsACString& aFailureReason) const {
 #if defined(MOZ_USE_HWDECODE) && defined(MOZ_WIDGET_GTK)
   return mUsingV4L2 || !!mVAAPIDeviceContext || !!mVulkanDeviceContext;
 #elif defined(MOZ_ENABLE_D3D11VA)
@@ -2848,16 +2832,6 @@ bool FFmpegVideoDecoder<LIBAV_VER>::UsesHWDeviceContext() const {
   return !!mMediaCodecDeviceContext;
 #else
   return false;
-#endif
-}
-
-bool FFmpegVideoDecoder<LIBAV_VER>::IsHardwareAccelerated(
-    nsACString& aFailureReason) const {
-#ifdef MOZ_WIDGET_ANDROID
-  // MediaCodec may have created a software decoder.
-  return UsesHWDeviceContext() && mMediaCodecHardware;
-#else
-  return UsesHWDeviceContext();
 #endif
 }
 
@@ -3425,6 +3399,7 @@ static void MediaCodecNativeWindowReleaseCallback(
 
 MediaResult FFmpegVideoDecoder<LIBAV_VER>::InitMediaCodecDecoder() {
   FFMPEG_LOG("Initialising MediaCodec FFmpeg decoder");
+  StaticMutexAutoLock mon(sMutex);
 
   if (StaticPrefs::media_ffvpx_hw_minimal() && mCodecID != AV_CODEC_ID_H264 &&
       mCodecID != AV_CODEC_ID_HEVC) {
@@ -3448,57 +3423,11 @@ MediaResult FFmpegVideoDecoder<LIBAV_VER>::InitMediaCodecDecoder() {
   }
   FFMPEG_LOG("  codec {} : {}", codec->name, codec->long_name);
 
-#  ifdef USING_MOZFFVPX
-  // We only support decrypt and decode with the decoder MediaCodec picks.
-  bool hardware = true;
-  bool isDefaultDecoder = true;
-  nsCString codecName;
-  if (!mCDM) {
-    Maybe<nsTArray<media::MediaCodecDecoderInfo>> decoders =
-        media::EnumerateMediaCodecDecoders(mInfo, 0.0f);
-    if (decoders) {
-      // Only MediaCodec decodes H264 and HEVC, and anything in the GPU process,
-      // while ffvpx decodes the other codecs in software otherwise.
-      const bool allowFallback = mCodecID == AV_CODEC_ID_H264 ||
-                                 mCodecID == AV_CODEC_ID_HEVC ||
-                                 XRE_IsGPUProcess();
-      if (const media::MediaCodecDecoderInfo* decoder =
-              media::SelectMediaCodecDecoder(
-                  *decoders, !mPreferSoftwareMediaCodec, allowFallback)) {
-        FFMPEG_LOG("  selected MediaCodec decoder {} (hw={})",
-                   decoder->mName.get(), decoder->mHardware);
-        codecName = decoder->mName;
-        hardware = decoder->mHardware;
-        isDefaultDecoder = decoder == &(*decoders)[0];
-      } else if (!allowFallback && !mInfo.mImage.IsEmpty()) {
-        return MediaResult(
-            NS_ERROR_DOM_MEDIA_FATAL_ERR,
-            RESULT_DETAIL("no MediaCodec decoder supports the format"));
-      } else if (!decoders->IsEmpty()) {
-        // MediaCodec creates the first decoder listed for the MIME type.
-        hardware = (*decoders)[0].mHardware;
-      }
-    }
-  }
-#  endif
-
-  StaticMutexAutoLock mon(sMutex);
   if (!(mCodecContext = mLib->avcodec_alloc_context3(codec))) {
     FFMPEG_LOG("  couldn't alloc_context3 for MediaCodec");
     return MediaResult(NS_ERROR_OUT_OF_MEMORY,
                        RESULT_DETAIL("unable to alloc codec context"));
   }
-
-  // MOZ_REQUIRES isn't recognized in MakeScopeExit, but sMutex is held for the
-  // rest of InitMediaCodecDecoder, so just escape thread analysis.
-  auto releaseResources = MakeScopeExit([&]() MOZ_NO_THREAD_SAFETY_ANALYSIS {
-    ReleaseCodecContext();
-    if (mMediaCodecDeviceContext) {
-      mLib->av_buffer_unref(&mMediaCodecDeviceContext);
-    }
-    ReleaseSurfaceMediaCodec();
-  });
-
   mCodecContext->opaque = this;
   InitHWCodecContext(ContextType::MediaCodec);
 
@@ -3508,8 +3437,7 @@ MediaResult FFmpegVideoDecoder<LIBAV_VER>::InitMediaCodecDecoder() {
       media::MCSInfo::GetMediaCodecAdaptivePlaybackMaxSize(
           media::MCSInfo::GetMediaCodecFromMimeType(mInfo.mMimeType),
           mInfo.mImage);
-  // The maximum size only applies to the default decoder.
-  if (isDefaultDecoder && !maxSize.IsEmpty()) {
+  if (!maxSize.IsEmpty()) {
     FFMPEG_LOG("  adaptive playback max size {}x{}", maxSize.width,
                maxSize.height);
     mLib->av_opt_set_int(mCodecContext->priv_data, "max_width", maxSize.width,
@@ -3518,14 +3446,17 @@ MediaResult FFmpegVideoDecoder<LIBAV_VER>::InitMediaCodecDecoder() {
                          0);
     adaptivePlayback = true;
   }
-
-  if (!codecName.IsEmpty() &&
-      mLib->av_opt_set(mCodecContext->priv_data, "codec_name", codecName.get(),
-                       0) < 0) {
-    return MediaResult(NS_ERROR_DOM_MEDIA_FATAL_ERR,
-                       RESULT_DETAIL("unable to set codec name"));
-  }
 #  endif
+
+  // MOZ_REQUIRES isn't recognized in MakeScopeExit, but InitMediaCodecDecoder
+  // already locks sMutex at the start, so just escape thread analysis.
+  auto releaseResources = MakeScopeExit([&]() MOZ_NO_THREAD_SAFETY_ANALYSIS {
+    ReleaseCodecContext();
+    if (mMediaCodecDeviceContext) {
+      mLib->av_buffer_unref(&mMediaCodecDeviceContext);
+    }
+    ReleaseSurfaceMediaCodec();
+  });
 
   FFMPEG_LOG("  creating device context");
   mMediaCodecDeviceContext =
@@ -3615,9 +3546,6 @@ MediaResult FFmpegVideoDecoder<LIBAV_VER>::InitMediaCodecDecoder() {
 
   FFMPEG_LOG("  MediaCodec FFmpeg init successful");
   mMediaCodecAdaptivePlayback = adaptivePlayback;
-#  ifdef USING_MOZFFVPX
-  mMediaCodecHardware = hardware;
-#  endif
   releaseResources.release();
   return NS_OK;
 }

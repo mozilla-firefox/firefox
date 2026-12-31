@@ -167,9 +167,6 @@ class FFmpegVideoDecoder<LIBAV_VER>
     nsAutoCString dummy;
     return IsHardwareAccelerated(dummy);
   }
-  // Whether frames come from a platform decoder through a hardware device
-  // context, rather than from ffmpeg's software decoders.
-  bool UsesHWDeviceContext() const;
 
  private:
   RefPtr<FlushPromise> ProcessFlush() override;
@@ -305,12 +302,6 @@ class FFmpegVideoDecoder<LIBAV_VER>
   // True if MediaCodec was configured for adaptive playback, so it can change
   // resolution without being recreated. Only written during initialization.
   bool mMediaCodecAdaptivePlayback = false;
-  // True if MediaCodec should create a software decoder if it has one, as
-  // hardware decoding is not allowed.
-  bool mPreferSoftwareMediaCodec = false;
-  // Whether the decoder MediaCodec created is hardware accelerated. Assumed
-  // true if unknown. Only written during initialization.
-  bool mMediaCodecHardware = true;
   // Only used for the SurfaceTexture case
   java::GeckoSurface::GlobalRef mSurfaceTextureSurface;
   // Only used for the ImageReader case

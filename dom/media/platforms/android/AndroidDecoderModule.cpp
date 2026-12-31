@@ -225,9 +225,8 @@ AndroidDecoderModule::QueryDecodeSupport(
   const VideoInfo* videoInfo = aParams.mConfig.GetAsVideoInfo();
   if (videoInfo && !support.isEmpty()) {
     if (Maybe<media::DecodeSupportSet> platform =
-            media::QueryMediaCodecDecodeSupport(
-                *videoInfo, aParams.mRate.mValue,
-                media::MediaCodecDecoderChoice::Default)) {
+            media::QueryMediaCodecDecodeSupport(*videoInfo,
+                                                aParams.mRate.mValue)) {
       // All of our decoding is done by MediaCodec.
       for (const auto decodeSupport : {media::DecodeSupport::HardwareDecode,
                                        media::DecodeSupport::SoftwareDecode}) {

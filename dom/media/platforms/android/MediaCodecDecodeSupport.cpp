@@ -389,44 +389,21 @@ Maybe<nsTArray<MediaCodecDecoderInfo>> EnumerateMediaCodecDecoders(
   return decoders;
 }
 
-const MediaCodecDecoderInfo* SelectMediaCodecDecoder(
-    const nsTArray<MediaCodecDecoderInfo>& aDecoders, bool aPreferHardware,
-    bool aAllowFallback) {
-  const MediaCodecDecoderInfo* fallback = nullptr;
-  for (const auto& decoder : aDecoders) {
-    if (!decoder.mSupportsFormat) {
-      continue;
-    }
-    if (decoder.mHardware == aPreferHardware) {
-      return &decoder;
-    }
-    if (aAllowFallback && !fallback) {
-      fallback = &decoder;
-    }
-  }
-  return fallback;
-}
-
-Maybe<DecodeSupportSet> QueryMediaCodecDecodeSupport(
-    const VideoInfo& aInfo, float aFramerate, MediaCodecDecoderChoice aChoice) {
+Maybe<DecodeSupportSet> QueryMediaCodecDecodeSupport(const VideoInfo& aInfo,
+                                                     float aFramerate) {
   Maybe<nsTArray<MediaCodecDecoderInfo>> decoders =
       EnumerateMediaCodecDecoders(aInfo, aFramerate);
   if (!decoders) {
     return Nothing();
   }
-  DecodeSupportSet support;
-  for (const auto& decoder : *decoders) {
-    if (decoder.mSupportsFormat) {
-      support += decoder.mHardware ? DecodeSupport::HardwareDecode
-                                   : DecodeSupport::SoftwareDecode;
-    }
-    // MediaCodec creates the first decoder listed for the MIME type, whether
-    // or not it supports the rest of the format.
-    if (aChoice == MediaCodecDecoderChoice::Default) {
-      break;
-    }
+  // MediaCodec creates the first decoder listed for the MIME type, whether or
+  // not it supports the rest of the format.
+  if (decoders->IsEmpty() || !(*decoders)[0].mSupportsFormat) {
+    return Some(DecodeSupportSet{});
   }
-  return Some(support);
+  return Some(DecodeSupportSet{(*decoders)[0].mHardware
+                                   ? DecodeSupport::HardwareDecode
+                                   : DecodeSupport::SoftwareDecode});
 }
 
 #undef LOG
