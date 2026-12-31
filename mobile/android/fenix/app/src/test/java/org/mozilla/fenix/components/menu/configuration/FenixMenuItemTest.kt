@@ -55,6 +55,7 @@ class FenixMenuItemTest {
                 FenixMenuItem.Downloads::class to "downloads",
                 FenixMenuItem.Passwords::class to "passwords",
                 FenixMenuItem.Forward::class to "forward",
+                FenixMenuItem.Home::class to "home",
                 FenixMenuItem.Share::class to "share",
                 FenixMenuItem.Refresh::class to "refresh",
                 FenixMenuItem.NewTab::class to "new_tab",

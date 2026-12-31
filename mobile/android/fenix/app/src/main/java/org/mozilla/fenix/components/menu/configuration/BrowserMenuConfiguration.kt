@@ -23,6 +23,7 @@ import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Extensions
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.FindInPage
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Forward
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.History
+import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Home
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.IPProtection
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.More
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.MoveToNormalTabs
@@ -62,6 +63,9 @@ object BrowserMenuConfiguration {
 
     /** Ids of browser menu sections that start as initially hidden. */
     val HIDDEN_BY_DEFAULT_SECTION_IDS = setOf(TABS_CONTROLS_GROUP_ID)
+
+    /** Ids of browser menu items which start as hidden. */
+    val HIDDEN_BY_DEFAULT_ITEM_IDS = setOf(Home.id)
 
     /** Ids of the browser menu sections whose items the user can customize. */
     val ITEMS_CUSTOMIZABLE_SECTION_IDS =
@@ -230,11 +234,12 @@ object BrowserMenuConfiguration {
         allSections()
             .filter { it.id in ITEMS_CUSTOMIZABLE_SECTION_IDS }
             .associate { section ->
+                val (hidden, shown) = section.items.partition { it.id in HIDDEN_BY_DEFAULT_ITEM_IDS }
                 section.id to
                     CustomizedSectionInfo(
                         sectionId = section.id,
-                        items = section.items.map { it.toCustomizedItemInfo() },
-                        hiddenItems = emptyList(),
+                        items = shown.map { it.toCustomizedItemInfo() },
+                        hiddenItems = hidden.map { it.toCustomizedItemInfo() },
                     )
             }
 
@@ -250,7 +255,7 @@ object BrowserMenuConfiguration {
             .map { it.id }
             .toSet()
 
-    /** All the sections of the browser menu, including the ones hidden by default. */
+    /** All the sections of the browser menu, including the sections and the items hidden by default. */
     fun allSections(): List<MenuSectionConfiguration> = allSections(shouldShowNavigationItemsAtTheTop = true)
 
     /**
@@ -271,7 +276,7 @@ object BrowserMenuConfiguration {
     private fun MenuSectionConfiguration.withCustomizedItems(
         sectionInfo: CustomizedSectionInfo?
     ): MenuSectionConfiguration {
-        if (sectionInfo == null) return this
+        if (sectionInfo == null) return copy(items = items.filterNot { it.id in HIDDEN_BY_DEFAULT_ITEM_IDS })
 
         val available = items.flatMap { listOf(it) + it.expandsTo }.associateBy { it.id }
         return copy(
@@ -294,7 +299,7 @@ object BrowserMenuConfiguration {
             MenuSectionConfiguration(
                 id = PAGE_CONTROLS_GROUP_ID,
                 presentationMode = Grid,
-                items = listOf(Back, Forward, Share, Refresh),
+                items = listOf(Back, Forward, Home, Share, Refresh),
                 isSticky = true,
                 showTitles = false,
                 name = R.string.browser_menu_section_page_controls,

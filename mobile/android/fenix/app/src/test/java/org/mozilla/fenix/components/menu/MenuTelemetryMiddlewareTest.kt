@@ -629,6 +629,16 @@ class MenuTelemetryMiddlewareTest {
     }
 
     @Test
+    fun `WHEN navigating to the homepage THEN record the home browser menu telemetry`() {
+        val store = createStore()
+        assertNull(Events.browserMenuAction.testGetValue())
+
+        store.dispatch(MenuAction.Navigate.Home)
+
+        assertTelemetryRecorded(Events.browserMenuAction, item = "home")
+    }
+
+    @Test
     fun `WHEN navigating to open a new tab THEN record the new tab browser menu telemetry`() {
         val store = createStore()
         assertNull(Events.browserMenuAction.testGetValue())

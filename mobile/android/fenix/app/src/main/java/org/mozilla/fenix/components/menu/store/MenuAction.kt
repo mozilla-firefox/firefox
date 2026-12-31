@@ -255,6 +255,9 @@ sealed class MenuAction : MenuEvent {
         /** [Navigate] action dispatched when navigating to the IP Protection settings screen. */
         data object IPProtectionSettings : Navigate()
 
+        /** [Navigate] action dispatched when navigating to the homepage. */
+        data object Home : Navigate()
+
         /** [Navigate] action dispatched when opening a new normal tab. */
         data object NewTab : Navigate()
 

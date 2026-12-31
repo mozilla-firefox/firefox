@@ -16,8 +16,13 @@ interface MenuHost {
     /** Close the menu. */
     fun dismiss()
 
-    /** Close the menu and opens the screen [directions] lead to. */
-    fun navigate(directions: NavDirections)
+    /**
+     * Close the menu and open the screen [directions] lead to.
+     *
+     * @param directions The directions to the screen to open.
+     * @param navOptions The options to navigate with, or `null` to remove only the menu from the back stack.
+     */
+    fun navigate(directions: NavDirections, navOptions: NavOptions? = null)
 
     /**
      * Close the menu and go back to the [destinationId] screen if it was opened before.
@@ -37,11 +42,11 @@ internal class DefaultMenuHost(private val navController: NavController) : MenuH
         navController.popBackStack(R.id.menuFragment, true)
     }
 
-    override fun navigate(directions: NavDirections) {
+    override fun navigate(directions: NavDirections, navOptions: NavOptions?) {
         navController.nav(
             id = R.id.menuFragment,
             directions = directions,
-            navOptions = NavOptions.Builder().setPopUpTo(R.id.menuFragment, true).build(),
+            navOptions = navOptions ?: NavOptions.Builder().setPopUpTo(R.id.menuFragment, true).build(),
         )
     }
 

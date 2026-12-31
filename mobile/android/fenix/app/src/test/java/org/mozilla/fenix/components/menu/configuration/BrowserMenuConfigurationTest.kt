@@ -34,6 +34,7 @@ import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Extensions
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.FindInPage
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Forward
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.History
+import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Home
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.More
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.NewPrivateTab
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.NewTab
@@ -319,7 +320,7 @@ class BrowserMenuConfigurationTest {
     fun `WHEN checking the page controls section THEN it contains the navigation items in Grid mode and hides their titles`() {
         val pageControlsSection = BrowserMenuConfiguration.allSections().first { it.id == PAGE_CONTROLS_GROUP_ID }
         assertEquals(Grid, pageControlsSection.presentationMode)
-        assertEquals(listOf(Back, Forward, Share, Refresh), pageControlsSection.items)
+        assertEquals(listOf(Back, Forward, Home, Share, Refresh), pageControlsSection.items)
         assertTrue(pageControlsSection.isSticky)
         assertFalse(pageControlsSection.showTitles)
     }
@@ -663,7 +664,7 @@ class BrowserMenuConfigurationTest {
             sections.first { it.id == TOOLS_GROUP_ID }.items,
         )
         assertEquals(
-            BrowserMenuConfiguration.allSections().filterNot { it.id == TOOLS_GROUP_ID },
+            BrowserMenuConfiguration.allSections(emptyMap()).filterNot { it.id == TOOLS_GROUP_ID },
             sections.filterNot { it.id == TOOLS_GROUP_ID },
         )
     }
@@ -722,7 +723,7 @@ class BrowserMenuConfigurationTest {
                                 CustomizedItemInfo("share"),
                                 CustomizedItemInfo("refresh"),
                             ),
-                        hiddenItems = emptyList(),
+                        hiddenItems = listOf(CustomizedItemInfo("home")),
                     ),
                 LIBRARY_GROUP_ID to
                     CustomizedSectionInfo(
@@ -799,6 +800,48 @@ class BrowserMenuConfigurationTest {
             )
 
         assertEquals(reordered, sections.first { it.id == PAGE_CONTROLS_GROUP_ID }.items)
+    }
+
+    @Test
+    fun `GIVEN the user didn't customize the navigation items WHEN building the browser menu THEN the navigation section has no Homepage`() {
+        val sections =
+            BrowserMenuConfiguration.customizableSections(isToolbarAtBottom = false, isExpandedToolbarEnabled = false)
+
+        assertEquals(
+            listOf(Back, Forward, Share, Refresh),
+            sections.first { it.id == PAGE_CONTROLS_GROUP_ID }.items,
+        )
+    }
+
+    @Test
+    fun `GIVEN the user shows Homepage WHEN building the browser menu THEN the navigation section has it`() {
+        val shown = listOf(Home, Back, Forward, Share, Refresh)
+        val navigationInfo =
+            CustomizedSectionInfo(
+                sectionId = PAGE_CONTROLS_GROUP_ID,
+                items = shown.map { CustomizedItemInfo(it.id) },
+                hiddenItems = emptyList(),
+            )
+
+        val sections =
+            BrowserMenuConfiguration.customizableSections(
+                isToolbarAtBottom = false,
+                isExpandedToolbarEnabled = false,
+                customizedSectionsInfo = mapOf(PAGE_CONTROLS_GROUP_ID to navigationInfo),
+            )
+
+        assertEquals(shown, sections.first { it.id == PAGE_CONTROLS_GROUP_ID }.items)
+    }
+
+    @Test
+    fun `GIVEN the user didn't customize the menu WHEN checking isCustomized THEN return false`() {
+        assertFalse(
+            BrowserMenuConfiguration.isCustomized(
+                customizationInfo = null,
+                isToolbarAtBottom = false,
+                isExpandedToolbarEnabled = false,
+            )
+        )
     }
 
     @Test

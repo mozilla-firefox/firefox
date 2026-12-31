@@ -153,7 +153,7 @@ events:
           custom_desktop_view_off, custom_desktop_view_on, custom_find_in_page,
           custom_forward, custom_forward_long_press, custom_share, customize_homepage, desktop_view_off,
           desktop_view_on, discover_more_extensions, dismiss_menu_banner, downloads,
-          edit_bookmark, find_in_page, forward, forward_long_press, history, install_addon,
+          edit_bookmark, find_in_page, forward, forward_long_press, history, home, install_addon,
           installed_addon_details, menu_banner, new_private_tab, new_tab, open_in_app, open_in_fenix, print_content,
           quit, reader_mode_appearance, reload, remove_from_top_sites,
           move_to_non_private_tab, set_default_browser, settings, share, stop, sync_account,
@@ -165,6 +165,7 @@ events:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1808689
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1836780
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2042794
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2109390
     data_reviews:
       - https://github.com/mozilla-mobile/fenix/pull/1214#issue-264756708
       - https://github.com/mozilla-mobile/fenix/pull/5098#issuecomment-529658996
@@ -177,6 +178,7 @@ events:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1837517#c3
       - https://github.com/mozilla-mobile/firefox-android/pull/4039
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2042794
+      - https://phabricator.services.mozilla.com/D355455
     data_sensitivity:
       - interaction
     notification_emails:
@@ -11742,7 +11744,7 @@ customize_menu:
           of its items is shown. Each name is one of: bookmark, find_in_page, desktop_site, extensions, more, translate,
           summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group, open_in_app,
           save_as_pdf, print, new_tab, new_private_tab, mozilla_account, settings, back, forward, share, refresh,
-          history, bookmarks, downloads, passwords.
+          history, bookmarks, downloads, passwords, home.
       hidden_items:
         type: string
         description: |
@@ -11751,7 +11753,7 @@ customize_menu:
           own is listed. Each name is one of: bookmark, find_in_page, desktop_site, extensions, more, translate,
           summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group, open_in_app,
           save_as_pdf, print, new_tab, new_private_tab, mozilla_account, settings, back, forward, share, refresh,
-          history, bookmarks, downloads, passwords.
+          history, bookmarks, downloads, passwords, home.
       more_items:
         type: string
         description: |
@@ -11760,17 +11762,19 @@ customize_menu:
           Each name is one of: bookmark, find_in_page, desktop_site, extensions, more, translate, summarize_page,
           move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group, open_in_app, save_as_pdf,
           print, new_tab, new_private_tab, mozilla_account, settings, back, forward, share, refresh, history, bookmarks,
-          downloads, passwords.
+          downloads, passwords, home.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2094049
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106247
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106248
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2109386
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2109390
     data_reviews:
       - https://phabricator.services.mozilla.com/D346481
       - https://phabricator.services.mozilla.com/D353097
       - https://phabricator.services.mozilla.com/D353117
       - https://phabricator.services.mozilla.com/D355449
+      - https://phabricator.services.mozilla.com/D355455
     data_sensitivity:
       - interaction
     notification_emails:
@@ -11853,7 +11857,7 @@ customize_menu:
           The name of the item that could not be moved. One of: bookmark, find_in_page, desktop_site, extensions, more,
           translate, summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group,
           open_in_app, save_as_pdf, print, new_tab, new_private_tab, mozilla_account, settings, back, forward, share,
-          refresh, history, bookmarks, downloads, passwords.
+          refresh, history, bookmarks, downloads, passwords, home.
       reason:
         type: string
         description: |
@@ -11868,11 +11872,13 @@ customize_menu:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106247
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106248
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2109386
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2109390
     data_reviews:
       - https://phabricator.services.mozilla.com/D346483
       - https://phabricator.services.mozilla.com/D353097
       - https://phabricator.services.mozilla.com/D353117
       - https://phabricator.services.mozilla.com/D355449
+      - https://phabricator.services.mozilla.com/D355455
     data_sensitivity:
       - interaction
     notification_emails:
@@ -11901,7 +11907,7 @@ customize_menu:
           The name of the moved item. One of: bookmark, find_in_page, desktop_site, extensions, more, translate,
           summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group, open_in_app,
           save_as_pdf, print, new_tab, new_private_tab, mozilla_account, settings, back, forward, share, refresh,
-          history, bookmarks, downloads, passwords.
+          history, bookmarks, downloads, passwords, home.
       from_container:
         type: string
         description: |
@@ -11930,11 +11936,13 @@ customize_menu:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106247
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106248
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2109386
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2109390
     data_reviews:
       - https://phabricator.services.mozilla.com/D346484
       - https://phabricator.services.mozilla.com/D353097
       - https://phabricator.services.mozilla.com/D353117
       - https://phabricator.services.mozilla.com/D355449
+      - https://phabricator.services.mozilla.com/D355455
     data_sensitivity:
       - interaction
     notification_emails:
@@ -11961,7 +11969,7 @@ customize_menu:
           The name of the hidden item. One of: bookmark, find_in_page, desktop_site, extensions, more, translate,
           summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group, open_in_app,
           save_as_pdf, print, new_tab, new_private_tab, mozilla_account, settings, back, forward, share, refresh,
-          history, bookmarks, downloads, passwords.
+          history, bookmarks, downloads, passwords, home.
       from_container:
         type: string
         description: |
@@ -11984,11 +11992,13 @@ customize_menu:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106247
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106248
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2109386
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2109390
     data_reviews:
       - https://phabricator.services.mozilla.com/D346485
       - https://phabricator.services.mozilla.com/D353097
       - https://phabricator.services.mozilla.com/D353117
       - https://phabricator.services.mozilla.com/D355449
+      - https://phabricator.services.mozilla.com/D355455
     data_sensitivity:
       - interaction
     notification_emails:
@@ -12015,7 +12025,7 @@ customize_menu:
           The name of the unhidden item. One of: bookmark, find_in_page, desktop_site, extensions, more, translate,
           summarize_page, move_to_normal_tabs, report_broken_site, shortcut, add_to_home_screen, tab_group, open_in_app,
           save_as_pdf, print, new_tab, new_private_tab, mozilla_account, settings, back, forward, share, refresh,
-          history, bookmarks, downloads, passwords.
+          history, bookmarks, downloads, passwords, home.
       from_container:
         type: string
         description: |
@@ -12037,11 +12047,13 @@ customize_menu:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106247
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106248
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2109386
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2109390
     data_reviews:
       - https://phabricator.services.mozilla.com/D346486
       - https://phabricator.services.mozilla.com/D353097
       - https://phabricator.services.mozilla.com/D353117
       - https://phabricator.services.mozilla.com/D355449
+      - https://phabricator.services.mozilla.com/D355455
     data_sensitivity:
       - interaction
     notification_emails:

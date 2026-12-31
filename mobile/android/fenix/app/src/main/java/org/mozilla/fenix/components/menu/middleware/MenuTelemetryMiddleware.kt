@@ -257,6 +257,8 @@ class MenuTelemetryMiddleware<S : State, A : Action>(private val accessPoint: Me
                 Events.browserMenuAction.record(Events.BrowserMenuActionExtra(item = action.entryPoint.telemetryName))
             }
 
+            MenuAction.Navigate.Home -> Events.browserMenuAction.record(Events.BrowserMenuActionExtra(item = "home"))
+
             MenuAction.Navigate.NewTab ->
                 Events.browserMenuAction.record(Events.BrowserMenuActionExtra(item = "new_tab"))
 

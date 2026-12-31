@@ -5,6 +5,7 @@
 package org.mozilla.fenix.components.menu.fake
 
 import androidx.navigation.NavDirections
+import androidx.navigation.NavOptions
 import org.mozilla.fenix.components.menu.MenuHost
 
 /**
@@ -19,6 +20,9 @@ class FakeMenuHost(private val previousScreens: Set<Int> = emptySet()) : MenuHos
     var directions: NavDirections? = null
         private set
 
+    var navOptions: NavOptions? = null
+        private set
+
     var backDestinationId: Int? = null
         private set
 
@@ -30,9 +34,10 @@ class FakeMenuHost(private val previousScreens: Set<Int> = emptySet()) : MenuHos
         isDismissed = true
     }
 
-    override fun navigate(directions: NavDirections) {
+    override fun navigate(directions: NavDirections, navOptions: NavOptions?) {
         checkNotUsed()
         this.directions = directions
+        this.navOptions = navOptions
     }
 
     override fun navigateBackTo(destinationId: Int): Boolean {

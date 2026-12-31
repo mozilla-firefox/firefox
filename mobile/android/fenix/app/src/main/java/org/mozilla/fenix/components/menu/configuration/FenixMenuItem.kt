@@ -113,6 +113,9 @@ sealed class FenixMenuItem(val id: String, val isTopLevelOnly: Boolean = false) 
     /** A menu item allowing to navigate forward. */
     data object Forward : FenixMenuItem("forward")
 
+    /** A menu item allowing to go to the homepage. */
+    data object Home : FenixMenuItem("home")
+
     /** A menu item allowing to share the current page. */
     data object Share : FenixMenuItem("share")
 

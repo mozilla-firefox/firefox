@@ -6,6 +6,7 @@ package org.mozilla.fenix.components.menu
 
 import kotlin.test.assertEquals
 import org.junit.Test
+import org.mozilla.fenix.components.menu.configuration.BrowserMenuConfiguration
 
 class CustomizedMenuInfoTest {
     private val default = menuInfo(shown = listOf("a", "b", "c", "d"))
@@ -190,6 +191,22 @@ class CustomizedMenuInfoTest {
 
         assertEquals(
             saved.copy(hiddenItems = listOf(item("new"))),
+            saved.reconciledWith(default, topLevelOnlyIds = emptySet()),
+        )
+    }
+
+    @Test
+    fun `GIVEN the navigation items were saved without Homepage WHEN adapting them to the app THEN Homepage is the last hidden one`() {
+        val default =
+            BrowserMenuConfiguration.defaultSectionsInfo().getValue(BrowserMenuConfiguration.PAGE_CONTROLS_GROUP_ID)
+        val saved =
+            default.copy(
+                items = listOf(item("refresh"), item("back"), item("share")),
+                hiddenItems = listOf(item("forward")),
+            )
+
+        assertEquals(
+            saved.copy(hiddenItems = listOf(item("forward"), item("home"))),
             saved.reconciledWith(default, topLevelOnlyIds = emptySet()),
         )
     }

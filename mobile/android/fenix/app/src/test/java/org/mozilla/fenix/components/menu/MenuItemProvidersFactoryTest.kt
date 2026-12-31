@@ -36,6 +36,7 @@ import org.mozilla.fenix.browser.ShareMenuItemProvider
 import org.mozilla.fenix.browser.applinks.OpenInAppMenuItemProvider
 import org.mozilla.fenix.browser.applinks.OpenInFirefoxMenuItemProvider
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
+import org.mozilla.fenix.browser.menu.HomeMenuItemProvider
 import org.mozilla.fenix.browser.menu.MoreMenuItemsProvider
 import org.mozilla.fenix.browser.menu.MoveToNormalTabsMenuItemProvider
 import org.mozilla.fenix.browser.menu.NewPrivateTabMenuItemProvider
@@ -227,6 +228,7 @@ class MenuItemProvidersFactoryTest {
             FenixMenuItem.Passwords::class to PasswordsMenuItemProvider::class,
             FenixMenuItem.Forward::class to ForwardMenuItemProvider::class,
             FenixMenuItem.Share::class to ShareMenuItemProvider::class,
+            FenixMenuItem.Home::class to HomeMenuItemProvider::class,
             FenixMenuItem.Refresh::class to RefreshMenuItemProvider::class,
             FenixMenuItem.TabGroup::class to TabGroupMenuItemProvider::class,
         )

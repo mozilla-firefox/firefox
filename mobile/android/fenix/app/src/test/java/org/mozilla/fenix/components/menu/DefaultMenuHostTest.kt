@@ -47,6 +47,16 @@ class DefaultMenuHostTest {
         verify(exactly = 0) { navController.navigate(any<NavDirections>(), any<NavOptions>()) }
     }
 
+    @Test
+    fun `GIVEN options to navigate with WHEN navigating away from the menu THEN use only them`() {
+        val directions = NavGraphDirections.actionGlobalHome()
+        val navOptions = NavOptions.Builder().setPopUpTo(R.id.homeFragment, true).build()
+
+        host.navigate(directions, navOptions)
+
+        verify { navController.navigate(directions, optionsEq(navOptions)) }
+    }
+
     private fun navControllerShowing(destinationId: Int): NavController =
         mockk(relaxed = true) { every { currentDestination } returns mockk { every { id } returns destinationId } }
 

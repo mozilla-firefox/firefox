@@ -30,6 +30,7 @@ import org.mozilla.fenix.browser.ShareMenuItemProvider
 import org.mozilla.fenix.browser.applinks.OpenInAppMenuItemProvider
 import org.mozilla.fenix.browser.applinks.OpenInFirefoxMenuItemProvider
 import org.mozilla.fenix.browser.browsingmode.BrowsingModeManager
+import org.mozilla.fenix.browser.menu.HomeMenuItemProvider
 import org.mozilla.fenix.browser.menu.MoreMenuItemsProvider
 import org.mozilla.fenix.browser.menu.MoveToNormalTabsMenuItemProvider
 import org.mozilla.fenix.browser.menu.NewPrivateTabMenuItemProvider
@@ -231,6 +232,13 @@ class MenuItemProvidersFactory(
                     target = target,
                     goForward = useCases.sessionUseCases.goForward,
                     scope = menuViewScope,
+                )
+
+            FenixMenuItem.Home ->
+                HomeMenuItemProvider(
+                    target = target,
+                    fenixBrowserUseCases = useCases.fenixBrowserUseCases,
+                    settings = settings,
                 )
 
             FenixMenuItem.Share ->
