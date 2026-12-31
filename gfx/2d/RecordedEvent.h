@@ -27,10 +27,10 @@ const uint32_t kMagicInt = 0xc001feed;
 // loss of backwards compatibility. Old streams will not work in a player
 // using a newer major revision. And new streams will not work in a player
 // using an older major revision.
-const uint16_t kMajorRevision = 10;
+const uint16_t kMajorRevision = 11;
 // A change in minor revision means additions of new events. New streams will
 // not play in older players.
-const uint16_t kMinorRevision = 3;
+const uint16_t kMinorRevision = 0;
 
 struct ReferencePtr {
   ReferencePtr() : mLongPtr(0) {}
@@ -453,23 +453,45 @@ struct PatternStorageStreamFormat {
   }
 };
 
-// DrawOptions has padding, which is written as zeroes so that equal options
-// are always written as identical bytes.
+// DrawOptions is written as one byte, followed by the alpha if it isn't 1.
 template <class S>
 struct ElementStreamFormat<S, DrawOptions> {
+  static constexpr uint8_t kCompositionOpMask = 0x1f;
+  static constexpr uint8_t kAntialiasModeShift = 5;
+  static constexpr uint8_t kAntialiasModeMask = 0x3;
+  static constexpr uint8_t kHasAlpha = 0x80;
+  static_assert(uint8_t(CompositionOp::OP_COUNT) <= kCompositionOpMask);
+  static_assert(uint8_t(AntialiasMode::DEFAULT) <= kAntialiasModeMask);
+
   static void Write(S& aStream, const DrawOptions& aElement) {
-    char bytes[sizeof(DrawOptions)] = {};
-    memcpy(bytes + offsetof(DrawOptions, mAlpha), &aElement.mAlpha,
-           sizeof(aElement.mAlpha));
-    memcpy(bytes + offsetof(DrawOptions, mCompositionOp),
-           &aElement.mCompositionOp, sizeof(aElement.mCompositionOp));
-    memcpy(bytes + offsetof(DrawOptions, mAntialiasMode),
-           &aElement.mAntialiasMode, sizeof(aElement.mAntialiasMode));
-    aStream.write(bytes, sizeof(bytes));
+    MOZ_ASSERT(uint8_t(aElement.mCompositionOp) <= kCompositionOpMask);
+    MOZ_ASSERT(uint8_t(aElement.mAntialiasMode) <= kAntialiasModeMask);
+    const bool hasAlpha = aElement.mAlpha != 1.0f;
+    const uint8_t packed =
+        uint8_t((uint8_t(aElement.mCompositionOp) & kCompositionOpMask) |
+                (uint8_t(aElement.mAntialiasMode) & kAntialiasModeMask)
+                    << kAntialiasModeShift |
+                (hasAlpha ? kHasAlpha : 0));
+    WriteElement(aStream, packed);
+    if (hasAlpha) {
+      WriteElement(aStream, aElement.mAlpha);
+    }
   }
 
   [[nodiscard]] static bool Read(S& aStream, DrawOptions& aElement) {
-    return aStream.read(reinterpret_cast<char*>(&aElement), sizeof(aElement));
+    uint8_t packed = 0;
+    if (!ElementStreamFormat<S, uint8_t>::Read(aStream, packed)) {
+      return false;
+    }
+    Float alpha = 1.0f;
+    if ((packed & kHasAlpha) &&
+        !ElementStreamFormat<S, Float>::Read(aStream, alpha)) {
+      return false;
+    }
+    aElement = DrawOptions(
+        alpha, CompositionOp(packed & kCompositionOpMask),
+        AntialiasMode((packed >> kAntialiasModeShift) & kAntialiasModeMask));
+    return true;
   }
 };
 

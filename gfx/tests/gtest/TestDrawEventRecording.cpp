@@ -170,3 +170,33 @@ TEST(Moz2D, RecordingWritesZeroedPadding)
   EXPECT_EQ(memcmp(dirtyStream.mData, cleanStream.mData, dirtyStream.mLength),
             0);
 }
+
+TEST(Moz2D, RecordingKeepsDrawOptions)
+{
+  const struct {
+    DrawOptions mOptions;
+    size_t mSize;
+  } tests[] = {
+      {DrawOptions(), 1},
+      {DrawOptions(1.0f, CompositionOp::OP_CLEAR, AntialiasMode::NONE), 1},
+      {DrawOptions(1.0f, CompositionOp::OP_DARKEN, AntialiasMode::GRAY), 1},
+      {DrawOptions(1.0f, CompositionOp::OP_LUMINOSITY, AntialiasMode::SUBPIXEL),
+       1},
+      {DrawOptions(0.5f), 5},
+      {DrawOptions(0.0f, CompositionOp::OP_CLEAR, AntialiasMode::NONE), 5},
+      {DrawOptions(0.5f, CompositionOp::OP_LUMINOSITY, AntialiasMode::DEFAULT),
+       5},
+  };
+  for (const auto& test : tests) {
+    MemStream stream;
+    WriteElement(stream, test.mOptions);
+    EXPECT_EQ(stream.mLength, test.mSize);
+    MemReader reader(stream.mData, stream.mLength);
+    DrawOptions options(0.25f, CompositionOp::OP_XOR);
+    ReadElement(reader, options);
+    EXPECT_TRUE(reader.good());
+    EXPECT_EQ(options.mAlpha, test.mOptions.mAlpha);
+    EXPECT_EQ(options.mCompositionOp, test.mOptions.mCompositionOp);
+    EXPECT_EQ(options.mAntialiasMode, test.mOptions.mAntialiasMode);
+  }
+}
