@@ -4797,12 +4797,14 @@ class BrowserToolbarMiddlewareTest {
         }
 
     @Test
-    fun `GIVEN no animation was shown before WHEN a page with blocked trackers finishes loading THEN the 48 hours start`() =
+    fun `GIVEN no animation was shown before WHEN one becomes visible THEN the 48 hours start`() =
         runTest(testDispatcher) {
             val browserStore = browserStoreWithTabs(protectedTab())
-            buildAnimationStore(browserStore)
-
+            val toolbarStore = buildAnimationStore(browserStore)
             loadPage(browserStore)
+            assertEquals(-1L, settings.trackersBlockedAnimationStartTime)
+
+            reportAnimationShown(toolbarStore)
 
             assertEquals(3.days.inWholeMilliseconds, settings.trackersBlockedAnimationStartTime)
         }

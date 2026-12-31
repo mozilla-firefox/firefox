@@ -1380,7 +1380,6 @@ class BrowserToolbarMiddleware(
         val isSameLoad = generation == loadGeneration && tab.id == tabId && !tab.content.loading
 
         if (count > 0 && isSameLoad && canShowTrackersBlockedAnimation(store, tab)) {
-            trackersBlockedAnimationPolicy.onAnimationShown()
             pendingTrackersBlockedAnimation = PendingTrackersBlockedAnimation(tabId, count, type)
             updateStartPageActions(store)
         }
@@ -1390,6 +1389,7 @@ class BrowserToolbarMiddleware(
         // The same animation plays again if the toolbar is recreated, for example to show a CFR.
         val animation = pendingTrackersBlockedAnimation?.takeUnless { it.isShown } ?: return
         pendingTrackersBlockedAnimation = animation.copy(isShown = true)
+        trackersBlockedAnimationPolicy.onAnimationShown()
 
         when (animation.type) {
             TrackersBlockedAnimationType.PILL -> TrackingProtection.trackersBlockedPillAnimationShown.record(NoExtras())
