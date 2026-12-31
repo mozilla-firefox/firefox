@@ -19,20 +19,6 @@
  */
 
 function resizeChromeWindowTo(width, height) {
-  const initialWidth = window.outerWidth;
-  const initialHeight = window.outerHeight;
-
-  registerCleanupFunction(async () => {
-    if (
-      window.outerWidth !== initialWidth ||
-      window.outerHeight !== initialHeight
-    ) {
-      const resized = BrowserTestUtils.waitForEvent(window, "resize", false);
-      window.resizeTo(initialWidth, initialHeight);
-      await resized;
-    }
-  });
-
   if (window.outerWidth !== width || window.outerHeight !== height) {
     const resized = BrowserTestUtils.waitForEvent(window, "resize", false);
     window.resizeTo(width, height);
@@ -40,6 +26,8 @@ function resizeChromeWindowTo(width, height) {
   }
   return Promise.resolve();
 }
+
+BrowserTestUtils.restoreWindowOnCleanup(registerCleanupFunction, window);
 
 function layoutPrefs(variant) {
   return [
