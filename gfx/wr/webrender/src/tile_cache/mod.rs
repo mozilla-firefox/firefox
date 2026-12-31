@@ -803,6 +803,82 @@ struct YuvSurfaceStability {
     seen_this_frame: bool,
 }
 
+/// The rounded-rect clip of a primitive in device space, if it is the only clip
+/// of the primitive and a compositor can apply it to a surface.
+fn prim_rounded_clip_for_compositor(
+    prim_clip_chain: &ClipChainInstance,
+    frame_context: &FrameVisibilityContext,
+    dl_stores: &DlStores,
+    clip_store: &ClipStore,
+) -> Option<(DeviceRect, BorderRadius)> {
+    if prim_clip_chain.clips_range.count != 1 {
+        return None;
+    }
+
+    let clip_instance = clip_store.get_instance_from_range(&prim_clip_chain.clips_range, 0);
+    let clip_node = &dl_stores.clips[clip_instance.handle];
+
+    let radius = match clip_node.item.kind {
+        ClipItemKind::RoundedRectangle { ref radius, mode: ClipMode::Clip, .. } => radius,
+        _ => return None,
+    };
+
+    // Compositor rounded clips only support the default round corner shape.
+    // Other shapes require a WebRender clip mask.
+    if !radius.shapes_all_round() {
+        return None;
+    }
+
+    let size = clip_instance.clip_rect.size();
+    let radius = clamped_radius(radius, size);
+    let max_corner_width = radius.top_left.width
+                                .max(radius.bottom_left.width)
+                                .max(radius.top_right.width)
+                                .max(radius.bottom_right.width);
+    let max_corner_height = radius.top_left.height
+                                .max(radius.bottom_left.height)
+                                .max(radius.top_right.height)
+                                .max(radius.bottom_right.height);
+
+    if max_corner_width > 0.5 * size.width ||
+        max_corner_height > 0.5 * size.height {
+        return None;
+    }
+
+    // The compositor clip is mapped to device space with a 2d scale and offset,
+    // which isn't possible if the clip is in a different coordinate system than
+    // the root.
+    let map = ClipSpaceConversion::new(
+        frame_context.root_spatial_node_index,
+        clip_instance.spatial_node_index,
+        frame_context.root_spatial_node_index,
+        frame_context.spatial_tree,
+    );
+
+    match map {
+        ClipSpaceConversion::Local => {
+            Some((clip_instance.clip_rect.cast_unit(), radius))
+        }
+        ClipSpaceConversion::ScaleOffset(scale_offset) => {
+            Some((
+                scale_offset.map_rect(&clip_instance.clip_rect),
+                BorderRadius {
+                    top_left: scale_offset.map_size(&radius.top_left),
+                    top_right: scale_offset.map_size(&radius.top_right),
+                    bottom_left: scale_offset.map_size(&radius.bottom_left),
+                    bottom_right: scale_offset.map_size(&radius.bottom_right),
+                    shape_top_left: radius.shape_top_left,
+                    shape_top_right: radius.shape_top_right,
+                    shape_bottom_left: radius.shape_bottom_left,
+                    shape_bottom_right: radius.shape_bottom_right,
+                },
+            ))
+        }
+        ClipSpaceConversion::Transform(..) |
+        ClipSpaceConversion::Indeterminate => None,
+    }
+}
+
 /// Represents a cache of tiles that make up a picture primitives.
 pub struct TileCacheInstance {
     // The current debug flags for the system.
@@ -1765,52 +1841,10 @@ impl TileCacheInstance {
                 // If a complex clip is being applied to this primitive, it can't be
                 // promoted directly to a compositor surface.
                 if prim_clip_chain.needs_mask {
-                    let mut is_supported_rounded_rect = false;
-                    if composite_state.compositor_kind.supports_rounded_clip_promotion() {
-                        if prim_clip_chain.clips_range.count == 1 && self.compositor_clip.is_none() {
-                            let clip_instance = clip_store.get_instance_from_range(&prim_clip_chain.clips_range, 0);
-                            let clip_node = &dl_stores.clips[clip_instance.handle];
-
-                            if let ClipItemKind::RoundedRectangle { ref radius, mode: ClipMode::Clip, .. } = clip_node.item.kind {
-                                // Compositor rounded clips only support the default round
-                                // corner shape. Other shapes require a WebRender clip mask.
-                                if !radius.shapes_all_round() {
-                                    return Err(OverlayNeedsMask);
-                                }
-
-                                // The compositor clip is mapped to device space with a 2d
-                                // scale and offset, which isn't possible if the clip is in
-                                // a different coordinate system than the root.
-                                let map = ClipSpaceConversion::new(
-                                    frame_context.root_spatial_node_index,
-                                    clip_instance.spatial_node_index,
-                                    frame_context.root_spatial_node_index,
-                                    frame_context.spatial_tree,
-                                );
-                                if !matches!(map, ClipSpaceConversion::Local | ClipSpaceConversion::ScaleOffset(..)) {
-                                    return Err(OverlayNeedsMask);
-                                }
-
-                                let size = clip_instance.clip_rect.size();
-                                let radius = clamped_radius(radius, size);
-                                let max_corner_width = radius.top_left.width
-                                                            .max(radius.bottom_left.width)
-                                                            .max(radius.top_right.width)
-                                                            .max(radius.bottom_right.width);
-                                let max_corner_height = radius.top_left.height
-                                                            .max(radius.bottom_left.height)
-                                                            .max(radius.top_right.height)
-                                                            .max(radius.bottom_right.height);
-
-                                if max_corner_width <= 0.5 * size.width &&
-                                    max_corner_height <= 0.5 * size.height {
-                                    is_supported_rounded_rect = true;
-                                }
-                            }
-                        }
-                    }
-
-                    if !is_supported_rounded_rect {
+                    if !composite_state.compositor_kind.supports_rounded_clip_promotion() ||
+                        self.compositor_clip.is_some() ||
+                        prim_rounded_clip_for_compositor(prim_clip_chain, frame_context, dl_stores, clip_store).is_none()
+                    {
                         return Err(OverlayNeedsMask);
                     }
                 }
@@ -2131,57 +2165,16 @@ impl TileCacheInstance {
 
         if surface_kind == CompositorSurfaceKind::Overlay &&
             prim_clip_chain.needs_mask {
-            assert!(prim_clip_chain.clips_range.count == 1);
             assert!(self.compositor_clip.is_none());
 
-            let clip_instance = clip_store.get_instance_from_range(&prim_clip_chain.clips_range, 0);
-            let clip_node = &dl_stores.clips[clip_instance.handle];
-            if let ClipItemKind::RoundedRectangle { radius, mode: ClipMode::Clip, .. } = clip_node.item.kind {
-                let radius = clamped_radius(&radius, clip_instance.clip_rect.size());
+            let (rect, radius) = prim_rounded_clip_for_compositor(
+                prim_clip_chain,
+                frame_context,
+                dl_stores,
+                clip_store,
+            ).expect("bug: overlay promoted with an unsupported clip");
 
-                // Map the clip in to device space. can_promote_to_surface only
-                // accepts clips in the root coord system, so only a 2d
-                // axis-aligned transform can apply. For example, in the case
-                // of a pinch-zoom effect.
-                let map = ClipSpaceConversion::new(
-                    frame_context.root_spatial_node_index,
-                    clip_instance.spatial_node_index,
-                    frame_context.root_spatial_node_index,
-                    frame_context.spatial_tree,
-                );
-
-                let (rect, radius) = match map {
-                    ClipSpaceConversion::Local => {
-                        (clip_instance.clip_rect.cast_unit(), radius)
-                    }
-                    ClipSpaceConversion::ScaleOffset(scale_offset) => {
-                        (
-                            scale_offset.map_rect(&clip_instance.clip_rect),
-                            BorderRadius {
-                                top_left: scale_offset.map_size(&radius.top_left),
-                                top_right: scale_offset.map_size(&radius.top_right),
-                                bottom_left: scale_offset.map_size(&radius.bottom_left),
-                                bottom_right: scale_offset.map_size(&radius.bottom_right),
-                                shape_top_left: radius.shape_top_left,
-                                shape_top_right: radius.shape_top_right,
-                                shape_bottom_left: radius.shape_bottom_left,
-                                shape_bottom_right: radius.shape_bottom_right,
-                            },
-                        )
-                    }
-                    ClipSpaceConversion::Transform(..) |
-                    ClipSpaceConversion::Indeterminate => {
-                        unreachable!();
-                    }
-                };
-
-                compositor_clip_index = Some(composite_state.register_clip(
-                    rect,
-                    radius,
-                ));
-            } else {
-                unreachable!();
-            }
+            compositor_clip_index = Some(composite_state.register_clip(rect, radius));
         }
 
         if surface_size.width >= MAX_COMPOSITOR_SURFACES_SIZE ||
