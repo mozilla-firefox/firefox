@@ -161,7 +161,8 @@ impl<'a> BufReader<'a> {
 /// { data[..], index[..], offset in the stream of the index array }
 ///
 /// An 'item' has 'data' and 'extra_data'
-///  - In our case the 'data' is the stream produced by DrawTargetRecording
+///  - In our case the 'data' is the stream of events produced by
+///    DrawTargetRecording, which is empty if the item draws nothing,
 ///    and the 'extra_data' includes things like webrender font keys
 ///
 /// The index is an array of entries of the following form:

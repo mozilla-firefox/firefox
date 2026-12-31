@@ -108,7 +108,7 @@ class DrawEventRecorderPrivate : public DrawEventRecorder {
     mStoredObjects.Clear();
     mStoredFontData.Clear();
     mScaledFonts.clear();
-    mCurrentDT = nullptr;
+    mCurrentDT = mImplicitDT;
   }
 
   template <class S>
@@ -132,8 +132,22 @@ class DrawEventRecorderPrivate : public DrawEventRecorder {
 
   void SetDrawTarget(ReferencePtr aDT);
 
+  /**
+   * Sets the DrawTarget that is current at the start of each item, without
+   * being created by the recording. It is recorded as a null reference.
+   */
+  void SetImplicitDrawTarget(ReferencePtr aDT) {
+    NS_ASSERT_OWNINGTHREAD(DrawEventRecorderPrivate);
+    MOZ_ASSERT(!mImplicitDT);
+    mImplicitDT = aDT;
+    mCurrentDT = aDT;
+  }
+
   void ClearDrawTarget(const DrawTargetRecording* aDT) {
     ReferencePtr dt = aDT;
+    if (mImplicitDT == dt) {
+      mImplicitDT = nullptr;
+    }
     if (mCurrentDT == dt) {
       mCurrentDT = nullptr;
     }
@@ -312,6 +326,7 @@ class DrawEventRecorderPrivate : public DrawEventRecorder {
   nsTHashMap<void*, ThreadSafeWeakPtr<SourceSurface>> mStoredSurfaces;
 
   ReferencePtr mCurrentDT;
+  ReferencePtr mImplicitDT;
   ExternalSurfacesHolder mExternalSurfaces;
   ExternalImagesHolder mExternalImages;
   bool mExternalFonts;

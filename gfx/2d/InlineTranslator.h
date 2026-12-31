@@ -17,6 +17,7 @@ namespace gfx {
 using gfx::DrawTarget;
 using gfx::FilterNode;
 using gfx::GradientStops;
+using gfx::MemReader;
 using gfx::NativeFontResource;
 using gfx::Path;
 using gfx::ReferencePtr;
@@ -31,6 +32,11 @@ class InlineTranslator : public Translator {
   explicit InlineTranslator(DrawTarget* aDT, void* aFontContext = nullptr);
 
   bool TranslateRecording(char*, size_t len);
+
+  /**
+   * Translates the events of a recording, after its header.
+   */
+  bool TranslateEvents(MemReader& aReader);
 
   void SetExternalSurfaces(
       nsRefPtrHashtable<nsUint64HashKey, SourceSurface>* aExternalSurfaces) {

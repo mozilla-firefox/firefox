@@ -24,6 +24,16 @@ void WebRenderDrawEventRecorder::StoreSourceSurfaceRecording(
   StoreExternalSurfaceRecording(aSurface, wr::AsUint64(extId));
 }
 
+bool WebRenderTranslator::TranslateItem(const char* aData, size_t aLength) {
+  AddDrawTarget(ReferencePtr(), mBaseDT);
+  SetCurrentDrawTarget(ReferencePtr());
+  // Merging can place any item before this one, so its transform is unknown.
+  mBaseDT->SetTransform(GetReferenceDrawTargetTransform());
+
+  gfx::MemReader reader(aData, aLength);
+  return TranslateEvents(reader);
+}
+
 already_AddRefed<SourceSurface> WebRenderTranslator::LookupExternalSurface(
     uint64_t aKey) {
   return SharedSurfacesParent::GetForIdNamespace(mIdNamespace,

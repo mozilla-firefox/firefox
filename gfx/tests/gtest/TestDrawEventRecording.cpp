@@ -18,6 +18,7 @@
 #include "mozilla/gfx/DrawEventRecorder.h"
 #include "mozilla/gfx/Filters.h"
 #include "mozilla/gfx/InlineTranslator.h"
+#include "mozilla/layers/WebRenderDrawEventRecorder.h"
 
 using namespace mozilla;
 using namespace mozilla::gfx;
@@ -374,4 +375,86 @@ TEST(Moz2D, RecordedPathTransforms)
   }
   // Curves may be flattened slightly differently.
   EXPECT_LE(maxDifference, 8);
+}
+
+TEST(Moz2D, BlobItemsReplayInAnyOrder)
+{
+  gfxPlatform::GetPlatform();
+  using mozilla::layers::WebRenderDrawEventRecorder;
+  using mozilla::layers::WebRenderTranslator;
+
+  const IntRect bounds(IntPoint(), kSize);
+  const ColorPattern red(DeviceColor(1, 0, 0));
+  const ColorPattern green(DeviceColor(0, 1, 0));
+  const ColorPattern blue(DeviceColor(0, 0, 1));
+  const Rect rect(0, 0, 8, 8);
+  const Matrix translation = Matrix::Translation(16, 0);
+
+  // Paints four items that don't overlap. The third one draws nothing.
+  auto paint = [&](DrawTarget* aDT) {
+    aDT->FillRect(rect, red);
+    aDT->FlushItem(bounds);
+
+    // The transform stays in place for the next items.
+    aDT->SetTransform(translation);
+    aDT->FillRect(rect, green);
+    aDT->FlushItem(bounds);
+
+    aDT->FlushItem(bounds);
+
+    aDT->PushClipRect(Rect(0, 16, 32, 32));
+    RefPtr<DrawTarget> similar =
+        aDT->CreateSimilarDrawTarget(IntSize(8, 8), SurfaceFormat::B8G8R8A8);
+    similar->FillRect(rect, blue);
+    RefPtr<SourceSurface> snapshot = similar->Snapshot();
+    aDT->DrawSurface(snapshot, Rect(0, 16, 8, 8), rect);
+    aDT->PopClip();
+    snapshot = nullptr;
+    similar = nullptr;
+    aDT->FlushItem(bounds);
+  };
+
+  RefPtr<DrawTarget> referenceDT = Factory::CreateDrawTarget(
+      BackendType::SKIA, IntSize(1, 1), SurfaceFormat::B8G8R8A8);
+  std::vector<size_t> ends;
+  RefPtr<WebRenderDrawEventRecorder> recorder =
+      MakeAndAddRef<WebRenderDrawEventRecorder>(
+          [&](MemStream& aStream, std::vector<RefPtr<ScaledFont>>&) {
+            ends.push_back(aStream.mLength);
+          });
+  RefPtr<DrawTarget> recordingDT =
+      Factory::CreateRecordingDrawTarget(recorder, referenceDT, bounds);
+  paint(recordingDT);
+  ASSERT_EQ(ends.size(), 4u);
+  EXPECT_EQ(ends[1], ends[2]);
+
+  auto pixels = [](DrawTarget* aDT) {
+    RefPtr<SourceSurface> snapshot = aDT->Snapshot();
+    RefPtr<DataSourceSurface> data = snapshot->GetDataSurface();
+    DataSourceSurface::ScopedMap map(data, DataSourceSurface::READ);
+    std::vector<uint8_t> result;
+    for (int32_t y = 0; y < kSize.height; y++) {
+      const uint8_t* row = map.GetData() + y * map.GetStride();
+      result.insert(result.end(), row, row + kSize.width * 4);
+    }
+    return result;
+  };
+
+  RefPtr<DrawTarget> expectedDT = Factory::CreateDrawTarget(
+      BackendType::SKIA, kSize, SurfaceFormat::B8G8R8A8);
+  paint(expectedDT);
+
+  for (bool reverse : {false, true}) {
+    RefPtr<DrawTarget> dt = Factory::CreateDrawTarget(BackendType::SKIA, kSize,
+                                                      SurfaceFormat::B8G8R8A8);
+    for (size_t i = 0; i < ends.size(); i++) {
+      const size_t item = reverse ? ends.size() - 1 - i : i;
+      const size_t begin = item ? ends[item - 1] : 0;
+      WebRenderTranslator translator(dt, wr::IdNamespace{0});
+      EXPECT_TRUE(translator.TranslateItem(
+          recorder->mOutputStream.mData + begin, ends[item] - begin))
+          << translator.GetError();
+    }
+    EXPECT_EQ(pixels(dt), pixels(expectedDT));
+  }
 }
