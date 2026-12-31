@@ -1945,17 +1945,48 @@ web_notification_permission:
     type: event
     description: >
       Recorded when the user revokes notification permission via the
-      preferences/settings panel
+      preferences/settings panel. The Notifications page records it on each
+      Remove, not on Save as the permissions dialog does, so expect more events
+      for the same behavior. A Remove also records center_permission_changed,
+      so don't sum the two.
     extra_keys:
       site_category:
         description: Category of the site whose notification permission was revoked
         type: string
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1998053
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2073605
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1998053
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2073605
     notification_emails:
       - jhan@mozilla.com
+    expires: never
+
+  center_permission_changed:
+    type: event
+    description: >
+      Recorded when the user changes or removes a site's notification
+      permission on the Notifications settings page. Where closed-browser
+      delivery is unavailable, Allow is recorded as always. A removal also
+      records permission_revoked_preferences, so don't sum the two.
+    extra_keys:
+      previous_state:
+        description: The state before (always, when_open, never)
+        type: string
+      new_state:
+        description: The state after (always, when_open, never, removed)
+        type: string
+      site_category:
+        description: Category of the site whose permission changed
+        type: string
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2073605
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2073605
+    notification_emails:
+      - jhan@mozilla.com
+      - halemu@mozilla.com
     expires: never
 
 privacy.reduced_page_protection:

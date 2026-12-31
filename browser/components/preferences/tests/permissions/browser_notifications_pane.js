@@ -136,6 +136,10 @@ add_task(async function test_hidden_without_pref() {
     entry.closest("setting-group").hasAttribute("data-hidden-by-setting-group"),
     "Its card is hidden too, so the shipped page is unchanged"
   );
+  ok(
+    !getSettingControl("notificationSettingsButton", win).hidden,
+    "The legacy row is shown"
+  );
 
   BrowserTestUtils.removeTab(tab);
 
@@ -176,8 +180,8 @@ add_task(async function test_entry_card_and_deep_link() {
     "Subtitle counts only origins with an allowed or blocked decision"
   );
   ok(
-    !getSettingControl("notificationSettingsButton", win).hidden,
-    "The legacy row stays until bug 2073605, so permissions can still be removed"
+    getSettingControl("notificationSettingsButton", win).hidden,
+    "The entry row replaces the legacy row"
   );
 
   let paneShown = waitForPaneChange("notifications", win);
@@ -458,6 +462,7 @@ add_task(
     });
     let origin = "https://beta.example.com";
     let { tab, control } = await openNotificationsPane();
+    Services.fog.testResetFOG();
 
     Assert.deepEqual(
       getOptionL10nIds(getRow(control, origin)),
@@ -495,6 +500,11 @@ add_task(
       Services.perms.UNKNOWN_ACTION,
       "Always: closed delivery cleared"
     );
+
+    let events =
+      Glean.webNotificationPermission.centerPermissionChanged.testGetValue();
+    is(events[0].extra.new_state, "when_open", "Switching to When open");
+    is(events[1].extra.previous_state, "when_open", "Switching away from it");
 
     BrowserTestUtils.removeTab(tab);
     await SpecialPowers.popPrefEnv();
@@ -540,6 +550,85 @@ add_task(async function test_when_open_kept_while_not_offered() {
   }
 
   PermissionTestUtils.remove(origin, CLOSED_DELIVERY_PERMISSION);
+});
+
+add_task(async function test_telemetry_change_state() {
+  let categories = JSON.stringify({ "example.com": "social" });
+  await SpecialPowers.pushPrefEnv({
+    set: [["toolkit.telemetry.site_categories", categories]],
+  });
+  let origin = "https://beta.example.com";
+  let { tab, control } = await openNotificationsPane();
+  Services.fog.testResetFOG();
+
+  await chooseState(control, origin, "never");
+
+  let events =
+    Glean.webNotificationPermission.centerPermissionChanged.testGetValue();
+  is(events.length, 1, "One change is recorded");
+  is(events[0].extra.previous_state, "always", "Old state");
+  is(events[0].extra.new_state, "never", "New state");
+  is(events[0].extra.site_category, "social", "Site category");
+
+  let revoked =
+    Glean.webNotificationPermission.permissionRevokedPreferences.testGetValue();
+  ok(!revoked, "A change is not a revocation");
+
+  BrowserTestUtils.removeTab(tab);
+  restoreSites();
+  await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function test_telemetry_remove() {
+  let categories = JSON.stringify({ "example.com": "social" });
+  await SpecialPowers.pushPrefEnv({
+    set: [["toolkit.telemetry.site_categories", categories]],
+  });
+  let origin = "https://beta.example.com";
+  let { tab, control } = await openNotificationsPane();
+  Services.fog.testResetFOG();
+
+  getRemoveButton(control, origin).click();
+  await TestUtils.waitForCondition(() => !getRow(control, origin));
+
+  let events =
+    Glean.webNotificationPermission.centerPermissionChanged.testGetValue();
+  is(events.length, 1, "One change is recorded");
+  is(events[0].extra.previous_state, "always", "Old state");
+  is(events[0].extra.new_state, "removed", "New state");
+  is(events[0].extra.site_category, "social", "Site category");
+
+  let revoked =
+    Glean.webNotificationPermission.permissionRevokedPreferences.testGetValue();
+  is(revoked.length, 1, "One revocation is recorded");
+  is(revoked[0].extra.site_category, "social", "Revoked site category");
+
+  BrowserTestUtils.removeTab(tab);
+  restoreSites();
+  await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function test_change_after_removal() {
+  let origin = "https://beta.example.com";
+  let { tab, win, control } = await openNotificationsPane();
+  let select = getSelect(control, origin);
+  Services.fog.testResetFOG();
+
+  removePermission(origin);
+  select.value = "never";
+  select.dispatchEvent(new win.Event("change", { bubbles: true }));
+
+  is(
+    stored(origin, NOTIFICATION_PERMISSION),
+    Services.perms.DENY_ACTION,
+    "The change is still saved"
+  );
+  let events =
+    Glean.webNotificationPermission.centerPermissionChanged.testGetValue();
+  ok(!events, "Nothing is recorded without a previous state");
+
+  BrowserTestUtils.removeTab(tab);
+  restoreSites();
 });
 
 add_task(async function test_remove() {
@@ -875,6 +964,16 @@ add_task(async function test_policy_locked_row() {
     others.every(row => !row.querySelector("moz-select").disabled),
     "Other rows stay enabled"
   );
+
+  Services.fog.testResetFOG();
+  getSelect(control, origin).dispatchEvent(
+    new win.Event("change", { bubbles: true })
+  );
+  getRemoveButton(control, origin).click();
+
+  let events =
+    Glean.webNotificationPermission.centerPermissionChanged.testGetValue();
+  ok(!events, "A policy row records nothing");
 
   BrowserTestUtils.removeTab(tab);
   Services.perms.removeAll();

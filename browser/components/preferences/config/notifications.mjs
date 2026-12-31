@@ -26,6 +26,23 @@ const CLOSED_DELIVERY_ID = "closedBrowserNotifications";
 const CLOSED_DELIVERY_ENABLED_PREF =
   "app.backgroundNotifications.helper.enabled";
 
+const lazy = {};
+
+ChromeUtils.defineLazyGetter(lazy, "siteCategory", function () {
+  return Cc["@mozilla.org/site-category;1"].getService(Ci.nsISiteCategory);
+});
+
+/**
+ * @param {string} siteOrigin
+ * @returns {string} The site's category, such as "social". Telemetry sends this
+ *   instead of the site's address.
+ */
+function siteCategoryFor(siteOrigin) {
+  let principal =
+    Services.scriptSecurityManager.createContentPrincipalFromOrigin(siteOrigin);
+  return lazy.siteCategory.getCategory(principal);
+}
+
 /**
  * Case- and diacritic-insensitive, so searching "uber" matches "über.example".
  *
@@ -313,8 +330,23 @@ Preferences.addSetting(
         document.getElementById(FILTER_ID).focus();
       }
 
-      removeNotificationSite(button.getAttribute("value"));
+      let siteOrigin = button.getAttribute("value");
+      let site = this.sites.find(entry => entry.origin == siteOrigin);
+      removeNotificationSite(siteOrigin);
       announce("notifications-announce-removed", button.dataset.site);
+      if (!site) {
+        return;
+      }
+
+      let category = siteCategoryFor(siteOrigin);
+      Glean.webNotificationPermission.centerPermissionChanged.record({
+        previous_state: site.state,
+        new_state: "removed",
+        site_category: category,
+      });
+      Glean.webNotificationPermission.permissionRevokedPreferences.record({
+        site_category: category,
+      });
     }
 
     setup() {
@@ -369,9 +401,20 @@ Preferences.addSetting(
       if (select.disabled) {
         return;
       }
+      let siteOrigin = select.dataset.origin;
       let state = select.value;
-      setNotificationState(select.dataset.origin, state);
+      let site = this.sites.find(entry => entry.origin == siteOrigin);
+      setNotificationState(siteOrigin, state);
       announce(announcementL10nId(state), select.dataset.site);
+      if (!site) {
+        return;
+      }
+
+      Glean.webNotificationPermission.centerPermissionChanged.record({
+        previous_state: site.state,
+        new_state: state,
+        site_category: siteCategoryFor(siteOrigin),
+      });
     };
   }
 );

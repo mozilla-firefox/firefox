@@ -189,6 +189,7 @@ Preferences.addSetting({
  */
 Preferences.addSetting({
   id: "notificationSettingsButton",
+  visible: () => !lazy.notificationsSectionEnabled,
   onUserClick: () =>
     showPermissionExceptions({
       permissionType: "desktop-notification",
