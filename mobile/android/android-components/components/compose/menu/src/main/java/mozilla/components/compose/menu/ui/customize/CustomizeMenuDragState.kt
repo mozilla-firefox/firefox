@@ -158,7 +158,11 @@ internal fun <T : HideableListItems> rememberHideableListDragState(
             }
         }
 
-    DropIndicationHaptics(interactionState, items, dropTarget)
+    DropIndicationHaptics(
+        items = items,
+        draggedKey = { interactionState.draggedItem.key },
+        dropTarget = { dropTarget.value },
+    )
 
     val currentOnAttemptedHide by rememberUpdatedState(onAttemptedHide)
     val draggedMandatoryKey by
