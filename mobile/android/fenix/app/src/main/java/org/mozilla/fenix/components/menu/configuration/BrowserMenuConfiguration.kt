@@ -289,6 +289,7 @@ object BrowserMenuConfiguration {
                 presentationMode = Grid,
                 items = listOf(Back, Forward, Share, Refresh),
                 isSticky = true,
+                showTitles = false,
                 name = R.string.browser_menu_section_page_controls,
             )
         val rest =

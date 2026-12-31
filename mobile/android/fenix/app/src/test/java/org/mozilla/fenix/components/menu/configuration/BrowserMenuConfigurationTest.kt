@@ -312,12 +312,12 @@ class BrowserMenuConfigurationTest {
     }
 
     @Test
-    fun `WHEN checking the page controls section THEN it contains the navigation items in Grid mode and shows their titles`() {
+    fun `WHEN checking the page controls section THEN it contains the navigation items in Grid mode and hides their titles`() {
         val pageControlsSection = BrowserMenuConfiguration.allSections().first { it.id == PAGE_CONTROLS_GROUP_ID }
         assertEquals(Grid, pageControlsSection.presentationMode)
         assertEquals(listOf(Back, Forward, Share, Refresh), pageControlsSection.items)
         assertTrue(pageControlsSection.isSticky)
-        assertTrue(pageControlsSection.showTitles)
+        assertFalse(pageControlsSection.showTitles)
     }
 
     @Test

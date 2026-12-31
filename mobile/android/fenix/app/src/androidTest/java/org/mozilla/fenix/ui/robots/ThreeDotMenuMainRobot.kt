@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -799,7 +800,7 @@ class ThreeDotMenuMainRobot(private val composeTestRule: ComposeTestRule) {
                         "clickRefreshButton: Waiting for $waitingTimeLong until the \"Stop\" button does not exist",
                     )
                     composeTestRule.waitUntilDoesNotExist(
-                        mainMenuItem(getStringResource(R.string.browser_menu_stop)),
+                        pageControl(getStringResource(R.string.browser_menu_stop)),
                         waitingTimeLong,
                     )
                     Log.i(
@@ -808,7 +809,7 @@ class ThreeDotMenuMainRobot(private val composeTestRule: ComposeTestRule) {
                     )
                     Log.i(TAG, "clickRefreshButton: Waiting for $waitingTime until the \"Refresh\" button exists")
                     composeTestRule.waitUntilAtLeastOneExists(
-                        mainMenuItem(getStringResource(R.string.browser_menu_refresh)),
+                        pageControl(getStringResource(R.string.browser_menu_refresh)),
                         waitingTime,
                     )
                     Log.i(TAG, "clickRefreshButton: Waited for $waitingTime until the \"Refresh\" button exists")
@@ -1092,13 +1093,19 @@ private fun mainMenuItem(text: String) = hasText(text).and(hasAnyAncestor(hasTes
 
 private fun ComposeTestRule.mainMenuItemButton(text: String) = onNode(mainMenuItem(text))
 
-private fun ComposeTestRule.backButton() = mainMenuItemButton(getStringResource(R.string.browser_menu_back))
+/** A page control of the main menu, excluding toolbar buttons with the same content description. */
+private fun pageControl(description: String) =
+    hasContentDescription(description).and(hasAnyAncestor(hasTestTag(MenuTestTag.MAIN_MENU)))
 
-private fun ComposeTestRule.forwardButton() = mainMenuItemButton(getStringResource(R.string.browser_menu_forward))
+private fun ComposeTestRule.pageControlButton(description: String) = onNode(pageControl(description))
 
-private fun ComposeTestRule.refreshButton() = mainMenuItemButton(getStringResource(R.string.browser_menu_refresh))
+private fun ComposeTestRule.backButton() = pageControlButton(getStringResource(R.string.browser_menu_back))
 
-private fun ComposeTestRule.shareButton() = mainMenuItemButton(getStringResource(R.string.browser_menu_share))
+private fun ComposeTestRule.forwardButton() = pageControlButton(getStringResource(R.string.browser_menu_forward))
+
+private fun ComposeTestRule.refreshButton() = pageControlButton(getStringResource(R.string.browser_menu_refresh))
+
+private fun ComposeTestRule.shareButton() = pageControlButton(getStringResource(R.string.browser_menu_share))
 
 /** The menu items are in a lazy list, which only has nodes for the items scrolled into view. */
 private fun ComposeTestRule.scrollMainMenuTo(text: String) =

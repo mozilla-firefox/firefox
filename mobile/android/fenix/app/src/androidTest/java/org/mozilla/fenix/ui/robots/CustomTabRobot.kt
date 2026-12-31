@@ -9,6 +9,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -218,7 +219,7 @@ class CustomTabRobot(private val composeTestRule: ComposeTestRule) {
                 R.string.browser_menu_share,
             )
             .forEach { resId ->
-                val pageControl = mainMenuItem(getStringResource(resId))
+                val pageControl = pageControl(getStringResource(resId))
                 if (exist) {
                     composeTestRule.waitUntilAtLeastOneExists(pageControl, waitingTime)
                 } else {
@@ -507,10 +508,16 @@ private fun ComposeTestRule.bookmarkPageButton() =
 private fun ComposeTestRule.editBookmarkButton() =
     mainMenuItemButton(getStringResource(R.string.browser_menu_edit_bookmark))
 
-private fun ComposeTestRule.backButton() = mainMenuItemButton(getStringResource(R.string.browser_menu_back))
+/** A page control of the main menu, excluding toolbar buttons with the same content description. */
+private fun pageControl(description: String) =
+    hasContentDescription(description).and(hasAnyAncestor(hasTestTag(MenuTestTag.MAIN_MENU)))
 
-private fun ComposeTestRule.forwardButton() = mainMenuItemButton(getStringResource(R.string.browser_menu_forward))
+private fun ComposeTestRule.pageControlButton(description: String) = onNode(pageControl(description))
 
-private fun ComposeTestRule.refreshButton() = mainMenuItemButton(getStringResource(R.string.browser_menu_refresh))
+private fun ComposeTestRule.backButton() = pageControlButton(getStringResource(R.string.browser_menu_back))
 
-private fun ComposeTestRule.shareButton() = mainMenuItemButton(getStringResource(R.string.browser_menu_share))
+private fun ComposeTestRule.forwardButton() = pageControlButton(getStringResource(R.string.browser_menu_forward))
+
+private fun ComposeTestRule.refreshButton() = pageControlButton(getStringResource(R.string.browser_menu_refresh))
+
+private fun ComposeTestRule.shareButton() = pageControlButton(getStringResource(R.string.browser_menu_share))

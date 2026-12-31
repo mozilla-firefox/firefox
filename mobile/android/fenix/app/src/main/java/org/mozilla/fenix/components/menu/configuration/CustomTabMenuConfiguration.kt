@@ -37,6 +37,7 @@ object CustomTabMenuConfiguration {
                 presentationMode = Grid,
                 items = listOf(Back, Forward, Share, Refresh),
                 isSticky = true,
+                showTitles = false,
             )
         val rest =
             listOf(

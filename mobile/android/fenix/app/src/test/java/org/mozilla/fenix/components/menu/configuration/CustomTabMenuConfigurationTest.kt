@@ -5,6 +5,7 @@
 package org.mozilla.fenix.components.menu.configuration
 
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Test
 import org.mozilla.fenix.components.menu.configuration.CustomTabMenuConfiguration.PAGE_CONTROLS_GROUP_ID
@@ -46,7 +47,7 @@ class CustomTabMenuConfigurationTest {
     }
 
     @Test
-    fun `WHEN building the custom tab menu THEN the sticky page controls contain the navigation items in Grid mode and show their titles`() {
+    fun `WHEN building the custom tab menu THEN the sticky page controls contain the navigation items in Grid mode and hide their titles`() {
         listOf(true, false).forEach { isToolbarAtBottom ->
             val configuration =
                 CustomTabMenuConfiguration.sections(isToolbarAtBottom = isToolbarAtBottom, shouldShowExtensions = true)
@@ -55,7 +56,7 @@ class CustomTabMenuConfigurationTest {
             assertEquals(Grid, pageControlsSection.presentationMode)
             assertEquals(listOf(Back, Forward, Share, Refresh), pageControlsSection.items)
             assertTrue(pageControlsSection.isSticky)
-            assertTrue(pageControlsSection.showTitles)
+            assertFalse(pageControlsSection.showTitles)
             assertEquals(1, configuration.count { Bookmark in it.items })
         }
     }
