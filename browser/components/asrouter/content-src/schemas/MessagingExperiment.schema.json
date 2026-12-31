@@ -3369,6 +3369,10 @@
               "type": "number",
               "description": "The distance between the arrow and the corner of the parent box element in pixels. Defaults to 12px."
             },
+            "align_to_text_end": {
+              "type": "boolean",
+              "description": "If true, points the callout at the end of the anchor input's text instead of the input's edge. Requires panel_position, with an anchor_attachment on the right edge. LTR only: the position will be wrong in RTL layouts."
+            },
             "autofocus": {
               "type": "object",
               "description": "Allows you to force an element inside the callout to be focused when the callout is shown.",

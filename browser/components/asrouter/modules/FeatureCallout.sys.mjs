@@ -146,6 +146,8 @@ export class FeatureCallout {
       this.win.removeEventListener("resize", this);
       this._positionListenersRegistered = false;
     }
+    this._textEndObserver?.disconnect();
+    this._textEndObserver = null;
   }
 
   _addPanelConflictListeners() {
@@ -162,6 +164,66 @@ export class FeatureCallout {
       this.win.gURLBar.controller.removeListener(this);
       this._panelConflictListenersRegistered = false;
     }
+  }
+
+  /**
+   * Get the horizontal distance from the right edge of an input element to the
+   * end of its visible text, clamped to the input's bounds. Only supports LTR.
+   *
+   * @param {HTMLInputElement} input
+   * @returns {number | null} A negative or zero offset in pixels, or null if
+   *   the text can't be measured.
+   */
+  _getTextEndOffset(input) {
+    const textNode = input?.editor?.rootElement?.firstChild;
+    if (!textNode) {
+      return null;
+    }
+    const range = this.doc.createRange();
+    range.selectNodeContents(textNode);
+    const textRect = range.getBoundingClientRect();
+    const inputRect = input.getBoundingClientRect();
+    const textEnd = Math.min(
+      Math.max(textRect.right, inputRect.left),
+      inputRect.right
+    );
+    return textEnd - inputRect.right;
+  }
+
+  /**
+   * Get the position and offsets to open or move a panel callout with.
+   *
+   * @param {object} anchor An anchor with a panel_position
+   * @returns {{position: string, x: number, y: number}}
+   */
+  _getPanelPosition(anchor) {
+    const { panel_position_string, offset_x, offset_y } = anchor.panel_position;
+    // Some messages provide the offsets as strings.
+    let x = Number(offset_x ?? 0);
+    if (anchor.align_to_text_end) {
+      x += this._getTextEndOffset(anchor.element) ?? 0;
+    }
+    return { position: panel_position_string, x, y: Number(offset_y ?? 0) };
+  }
+
+  /**
+   * Keep a panel callout aligned to the end of its anchor's text. Panels follow
+   * their anchor's edge natively, but with a fixed offset, so the offset needs
+   * to be updated when the anchor's width changes.
+   *
+   * @param {MozPanel} panel
+   * @param {object} anchor An anchor with align_to_text_end
+   */
+  _observeTextEnd(panel, anchor) {
+    this._textEndObserver?.disconnect();
+    this._textEndObserver = new this.win.ResizeObserver(() => {
+      if (panel.state !== "open") {
+        return;
+      }
+      const { position, x, y } = this._getPanelPosition(anchor);
+      panel.moveToAnchor(anchor.element, position, x, y);
+    });
+    this._textEndObserver.observe(anchor.element);
   }
 
   /**
@@ -697,6 +759,13 @@ export class FeatureCallout {
    *   [open] style. Buttons do, for example. It's usually similar to :active.
    * @property {number} [arrow_width] The desired width of the arrow in a number
    *   of pixels. 33.94113 by default (this corresponds to 24px edges).
+   * @property {boolean} [align_to_text_end] For panel callouts anchored to an
+   *   input, shift the panel horizontally by the distance between the input's
+   *   right edge and the end of its text. LTR only: the position will be wrong
+   *   in RTL layouts, so messages using this should not target RTL locales.
+   *   Intended for use with an anchor_attachment on the right edge, e.g.
+   *   "rightcenter". Doesn't work with a callout_attachment of "topcenter" or
+   *   "bottomcenter", since panels ignore the horizontal offset for those.
    * @property {AutoFocusOptions} [autofocus] Options for the optional autofocus
    *   feature. Typically omitted, but if provided, an element inside the
    *   callout will be automatically focused when the callout appears.
@@ -2188,6 +2257,9 @@ export class FeatureCallout {
               this._positionCallout();
             } else {
               this._container.classList.remove("hidden");
+              if (anchor.align_to_text_end) {
+                this._observeTextEnd(this._container, anchor);
+              }
             }
           };
           if (
@@ -2213,17 +2285,15 @@ export class FeatureCallout {
               this.endTour();
               return;
             }
-            const {
-              panel_position_string: position,
-              offset_x: x,
-              offset_y: y,
-            } = anchor.panel_position;
             this._container.addEventListener("popupshown", onRender, {
               once: true,
             });
             this._container.addEventListener("popuphiding", this);
             this._addPanelConflictListeners();
-            this._container.openPopup(anchor.element, { position, x, y });
+            this._container.openPopup(
+              anchor.element,
+              this._getPanelPosition(anchor)
+            );
           }
         }
       });

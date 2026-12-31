@@ -219,6 +219,164 @@ add_task(async function panel_feature_callout_no_anchor_open_attr() {
   );
 });
 
+function getTextEndMessage(alignToTextEnd) {
+  let message = getTestMessage();
+  message.content.screens[0].anchors = [
+    {
+      selector: "#urlbar .urlbar-input",
+      no_open_on_anchor: true,
+      align_to_text_end: alignToTextEnd,
+      panel_position: {
+        anchor_attachment: "rightcenter",
+        callout_attachment: "topleft",
+        // Keep the panel from sliding when it overflows a small screen.
+        flip: "none",
+      },
+    },
+  ];
+  return message;
+}
+
+function getInputTextEnd(input) {
+  let range = input.ownerDocument.createRange();
+  range.selectNodeContents(input.editor.rootElement.firstChild);
+  return range.getBoundingClientRect().right;
+}
+
+/**
+ * Show a callout anchored to the address bar input, run a function while it's
+ * open, then dismiss it.
+ *
+ * @param {Window} win
+ * @param {boolean} alignToTextEnd The anchor's align_to_text_end value.
+ * @param {function(function(): number)} taskFn Passed a function that returns
+ *   the x position of the callout's left edge, relative to the window.
+ * @returns {Promise<any>} The return value of taskFn.
+ */
+async function withTextEndCallout(win, alignToTextEnd, taskFn) {
+  let message = getTextEndMessage(alignToTextEnd);
+  let { featureCallout, showing, closed } = await showFeatureCallout(
+    win.gBrowser.selectedBrowser,
+    message
+  );
+  await waitForCalloutScreen(win.document, message.content.screens[0].id);
+  let panel = featureCallout._container;
+  ok(showing && panel, "Feature callout should be showing");
+  await TestUtils.waitForCondition(
+    () => panel.state === "open",
+    "Callout panel should open"
+  );
+
+  let result = await taskFn(
+    () => panel.getOuterScreenRect().left - win.mozInnerScreenX
+  );
+
+  win.document.querySelector(calloutDismissSelector).click();
+  await closed;
+  await waitForCalloutRemoved(win.document);
+  return result;
+}
+
+// Offsets are truncated to whole pixels, and the panel is snapped to device
+// pixels, so positions can be slightly off.
+const TEXT_END_TOLERANCE = 2;
+
+// Test that align_to_text_end shifts the callout from the edge of the input to
+// the end of its text.
+add_task(async function panel_feature_callout_align_to_text_end() {
+  const win = await BrowserTestUtils.openNewBrowserWindow();
+  const input = win.gURLBar.inputField;
+  win.gURLBar.blur();
+  win.gURLBar.value = "example.com";
+
+  let expectedShift =
+    getInputTextEnd(input) - input.getBoundingClientRect().right;
+  Assert.less(
+    expectedShift,
+    -TEXT_END_TOLERANCE,
+    "Text should end before the input's right edge"
+  );
+
+  let edgeLeft = await withTextEndCallout(win, false, getLeft => getLeft());
+  let textLeft = await withTextEndCallout(win, true, getLeft => getLeft());
+  isfuzzy(
+    textLeft - edgeLeft,
+    expectedShift,
+    TEXT_END_TOLERANCE,
+    "Callout should be shifted to the end of the text"
+  );
+
+  await BrowserTestUtils.closeWindow(win);
+});
+
+// Test that the callout doesn't go past the edge of the input when the text
+// overflows it.
+add_task(async function panel_feature_callout_align_to_overflowing_text_end() {
+  const win = await BrowserTestUtils.openNewBrowserWindow();
+  const input = win.gURLBar.inputField;
+  win.gURLBar.blur();
+  win.gURLBar.value = `example.com/${"a".repeat(1000)}`;
+  Assert.greater(
+    input.scrollWidth,
+    input.clientWidth,
+    "Text should overflow the input"
+  );
+
+  let edgeLeft = await withTextEndCallout(win, false, getLeft => getLeft());
+  let textLeft = await withTextEndCallout(win, true, getLeft => getLeft());
+  isfuzzy(
+    textLeft,
+    edgeLeft,
+    TEXT_END_TOLERANCE,
+    "Callout should be clamped to the input's right edge"
+  );
+
+  await BrowserTestUtils.closeWindow(win);
+});
+
+// Test that the callout stays at the end of the text when the input's width
+// changes, e.g. because the window was resized.
+add_task(async function panel_feature_callout_text_end_follows_resize() {
+  const win = await BrowserTestUtils.openNewBrowserWindow();
+  const input = win.gURLBar.inputField;
+  win.gURLBar.blur();
+  win.gURLBar.value = "example.com";
+
+  await withTextEndCallout(win, true, async getLeft => {
+    let getGap = () => getLeft() - getInputTextEnd(input);
+    let startingGap = getGap();
+    let startingWidth = input.getBoundingClientRect().width;
+
+    for (let margin of ["100px", ""]) {
+      let previousWidth = input.getBoundingClientRect().width;
+      input.style.marginInlineEnd = margin;
+      Assert.notEqual(
+        input.getBoundingClientRect().width,
+        previousWidth,
+        "Input width should change"
+      );
+
+      // The panel follows the input's edge on its own. Let that happen first,
+      // so we don't measure the callout before it has moved.
+      await new Promise(resolve =>
+        win.requestAnimationFrame(() => win.requestAnimationFrame(resolve))
+      );
+      await TestUtils.waitForCondition(
+        () => Math.abs(getGap() - startingGap) <= TEXT_END_TOLERANCE,
+        "Callout should stay at the end of the text"
+      );
+    }
+
+    is(
+      input.getBoundingClientRect().width,
+      startingWidth,
+      "Input should be back to its starting width"
+    );
+  });
+
+  await BrowserTestUtils.closeWindow(win);
+});
+
 add_task(async function feature_callout_split_dismiss_button() {
   let message = getTestMessage();
   message.content.screens[0].content.secondary_button = {

@@ -274,6 +274,17 @@ interface FeatureCallout {
         // The desired distance between the arrow and the corner of the parent
         // box element. A number of pixels. Default is 12px.
         arrow_corner_distance?: number;
+        // For callouts anchored to an input, such as the address bar, point
+        // the callout at the end of the input's text instead of the input's
+        // edge. The callout is repositioned if the input's width changes, but
+        // not if its text changes. Requires panel_position, with an
+        // anchor_attachment on the right edge, e.g. "rightcenter". Doesn't
+        // work with a callout_attachment of "topcenter" or "bottomcenter".
+        //
+        // This only supports left-to-right layouts. The position will be
+        // wrong in RTL mode, so don't target RTL locales with messages that
+        // use this.
+        align_to_text_end?: boolean;
         // By default, callouts are not focused when they are shown. The user
         // must use a mouse or the F6 shortcut to interact with the callout.
         // This property allows you to force an element inside the callout to
