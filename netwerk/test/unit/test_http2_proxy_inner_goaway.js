@@ -25,8 +25,12 @@ let busyOrigin;
 
 add_setup(async function setup() {
   Services.prefs.setBoolPref("network.proxy.allow_hijacking_localhost", true);
+  // Disable IPv6, because otherwise Happy Eyeballs may open more than one
+  // session when the first attempt takes longer than expected.
+  Services.prefs.setBoolPref("network.dns.disableIPv6", true);
   registerCleanupFunction(async () => {
     Services.prefs.clearUserPref("network.proxy.allow_hijacking_localhost");
+    Services.prefs.clearUserPref("network.dns.disableIPv6");
     await proxy?.stop();
     await idleOrigin?.stop();
     await busyOrigin?.stop();
