@@ -88,7 +88,7 @@ fun CrashReporterContent(
 
     BoxWithConstraints(
         modifier =
-            modifier.fillMaxSize().background(colorResource(R.color.splash_screen_background)).semantics {
+            modifier.fillMaxSize().background(colorResource(R.color.colorPrimary)).semantics {
                 testTagsAsResourceId = true
             }
     ) {
