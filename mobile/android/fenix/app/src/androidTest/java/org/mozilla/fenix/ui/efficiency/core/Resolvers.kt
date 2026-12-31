@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.matcher.ViewMatchers.hasDescendant
@@ -160,6 +161,7 @@ object Resolvers {
             Extra.CLICKABLE_WITHOUT_TEXT -> base and hasClickAction() and !hasText(second)
             Extra.EDITABLE_UNDER -> hasSetTextAction() and hasAnyAncestor(hasTestTag(selector.value))
             Extra.ANCESTOR_TAG -> base and hasAnyAncestor(hasTestTag(second))
+            Extra.IN_POPUP -> base and hasAnyAncestor(isPopup())
             else -> base
         }
     }

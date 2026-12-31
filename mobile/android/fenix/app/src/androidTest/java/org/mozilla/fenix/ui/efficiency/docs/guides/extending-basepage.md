@@ -13,8 +13,9 @@ All 39, generated from `BasePage.kt` — grep it if this list looks stale.
 
 **Type into it:** `mozEnterText`, `mozClear`, `mozClearAndEnterText`, `mozPressEnter`.
 
-**Move the screen:** `mozSwipeTo` (scroll until visible), `mozSwipeElement` (directional),
-`mozSwipeElementUntilAbsent`, `mozPressBack`, `mozPressBackUntilGone`, `mozPressBackUntilPresent`.
+**Move the screen:** `mozScrollTo` (Compose, within its own container), `mozSwipeTo` (scroll until visible),
+`mozSwipeElement` (directional), `mozSwipeElementUntilAbsent`, `mozPressBack`, `mozPressBackUntilGone`,
+`mozPressBackUntilPresent`.
 
 **Is it there:** `mozVerify`, `mozIsElementPresent`, `mozVerifyElementAbsent`, `mozWaitUntilAbsent`,
 `mozVerifyElementStaysAbsent`.
@@ -84,7 +85,8 @@ a candidate for a real primitive/helper, and worth flagging:
 - Permissions (`GrantPermissionRule`), account sign-in, and app-restart flows.
 - A launcher-intent launch (some flows only appear via a launcher intent; the efficiency
   `HomeActivityIntentTestRule` path may need this option — verify against onboarding).
-- Scroll as a first-class step (selectors now declare an explicit `scrollDirection`).
+- Scrolling to an element within its own container on View-based screens. `mozScrollTo` is Compose only, but
+  selectors can declare an explicit `scrollDirection`.
 
 ## Gotchas
 

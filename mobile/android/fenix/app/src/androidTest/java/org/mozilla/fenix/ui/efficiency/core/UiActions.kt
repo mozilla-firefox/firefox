@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -113,6 +114,17 @@ object UiActions {
                 it.assertIsDisplayed()
                 it.performTouchInput { longClick(durationMillis = durationMillis) }
             },
+        )
+
+    /** Compose only: the other backends have no scroll-to action, so reach their elements with a swipe. */
+    fun scrollTo(element: UiElement) =
+        dispatch(
+            element,
+            "scroll to",
+            espresso = { unsupported(it, "scroll to") },
+            uiObject = { unsupported(it, "scroll to") },
+            uiObject2 = { unsupported(it, "scroll to") },
+            compose = { it.performScrollTo() },
         )
 
     fun enterText(element: UiElement, text: String) =

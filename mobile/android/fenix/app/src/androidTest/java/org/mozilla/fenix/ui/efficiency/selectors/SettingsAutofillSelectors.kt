@@ -13,6 +13,7 @@ import org.mozilla.fenix.ui.efficiency.helpers.Selector
 import org.mozilla.fenix.ui.efficiency.helpers.SelectorContainer
 import org.mozilla.fenix.ui.efficiency.helpers.SelectorGroup
 import org.mozilla.fenix.ui.efficiency.helpers.SelectorStrategy
+import org.mozilla.fenix.ui.efficiency.helpers.SwipeDirection
 
 object SettingsAutofillSelectors : SelectorContainer {
     enum class Group : SelectorGroup {
@@ -115,6 +116,20 @@ object SettingsAutofillSelectors : SelectorContainer {
             groups = setOf(Group.ADDRESS_FORM),
         )
 
+    fun ADDRESS_COUNTRY_OPTION(countryCode: String) =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TAG,
+            value = "${EditAddressTestTag.COUNTRY_FIELD}.$countryCode",
+            description = "Address form: Country option '$countryCode'",
+        )
+
+    fun ADDRESS_STATE_OPTION(stateCode: String) =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TAG,
+            value = "${EditAddressTestTag.ADDRESS_LEVEL1_FIELD}.$stateCode",
+            description = "Address form: State/sub-region option '$stateCode'",
+        )
+
     val ADDRESS_PHONE_FIELD =
         Selector(
             strategy = SelectorStrategy.COMPOSE_BY_TAG,
@@ -137,6 +152,7 @@ object SettingsAutofillSelectors : SelectorContainer {
             value = EditAddressTestTag.SAVE_BUTTON,
             description = "Address form: Save button",
             groups = setOf(Group.ADDRESS_FORM),
+            scrollDirection = SwipeDirection.UP,
         )
 
     val DELETE_ADDRESS_TOOLBAR_BUTTON =
@@ -298,6 +314,30 @@ object SettingsAutofillSelectors : SelectorContainer {
             value = CreditCardEditorTestTags.SAVE_BUTTON,
             description = "Card form: Save button",
             groups = setOf(Group.CREDIT_CARD_FORM),
+        )
+
+    val CREDIT_CARD_EXPIRATION_MONTH_DROPDOWN =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TAG,
+            value = CreditCardEditorTestTags.EXPIRATION_MONTH_FIELD,
+            description = "Card form: Expiration month dropdown",
+            groups = setOf(Group.CREDIT_CARD_FORM),
+        )
+
+    val CREDIT_CARD_EXPIRATION_YEAR_DROPDOWN =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TAG,
+            value = CreditCardEditorTestTags.EXPIRATION_YEAR_FIELD,
+            description = "Card form: Expiration year dropdown",
+            groups = setOf(Group.CREDIT_CARD_FORM),
+        )
+
+    // The month options show the month number next to its name, so match the option by substring.
+    fun CREDIT_CARD_DROPDOWN_OPTION(option: String) =
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT_SUBSTRING_IN_POPUP,
+            value = option,
+            description = "Card form: dropdown option '$option'",
         )
 
     // Delete lives in the editor's body, distinct from the toolbar delete action.

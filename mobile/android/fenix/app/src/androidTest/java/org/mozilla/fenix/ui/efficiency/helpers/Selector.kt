@@ -73,6 +73,10 @@ enum class SelectorStrategy {
 
     // A node with the text value, inside the node tagged secondaryValue.
     COMPOSE_BY_TEXT_UNDER_TAG,
+
+    // A node whose text contains value, inside a popup such as a dropdown menu. Tells a menu option apart from the
+    // closed field showing the same text.
+    COMPOSE_BY_TEXT_SUBSTRING_IN_POPUP,
     COMPOSE_BY_TAG,
     COMPOSE_BY_TAG_AND_TEXT,
 

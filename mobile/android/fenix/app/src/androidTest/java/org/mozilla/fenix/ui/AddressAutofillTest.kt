@@ -30,8 +30,10 @@ class AddressAutofillTest {
             streetAddress = "Harrison Street",
             city = "San Francisco",
             state = "Alaska",
+            stateCode = "AK",
             zipCode = "94105",
             country = "United States",
+            countryCode = "US",
             phoneNumber = "555-5555",
             emailAddress = "foo@bar.com",
         )
@@ -42,8 +44,10 @@ class AddressAutofillTest {
             streetAddress = "Fort Street",
             city = "Alberta",
             state = "Alberta",
+            stateCode = "AB",
             zipCode = "95141",
             country = "Canada",
+            countryCode = "CA",
             phoneNumber = "777-7777",
             emailAddress = "fuu@bar.org",
         )

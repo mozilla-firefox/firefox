@@ -925,6 +925,19 @@ abstract class BasePage(protected val composeRule: AndroidComposeTestRule<HomeAc
 
     // --- Verbs: move the screen --------------------------------------------------
 
+    /**
+     * Scroll [selector]'s own container until the whole element is in view. For a Compose element that is composed but
+     * may be clipped, such as an option in a long dropdown menu, where the screen-wide swipe of [mozSwipeTo] could miss
+     * the menu. A lazy list does not compose its off-screen items, so also set [Selector.scrollDirection] there.
+     */
+    fun mozScrollTo(selector: Selector, policy: WaitPolicy = WaitPolicy.Immediate) =
+        require(
+            verb = "scroll_to",
+            selector = selector,
+            policy = policy,
+            action = UiActions::scrollTo,
+        )
+
     fun mozSwipeTo(
         selector: Selector,
         direction: SwipeDirection = SwipeDirection.DOWN,

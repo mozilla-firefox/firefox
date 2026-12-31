@@ -16,8 +16,10 @@ data class AddressDetails(
     val streetAddress: String,
     val city: String,
     val state: String,
+    val stateCode: String,
     val zipCode: String,
     val country: String,
+    val countryCode: String,
     val phoneNumber: String,
     val emailAddress: String,
 )
@@ -36,8 +38,10 @@ object AddressTestData {
             streetAddress = "Harrison Street",
             city = "San Francisco",
             state = "Alaska",
+            stateCode = "AK",
             zipCode = "94105",
             country = "United States",
+            countryCode = "US",
             phoneNumber = "555-5555",
             emailAddress = "foo@bar.com",
         )
@@ -48,8 +52,10 @@ object AddressTestData {
             streetAddress = "Fort Street",
             city = "Alberta",
             state = "Alberta",
+            stateCode = "AB",
             zipCode = "95141",
             country = "Canada",
+            countryCode = "CA",
             phoneNumber = "777-7777",
             emailAddress = "fuu@bar.org",
         )

@@ -5,24 +5,22 @@
 package org.mozilla.fenix.ui.efficiency.pageObjects
 
 import android.os.SystemClock
-import android.util.Log
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTouchInput
 import androidx.test.platform.app.InstrumentationRegistry
 import org.mozilla.fenix.helpers.HomeActivityIntentTestRule
 import org.mozilla.fenix.helpers.TestAssetHelper.waitingTimeLong
 import org.mozilla.fenix.helpers.TestHelper.waitForAppWindowToBeUpdated
 import org.mozilla.fenix.settings.address.ui.edit.EditAddressTestTag
 import org.mozilla.fenix.settings.creditcards.ui.CreditCardEditorTestTags
+import org.mozilla.fenix.ui.efficiency.core.ElementResolution
+import org.mozilla.fenix.ui.efficiency.core.WaitPolicy
+import org.mozilla.fenix.ui.efficiency.core.driveUntil
+import org.mozilla.fenix.ui.efficiency.core.waitFor
 import org.mozilla.fenix.ui.efficiency.data.AddressDetails
 import org.mozilla.fenix.ui.efficiency.data.CreditCardDetails
 import org.mozilla.fenix.ui.efficiency.helpers.BasePage
+import org.mozilla.fenix.ui.efficiency.helpers.Selector
 import org.mozilla.fenix.ui.efficiency.navigation.NavigationGraph
 import org.mozilla.fenix.ui.efficiency.navigation.NavigationOptions
 import org.mozilla.fenix.ui.efficiency.navigation.NavigationStep
@@ -59,8 +57,8 @@ class SettingsAutofillPage(composeRule: AndroidComposeTestRule<HomeActivityInten
      *
      * Screen-specific flow (dropdown popups + soft-keyboard timing + scroll-to-save) is encapsulated here rather than
      * expressed as raw test steps, mirroring the legacy SettingsSubMenuAutofillRobot .fillAndSaveAddress. Text fields
-     * go through mozEnterText; the Country/State dropdowns and the Save button need direct Compose handling
-     * (touch-input toggle, last-matching-option, popup drain).
+     * go through mozEnterText. The Country/State dropdowns go through [selectDropdownOption], which waits for each
+     * popup to close.
      */
     fun fillAndSaveAddress(address: AddressDetails): SettingsAutofillPage {
         // navigateToPage() returns as soon as the "Autofill" toolbar title renders, but the
@@ -77,8 +75,14 @@ class SettingsAutofillPage(composeRule: AndroidComposeTestRule<HomeActivityInten
         mozEnterText(address.city, SettingsAutofillSelectors.ADDRESS_CITY_FIELD)
 
         // Country must be chosen before State, since the sub-region options depend on the country.
-        selectDropdownOption(EditAddressTestTag.COUNTRY_FIELD, address.country)
-        selectDropdownOption(EditAddressTestTag.ADDRESS_LEVEL1_FIELD, address.state)
+        selectDropdownOption(
+            SettingsAutofillSelectors.ADDRESS_COUNTRY_DROPDOWN,
+            SettingsAutofillSelectors.ADDRESS_COUNTRY_OPTION(address.countryCode),
+        )
+        selectDropdownOption(
+            SettingsAutofillSelectors.ADDRESS_STATE_DROPDOWN,
+            SettingsAutofillSelectors.ADDRESS_STATE_OPTION(address.stateCode),
+        )
         composeRule.waitForIdle()
 
         mozEnterText(address.zipCode, SettingsAutofillSelectors.ADDRESS_ZIP_FIELD)
@@ -88,11 +92,8 @@ class SettingsAutofillPage(composeRule: AndroidComposeTestRule<HomeActivityInten
         mozEnterText(address.emailAddress, SettingsAutofillSelectors.ADDRESS_EMAIL_FIELD)
         waitForKeyboardDismiss()
 
-        val saveButton = composeRule.onNodeWithTag(EditAddressTestTag.SAVE_BUTTON)
-        try {
-            saveButton.performScrollTo()
-        } catch (_: Throwable) {}
-        saveButton.performClick()
+        mozScrollTo(SettingsAutofillSelectors.ADDRESS_SAVE_BUTTON)
+        mozClick(SettingsAutofillSelectors.ADDRESS_SAVE_BUTTON)
 
         mozVerify(SettingsAutofillSelectors.MANAGE_ADDRESSES_BUTTON)
         return this
@@ -115,15 +116,18 @@ class SettingsAutofillPage(composeRule: AndroidComposeTestRule<HomeActivityInten
         mozEnterText(card.number, SettingsAutofillSelectors.CREDIT_CARD_NUMBER_FIELD)
         mozEnterText(card.nameOnCard, SettingsAutofillSelectors.CREDIT_CARD_NAME_FIELD)
 
-        selectDropdownOption(CreditCardEditorTestTags.EXPIRATION_MONTH_FIELD, card.expiryMonth, substring = true)
-        selectDropdownOption(CreditCardEditorTestTags.EXPIRATION_YEAR_FIELD, card.expiryYear, substring = true)
+        selectDropdownOption(
+            SettingsAutofillSelectors.CREDIT_CARD_EXPIRATION_MONTH_DROPDOWN,
+            SettingsAutofillSelectors.CREDIT_CARD_DROPDOWN_OPTION(card.expiryMonth),
+        )
+        selectDropdownOption(
+            SettingsAutofillSelectors.CREDIT_CARD_EXPIRATION_YEAR_DROPDOWN,
+            SettingsAutofillSelectors.CREDIT_CARD_DROPDOWN_OPTION(card.expiryYear),
+        )
         waitForKeyboardDismiss()
 
-        val saveButton = composeRule.onNodeWithTag(CreditCardEditorTestTags.SAVE_BUTTON)
-        try {
-            saveButton.performScrollTo()
-        } catch (_: Throwable) {}
-        saveButton.performClick()
+        mozScrollTo(SettingsAutofillSelectors.CREDIT_CARD_SAVE_BUTTON)
+        mozClick(SettingsAutofillSelectors.CREDIT_CARD_SAVE_BUTTON)
 
         mozVerify(SettingsAutofillSelectors.MANAGE_SAVED_CREDIT_CARDS_BUTTON)
         return this
@@ -184,56 +188,36 @@ class SettingsAutofillPage(composeRule: AndroidComposeTestRule<HomeActivityInten
     private fun AndroidComposeTestRule<HomeActivityIntentTestRule, *>.onAllNodesWithTagCount(tag: String): Int =
         onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().size
 
-    /**
-     * Opens [dropdownTag] and picks the entry matching [optionText].
-     *
-     * @param dropdownTag the test tag of the dropdown to open.
-     * @param optionText the text of the option to select.
-     * @param substring match the option by substring, case-insensitively. The card expiry dropdowns render their
-     *   options with surrounding text (e.g. the month number alongside the name), so an exact match finds nothing
-     *   there; the address dropdowns render the value on its own and match exactly.
-     */
-    private fun selectDropdownOption(dropdownTag: String, optionText: String, substring: Boolean = false) {
+    /** Opens [dropdown] and picks [option] from its popup. */
+    private fun selectDropdownOption(dropdown: Selector, option: Selector) {
         waitForKeyboardDismiss()
         try {
             waitForPopupToDismiss()
         } catch (_: Throwable) {}
         composeRule.waitForIdle()
 
-        for (attempt in 1..3) {
-            if (attempt > 1) {
-                // A failed attempt can leave the popup open; clicking the trigger again would toggle
-                // it shut instead of re-opening it. Best-effort dismiss before retrying.
-                try {
-                    waitForPopupToDismiss(2_000L)
-                } catch (_: Throwable) {}
-            }
-            composeRule.onNodeWithTag(dropdownTag).performTouchInput { click() }
-
-            val option = hasText(optionText, substring = substring, ignoreCase = substring)
-            try {
-                composeRule.waitUntil(5_000L) {
-                    composeRule.onAllNodes(option).fetchSemanticsNodes().isNotEmpty()
-                }
-                val nodeCount = composeRule.onAllNodes(option).fetchSemanticsNodes().size
-                try {
-                    composeRule.onAllNodes(option)[nodeCount - 1].performScrollTo()
-                    composeRule.waitForIdle()
-                } catch (_: Throwable) {}
-                composeRule.onAllNodes(option)[nodeCount - 1].performClick()
-                // Throwable, not Exception: Compose's waitUntil raises ComposeTimeoutException, which extends
-                // Throwable directly, so catching Exception here let a timeout escape instead of retrying.
-            } catch (e: Throwable) {
-                Log.w(
-                    "SettingsAutofillPage",
-                    "selectDropdownOption: attempt $attempt for '$optionText' failed: ${e.message?.take(120)}",
-                )
-                continue
-            }
-            waitForPopupToDismiss()
-            return
-        }
-        throw AssertionError("Dropdown option \"$optionText\" not found after 3 attempts")
+        driveUntil(
+            verb = "open_dropdown",
+            selector = option,
+            attempts = 3,
+            want = true,
+            dumpOnFailure = true,
+            // An option further down a long menu exists without being displayed.
+            probe = { it.exists() },
+            // Give a slow popup time to appear, since clicking the dropdown again would close it.
+            settle = {
+                val _ =
+                    waitFor(
+                        policy = WaitPolicy.Poll(timeout = 5_000),
+                        probe = { locate(option, applyPreconditions = false) },
+                        satisfied = { it is ElementResolution.Found },
+                    )
+            },
+            step = { mozClick(dropdown) },
+        )
+        mozScrollTo(option)
+        mozClick(option)
+        waitForPopupToDismiss()
     }
 
     private fun waitForKeyboardDismiss(timeoutMs: Long = 15_000L) {
