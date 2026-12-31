@@ -308,6 +308,7 @@ async function test_drag_link_onto_splitview_tabs(isRTL) {
   Assert.equal(gBrowser.tabs.length, 3, "No new tabs opened.");
 
   splitView.close();
+  linkEl.remove();
 }
 
 add_task(async function test_drag_link_onto_splitview_tabs_ltr() {

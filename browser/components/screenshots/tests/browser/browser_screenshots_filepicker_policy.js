@@ -3,11 +3,14 @@
 
 "use strict";
 
-const { EnterprisePolicyTesting } = ChromeUtils.importESModule(
-  "resource://testing-common/EnterprisePolicyTesting.sys.mjs"
-);
+const { EnterprisePolicyTesting, PoliciesPrefTracker } =
+  ChromeUtils.importESModule(
+    "resource://testing-common/EnterprisePolicyTesting.sys.mjs"
+  );
 
 add_setup(async function () {
+  // The policy locks prefs, which removing it doesn't undo.
+  PoliciesPrefTracker.start();
   await EnterprisePolicyTesting.setupPolicyEngineWithJson({
     policies: {
       AllowFileSelectionDialogs: false,
@@ -23,6 +26,7 @@ add_setup(async function () {
     savePageCommand.removeAttribute("disabled");
     await EnterprisePolicyTesting.setupPolicyEngineWithJson("");
     EnterprisePolicyTesting.resetRunOnceState();
+    PoliciesPrefTracker.stop();
   });
 });
 

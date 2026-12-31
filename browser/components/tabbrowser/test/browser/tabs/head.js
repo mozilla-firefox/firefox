@@ -296,6 +296,9 @@ async function dragAndDrop(
   };
 
   if (destWindow != origWindow) {
+    if (origWindow == window) {
+      BrowserTestUtils.restoreWindowOnCleanup(registerCleanupFunction, window);
+    }
     // Make sure that both tab1 and tab2 are visible
     await SimpleTest.promiseFocus(origWindow);
     origWindow.moveTo(rect.left, rect.top + rect.height * 3);

@@ -116,6 +116,7 @@ async function checkPreviewNavigationVisibility(expected) {
 }
 
 add_task(async function testResizing() {
+  BrowserTestUtils.restoreWindowOnCleanup(registerCleanupFunction, window);
   if (window.windowState != window.STATE_NORMAL) {
     todo_is(
       window.windowState,

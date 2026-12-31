@@ -10,7 +10,6 @@ async function test() {
   let tab = BrowserTestUtils.addTab(gBrowser, target);
   registerCleanupFunction(function () {
     gBrowser.removeTab(tab);
-    window.restore();
   });
   gBrowser.selectedTab = tab;
   BrowserTestUtils.browserLoaded(tab.linkedBrowser, false, target).then(

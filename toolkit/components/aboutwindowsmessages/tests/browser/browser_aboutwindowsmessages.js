@@ -17,6 +17,10 @@ add_task(async () => {
   let originalBrowserWindow =
     Services.wm.getMostRecentWindow("navigator:browser");
   let originalBrowser = originalBrowserWindow.gBrowser;
+  BrowserTestUtils.restoreWindowOnCleanup(
+    registerCleanupFunction,
+    originalBrowserWindow
+  );
   // Resize this window so we can check for WM_NCCALCSIZE events below
   await resizeWindow(originalBrowserWindow, 500, 400);
   await resizeWindow(originalBrowserWindow, 600, 500);

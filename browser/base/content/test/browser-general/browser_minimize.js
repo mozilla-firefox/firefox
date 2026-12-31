@@ -2,9 +2,7 @@
    http://creativecommons.org/publicdomain/zero/1.0/ */
 
 add_task(async function () {
-  registerCleanupFunction(function () {
-    window.restore();
-  });
+  BrowserTestUtils.restoreWindowOnCleanup(registerCleanupFunction, window);
   function isActive() {
     return gBrowser.selectedTab.linkedBrowser.docShellIsActive;
   }

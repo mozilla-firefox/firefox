@@ -7,10 +7,9 @@ const testPage =
 async function runTest(width, height, expectedOrientation) {
   if (width && height) {
     info(`Running test with window size = [${width}, ${height}]`);
-    let { promise, resolve } = Promise.withResolvers();
-    window.onresize = () => resolve();
+    let resized = BrowserTestUtils.waitForEvent(window, "resize");
     window.resizeTo(width, height);
-    await promise;
+    await resized;
   }
   const tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, testPage);
   const [reference, iframes] = await SpecialPowers.spawn(
@@ -68,6 +67,7 @@ add_task(async () => {
   if (AppConstants.platform === "android") {
     await runTest();
   } else {
+    BrowserTestUtils.restoreWindowOnCleanup(registerCleanupFunction, window);
     await runTest(1000, 600, "landscape-primary");
     await runTest(400, 800, "portrait-primary");
   }

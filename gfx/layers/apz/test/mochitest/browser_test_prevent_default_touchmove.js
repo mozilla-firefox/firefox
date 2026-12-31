@@ -77,9 +77,9 @@ add_task(async function test_prevented_touchmove_does_not_leave_a_long_press() {
           content.addEventListener(
             "touchmove",
             event => {
-              ok(event.cancelable, "The first touchmove is cancelable");
               event.preventDefault();
-              ok(event.defaultPrevented, "The page prevents the touchmove");
+              // This task is over by now, so the last one checks the result.
+              content.wrappedJSObject.movePrevented = event.defaultPrevented;
             },
             { passive: false, once: true }
           );
@@ -115,6 +115,10 @@ add_task(async function test_prevented_touchmove_does_not_leave_a_long_press() {
     await SpecialPowers.spawn(browser, [longPressDelay], async delay => {
       // Wait beyond the long-press deadline to catch an uncanceled timer.
       await new Promise(resolve => content.setTimeout(resolve, delay * 2));
+      ok(
+        content.wrappedJSObject.movePrevented,
+        "The page prevents the first touchmove"
+      );
       is(
         content.wrappedJSObject.contextMenus,
         0,

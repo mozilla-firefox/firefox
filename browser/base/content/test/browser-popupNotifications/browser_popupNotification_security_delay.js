@@ -317,6 +317,7 @@ add_task(async function test_notificationWindowMove() {
   }
 
   let screenX, screenY;
+  BrowserTestUtils.restoreWindowOnCleanup(registerCleanupFunction, window);
 
   await runPopupNotificationSecurityDelayTest({
     onSecurityDelayExpired: async () => {

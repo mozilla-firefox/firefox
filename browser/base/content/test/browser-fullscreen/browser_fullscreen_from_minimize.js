@@ -27,9 +27,7 @@ const restoreWindowToNormal = async () => {
 };
 
 add_task(async function () {
-  registerCleanupFunction(function () {
-    window.restore();
-  });
+  BrowserTestUtils.restoreWindowOnCleanup(registerCleanupFunction, window);
 
   // We reuse these variables to create new promises for each transition.
   let promiseSizeModeChange;

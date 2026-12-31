@@ -162,7 +162,11 @@ function triggerMainCommand(popup) {
   ok(!!notifications.length, "at least one notification displayed");
   let notification = notifications[0];
   info("Triggering main command for notification " + notification.id);
-  EventUtils.synthesizeMouseAtCenter(notification.button, {});
+  EventUtils.synthesizeMouseAtCenter(
+    notification.button,
+    {},
+    notification.documentGlobal
+  );
 }
 
 add_task(
@@ -182,6 +186,10 @@ add_task(
       ],
     });
 
+    // Once a window has used non-native fullscreen on macOS, it fills the
+    // screen whenever it leaves fullscreen, so don't use the shared window.
+    let win = await BrowserTestUtils.openNewBrowserWindow();
+    let { gBrowser, PopupNotifications } = win;
     let tab = await BrowserTestUtils.openNewForegroundTab(
       gBrowser,
       "https://example.com"
@@ -191,7 +199,7 @@ add_task(
     await DOMFullscreenTestUtils.changeFullscreen(browser, true);
 
     let popupShown = BrowserTestUtils.waitForPopupEvent(
-      window.PopupNotifications.panel,
+      PopupNotifications.panel,
       "shown"
     );
     let fullScreenExit = DOMFullscreenTestUtils.waitForFullScreenState(
@@ -204,7 +212,7 @@ add_task(
     await popupShown;
 
     let notificationHiddenPromise = BrowserTestUtils.waitForPopupEvent(
-      window.PopupNotifications.panel,
+      PopupNotifications.panel,
       "hidden"
     );
 
@@ -245,7 +253,7 @@ add_task(
     // checks.
     if (!notification) {
       // Cleanup
-      BrowserTestUtils.removeTab(tab);
+      await BrowserTestUtils.closeWindow(win);
       await SpecialPowers.popPrefEnv();
       // Remove the granted notification permission.
       Services.perms.removeAll();
@@ -279,7 +287,7 @@ add_task(
     );
 
     // Cleanup
-    BrowserTestUtils.removeTab(tab);
+    await BrowserTestUtils.closeWindow(win);
     await SpecialPowers.popPrefEnv();
     // Remove the granted notification permission.
     Services.perms.removeAll();
@@ -299,9 +307,12 @@ add_task(
       ],
     });
 
-    await BrowserTestUtils.withNewTab("https://example.com", async browser => {
+    let win = await BrowserTestUtils.openNewBrowserWindow();
+    let { gBrowser, PopupNotifications } = win;
+    let options = { gBrowser, url: "https://example.com" };
+    await BrowserTestUtils.withNewTab(options, async browser => {
       await TestUtils.waitForCondition(
-        () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        () => win.matchMedia("(prefers-reduced-motion: reduce)").matches
       );
       let transitionStartCount = 0;
       let startObserver = () => transitionStartCount++;
@@ -358,6 +369,7 @@ add_task(
       await popupHidden;
       is(await permissionResult, "granted", "The button works after the delay");
     });
+    await BrowserTestUtils.closeWindow(win);
     await SpecialPowers.popPrefEnv();
   }
 );

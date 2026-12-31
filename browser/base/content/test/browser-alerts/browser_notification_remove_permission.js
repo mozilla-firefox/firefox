@@ -15,7 +15,6 @@ function test() {
 
   registerCleanupFunction(function () {
     gBrowser.removeTab(tab);
-    window.restore();
   });
 
   addNotificationPermission(notificationURL).then(function openTab() {

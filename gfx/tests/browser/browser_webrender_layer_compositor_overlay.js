@@ -57,7 +57,6 @@ add_task(async function test_webrender_layer_compositor_overlay() {
     canvas2d.setAttribute("height", PAGE_HEIGHT + "px");
 
     const ctx = canvas2d.getContext("2d");
-    document.body.appendChild(canvas2d);
 
     var flags =
       ctx.DRAWWINDOW_DRAW_CARET |

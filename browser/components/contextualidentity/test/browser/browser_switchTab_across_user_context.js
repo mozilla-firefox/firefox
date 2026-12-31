@@ -17,6 +17,8 @@ ChromeUtils.defineLazyGetter(this, "UrlbarTestUtils", () => {
 });
 
 add_setup(async () => {
+  // Pages that earlier tests visited can push the open tabs out of the results.
+  await PlacesUtils.history.clear();
   await SpecialPowers.pushPrefEnv({
     set: [["privacy.userContext.enabled", true]],
   });

@@ -19,6 +19,7 @@ function getNavBarEndPosition() {
  * Clicking the right end of a maximized window should open the hamburger menu.
  */
 add_task(async function test_clicking_hamburger_edge_fitts() {
+  BrowserTestUtils.restoreWindowOnCleanup(registerCleanupFunction, window);
   if (window.windowState != window.STATE_MAXIMIZED) {
     info(`Waiting for maximize, current state: ${window.windowState}`);
     let resizeDone = BrowserTestUtils.waitForEvent(
