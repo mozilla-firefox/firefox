@@ -8,7 +8,6 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 /**
  * @typedef {object} Lazy
  * @property {typeof console} console
- * @property {typeof import("chrome://global/content/translations/TranslationsUtils.mjs").TranslationsUtils} TranslationsUtils
  * @property {typeof import("chrome://global/content/ml/EngineProcess.sys.mjs").EngineProcess} EngineProcess
  * @property {typeof import("chrome://global/content/translations/TranslationsTelemetry.sys.mjs").TranslationsTelemetry} TranslationsTelemetry
  * @property {typeof import("resource://gre/actors/TranslationsParent.sys.mjs").TranslationsParent} TranslationsParent
@@ -19,8 +18,6 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  TranslationsUtils:
-    "chrome://global/content/translations/TranslationsUtils.mjs",
   EngineProcess: "chrome://global/content/ml/EngineProcess.sys.mjs",
   TranslationsTelemetry:
     "chrome://global/content/translations/TranslationsTelemetry.sys.mjs",
@@ -186,12 +183,9 @@ export class TranslationsFeature extends AIFeature {
    */
   static async #deleteAllArtifacts() {
     try {
-      await lazy.TranslationsUtils.deleteAllLanguageFiles();
+      await lazy.TranslationsParent.deleteAllAttachments();
     } catch (error) {
-      lazy.console.error(
-        "Failed to delete Translations language files.",
-        error
-      );
+      lazy.console.error("Failed to delete Translations attachments.", error);
     }
   }
 }

@@ -361,7 +361,7 @@ add_task(async function test_disable_feature_during_model_loading() {
   info(
     "Disabling the Translations feature while models are still loading (downloads not resolved)."
   );
-  await TranslationsFeature.block();
+  const blockPromise = TranslationsFeature.block();
 
   await FullPageTranslationsTestUtils.assertTranslationsButton(
     { button: false },
@@ -369,6 +369,7 @@ add_task(async function test_disable_feature_during_model_loading() {
   );
 
   await rejectDownloads(1);
+  await blockPromise;
 
   info("Re-enabling the Translations feature.");
   await TranslationsFeature.enable();

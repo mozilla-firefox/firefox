@@ -276,3 +276,128 @@ add_task(async function test_translations_actor_sync_rollback_wasm() {
 
   return cleanup();
 });
+
+/**
+ * This test case ensures that publishing a newer WASM binary removes
+ * the old download without fetching its replacement.
+ */
+add_task(async function test_prune_current_collection_wasm() {
+  const { remoteClients, cleanup } = await setupActorTest({
+    autoDownloadFromRemoteSettings: true,
+    languagePairs: [
+      { fromLang: "en", toLang: "es" },
+      { fromLang: "es", toLang: "en" },
+    ],
+  });
+  const client = remoteClients.translationsWasm.client;
+
+  try {
+    await TranslationsParent.getTranslationsEnginePayload({
+      sourceLanguage: "en",
+      targetLanguage: "es",
+    });
+
+    const [original] = await client.get();
+    const replacement = createWasmRecord();
+    const future = createWasmRecord();
+    const unrelated = { ...createWasmRecord(), name: "other-engine" };
+
+    future.version = `${TranslationsParent.BERGAMOT_MAJOR_VERSION + 1}.0`;
+
+    replacement.version = `${TranslationsParent.BERGAMOT_MAJOR_VERSION}.1`;
+
+    ok(
+      await client.attachments.isDownloaded(original),
+      "The original file is downloaded."
+    );
+
+    await client.attachments.download(future);
+    await client.attachments.download(unrelated);
+
+    await modifyRemoteSettingsRecords(client, {
+      recordsToCreate: [replacement, future, unrelated],
+      expectedCreatedRecordsCount: 3,
+    });
+
+    ok(
+      !(await client.attachments.isDownloaded(original)),
+      "The original file was removed."
+    );
+    ok(
+      !(await client.attachments.isDownloaded(replacement)),
+      "The replacement was not downloaded."
+    );
+
+    ok(
+      await client.attachments.isDownloaded(future),
+      "Kept the incompatible future binary."
+    );
+
+    ok(
+      await client.attachments.isDownloaded(unrelated),
+      "Kept the unrelated WASM download."
+    );
+
+    await modifyRemoteSettingsRecords(client, {});
+  } finally {
+    await cleanup();
+  }
+});
+
+const { RemoteSettings } = ChromeUtils.importESModule(
+  "resource://services-settings/remote-settings.sys.mjs"
+);
+
+/**
+ * This test case ensures that a sync clears downloads from the retired
+ * translations-wasm collection.
+ */
+add_task(async function test_prune_legacy_collection_wasm() {
+  const { remoteClients, cleanup } = await setupActorTest({
+    languagePairs: LANGUAGE_PAIRS,
+  });
+  const client = remoteClients.translationsWasm.client;
+  const sandbox = translationsSinon.createSandbox();
+  const legacyClient = RemoteSettings("translations-wasm");
+  const { db } = legacyClient;
+  const record = { id: crypto.randomUUID(), attachment: { size: 3 } };
+  const orphan = { id: crypto.randomUUID() };
+
+  try {
+    await db.saveAttachment(orphan.id, {
+      record: orphan,
+      blob: new Blob(["abc"]),
+    });
+    await db.create(record);
+    await db.saveAttachment(record.id, { record, blob: new Blob(["abc"]) });
+
+    ok(await db.getAttachment(record.id), "The legacy file is on disk.");
+
+    const hasAttachments = sandbox
+      .stub(client.db, "hasAttachments")
+      .resolves(false);
+    const cleanupRead = sandbox
+      .spy(client, "get")
+      .withArgs(translationsSinon.match({ syncIfEmpty: false }));
+
+    await client.emit("sync", {
+      data: { created: [], updated: [], deleted: [] },
+    });
+
+    ok(hasAttachments.called, "Checked the active cache for downloads.");
+    ok(cleanupRead.notCalled, "An empty active cache needs no record lookup.");
+    is(await db.getAttachment(record.id), null, "The legacy file was removed.");
+    is(await db.getAttachment(orphan.id), null, "The orphan was removed.");
+
+    await client.emit("sync", {
+      data: { created: [], updated: [], deleted: [] },
+    });
+  } finally {
+    sandbox.restore();
+    await db.saveAttachment(record.id, null);
+    await db.saveAttachment(orphan.id, null);
+    await db.delete(record.id);
+
+    await cleanup();
+  }
+});

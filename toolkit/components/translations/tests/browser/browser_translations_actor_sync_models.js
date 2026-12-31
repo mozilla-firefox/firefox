@@ -579,3 +579,121 @@ add_task(async function test_transition_from_vocab_configurations() {
 
   return cleanup();
 });
+
+/**
+ * This test case ensures that publishing a newer model removes
+ * the old downloads without fetching their replacements.
+ */
+add_task(async function test_prune_current_collection_models() {
+  const { remoteClients, cleanup } = await setupActorTest({
+    autoDownloadFromRemoteSettings: true,
+    languagePairs: [
+      { fromLang: "en", toLang: "es" },
+      { fromLang: "es", toLang: "en" },
+    ],
+  });
+  const client = remoteClients.translationModels.client;
+
+  try {
+    const { languageModelFiles } =
+      await TranslationsParent.getTranslationModelPayload("en", "es");
+    const originals = Object.values(languageModelFiles).filter(Boolean);
+    const replacements = createRecordsForLanguagePair({
+      sourceLanguage: "en",
+      targetLanguage: "es",
+      minorVersion: 1,
+    });
+
+    for (const { record } of originals) {
+      ok(
+        await client.attachments.isDownloaded(record),
+        `Downloaded the original ${record.name}.`
+      );
+    }
+
+    await modifyRemoteSettingsRecords(client, {
+      recordsToCreate: replacements,
+      expectedCreatedRecordsCount: replacements.length,
+    });
+
+    for (const { record } of originals) {
+      ok(
+        !(await client.attachments.isDownloaded(record)),
+        `Removed the original ${record.name}.`
+      );
+    }
+
+    for (const record of replacements) {
+      ok(
+        !(await client.attachments.isDownloaded(record)),
+        `Did not download the replacement ${record.name}.`
+      );
+    }
+
+    await modifyRemoteSettingsRecords(client, {});
+  } finally {
+    await cleanup();
+  }
+});
+
+const { RemoteSettings } = ChromeUtils.importESModule(
+  "resource://services-settings/remote-settings.sys.mjs"
+);
+
+/**
+ * This test case ensures that a sync clears downloads from the retired
+ * translations-models collection even when active records cannot be read.
+ */
+add_task(async function test_prune_legacy_collection_models() {
+  const { remoteClients, cleanup } = await setupActorTest({
+    autoDownloadFromRemoteSettings: true,
+    languagePairs: LANGUAGE_PAIRS,
+  });
+  const client = remoteClients.translationModels.client;
+  const sandbox = translationsSinon.createSandbox();
+  const legacyClient = RemoteSettings("translations-models");
+  const { db } = legacyClient;
+  const record = { id: crypto.randomUUID(), attachment: { size: 3 } };
+  const orphan = { id: crypto.randomUUID() };
+
+  try {
+    await db.saveAttachment(orphan.id, {
+      record: orphan,
+      blob: new Blob(["abc"]),
+    });
+    await db.create(record);
+    await db.saveAttachment(record.id, { record, blob: new Blob(["abc"]) });
+
+    ok(await db.getAttachment(record.id), "The legacy file is on disk.");
+
+    const [active] = await client.get();
+
+    await client.attachments.download(active);
+
+    const readRecords = client.get.bind(client);
+    const cleanupRead = sandbox
+      .stub(client, "get")
+      .callsFake(readRecords)
+      .withArgs(translationsSinon.match({ syncIfEmpty: false }))
+      .rejects(new Error("Failed to read active records."));
+
+    await client.emit("sync", {
+      data: { created: [], updated: [], deleted: [] },
+    });
+
+    ok(cleanupRead.called, "Cleanup attempted to read the active records.");
+    is(await db.getAttachment(record.id), null, "The legacy file was removed.");
+    is(await db.getAttachment(orphan.id), null, "The orphan was removed.");
+
+    await client.emit("sync", {
+      data: { created: [], updated: [], deleted: [] },
+    });
+  } finally {
+    sandbox.restore();
+    await db.saveAttachment(record.id, null);
+    await db.saveAttachment(orphan.id, null);
+    await db.delete(record.id);
+
+    await cleanup();
+  }
+});

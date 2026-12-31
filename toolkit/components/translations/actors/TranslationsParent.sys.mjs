@@ -19,6 +19,15 @@
  */
 const PIVOT_LANGUAGE = "en";
 
+const RETIRED_COLLECTION_NAMES = {
+  languageModels: [
+    "translations-models", // V1, deprecated in Firefox 145
+  ],
+  bergamotWasm: [
+    "translations-wasm", // V1, deprecated in Firefox 145
+  ],
+};
+
 const TRANSLATIONS_PERMISSION = "translations";
 
 const ACCEPT_LANGUAGES_PREF = "intl.accept_languages";
@@ -374,6 +383,10 @@ const TranslationsOfferMatrix = [
 /**
  * @import {TranslationsFeature} from "chrome://global/content/translations/TranslationsFeature.sys.mjs"
  * @import {
+ *   AttachmentCachePolicy,
+ *   AttachmentDownloadResult,
+ *   AttachmentSyncState,
+ *   CompatibleAttachmentVersions,
  *   DetectionResult,
  *   DocumentLanguageMetadata,
  *   LangTags,
@@ -586,6 +599,341 @@ const VERIFY_SIGNATURES_FROM_FS = false;
  *
  * @typedef {any} MozFindbar
  */
+
+/**
+ * Identifies the current records and failed replacements for each collection.
+ *
+ * @type {WeakMap<RemoteSettingsClient, AttachmentSyncState>}
+ */
+const syncStateByClient = new WeakMap();
+
+/**
+ * Runs asynchronous operations in order for each key. Operations with
+ * different keys may run concurrently. A failed operation rejects its own
+ * promise without preventing subsequent operations from running.
+ *
+ * @template K
+ */
+class KeyedAsyncQueue {
+  /**
+   * The latest completion promise for each key. Each operation waits for
+   * its predecessor, so this promise covers all earlier operations as well.
+   *
+   * @type {Map<K, Promise<void>>}
+   */
+  #pendingOperations = new Map();
+
+  /**
+   * Enqueues an operation to run after all previously enqueued operations
+   * for this key have settled.
+   *
+   * @template T
+   * @param {K} key
+   * @param {() => Promise<T>} operation
+   * @returns {Promise<T>}
+   */
+  enqueue(key, operation) {
+    const previousCompletionPromise =
+      this.#pendingOperations.get(key) ?? Promise.resolve();
+    const operationResult = previousCompletionPromise.then(operation);
+
+    const removeKeyIfIdle = () => {
+      if (this.#pendingOperations.get(key) === completionPromise) {
+        this.#pendingOperations.delete(key);
+      }
+    };
+
+    // Use then() to resolve with the return value of removeKeyIfIdle regardless of
+    // the operation's outcome. Using finally() would preserve a rejection
+    // and prevent the next operation from running.
+    const completionPromise = operationResult.then(
+      removeKeyIfIdle,
+      removeKeyIfIdle
+    );
+
+    this.#pendingOperations.set(key, completionPromise);
+
+    return operationResult;
+  }
+
+  /**
+   * Waits for all operations enqueued before this call to settle.
+   *
+   * @returns {Promise<void>}
+   */
+  async waitForAll() {
+    await Promise.all(this.#pendingOperations.values());
+  }
+}
+
+/**
+ * Serializes operations on the same Remote Settings client and record ID.
+ */
+class TranslationsAttachment {
+  /** @type {WeakMap<RemoteSettingsClient, KeyedAsyncQueue<string>>} */
+  static #operationQueuesByClient = new WeakMap();
+
+  /** @type {RemoteSettingsClient} */
+  #client;
+
+  /** @type {TranslationsRecord} */
+  #record;
+
+  /**
+   * Returns the attachment operation queue for this client.
+   *
+   * @param {RemoteSettingsClient} client
+   * @returns {KeyedAsyncQueue<string>}
+   */
+  static #getOperationQueue(client) {
+    const queues = TranslationsAttachment.#operationQueuesByClient;
+    let queue = queues.get(client);
+
+    if (!queue) {
+      queue = new KeyedAsyncQueue();
+      queues.set(client, queue);
+    }
+
+    return queue;
+  }
+
+  /**
+   * Enqueues an attachment operation for this client and record ID.
+   *
+   * @template T
+   * @param {RemoteSettingsClient} client
+   * @param {TranslationsRecord} record
+   * @param {(attachment: TranslationsAttachment) => Promise<T>} operation
+   * @returns {Promise<T>}
+   */
+  static #enqueue(client, record, operation) {
+    const queue = TranslationsAttachment.#getOperationQueue(client);
+
+    return queue.enqueue(record.id, () => {
+      const attachment = new TranslationsAttachment();
+      attachment.#client = client;
+      attachment.#record = record;
+
+      return operation(attachment);
+    });
+  }
+
+  /**
+   * Waits for all attachment operations already queued for this client.
+   *
+   * @param {RemoteSettingsClient} client
+   * @returns {Promise<void>}
+   */
+  static waitForPendingOperations(client) {
+    return TranslationsAttachment.#getOperationQueue(client).waitForAll();
+  }
+
+  /**
+   * Returns a valid cached attachment or downloads it. A cache write failure
+   * does not prevent the caller from using the download.
+   *
+   * @param {RemoteSettingsClient} client
+   * @param {TranslationsRecord} record
+   * @returns {Promise<AttachmentDownloadResult>}
+   */
+  static getOrDownload(client, record) {
+    return TranslationsAttachment.#enqueue(client, record, attachment =>
+      attachment.#getOrDownload()
+    );
+  }
+
+  /**
+   * Replaces a previously downloaded attachment. If the replacement fails,
+   * pruning skips the previous download for this sync.
+   *
+   * @param {RemoteSettingsClient} client
+   * @param {{old: TranslationsRecord, new: TranslationsRecord}} update
+   * @returns {Promise<void>}
+   */
+  static async updateDownloaded(client, update) {
+    const { old: previousRecord, new: updatedRecord } = update;
+
+    if (previousRecord.id !== updatedRecord.id) {
+      throw new Error("An attachment update must keep the same record ID.");
+    }
+
+    const syncState = syncStateByClient.get(client);
+
+    syncState.currentRecords.add(updatedRecord);
+
+    return TranslationsAttachment.#enqueue(
+      client,
+      updatedRecord,
+      async attachment => {
+        try {
+          if (await client.attachments.isDownloaded(previousRecord)) {
+            await attachment.#getOrDownload({ cachePolicy: "required" });
+          }
+        } catch (error) {
+          syncState.recordIdsWithFailedReplacements.add(updatedRecord.id);
+          throw error;
+        }
+      }
+    );
+  }
+
+  /**
+   * Deletes the cached file for a record ID.
+   *
+   * @param {RemoteSettingsClient} client
+   * @param {TranslationsRecord} record
+   * @returns {Promise<void>}
+   */
+  static deleteDownloaded(client, record) {
+    return TranslationsAttachment.#enqueue(client, record, attachment =>
+      attachment.#deleteDownloaded()
+    );
+  }
+
+  /**
+   * Deletes a download only if it still matches the removed record.
+   *
+   * @param {RemoteSettingsClient} client
+   * @param {TranslationsRecord} record
+   * @returns {Promise<void>}
+   */
+  static deleteIfMatching(client, record) {
+    return TranslationsAttachment.#enqueue(client, record, async attachment => {
+      if (await client.attachments.isDownloaded(record)) {
+        await attachment.#deleteDownloaded();
+      }
+    });
+  }
+
+  /**
+   * Removes a cached file superseded by a compatible release.
+   *
+   * @param {RemoteSettingsClient} client
+   * @param {TranslationsRecord} record
+   * @param {CompatibleAttachmentVersions} versions
+   * @returns {Promise<void>}
+   */
+  static async pruneIfOutdated(client, record, versions) {
+    const recordKey = versions.getRecordKey(record);
+    const latestVersion = versions.latestCompatibleVersionByKey.get(recordKey);
+
+    if (!latestVersion) {
+      return;
+    }
+
+    const syncState = syncStateByClient.get(client);
+
+    await TranslationsAttachment.#enqueue(client, record, async attachment => {
+      const cached = await client.db.getAttachment(record.id);
+
+      if (!cached || versions.getRecordKey(cached.record) !== recordKey) {
+        return;
+      }
+
+      if (Services.vc.compare(cached.record.version, latestVersion) >= 0) {
+        return;
+      }
+
+      if (
+        syncState !== syncStateByClient.get(client) ||
+        syncState?.recordIdsWithFailedReplacements.has(record.id)
+      ) {
+        return;
+      }
+
+      await attachment.#deleteDownloaded();
+    });
+  }
+
+  /** @returns {Promise<void>} */
+  #deleteDownloaded() {
+    return this.#client.attachments.deleteDownloaded(this.#record);
+  }
+
+  /**
+   * Returns a valid cached attachment or downloads it and caches it if
+   * the record is still current.
+   *
+   * @param {object} [options={}]
+   * @param {AttachmentCachePolicy} [options.cachePolicy="preferred"]
+   *   By default, a failed cache write still returns the download.
+   *   Use "required" to reject the download if the write fails.
+   * @returns {Promise<AttachmentDownloadResult>}
+   */
+  async #getOrDownload({ cachePolicy = "preferred" } = {}) {
+    const client = this.#client;
+    const record = this.#record;
+
+    if (lazy.TranslationsFeature.isBlocked) {
+      throw new Error(
+        "Cannot download attachments while Translations is blocked."
+      );
+    }
+
+    const cached = await this.#getVerifiedAttachment();
+
+    if (cached) {
+      return cached;
+    }
+
+    // Remote Settings normally writes to the cache in the background.
+    const attachment = await client.attachments.download(record, {
+      cacheResult: false,
+    });
+
+    const latestSyncState = syncStateByClient.get(client);
+
+    if (latestSyncState && !latestSyncState.currentRecords.has(record)) {
+      return attachment;
+    }
+
+    try {
+      await client.db.saveAttachment(record.id, {
+        record,
+        blob: attachment.blob ?? new Blob([attachment.buffer]),
+      });
+
+      latestSyncState?.recordIdsWithFailedReplacements.delete(record.id);
+    } catch (error) {
+      if (cachePolicy === "required") {
+        throw error;
+      }
+
+      lazy.console.error("Failed to cache translation attachment.", error);
+    }
+
+    return attachment;
+  }
+
+  /**
+   * Returns the verified attachment for this record, or null on a cache
+   * miss, a version mismatch, or corrupt contents.
+   *
+   * @returns {Promise<AttachmentDownloadResult | null>}
+   */
+  async #getVerifiedAttachment() {
+    const client = this.#client;
+    const record = this.#record;
+
+    if (!(await client.attachments.isDownloaded(record))) {
+      return null;
+    }
+
+    // get() checks the contents for corruption but can return a fallback record.
+    const cached = await client.attachments.get(record).catch(() => null);
+
+    if (
+      cached &&
+      cached.record.last_modified === record.last_modified &&
+      cached.record.attachment.size === record.attachment.size &&
+      cached.record.attachment.hash === record.attachment.hash
+    ) {
+      return cached;
+    }
+
+    return null;
+  }
+}
 
 /**
  * The state that is stored per tab.
@@ -1475,7 +1823,7 @@ export class TranslationsParent extends JSWindowActorParent {
    * A map of the TranslationModelRecord["id"] to the record of the model in Remote Settings.
    * Used to coordinate the downloads.
    *
-   * @type {null | Promise<Map<string, TranslationModelRecord>>}
+   * @type {Map<string, TranslationModelRecord> | null}
    */
   static #translationModelRecords = null;
 
@@ -3070,8 +3418,7 @@ export class TranslationsParent extends JSWindowActorParent {
   }
 
   /**
-   * Clears the cached promise to the translation model records. These will
-   * have to be re-fetched the next time they are queried.
+   * Clears the cached translation model records.
    */
   static #invalidateTranslationModelRecords() {
     TranslationsParent.#translationModelRecords = null;
@@ -3286,9 +3633,7 @@ export class TranslationsParent extends JSWindowActorParent {
     await Promise.all(
       deletedRecords.map(async record => {
         try {
-          if (await client.attachments.isDownloaded(record)) {
-            await client.attachments.deleteDownloaded(record);
-          }
+          await TranslationsAttachment.deleteIfMatching(client, record);
         } catch (error) {
           failedDeletions.push({ record, error });
         }
@@ -3309,78 +3654,26 @@ export class TranslationsParent extends JSWindowActorParent {
   }
 
   /**
-   * Handles records that were updated in a Remote Settings "sync" event by
-   * attempting to delete any previously downloaded attachments that are
-   * associated with the old record versions, then downloading attachments
-   * that are associated with the new record versions.
+   * Updates only attachments that were previously downloaded. If a replacement
+   * fails, the cleanup that follows this sync preserves the previous download.
    *
    * @param {RemoteSettingsClient} client
-   *  - The Remote Settings client for which to handle updated records.
    * @param {{old: TranslationsRecord, new: TranslationsRecord}[]} updatedRecords
-   *  - The list of records that were updated in the client's database.
+   * @returns {Promise<void>}
    */
   static async #handleUpdatedRecords(client, updatedRecords) {
-    // Gather any updated records whose attachments were previously downloaded.
-    const recordsWithAttachmentsToReplace = [];
-    for (const {
-      old: recordBeforeUpdate,
-      new: recordAfterUpdate,
-    } of updatedRecords) {
-      if (await client.attachments.isDownloaded(recordBeforeUpdate)) {
-        recordsWithAttachmentsToReplace.push({
-          recordBeforeUpdate,
-          recordAfterUpdate,
-        });
-      }
-    }
-
-    // Attempt to delete all of the attachments for the old versions of the updated records.
-    const failedDeletions = [];
     await Promise.all(
-      recordsWithAttachmentsToReplace.map(async ({ recordBeforeUpdate }) => {
+      updatedRecords.map(async update => {
         try {
-          await client.attachments.deleteDownloaded(recordBeforeUpdate);
+          await TranslationsAttachment.updateDownloaded(client, update);
         } catch (error) {
-          failedDeletions.push({ record: recordBeforeUpdate, error });
+          lazy.console.error(
+            `Failed to replace attachment for updated record ${update.new.name}.`,
+            error
+          );
         }
       })
     );
-
-    // Report deletion failures if any occurred.
-    if (failedDeletions.length) {
-      lazy.console.warn(
-        'Remote Settings "sync" event failed to delete old record attachments for updated records.'
-      );
-      for (const { record, error } of failedDeletions) {
-        lazy.console.error(
-          `Failed to delete old attachment for updated record ${record.name}: ${error.reason}`
-        );
-      }
-    }
-
-    // Attempt to download all of the attachments for the new versions of the updated records.
-    const failedDownloads = [];
-    await Promise.all(
-      recordsWithAttachmentsToReplace.map(async ({ recordAfterUpdate }) => {
-        try {
-          await client.attachments.download(recordAfterUpdate);
-        } catch (error) {
-          failedDownloads.push({ record: recordAfterUpdate, error });
-        }
-      })
-    );
-
-    // Report deletion failures if any occurred.
-    if (failedDownloads.length) {
-      lazy.console.warn(
-        'Remote Settings "sync" event failed to download new record attachments for updated records.'
-      );
-      for (const { record, error } of failedDeletions) {
-        lazy.console.error(
-          `Failed to download new attachment for updated record ${record.name}: ${error.reason}`
-        );
-      }
-    }
   }
 
   /**
@@ -3408,10 +3701,13 @@ export class TranslationsParent extends JSWindowActorParent {
     }
 
     // Invalidate cached data.
+    syncStateByClient.set(client, {
+      currentRecords: new WeakSet(),
+      recordIdsWithFailedReplacements: new Set(),
+    });
     TranslationsParent.#invalidateLanguagePairs();
     TranslationsParent.#invalidateTranslationModelRecords();
 
-    // Language model attachments will only be downloaded when they are used.
     lazy.console.log(
       `Remote Settings "sync" event for language-model records`,
       {
@@ -3421,15 +3717,12 @@ export class TranslationsParent extends JSWindowActorParent {
       }
     );
 
-    if (deleted.length) {
-      await TranslationsParent.#handleDeletedRecords(client, deleted);
-    }
+    await Promise.all([
+      TranslationsParent.#handleUpdatedRecords(client, updated),
+      TranslationsParent.#handleDeletedRecords(client, deleted),
+    ]);
 
-    if (updated.length) {
-      await TranslationsParent.#handleUpdatedRecords(client, updated);
-    }
-
-    // There is nothing to do for created records, since they will not have any previously downloaded attachments.
+    await TranslationsParent.#pruneAttachments(client, "languageModels");
   }
 
   /**
@@ -3463,17 +3756,18 @@ export class TranslationsParent extends JSWindowActorParent {
     });
 
     // Invalidate cached data.
+    syncStateByClient.set(client, {
+      currentRecords: new WeakSet(),
+      recordIdsWithFailedReplacements: new Set(),
+    });
     TranslationsParent.#bergamotWasmRecordPromise = null;
 
-    if (deleted.length) {
-      await TranslationsParent.#handleDeletedRecords(client, deleted);
-    }
+    await Promise.all([
+      TranslationsParent.#handleUpdatedRecords(client, updated),
+      TranslationsParent.#handleDeletedRecords(client, deleted),
+    ]);
 
-    if (updated.length) {
-      await TranslationsParent.#handleUpdatedRecords(client, updated);
-    }
-
-    // There is nothing to do for created records, since they will not have any previously downloaded attachments.
+    await TranslationsParent.#pruneAttachments(client, "bergamotWasm");
   }
 
   /**
@@ -3492,6 +3786,10 @@ export class TranslationsParent extends JSWindowActorParent {
     );
     TranslationsParent.#translationModelsRemoteClient = client;
     client.on("sync", TranslationsParent.#handleTranslationsModelsSync);
+
+    Services.tm.idleDispatchToMainThread(() => {
+      TranslationsParent.#pruneAttachments(client, "languageModels");
+    });
 
     return client;
   }
@@ -3540,6 +3838,9 @@ export class TranslationsParent extends JSWindowActorParent {
       // Simulate an error by providing empty records.
       return [];
     }
+
+    // A sync during the read must invalidate the records we are about to select.
+    const syncState = syncStateByClient.get(remoteSettingsClient);
     const retrievedRecords = await remoteSettingsClient.get({
       // Pull the records from the network if empty.
       syncIfEmpty: true,
@@ -3581,6 +3882,7 @@ export class TranslationsParent extends JSWindowActorParent {
         )
       ) {
         keyToRecord.set(key, record);
+        syncState?.currentRecords.add(record);
       }
     }
 
@@ -3639,8 +3941,9 @@ export class TranslationsParent extends JSWindowActorParent {
     lazy.console.log(`Getting remote language models.`);
     const now = Date.now();
 
-    const { promise, resolve } = Promise.withResolvers();
     const client = TranslationsParent.#getTranslationModelsRemoteClient();
+    const hasCollectionSynced =
+      TranslationsParent.#createCollectionSyncCheck(client);
 
     /** @type {TranslationModelRecord[]} */
     const maxSupportedVersionRecords =
@@ -3658,6 +3961,10 @@ export class TranslationsParent extends JSWindowActorParent {
             record.variant
           )}`,
       });
+
+    if (hasCollectionSynced()) {
+      return TranslationsParent.#getTranslationModelRecords();
+    }
 
     if (maxSupportedVersionRecords.length === 0) {
       throw new Error("Unable to retrieve the translation models.");
@@ -3691,13 +3998,181 @@ export class TranslationsParent extends JSWindowActorParent {
       records
     );
 
-    resolve(records);
+    TranslationsParent.#translationModelRecords = records;
+    return records;
+  }
 
-    TranslationsParent.#translationModelRecords = promise.catch(() => {
-      TranslationsParent.#invalidateTranslationModelRecords();
+  /**
+   * Returns a function that checks whether the collection has synced since
+   * the function was created.
+   *
+   * @param {RemoteSettingsClient} client
+   * @returns {() => boolean}
+   */
+  static #createCollectionSyncCheck(client) {
+    const initialSyncState = syncStateByClient.get(client);
+
+    return () => initialSyncState !== syncStateByClient.get(client);
+  }
+
+  /** @type {KeyedAsyncQueue<RemoteSettingsClient>} */
+  static #pruneQueue = new KeyedAsyncQueue();
+
+  /**
+   * Reclaims outdated downloads after initialization or a collection update.
+   *
+   * @param {RemoteSettingsClient} client
+   * @param {"languageModels" | "bergamotWasm"} collectionType
+   * @returns {Promise<void>}
+   */
+  static #pruneAttachments(client, collectionType) {
+    return TranslationsParent.#pruneQueue.enqueue(client, async () => {
+      const results = await Promise.allSettled([
+        TranslationsParent.#pruneOutdatedAttachments(client, collectionType),
+        ...RETIRED_COLLECTION_NAMES[collectionType].map(collectionName =>
+          TranslationsParent.#pruneRetiredCollection(collectionName)
+        ),
+      ]);
+
+      for (const result of results) {
+        if (result.status === "rejected") {
+          lazy.console.error(
+            "Failed to prune translation attachments.",
+            result.reason
+          );
+        }
+      }
+    });
+  }
+
+  /**
+   * Finds the latest compatible release for each language pair and variant
+   * or for Bergamot. The model file determines the version of its bundle.
+   *
+   * @param {TranslationsRecord[]} records
+   * @param {"languageModels" | "bergamotWasm"} collectionType
+   * @returns {CompatibleAttachmentVersions}
+   */
+  static #getLatestCompatibleVersions(records, collectionType) {
+    const isPruningLanguageModels = collectionType === "languageModels";
+    const minSupportedMajorVersion = isPruningLanguageModels
+      ? TranslationsParent.LANGUAGE_MODEL_MAJOR_VERSION_MIN
+      : TranslationsParent.BERGAMOT_MAJOR_VERSION;
+    const maxSupportedMajorVersion = isPruningLanguageModels
+      ? TranslationsParent.LANGUAGE_MODEL_MAJOR_VERSION_MAX
+      : TranslationsParent.BERGAMOT_MAJOR_VERSION;
+
+    const latestCompatibleVersionByKey = new Map();
+
+    const getRecordKey = record =>
+      isPruningLanguageModels
+        ? TranslationsParent.nonPivotKey(
+            record.sourceLanguage,
+            record.targetLanguage,
+            record.variant
+          )
+        : record.name;
+
+    for (const record of records) {
+      const determinesVersion = isPruningLanguageModels
+        ? record.fileType === "model"
+        : record.name === "bergamot-translator";
+
+      if (!determinesVersion) {
+        continue;
+      }
+
+      const recordKey = getRecordKey(record);
+
+      if (
+        TranslationsParent.isBetterRecordVersion(
+          minSupportedMajorVersion,
+          maxSupportedMajorVersion,
+          record.version,
+          latestCompatibleVersionByKey.get(recordKey)
+        )
+      ) {
+        latestCompatibleVersionByKey.set(recordKey, record.version);
+      }
+    }
+
+    return { getRecordKey, latestCompatibleVersionByKey };
+  }
+
+  /**
+   * Removes orphaned downloads and files superseded by a compatible release.
+   *
+   * @param {RemoteSettingsClient} client
+   * @param {"languageModels" | "bergamotWasm"} collectionType
+   * @returns {Promise<void>}
+   */
+  static async #pruneOutdatedAttachments(client, collectionType) {
+    const initialSyncState = syncStateByClient.get(client);
+
+    if (!(await client.db.hasAttachments())) {
+      return;
+    }
+
+    const records = await client.get({
+      syncIfEmpty: false,
+      loadDumpIfNewer: false,
+      dumpFallback: false,
+      verifySignature: VERIFY_SIGNATURES_FROM_FS,
     });
 
-    return TranslationsParent.#translationModelRecords;
+    const versions = TranslationsParent.#getLatestCompatibleVersions(
+      records,
+      collectionType
+    );
+
+    const orphanPruningStartTime = ChromeUtils.now();
+    await client.attachments.prune([]);
+
+    ChromeUtils.addProfilerMarker(
+      "TranslationsParent",
+      { startTime: orphanPruningStartTime },
+      `Pruning orphaned ${collectionType} attachments`
+    );
+
+    const recordScanStartTime = ChromeUtils.now();
+
+    for (const record of records) {
+      if (initialSyncState !== syncStateByClient.get(client)) {
+        break;
+      }
+
+      try {
+        await TranslationsAttachment.pruneIfOutdated(client, record, versions);
+      } catch (error) {
+        lazy.console.error("Failed to delete translation attachment.", error);
+      }
+    }
+
+    ChromeUtils.addProfilerMarker(
+      "TranslationsParent",
+      { startTime: recordScanStartTime },
+      `Pruning ${collectionType} attachments across ${records.length} records`
+    );
+  }
+
+  /**
+   * Removes downloads from a retired collection.
+   *
+   * @param {string} collectionName
+   * @returns {Promise<void>}
+   */
+  static async #pruneRetiredCollection(collectionName) {
+    const client = lazy.RemoteSettings(collectionName);
+
+    if (!(await client.db.hasAttachments())) {
+      return;
+    }
+
+    await client.attachments.prune([]);
+
+    if (await client.db.hasAttachments()) {
+      await client.attachments.deleteAll();
+    }
   }
 
   /**
@@ -3854,6 +4329,10 @@ export class TranslationsParent extends JSWindowActorParent {
     TranslationsParent.#translationsWasmRemoteClient = client;
     client.on("sync", TranslationsParent.#handleTranslationsWasmSync);
 
+    Services.tm.idleDispatchToMainThread(() => {
+      TranslationsParent.#pruneAttachments(client, "bergamotWasm");
+    });
+
     return client;
   }
 
@@ -3990,8 +4469,9 @@ export class TranslationsParent extends JSWindowActorParent {
 
     const record = await this.#getBergamotWasmRecord();
     let payload;
+
     try {
-      payload = await client.attachments.download(record);
+      payload = await TranslationsAttachment.getOrDownload(client, record);
     } catch (error) {
       this.#bergamotWasmRecordPromise = null;
       throw error;
@@ -4005,6 +4485,59 @@ export class TranslationsParent extends JSWindowActorParent {
     );
 
     return blob;
+  }
+
+  /**
+   * Deletes active and retired Translations attachments for AI Controls.
+   *
+   * @returns {Promise<void>}
+   */
+  static async deleteAllAttachments() {
+    const clients = [
+      TranslationsParent.#translationModelsRemoteClient ??
+        lazy.RemoteSettings(
+          lazy.TranslationsUtils.translationsModelsCollectionName
+        ),
+      TranslationsParent.#translationsWasmRemoteClient ??
+        lazy.RemoteSettings(
+          lazy.TranslationsUtils.translationsWasmCollectionName
+        ),
+      ...Object.values(RETIRED_COLLECTION_NAMES)
+        .flat()
+        .map(collectionName => lazy.RemoteSettings(collectionName)),
+    ];
+
+    await Promise.all([
+      TranslationsParent.#pruneQueue.waitForAll(),
+      ...clients.map(client =>
+        TranslationsAttachment.waitForPendingOperations(client)
+      ),
+    ]);
+
+    const results = await Promise.allSettled(
+      clients.map(async client => {
+        if (!(await client.db.hasAttachments())) {
+          return;
+        }
+
+        try {
+          await client.attachments.prune([]);
+        } finally {
+          if (await client.db.hasAttachments()) {
+            await client.attachments.deleteAll();
+          }
+        }
+      })
+    );
+
+    for (const result of results) {
+      if (result.status === "rejected") {
+        lazy.console.error(
+          "Failed to delete Translations attachments.",
+          result.reason
+        );
+      }
+    }
   }
 
   /**
@@ -4032,7 +4565,7 @@ export class TranslationsParent extends JSWindowActorParent {
         )
       ).map(record => {
         lazy.console.log("Deleting record", record);
-        return client.attachments.deleteDownloaded(record);
+        return TranslationsAttachment.deleteDownloaded(client, record);
       })
     );
   }
@@ -4057,50 +4590,90 @@ export class TranslationsParent extends JSWindowActorParent {
    * @param {string} language The BCP 47 language tag.
    */
   static async downloadLanguageFiles(language) {
-    const client = TranslationsParent.#getTranslationModelsRemoteClient();
-
-    const queue = [];
-
-    for (const record of await TranslationsParent.getRecordsForTranslatingToAndFromAppLanguage(
-      language,
-      /* includePivotRecords */ true
-    )) {
-      await chaosMode(1 / 6);
-      const download = () => {
-        lazy.console.log("Downloading record", record.name, record.id);
-        return client.attachments.download(record);
-      };
-      queue.push({ download });
+    if (!language) {
+      throw new Error("A language was not provided.");
     }
 
-    return downloadManager(queue);
+    return TranslationsParent.#downloadLanguageFiles(language);
   }
 
   /**
    * Download all files used for translations.
    */
   static async downloadAllFiles() {
+    return TranslationsParent.#downloadLanguageFiles();
+  }
+
+  /**
+   * Retries the requested language downloads once if the models change.
+   * If only Bergamot changes during Download All, only the binary is retried.
+   *
+   * @param {string} [language] Download all languages and Bergamot if omitted.
+   * @returns {Promise<void>}
+   */
+  static async #downloadLanguageFiles(language) {
     const client = TranslationsParent.#getTranslationModelsRemoteClient();
+    const isDownloadingAllLanguages = language === undefined;
 
-    const queue = [];
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const hasModelCollectionSynced =
+        TranslationsParent.#createCollectionSyncCheck(client);
+      const records = isDownloadingAllLanguages
+        ? (await TranslationsParent.#getTranslationModelRecords()).values()
+        : await TranslationsParent.getRecordsForTranslatingToAndFromAppLanguage(
+            language,
+            /* includePivotRecords */ true
+          );
+      const queue = [];
 
-    for (const record of (
-      await TranslationsParent.#getTranslationModelRecords()
-    ).values()) {
-      queue.push({
-        // The download may be attempted multiple times.
-        onFailure: () => {
-          console.error("Failed to download", record.name);
-        },
-        download: () => client.attachments.download(record),
-      });
+      for (const record of records) {
+        if (!isDownloadingAllLanguages) {
+          await chaosMode(1 / 6);
+        }
+
+        queue.push({
+          download: () => TranslationsAttachment.getOrDownload(client, record),
+          onFailure: () => console.error("Failed to download", record.name),
+        });
+      }
+
+      let hasBergamotCollectionSynced = () => false;
+
+      if (isDownloadingAllLanguages) {
+        queue.push({
+          download: async () => {
+            const wasmClient =
+              TranslationsParent.#getTranslationsWasmRemoteClient();
+            hasBergamotCollectionSynced =
+              TranslationsParent.#createCollectionSyncCheck(wasmClient);
+
+            try {
+              await TranslationsParent.#getBergamotWasmBlob();
+            } catch (error) {
+              // Download All refreshes a superseded binary after the queue drains.
+              if (!hasBergamotCollectionSynced()) {
+                throw error;
+              }
+            }
+          },
+        });
+      }
+
+      await downloadManager(queue, hasModelCollectionSynced);
+
+      if (!hasModelCollectionSynced() && hasBergamotCollectionSynced()) {
+        await downloadManager(
+          [{ download: () => TranslationsParent.#getBergamotWasmBlob() }],
+          hasModelCollectionSynced
+        );
+      }
+
+      if (!hasModelCollectionSynced()) {
+        return;
+      }
     }
 
-    queue.push({
-      download: () => TranslationsParent.#getBergamotWasmBlob(),
-    });
-
-    return downloadManager(queue);
+    throw new Error("Translation models changed repeatedly during download.");
   }
 
   /**
@@ -4428,7 +5001,11 @@ export class TranslationsParent extends JSWindowActorParent {
 
         await chaosMode(1 / 3);
 
-        const payload = await client.attachments.download(record);
+        const payload = await TranslationsAttachment.getOrDownload(
+          client,
+          record
+        );
+
         const blob = payload.blob ?? new Blob([payload.buffer]);
 
         languageModelFiles[record.fileType] = {
@@ -6206,12 +6783,14 @@ class TranslationsLanguageState {
  */
 
 /**
- * Manage the download of the files by providing a maximum number of concurrent files
- * and the ability to retry a file download in case of an error.
+ * Limits concurrent downloads and retries failed requests. If the queue
+ * becomes outdated, waits for active downloads and skips the remaining files.
  *
  * @param {QueueItem[]} queue
+ * @param {() => boolean} hasCollectionSynced
+ * @returns {Promise<void>}
  */
-async function downloadManager(queue) {
+async function downloadManager(queue, hasCollectionSynced) {
   const NOOP = () => {};
 
   const pendingDownloadAttempts = new Set();
@@ -6221,6 +6800,11 @@ async function downloadManager(queue) {
   const originalQueueLength = queue.length;
 
   while (index < queue.length || pendingDownloadAttempts.size > 0) {
+    if (hasCollectionSynced()) {
+      await Promise.all(pendingDownloadAttempts);
+      return;
+    }
+
     // Start new downloads up to the maximum limit
     while (
       index < queue.length &&
@@ -6286,7 +6870,7 @@ async function downloadManager(queue) {
 
   const duration = ((Date.now() - start) / 1000).toFixed(3);
 
-  if (failCount > 0) {
+  if (failCount > 0 && !hasCollectionSynced()) {
     const message = `Finished downloads in ${duration} seconds, but ${failCount} download(s) failed.`;
     lazy.console.log(
       `Finished downloads in ${duration} seconds, but ${failCount} download(s) failed.`

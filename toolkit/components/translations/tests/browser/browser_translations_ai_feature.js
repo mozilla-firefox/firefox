@@ -3,6 +3,10 @@
 
 "use strict";
 
+const { RemoteSettings } = ChromeUtils.importESModule(
+  "resource://services-settings/remote-settings.sys.mjs"
+);
+
 const AI_CONTROL_DEFAULT_PREF = "browser.ai.control.default";
 const AI_CONTROL_TRANSLATIONS_PREF = "browser.ai.control.translations";
 const TRANSLATIONS_ENABLE_PREF = "browser.translations.enable";
@@ -256,14 +260,9 @@ add_task(async function test_ai_feature_enable() {
   });
 
   const feature = TranslationsFeature;
-  const originalDeleteAllLanguageFiles =
-    TranslationsUtils.deleteAllLanguageFiles;
-  let deleteCalls = 0;
-
-  TranslationsUtils.deleteAllLanguageFiles = async () => {
-    deleteCalls += 1;
-    return [];
-  };
+  const deleteAllAttachments = translationsSinon
+    .stub(TranslationsParent, "deleteAllAttachments")
+    .resolves();
 
   try {
     await feature.enable();
@@ -283,7 +282,7 @@ add_task(async function test_ai_feature_enable() {
       "available",
       "Enable reports the available AI Controls state"
     );
-    is(deleteCalls, 0, "Enable does not delete artifacts");
+    ok(!deleteAllAttachments.called, "Enable does not delete artifacts");
 
     await TestTranslationsTelemetry.assertEvent(
       Glean.translationsFeature.enable,
@@ -292,7 +291,7 @@ add_task(async function test_ai_feature_enable() {
       }
     );
   } finally {
-    TranslationsUtils.deleteAllLanguageFiles = originalDeleteAllLanguageFiles;
+    deleteAllAttachments.restore();
     await SpecialPowers.popPrefEnv();
     TestTranslationsTelemetry.cleanup();
   }
@@ -311,21 +310,11 @@ add_task(async function test_ai_feature_disable() {
   });
 
   const feature = TranslationsFeature;
-  const originalDeleteAllLanguageFiles =
-    TranslationsUtils.deleteAllLanguageFiles;
-  let deleteCalls = 0;
-  let shouldThrow = false;
-
-  TranslationsUtils.deleteAllLanguageFiles = async () => {
-    deleteCalls += 1;
-    if (shouldThrow) {
-      throw new Error("Delete failed");
-    }
-    return [];
-  };
+  const deleteAllAttachments = translationsSinon
+    .stub(TranslationsParent, "deleteAllAttachments")
+    .rejects(new Error("Delete failed"));
 
   try {
-    shouldThrow = true;
     await feature.block();
     is(
       Services.prefs.getStringPref(AI_CONTROL_TRANSLATIONS_PREF),
@@ -343,7 +332,7 @@ add_task(async function test_ai_feature_disable() {
       "blocked",
       "Disable reports the blocked AI Controls state"
     );
-    is(deleteCalls, 1, "Disable deletes artifacts");
+    ok(deleteAllAttachments.calledOnce, "Disable deletes artifacts");
 
     await TestTranslationsTelemetry.assertEvent(
       Glean.translationsFeature.disable,
@@ -352,7 +341,7 @@ add_task(async function test_ai_feature_disable() {
       }
     );
   } finally {
-    TranslationsUtils.deleteAllLanguageFiles = originalDeleteAllLanguageFiles;
+    deleteAllAttachments.restore();
     await SpecialPowers.popPrefEnv();
     TestTranslationsTelemetry.cleanup();
   }
@@ -371,14 +360,9 @@ add_task(async function test_ai_feature_reset() {
   });
 
   const feature = TranslationsFeature;
-  const originalDeleteAllLanguageFiles =
-    TranslationsUtils.deleteAllLanguageFiles;
-  let deleteCalls = 0;
-
-  TranslationsUtils.deleteAllLanguageFiles = async () => {
-    deleteCalls += 1;
-    return [];
-  };
+  const deleteAllAttachments = translationsSinon
+    .stub(TranslationsParent, "deleteAllAttachments")
+    .resolves();
 
   try {
     await feature.makeAvailable();
@@ -398,7 +382,7 @@ add_task(async function test_ai_feature_reset() {
       "available",
       "makeAvailable reports the available AI Controls state"
     );
-    is(deleteCalls, 1, "Reset deletes artifacts");
+    ok(deleteAllAttachments.calledOnce, "Reset deletes artifacts");
 
     await TestTranslationsTelemetry.assertEvent(
       Glean.translationsFeature.reset,
@@ -407,7 +391,7 @@ add_task(async function test_ai_feature_reset() {
       }
     );
   } finally {
-    TranslationsUtils.deleteAllLanguageFiles = originalDeleteAllLanguageFiles;
+    deleteAllAttachments.restore();
     await SpecialPowers.popPrefEnv();
     TestTranslationsTelemetry.cleanup();
   }
@@ -518,5 +502,144 @@ add_task(async function test_ai_feature_policy_lock_ai_control_pref() {
       "Policy managed state clears when prefs are unlocked"
     );
     await SpecialPowers.popPrefEnv();
+  }
+});
+
+/**
+ * This test case ensures that blocking Translations removes active, orphaned,
+ * and retired downloads, including a language download already in progress.
+ */
+add_task(async function test_block_during_language_download() {
+  const { remoteClients, cleanup } = await setupActorTest({
+    autoDownloadFromRemoteSettings: true,
+    languagePairs: [
+      { fromLang: "en", toLang: "es" },
+      { fromLang: "es", toLang: "en" },
+    ],
+    prefs: [[AI_CONTROL_TRANSLATIONS_PREF, "enabled"]],
+  });
+  const modelClient = remoteClients.translationModels.client;
+  const wasmClient = remoteClients.translationsWasm.client;
+  const retiredClients = [
+    RemoteSettings("translations-models"),
+    RemoteSettings("translations-wasm"),
+  ];
+  const clients = [modelClient, wasmClient, ...retiredClients];
+  const orphanedRecord = { id: crypto.randomUUID() };
+  const retiredRecord = { id: crypto.randomUUID(), attachment: { size: 3 } };
+  const heldDownload = holdNextAsyncResult(modelClient.attachments, "download");
+
+  try {
+    const [wasmRecord] = await wasmClient.get();
+
+    await wasmClient.attachments.download(wasmRecord);
+
+    for (const client of retiredClients) {
+      await client.db.create(retiredRecord);
+      await client.db.saveAttachment(retiredRecord.id, {
+        record: retiredRecord,
+        blob: new Blob(["abc"]),
+      });
+    }
+
+    for (const client of clients) {
+      await client.db.saveAttachment(orphanedRecord.id, {
+        record: orphanedRecord,
+        blob: new Blob(["abc"]),
+      });
+    }
+
+    const downloadPromise = TranslationsParent.downloadLanguageFiles("es");
+
+    await heldDownload.entered;
+
+    const blockPromise = TranslationsFeature.block();
+
+    await heldDownload.release();
+    await Promise.all([downloadPromise, blockPromise]);
+
+    for (const client of clients) {
+      ok(
+        !(await client.db.hasAttachments()),
+        `No attachments remain in ${client.identifier}.`
+      );
+    }
+
+    await Assert.rejects(
+      TranslationsParent.getTranslationModelPayload("en", "es"),
+      /Translations is blocked/,
+      "Blocked Translations cannot download a model."
+    );
+  } finally {
+    heldDownload.restore();
+
+    for (const client of retiredClients) {
+      await client.db.delete(retiredRecord.id);
+      await client.db.saveAttachment(retiredRecord.id, null);
+      await client.db.saveAttachment(orphanedRecord.id, null);
+    }
+
+    await cleanup();
+  }
+});
+
+/**
+ * This test case ensures that resetting Translations clears a pending
+ * language download even when deleting Bergamot fails.
+ */
+add_task(async function test_reset_during_language_download() {
+  const { remoteClients, cleanup } = await setupActorTest({
+    autoDownloadFromRemoteSettings: true,
+    languagePairs: [
+      { fromLang: "en", toLang: "es" },
+      { fromLang: "es", toLang: "en" },
+    ],
+    prefs: [[AI_CONTROL_TRANSLATIONS_PREF, "enabled"]],
+  });
+  const modelClient = remoteClients.translationModels.client;
+  const wasmClient = remoteClients.translationsWasm.client;
+  const heldDownload = holdNextAsyncResult(modelClient.attachments, "download");
+  const deleteWasm = translationsSinon.stub(
+    wasmClient.attachments,
+    "deleteAll"
+  );
+
+  try {
+    const [wasmRecord] = await wasmClient.get();
+
+    deleteWasm.onFirstCall().rejects(new Error("Failed to delete Bergamot."));
+    deleteWasm.callThrough();
+    await wasmClient.attachments.download(wasmRecord);
+
+    const downloadPromise = TranslationsParent.downloadLanguageFiles("es");
+
+    await heldDownload.entered;
+
+    const resetPromise = TranslationsFeature.makeAvailable();
+
+    await heldDownload.release();
+    await Promise.all([downloadPromise, resetPromise]);
+
+    ok(!(await modelClient.db.hasAttachments()), "Reset removed the models.");
+
+    ok(
+      await wasmClient.db.hasAttachments(),
+      "The failed deletion left Bergamot on disk."
+    );
+
+    await TranslationsParent.downloadLanguageFiles("es");
+
+    ok(await modelClient.db.hasAttachments(), "Downloaded Spanish again.");
+
+    await TranslationsFeature.block();
+
+    ok(
+      !(await wasmClient.db.hasAttachments()),
+      "Blocking retried the failed deletion."
+    );
+  } finally {
+    deleteWasm.restore();
+    heldDownload.restore();
+    await cleanup();
   }
 });

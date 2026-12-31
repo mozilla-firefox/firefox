@@ -3825,7 +3825,8 @@ function createAttachmentMock(
   const pendingDownloadConsumers = [];
   // Waiters only observe queue length.
   const pendingDownloadWaiters = [];
-  const downloadedById = new Set();
+  const downloadedRecordsById = new Map();
+  const mockedDownloadRecords = new WeakSet();
   const pendingDownloadWaitOptions = { interval, maxTries };
 
   client.sync = async () => {
@@ -3835,12 +3836,56 @@ function createAttachmentMock(
     return { ok: true };
   };
 
+  // Mock downloads stay in memory. Tests that seed IndexedDB directly
+  // need to read and write those attachments through the real database.
+  const databasePrototype = Object.getPrototypeOf(client.db);
+
+  client.db.hasAttachments = async () =>
+    downloadedRecordsById.size > 0 ||
+    databasePrototype.hasAttachments.call(client.db);
+
+  client.db.saveAttachment = async (id, attachment) => {
+    if (attachment && mockedDownloadRecords.has(attachment.record)) {
+      markIsDownloaded(attachment.record, true);
+      return;
+    }
+
+    await databasePrototype.saveAttachment.call(client.db, id, attachment);
+  };
+
+  client.db.getAttachment = async id => {
+    const record = downloadedRecordsById.get(id);
+
+    if (record) {
+      return { record, blob: { size: record.attachment.size } };
+    }
+
+    return databasePrototype.getAttachment.call(client.db, id);
+  };
+
+  /**
+   * Checks whether the downloaded attachment matches the requested record.
+   *
+   * @param {TranslationsRecord} record
+   * @returns {boolean}
+   */
+  function matchesDownloadedAttachment(record) {
+    const downloadedRecord = downloadedRecordsById.get(record?.id);
+
+    return (
+      !!downloadedRecord &&
+      downloadedRecord.last_modified === record.last_modified &&
+      downloadedRecord.attachment.size === record.attachment.size &&
+      downloadedRecord.attachment.hash === record.attachment.hash
+    );
+  }
+
   const realGet = client.get.bind(client);
   client.get = async opts => {
     const records = await realGet(opts);
     for (const record of records) {
       if (record.attachment) {
-        record.attachment.isDownloaded = downloadedById.has(record.id);
+        record.attachment.isDownloaded = matchesDownloadedAttachment(record);
       }
     }
     return records;
@@ -3852,40 +3897,50 @@ function createAttachmentMock(
     }
     if (record.id != null) {
       if (value) {
-        downloadedById.add(record.id);
+        downloadedRecordsById.set(record.id, record);
       } else {
-        downloadedById.delete(record.id);
+        downloadedRecordsById.delete(record.id);
       }
     }
   }
 
   client.attachments.isDownloaded = async record => {
-    const isDownloaded = !!record?.id && downloadedById.has(record.id);
+    const isDownloaded = matchesDownloadedAttachment(record);
     if (record?.attachment) {
-      markIsDownloaded(record, isDownloaded);
+      record.attachment.isDownloaded = isDownloaded;
     }
     return isDownloaded;
   };
 
-  client.attachments.download = record =>
+  client.attachments.get = async () => {
+    throw new Error("No cached attachment.");
+  };
+
+  client.attachments.download = (record, { cacheResult = true } = {}) =>
     new Promise((resolve, reject) => {
       info(
         `Download requested: ${client.collectionName}, ${record.name} v${record.version}`
       );
+      const finishDownload = result => {
+        mockedDownloadRecords.add(record);
+
+        if (cacheResult) {
+          markIsDownloaded(record, true);
+        }
+
+        resolve(result);
+      };
+
       if (autoDownloadFromRemoteSettings) {
         const encoder = new TextEncoder();
         const { buffer } = encoder.encode(
           `Mocked download: ${mockedCollectionName} ${record.name} ${record.version}`
         );
-        markIsDownloaded(record, true);
-        resolve({ buffer });
+        finishDownload({ buffer });
       } else {
         const download = {
           record,
-          resolve: result => {
-            markIsDownloaded(record, true);
-            resolve(result);
-          },
+          resolve: finishDownload,
           reject,
         };
         const consumer = pendingDownloadConsumers.shift();
@@ -3899,11 +3954,15 @@ function createAttachmentMock(
     });
 
   client.attachments.deleteDownloaded = async record => {
+    if (!downloadedRecordsById.has(record.id)) {
+      await client.db.saveAttachment(record.id, null);
+    }
+
     markIsDownloaded(record, false);
   };
 
   client.attachments.deleteAll = async () => {
-    downloadedById.clear();
+    downloadedRecordsById.clear();
   };
 
   function resolvePendingDownloads(expectedDownloadCount) {
@@ -4132,6 +4191,7 @@ function downloadedFilesPerLanguagePair(splitVocab = false) {
  * @param {string} options.targetLanguage
  * @param {boolean} [options.splitVocab=false]
  * @param {number} [options.majorVersion=TranslationsParent.LANGUAGE_MODEL_MAJOR_VERSION_MAX]
+ * @param {number} [options.minorVersion=0]
  * @returns {TranslationModelRecord[]}
  */
 function createRecordsForLanguagePair({
@@ -4139,6 +4199,7 @@ function createRecordsForLanguagePair({
   targetLanguage,
   splitVocab = false,
   majorVersion = TranslationsParent.LANGUAGE_MODEL_MAJOR_VERSION_MAX,
+  minorVersion = 0,
 }) {
   if (!sourceLanguage || !targetLanguage) {
     throw new Error(
@@ -4184,7 +4245,7 @@ function createRecordsForLanguagePair({
       sourceLanguage,
       targetLanguage,
       fileType,
-      version: `${majorVersion}.0`,
+      version: `${majorVersion}.${minorVersion}`,
       last_modified: Date.now(),
       schema: Date.now(),
       attachment: JSON.parse(JSON.stringify(attachment)), // Making a deep copy
