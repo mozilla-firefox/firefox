@@ -20,8 +20,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.MediumTest
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.not
-import org.hamcrest.Matchers.notNullValue
-import org.json.JSONObject
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -564,20 +562,8 @@ class InteractiveWidgetTest : BaseSessionTest() {
         mainSession.promiseAllPaintsDone()
         mainSession.flushApzRepaints()
 
-        val caretRect =
-            mainSession.evaluateJS(
-                """
-                const inputRect = document.querySelector('input').getBoundingClientRect();
-                document.caretPositionFromPoint(0, inputRect.y)?.getClientRect();
-                """
-                    .trimIndent()
-            )
-        assertThat("The caretRect should not be null", caretRect, notNullValue())
-
-        val caretRectObject = caretRect as JSONObject
-        val caretY = caretRectObject.getDouble("y")
-        val caretHeight = caretRectObject.getDouble("height")
-        val caretBottom = caretRectObject.getDouble("bottom")
+        val inputBottom =
+            mainSession.evaluateJS("document.querySelector('input').getBoundingClientRect().bottom") as Double
 
         // Open the software keyboard.
         ensureKeyboardOpen()
@@ -599,7 +585,11 @@ class InteractiveWidgetTest : BaseSessionTest() {
             equalTo(pageTop),
         )
         assertThat("The offsetTop is not 0", offsetTop, not(equalTo(0.0)))
-        assertThat("The offsetTop is ", offsetTop, equalTo(caretBottom - visualViewportHeight))
+        assertThat(
+            "The bottom of the input is at the bottom of the visual viewport",
+            offsetTop + visualViewportHeight,
+            equalTo(inputBottom),
+        )
 
         assertThat(
             "The layout scroll offset stays at 0",
