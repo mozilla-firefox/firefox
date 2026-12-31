@@ -4207,7 +4207,7 @@
       Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked tracking content.
       %1$d is the number of blocked tracking content items.
     -->
-    <item quantity="one">%1$d contenuti traccianti bloccato</item>
+    <item quantity="one">%1$d contenuto tracciante bloccato</item>
     <item quantity="other">%1$d contenuti traccianti bloccati</item>
   </plurals>
   <plurals name="protections_dashboard_blocked_cryptominers">

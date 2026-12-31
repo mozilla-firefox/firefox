@@ -26,4 +26,17 @@
     <item quantity="few">Od %2$s zablokowano %1$d elementy śledzące</item>
     <item quantity="other">Od %2$s zablokowano %1$d elementów śledzących</item>
   </plurals>
+  <!-- Title shown in the protection dashboard header under the 30-day blocked tracker count -->
+  <string name="mozac_protections_dashboard_trackers_blocked_last_30_days_title">Zablokowane elementy śledzące przez ostatnie 30 dni</string>
+  <!-- Headline shown in the protection dashboard header when no trackers were blocked in the last 30 days -->
+  <string name="mozac_protections_dashboard_empty_30_day_title">Przeglądaj Internet, aby zobaczyć liczbę elementów śledzących z\u00a0ostatnich 30 dni</string>
+  <plurals name="mozac_protections_dashboard_trackers_blocked_in_total">
+    <!--
+      Subtitle line shown in the dashboard header summarizing the all-time total trackers blocked.
+      %1$s is the locale-formatted count number (e.g. "5,305").
+    -->
+    <item quantity="one">Zablokowano %1$s element śledzący</item>
+    <item quantity="few">Łącznie zablokowano %1$s elementy śledzące</item>
+    <item quantity="other">Łącznie zablokowano %1$s elementów śledzących</item>
+  </plurals>
 </resources>

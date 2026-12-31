@@ -154,6 +154,8 @@
   <string name="mozac_feature_prompts_collapse_credit_cards_content_description_2">Emoñynỹi kuatia’atã ñongatupyre</string>
   <!-- Option in the expanded select card prompt that links to cards settings. -->
   <string name="mozac_feature_prompts_manage_credit_cards_2">Eñangareko kuatia’atã</string>
+  <!-- Text in the select credit card prompt that indicates the security code for a credit card was saved. -->
+  <string name="mozac_feature_prompts_credit_card_security_code_saved">CVV ñongatupyre</string>
   <!-- Text for the title of a save credit card dialog. -->
   <string name="mozac_feature_prompts_save_credit_card_prompt_title">¿Eñongatu ko kuatia’atã oĩ porã hag̃uáme?</string>
   <!-- Text for the title of an update credit card dialog. -->
@@ -192,6 +194,8 @@
   <string name="mozac_feature_prompts_edit_credit_card_expiry_year">Ary hu’ãhague arange</string>
   <!-- Edit credit card screen - label for the credit card security code field (CVV is the common short form in English and stands for Card Verification Value) -->
   <string name="mozac_feature_prompts_edit_credit_card_security_code">CVV (eipotárõ)</string>
+  <!-- Edit credit card screen - Error message for a security code that does not meet the 3-digit length requirement. -->
+  <string name="mozac_feature_prompts_edit_credit_card_security_code_length_error">Pe tekorosã ayvu oreko’arã 3 tai</string>
   <!-- Edit credit card screen - Error message for the security code field when the entered code is too short. -->
   <string name="mozac_feature_prompts_edit_credit_card_security_code_error">Ehai ayvu rekorosãrã 3 térã 4 taíva</string>
   <!-- Edit credit card screen - Accessibility description of the button that clears the security code field -->

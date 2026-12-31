@@ -306,6 +306,8 @@
   <string name="search_add_error_duplicate_name">Un motor de căutare instalat folosește deja acest nume.</string>
   <string name="search_add_error_empty_search">Introdu șirul de căutare</string>
   <string name="search_add_error_format">Verifică dacă șirul de căutare se potrivește cu formatul exemplu</string>
+  <!-- Preference category for Accessibility settings -->
+  <string name="preference_category_accessibility">Accesibilitate</string>
   <!--
     Content description (not visible, for screen readers etc.): Clicking on the website overlay
     while in typing mode will dismiss and go back to the browser. This text will be read when the

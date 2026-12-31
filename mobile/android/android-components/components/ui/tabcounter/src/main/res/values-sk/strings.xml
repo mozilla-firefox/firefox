@@ -31,5 +31,5 @@
   <!-- Menu option to duplicate the current tab -->
   <string name="mozac_ui_tabcounter_duplicate_tab">Duplikovať kartu</string>
   <!-- Content description of the tab counter toolbar button -->
-  <string name="mozac_tab_counter_content_description">Tlačidlo počítadla kariet na paneli nástrojov.</string>
+  <string name="mozac_tab_counter_content_description">Tlačidlo počítadla kariet na paneli s nástrojmi.</string>
 </resources>
