@@ -47,13 +47,6 @@ class WebRenderTranslator final : public gfx::InlineTranslator {
                                void* aFontContext = nullptr)
       : InlineTranslator(aDT, aFontContext), mIdNamespace(aIdNamespace) {}
 
-  /**
-   * Translates one item of a recording made with a WebRenderDrawEventRecorder.
-   * These have no header, and expect the base DrawTarget to be current with an
-   * identity transform.
-   */
-  bool TranslateItem(const char* aData, size_t aLength);
-
   already_AddRefed<gfx::SourceSurface> LookupExternalSurface(
       uint64_t aKey) final;
 

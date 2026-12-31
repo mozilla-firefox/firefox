@@ -18,8 +18,7 @@ DrawEventRecorderPrivate::~DrawEventRecorderPrivate() = default;
 void DrawEventRecorderPrivate::SetDrawTarget(ReferencePtr aDT) {
   NS_ASSERT_OWNINGTHREAD(DrawEventRecorderPrivate);
 
-  RecordEvent(
-      RecordedSetCurrentDrawTarget(aDT == mImplicitDT ? ReferencePtr() : aDT));
+  RecordEvent(RecordedSetCurrentDrawTarget(aDT));
   mCurrentDT = aDT;
 }
 
@@ -117,10 +116,7 @@ DrawEventRecorderMemory::DrawEventRecorderMemory(
     const SerializeResourcesFn& aFn)
     : mSerializeCallback(aFn) {
   mExternalFonts = !!mSerializeCallback;
-  // Recordings that are split into items have no header, see FlushItem.
-  if (!mSerializeCallback) {
-    WriteHeader(mOutputStream);
-  }
+  WriteHeader(mOutputStream);
 }
 
 void DrawEventRecorderMemory::Flush() {
@@ -148,6 +144,9 @@ void DrawEventRecorderMemory::FlushItem(IntRect aRect) {
   WriteElement(mIndex, aRect.XMost());
   WriteElement(mIndex, aRect.YMost());
   ClearResources();
+
+  // write out a new header for the next recording in the stream
+  WriteHeader(mOutputStream);
 }
 
 bool DrawEventRecorderMemory::Finish() {
@@ -188,9 +187,7 @@ void DrawEventRecorderMemory::WipeRecording() {
     mReferenceIds->Clear();
   }
 
-  if (!mSerializeCallback) {
-    WriteHeader(mOutputStream);
-  }
+  WriteHeader(mOutputStream);
 }
 
 }  // namespace gfx
