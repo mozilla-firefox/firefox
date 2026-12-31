@@ -145,6 +145,16 @@ function watchForStuckTasks(scope) {
 }
 
 /**
+ * Purposes a test can leave unanswered: the window sends the first two on its
+ * own, and tests of the chat's input end before the reply.
+ */
+const MAY_STAY_PENDING = new Set([
+  PURPOSES.CONVERSATION_STARTERS_SIDEBAR,
+  PURPOSES.TITLE_GENERATION,
+  PURPOSES.CHAT,
+]);
+
+/**
  * The `openAIEngine._createEngine` stub of the latest MockEngineManager, which
  * outlives `cleanupMocks()` so that a late request can't start a real engine.
  *
@@ -435,6 +445,24 @@ export class MockEngineManager {
   }
 
   /**
+   * Waits for a request that isn't streamed, runs `abort`, and throws when that
+   * leaves the request pending, as when the abort signal wasn't passed on to
+   * the engine.
+   *
+   * @param {ModelFeature} purpose
+   * @param {() => any} abort - Aborts the call that sent the request.
+   * @returns {Promise<any>} What `abort` returned.
+   */
+  async abortRequest(purpose, abort) {
+    const { engine, requestId } = await this.#waitForRequest(purpose);
+    const result = await abort();
+    if (engine.runRequests.has(requestId)) {
+      throw new Error(`The aborted "${purpose}" request is still pending`);
+    }
+    return result;
+  }
+
+  /**
    * Reject all outstanding engine requests, and abort the chat turns still
    * running, rejecting their requests until they finish. Never throws, so
    * cleanup can await it without wrapping it; a turn that doesn't finish fails
@@ -483,13 +511,37 @@ export class MockEngineManager {
   }
 
   /**
+   * Fails the test when it leaves a request pending that it didn't answer and
+   * that wasn't withdrawn, or only logs it for the purposes in
+   * `MAY_STAY_PENDING` and without `AIWindowTestUtils.init()`.
+   */
+  #checkPendingRequests() {
+    const { scope } = testContext;
+    const { unanswered } = this.describeRequests();
+    const purposes = Object.keys(unanswered);
+    if (!purposes.length) {
+      return;
+    }
+    const message = `Requests left pending: ${JSON.stringify(unanswered)}`;
+    if (purposes.every(purpose => MAY_STAY_PENDING.has(purpose))) {
+      scope?.info(message);
+    } else if (scope) {
+      scope.Assert.ok(false, message);
+    } else {
+      console.error(message);
+    }
+  }
+
+  /**
    * Reject the pending requests, restore the mocks, and keep rejecting until the
-   * chat turns still running finish. Engines requested afterwards are rejected,
+   * chat turns still running finish. Pending requests fail the test, except for
+   * the purposes in `MAY_STAY_PENDING`. Engines requested afterwards are rejected,
    * so the window can close before or after this.
    *
    * @returns {Promise<void>}
    */
   cleanupMocks() {
+    this.#checkPendingRequests();
     this.#cleanedUp = true;
     gMockEngineManagers.delete(this);
     for (const { timer } of [...this.#engineWaiters.values()].flat()) {

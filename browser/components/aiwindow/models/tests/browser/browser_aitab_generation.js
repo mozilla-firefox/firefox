@@ -157,11 +157,9 @@ add_task(async function test_createAITab_does_not_save_canceled_page() {
       conversation,
       controller.signal
     );
-    await mockEngine.captureRequest({
-      purpose: lazy.MODEL_FEATURES.AITAB,
-    });
-
-    controller.abort();
+    await mockEngine.abortRequest(lazy.MODEL_FEATURES.AITAB, () =>
+      controller.abort()
+    );
     const result = await resultPromise;
 
     Assert.ok(

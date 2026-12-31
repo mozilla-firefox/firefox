@@ -353,8 +353,9 @@ let gCollectingTests = true;
 
 /**
  * Runs `cleanup` after the running test, once the `afterEach` hooks of its
- * `describe`s are done. Cleanups run in reverse order, and a failing one
- * doesn't stop the rest. For setup in an `add_setup`, use
+ * `describe`s are done, or with `useSharedAIWindow()`, the ones declared after
+ * it, before it closes the test's pages. Cleanups run in reverse order, and a
+ * failing one doesn't stop the rest. For setup in an `add_setup`, use
  * `registerCleanupFunction` instead.
  *
  * @param {Function} cleanup - May return a promise.
@@ -382,13 +383,7 @@ function cleanupAfterScope(cleanup) {
   }
 }
 
-// Every describe inherits hooks registered outside of one: this beforeEach
-// runs first and this afterEach last.
-beforeEach(() => {
-  gInTest = true;
-});
-
-afterEach(async () => {
+async function runTestCleanups() {
   while (gTestCleanups.length) {
     const cleanup = gTestCleanups.pop();
     try {
@@ -397,6 +392,16 @@ afterEach(async () => {
       Assert.ok(false, `Test cleanup failed: ${error}`);
     }
   }
+}
+
+// Every describe inherits hooks registered outside of one: this beforeEach
+// runs first and this afterEach last.
+beforeEach(() => {
+  gInTest = true;
+});
+
+afterEach(async () => {
+  await runTestCleanups();
   gInTest = false;
 });
 
@@ -737,7 +742,8 @@ function answerStarterRequests(engine, responseContent) {
 /**
  * Replaces every tab in the window with one new tab, so the window only holds
  * the tabs a test opens. The replaced tabs skip session history, which the
- * smartbar also offers.
+ * smartbar also offers. Waits for their pages to be destroyed, since one that
+ * outlives its test can send a request to the next test's mock engine.
  *
  * @param {ChromeWindow} win
  * @param {string} url
@@ -745,9 +751,22 @@ function answerStarterRequests(engine, responseContent) {
  */
 async function openOnlyTab(win, url) {
   const tab = await BrowserTestUtils.openNewForegroundTab(win.gBrowser, url);
-  for (const other of win.gBrowser.tabs.filter(t => t != tab)) {
-    BrowserTestUtils.removeTab(other, { skipSessionStore: true });
-  }
+  const destroyed = win.gBrowser.tabs
+    .filter(t => t != tab)
+    .map(other => {
+      // An unloaded tab has no page.
+      const windowGlobal =
+        other.linkedBrowser.browsingContext?.currentWindowGlobal;
+      const pageDestroyed =
+        windowGlobal &&
+        TestUtils.topicObserved(
+          "window-global-destroyed",
+          subject => subject === windowGlobal
+        );
+      BrowserTestUtils.removeTab(other, { skipSessionStore: true });
+      return pageDestroyed;
+    });
+  await Promise.all(destroyed);
   return tab;
 }
 
@@ -770,8 +789,8 @@ async function openOnlyAIWindowTab(win) {
  * Shares one Smart Window among the tests of the enclosing `describe`, opened
  * before the file's tests with its model requests mocked. Other `describe`s in
  * the file that call this get the same window. Each test starts on a fresh
- * Smart Window tab in the focused window, and the menus and panels it leaves
- * open close after it, even when it fails.
+ * Smart Window tab in the focused window. After it, even when it fails, its
+ * menus, panels and pages close and the window is a Smart Window again.
  *
  * The window opens in an `add_setup`, so a file's own `add_setup` that must
  * run first, such as one pushing prefs the window reads, has to come before
@@ -780,7 +799,8 @@ async function openOnlyAIWindowTab(win) {
  *
  * @param {object} [options]
  * @param {boolean|object} [options.engine] - Gives each test a mock engine,
- *   as `page.engine`; an object is passed to `useMockEngine()`.
+ *   as `page.engine`, cleaned up after the test's pages close; an object is
+ *   passed to `useMockEngine()`.
  * @param {boolean} [options.blankTab] - Starts each test on about:blank, which
  *   is faster, for tests that load a page of their own.
  * @returns {AIWindowTestPage}
@@ -805,6 +825,10 @@ function useSharedAIWindow({ engine, blankTab = false } = {}) {
     context.browser = context.win.gBrowser.selectedBrowser;
   });
 
+  // These run last to first, each even when the one before it failed.
+  afterEach(() => AIWindow.toggleAIWindow(context.win, true));
+  afterEach(() => openOnlyTab(context.win, "about:blank"));
+  afterEach(runTestCleanups);
   afterEach(async () => {
     await closeOpenPopups(context.win);
     context.win.gNotificationBox.removeAllNotifications(true);

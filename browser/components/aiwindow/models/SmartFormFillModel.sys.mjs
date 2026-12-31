@@ -455,6 +455,7 @@ async function generateFormValuesBatch(
   onDispatch?.({ model, promptVersion: version });
 
   const response = await conversation.run({
+    signal,
     token: await AuthProvider.getToken(),
     tools: [],
     inferenceParams: {
@@ -537,6 +538,7 @@ export const SmartFormFillModel = {
     onDispatch?.({ model, promptVersion: version });
 
     const response = await conversation.run({
+      signal,
       token: await AuthProvider.getToken(),
       tools: [],
       inferenceParams: {
@@ -611,6 +613,7 @@ export const SmartFormFillModel = {
     onDispatch?.({ model, promptVersion: version });
 
     const response = await conversation.run({
+      signal,
       token: await AuthProvider.getToken(),
       tools: [],
       inferenceParams: {

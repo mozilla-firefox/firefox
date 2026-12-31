@@ -679,22 +679,10 @@ add_task(async function test_stop_and_retry_isolation() {
     });
 
     // Hold the first run mid-flight on query generation, then stop it.
-    await mockEngine.captureRequest({
-      purpose: PURPOSES.MONITOR,
-    });
-    const engine = mockEngine.engines.get(PURPOSES.MONITOR);
-    Assert.equal(
-      engine.runRequests.size,
-      1,
-      "First run has an in-flight engine request"
+    const stopped = await mockEngine.abortRequest(PURPOSES.MONITOR, () =>
+      ResearchAgent.stop(handle.reportId)
     );
-    const stopped = await ResearchAgent.stop(handle.reportId);
     Assert.ok(stopped, "stop() returns true for an active run");
-    Assert.equal(
-      engine.runRequests.size,
-      0,
-      "stop() aborts the in-flight engine request"
-    );
     Assert.equal(
       ResearchAgent.getReport(handle.reportId).status,
       RESEARCH_STATUS.STOPPED,

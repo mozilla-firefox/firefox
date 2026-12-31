@@ -23,8 +23,11 @@ const CREDIT_CARD_FORM_URL =
   "https://example.com/browser/browser/components/aiwindow/ui/test/browser/smartformfill/test_smartformfill_credit_card.html";
 const FIELD_HEURISTICS_FORM_URL =
   "https://example.com/browser/browser/components/aiwindow/ui/test/browser/smartformfill/test_smartformfill_field_heuristics.html";
+const ENABLE_IN_CLASSIC_PREF =
+  "browser.smartwindow.smartformfill.enableInClassic";
 const SMART_FORM_FILL_PREF = "browser.smartwindow.smartformfill.enabled";
 const MIN_FORM_FIELDS_PREF = "browser.smartwindow.smartformfill.minFormFields";
+const TOU_CONSENT_PREF = "browser.smartwindow.tos.consentTime";
 
 const SMART_FORM_FILL_MODEL_PURPOSE = "smart-form-fill";
 const FIELD_CLASSIFICATION_SCHEMA = "SmartFormFillFieldClassification";
@@ -104,6 +107,32 @@ function useSmartFormFillAutocompleteTest() {
   ]);
 
   return useSharedAIWindow({ engine: true, blankTab: true });
+}
+
+/**
+ * Gives each test in the enclosing `describe` the test form in a shared window
+ * switched to Classic Window, for a signed-in user who accepted the Terms of
+ * Use, with Smart Form Fill turned on there.
+ *
+ * @returns {AIWindowTestPage & {isSignedIn: ?object}} The running test's page,
+ *   with the stub of `AuthProvider.isSignedIn`.
+ */
+function useClassicWindowForm() {
+  const page = useSmartFormFillAutocompleteTest();
+  page.isSignedIn = null;
+  const sandbox = useSandbox();
+  usePrefs([
+    [ENABLE_IN_CLASSIC_PREF, true],
+    [TOU_CONSENT_PREF, 1],
+  ]);
+
+  beforeEach(async () => {
+    page.isSignedIn = sandbox.stub(AuthProvider, "isSignedIn").resolves(true);
+    AIWindow.toggleAIWindow(page.win, false);
+    await promiseNavigateAndLoad(page.win.gBrowser.selectedBrowser, FORM_URL);
+  });
+
+  return page;
 }
 
 /**
@@ -280,8 +309,10 @@ async function captureMetadataRequests(
     Assert.ok(expected, `The ${schemaName} request should be expected`);
     Assert.ok(unique, `The ${schemaName} request should only run once`);
     if (!expected || !unique) {
+      const captured = [...requestDataBySchema.keys()].join(", ") || "none";
       const error = new Error(
-        `Unexpected Smart Form Fill metadata request: ${schemaName}`
+        `Unexpected Smart Form Fill metadata request: ${schemaName}, ` +
+          `after: ${captured}, with: ${request.args.at(-1).content}`
       );
       reject(error);
       throw error;
@@ -730,18 +761,24 @@ async function closeAutocomplete(browser) {
 }
 
 /**
- * Waits for the aggregated tab-change event containing a source event.
+ * Waits for the aggregated tab-change event containing a source event. It's
+ * sent once the main thread is idle, and a tab opening or closing reported
+ * during an autocomplete search keeps the popup from opening.
  *
  * @param {"TabOpen" | "TabClose" | "TabAttrModified"} sourceEvent Tab event
  *   to wait for.
+ * @param {ChromeWindow} [win] Window whose tabs have to be among the changed.
  * @returns {Promise<Event>} The aggregated tab-change event.
  */
-function waitForTabChange(sourceEvent) {
+function waitForTabChange(sourceEvent, win) {
+  const windowId = win?.windowGlobalChild.innerWindowId;
   return BrowserTestUtils.waitForEvent(
     NonPrivateTabs,
     "TabChange",
     false,
-    event => event.detail.sourceEvents.includes(sourceEvent)
+    ({ detail }) =>
+      detail.sourceEvents.includes(sourceEvent) &&
+      (!win || detail.windowIds.includes(windowId))
   );
 }
 

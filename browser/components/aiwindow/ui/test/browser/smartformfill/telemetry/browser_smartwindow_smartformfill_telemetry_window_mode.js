@@ -3,10 +3,6 @@
 
 "use strict";
 
-const ENABLE_IN_CLASSIC_PREF =
-  "browser.smartwindow.smartformfill.enableInClassic";
-const TOU_CONSENT_PREF = "browser.smartwindow.tos.consentTime";
-
 describe("Smart Form Fill window mode telemetry", () => {
   const formPage = useFormPage({ contextTabs: ["https://example.net/"] });
   const sandbox = useSandbox();

@@ -177,29 +177,7 @@ async function openTabAndWaitForTabList(win, url) {
  * @returns {FormReviewTestContext} The running test's context.
  */
 function useFormReviewTest(formUrl = FORM_URL) {
-  useHomeRegion("US");
-
-  beforeEach(() => {
-    _setRemoteClientForTesting({
-      get: async () => [
-        ...MOCK_RS_RECORDS,
-        ...SMART_FORM_FILL_REMOTE_SETTINGS_RECORDS,
-      ],
-    });
-  });
-
-  afterEach(() => {
-    _setRemoteClientForTesting({
-      get: async () => MOCK_RS_RECORDS,
-    });
-  });
-
-  useFilePrefs([
-    [SMART_FORM_FILL_PREF, true],
-    // The test forms are smaller than the minimum the feature ships with.
-    [MIN_FORM_FIELDS_PREF, 1],
-  ]);
-  const page = useSharedAIWindow({ engine: true, blankTab: true });
+  const page = useSmartFormFillAutocompleteTest();
 
   beforeEach(async () => {
     await openTabAndWaitForTabList(page.win, SOURCE_URL);
@@ -291,37 +269,36 @@ async function getFormReviewSnapshot(reviewBrowser) {
  * @returns {Promise<void>}
  */
 async function activateFormReviewButton(reviewBrowser, l10nId) {
-  const { x, y } = await SpecialPowers.spawn(
-    reviewBrowser,
-    [l10nId],
-    async id => {
-      const review = Cu.waiveXrays(
-        content.document.querySelector("ai-sff-form-review")
-      );
-      await review.updateComplete;
+  BrowserTestUtils.flushEmbedderLayout(reviewBrowser.browsingContext);
+  await SpecialPowers.spawn(reviewBrowser, [l10nId], async id => {
+    const review = Cu.waiveXrays(
+      content.document.querySelector("ai-sff-form-review")
+    );
+    await review.updateComplete;
 
-      const button = review.renderRoot.querySelector(
-        `moz-button[data-l10n-id="${id}"]`
-      );
-      if (!button) {
-        throw new Error(`Could not find form review button "${id}"`);
-      }
-
-      await ContentTaskUtils.waitForMutationCondition(
-        Cu.unwaiveXrays(button),
-        { attributes: true, attributeFilter: ["disabled"] },
-        () => !button.disabled
-      );
-
-      const rect = button.buttonEl.getBoundingClientRect();
-      return {
-        x: rect.left + rect.width / 2,
-        y: rect.top + rect.height / 2,
-      };
+    const button = review.renderRoot.querySelector(
+      `moz-button[data-l10n-id="${id}"]`
+    );
+    if (!button) {
+      throw new Error(`Could not find form review button "${id}"`);
     }
-  );
 
-  await BrowserTestUtils.synthesizeMouseAtPoint(x, y, {}, reviewBrowser);
+    await ContentTaskUtils.waitForMutationCondition(
+      Cu.unwaiveXrays(button),
+      { attributes: true, attributeFilter: ["disabled"] },
+      () => !button.disabled
+    );
+
+    let clicked = false;
+    Cu.unwaiveXrays(button).addEventListener("click", () => (clicked = true), {
+      capture: true,
+      once: true,
+    });
+    EventUtils.synthesizeMouseAtCenter(button.buttonEl, {}, content);
+    if (!clicked) {
+      throw new Error(`The click missed the form review button "${id}"`);
+    }
+  });
 }
 
 /**

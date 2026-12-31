@@ -503,6 +503,76 @@ add_task(async function test_search_the_web_reads_result_pages_up_to_limit() {
   }
 });
 
+add_task(async function test_search_the_web_abort_stops_before_answering() {
+  await pushSearchPrefs();
+  const mockEngineManager = new MockEngineManager();
+  const mockSearchManager = new MockSearchManager();
+  const controller = new AbortController();
+
+  try {
+    const runPromise = runSearchTheWeb(
+      { query: "pages" },
+      new ChatConversation({
+        pageMeta: {},
+        pageUrl: new URL("https://example.com"),
+      }),
+      controller.signal
+    );
+    const { respond } = await mockSearchManager.captureRequest();
+
+    controller.abort();
+    respond({
+      results: [
+        { snippet: "snippet", title: "Page", url: "https://example.com/page" },
+      ],
+    });
+
+    const result = await runPromise;
+    Assert.ok(!result.could_answer, "An aborted search has no answer");
+    mockEngineManager.assertAllRequestsHandled();
+  } finally {
+    mockSearchManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
+    await SpecialPowers.popPrefEnv();
+  }
+});
+
+add_task(async function test_search_the_web_abort_withdraws_final_answer() {
+  await pushSearchPrefs();
+  const mockEngineManager = new MockEngineManager();
+  const mockSearchManager = new MockSearchManager();
+  const controller = new AbortController();
+
+  try {
+    const runPromise = runSearchTheWeb(
+      { query: "pages" },
+      new ChatConversation({
+        pageMeta: {},
+        pageUrl: new URL("https://example.com"),
+      }),
+      controller.signal
+    );
+    (await mockSearchManager.captureRequest()).respond({
+      results: [
+        { snippet: "snippet", title: "Page", url: "https://example.com/page" },
+      ],
+    });
+    // The model reads no page, so the next request is for the final answer.
+    await mockEngineManager.respondTo({ purpose: PURPOSES.CHAT, response: "" });
+
+    await mockEngineManager.abortRequest(PURPOSES.CHAT, () =>
+      controller.abort()
+    );
+
+    const result = await runPromise;
+    Assert.ok(!result.could_answer, "An aborted search has no answer");
+  } finally {
+    mockSearchManager.cleanupMocks();
+    await mockEngineManager.cleanupMocks();
+    await SpecialPowers.popPrefEnv();
+  }
+});
+
 add_task(async function test_search_the_web_invalid_answer_is_not_answered() {
   // A non-JSON model answer must fail schema validation and default to a
   // not-answered result so the assistant falls back rather than surfacing junk.

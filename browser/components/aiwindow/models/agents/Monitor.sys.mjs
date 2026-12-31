@@ -625,6 +625,7 @@ export class Monitor {
     try {
       response = await withAbortSignal(
         conversation.run({
+          signal,
           token,
           inferenceParams: {
             response_format: makeJSONSchemaBlob(

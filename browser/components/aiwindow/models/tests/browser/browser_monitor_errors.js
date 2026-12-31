@@ -198,8 +198,9 @@ add_task(async function test_canceled_run_records_canceled_code() {
     const monitor = makeStandaloneMonitor([url]);
 
     const runPromise = monitor.run({ manual: true });
-    await mockEngineManager.captureRequest({ purpose: PURPOSES.MONITOR });
-    monitor.dispose(MONITOR_ERROR_CODES.CANCELED);
+    await mockEngineManager.abortRequest(PURPOSES.MONITOR, () =>
+      monitor.dispose(MONITOR_ERROR_CODES.CANCELED)
+    );
     await runPromise;
 
     const entry = monitor.history.at(-1);

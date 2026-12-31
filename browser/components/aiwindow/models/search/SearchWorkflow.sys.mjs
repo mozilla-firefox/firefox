@@ -447,6 +447,7 @@ async function generateAnswer({
 
   let reads = 0;
   while (true) {
+    signal?.throwIfAborted();
     const allowReads = reads < MAX_READ_ROUNDS;
     // Object content so the streaming accumulator can append to `body`.
     const assistantMessage = conversation.addAssistantMessage({ body: "" });
@@ -518,13 +519,8 @@ async function generateAnswer({
   conversation.addUserMessage(
     "Output only the final JSON object described in your instructions."
   );
-  // Don't pass `signal` to the non-streaming run(): it forwards options to the
-  // engine process, which cannot structured-clone an AbortSignal. Check for a
-  // prior abort here instead.
-  if (signal?.aborted) {
-    throw new DOMException("Aborted", "AbortError");
-  }
   const response = await conversation.run({
+    signal,
     tool_choice: "none",
     tools: [],
     token,

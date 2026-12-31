@@ -247,7 +247,6 @@ function useFormPage({ contextTabs = [] } = {}) {
       const formTab = tab;
       tab = null;
       await closeFormReview(page.win, formTab.linkedBrowser);
-      BrowserTestUtils.removeTab(formTab, { skipSessionStore: true });
     }
   });
 
