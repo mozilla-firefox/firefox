@@ -3479,7 +3479,10 @@ CacheIndex::EvictionSortedSnapshot CacheIndex::GetSortedSnapshotForEviction() {
 CacheIndex::EvictionSortedSnapshot
 CacheIndex::FrecencyStorage::GetSortedSnapshotForEviction() {
   CacheIndex::EvictionSortedSnapshot snapshot;
-  snapshot.SetCapacity(mRecs.Count());
+  if (!snapshot.SetCapacity(mRecs.Count(), fallible)) {
+    // Evict nothing this time, a later write will try again.
+    return snapshot;
+  }
   for (const auto& item : mRecs) {
     snapshot.AppendElement(item.GetKey());
   }
