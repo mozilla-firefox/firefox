@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.545
- * pdfjsBuild = bfede9ba0
+ * pdfjsVersion = 7.0.560
+ * pdfjsBuild = ba31bdb14
  */
 export const __webpack_esm_ids__ = ["jpeg"],
 __webpack_esm_modules__ = {
@@ -363,7 +363,7 @@ function decodeScan(data, view, offset, frame, components, resetInterval, spectr
     }
     if (fileMarker.invalid) {
       const partialMsg = mcuToRead > 0 ? "unexpected" : "excessive";
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`decodeScan - ${partialMsg} MCU data, current marker is: ${fileMarker.invalid}`);
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`decodeScan - ${partialMsg} MCU data, current marker is: ${fileMarker.invalid}`);
       offset = fileMarker.offset;
     }
     if (fileMarker.marker >= 0xffd0 && fileMarker.marker <= 0xffd7) {
@@ -797,12 +797,12 @@ class JpegImage {
             offset += processed;
           } catch (ex) {
             if (ex instanceof DNLMarkerError) {
-              _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`${ex.message} -- attempting to re-parse the JPEG image.`);
+              (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`${ex.message} -- attempting to re-parse the JPEG image.`);
               return this.parse(data, {
                 dnlScanLines: ex.scanLines
               });
             } else if (ex instanceof EOIMarkerError) {
-              _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`${ex.message} -- ignoring the rest of the image data.`);
+              (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`${ex.message} -- ignoring the rest of the image data.`);
               break markerLoop;
             }
             throw ex;
@@ -819,12 +819,12 @@ class JpegImage {
         default:
           const nextFileMarker = _jpeg_utils_js__WEBPACK_IMPORTED_MODULE_1__.findNextFileMarker(data, view, offset - 2, offset - 3);
           if (nextFileMarker?.invalid) {
-            _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("JpegImage.parse - unexpected data, current marker is: " + nextFileMarker.invalid);
+            (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("JpegImage.parse - unexpected data, current marker is: " + nextFileMarker.invalid);
             offset = nextFileMarker.offset;
             break;
           }
           if (!nextFileMarker || offset >= maxOffset) {
-            _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("JpegImage.parse - reached the end of the image data " + "without finding an EOI marker (0xFFD9).");
+            (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("JpegImage.parse - reached the end of the image data " + "without finding an EOI marker (0xFFD9).");
             break markerLoop;
           }
           throw new _jpeg_utils_js__WEBPACK_IMPORTED_MODULE_1__.JpegError("JpegImage.parse - unknown marker: " + fileMarker.toString(16));

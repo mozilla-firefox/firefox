@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.545
- * pdfjsBuild = bfede9ba0
+ * pdfjsVersion = 7.0.560
+ * pdfjsBuild = ba31bdb14
  */
 export const __webpack_esm_ids__ = ["editor"],
 __webpack_esm_modules__ = {
@@ -356,7 +356,7 @@ class PDFEditor {
     const key = this.#resourceStreamKey(dictStr, bytes);
     const bucket = this.#resourceStreamCache.getOrInsertComputed(key, _shared_util_js__WEBPACK_IMPORTED_MODULE_3__.makeArr);
     for (const entry of bucket) {
-      if (entry.dictStr === dictStr && _shared_util_js__WEBPACK_IMPORTED_MODULE_3__.isArrayEqual(this.#rawStreamBytes(entry.stream), bytes)) {
+      if (entry.dictStr === dictStr && (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_3__.isArrayEqual)(this.#rawStreamBytes(entry.stream), bytes)) {
         return entry.ref;
       }
     }
@@ -2553,7 +2553,7 @@ class PDFEditor {
     const infoMap = this.#makeInfo();
     const [encryptRef, encrypt, fileIds] = await this.#makeEncrypt();
     const [changes, xrefTableRef] = await this.#createChanges(encrypt, encryptRef);
-    const header = _shared_util_js__WEBPACK_IMPORTED_MODULE_3__.stringToBytes(`%PDF-${this.version}\n%\xfa\xde\xfa\xce`);
+    const header = (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_3__.stringToBytes)(`%PDF-${this.version}\n%\xfa\xde\xfa\xce`);
     return _writer_js__WEBPACK_IMPORTED_MODULE_2__.incrementalUpdate({
       originalData: header,
       changes,

@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.545
- * pdfjsBuild = bfede9ba0
+ * pdfjsVersion = 7.0.560
+ * pdfjsBuild = ba31bdb14
  */
 export const __webpack_esm_ids__ = ["writer"],
 __webpack_esm_modules__ = {
@@ -130,10 +130,10 @@ async function writeStream(stream, buffer, transform) {
         dict.set("DecodeParms", newParams);
       }
     } catch (ex) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.info(`writeStream - cannot compress data: "${ex}".`);
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.info)(`writeStream - cannot compress data: "${ex}".`);
     }
   }
-  let string = _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.bytesToString(bytes);
+  let string = (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.bytesToString)(bytes);
   if (transform) {
     string = transform.encryptStream(string, dict, cryptFilterName);
   }
@@ -188,7 +188,7 @@ async function writeValue(value, buffer, transform) {
   } else if (value === null) {
     buffer.push("null");
   } else {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`Unhandled value in writer: ${typeof value}, please file a bug.`);
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`Unhandled value in writer: ${typeof value}, please file a bug.`);
   }
 }
 function writeInt(number, size, offset, buffer) {
@@ -215,7 +215,7 @@ function computeMD5(filesize, xrefInfo) {
   for (const str of md5Buffer) {
     offset = writeString(str, offset, array);
   }
-  return _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.bytesToString(_calculate_md5_js__WEBPACK_IMPORTED_MODULE_6__.calculateMD5(array, 0, array.length));
+  return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.bytesToString)(_calculate_md5_js__WEBPACK_IMPORTED_MODULE_6__.calculateMD5(array, 0, array.length));
 }
 function writeXFADataForAcroform(str, changes) {
   const xml = new _xml_parser_js__WEBPACK_IMPORTED_MODULE_3__.SimpleXMLParser({
@@ -242,7 +242,7 @@ function writeXFADataForAcroform(str, changes) {
     if (node) {
       node.childNodes = Array.isArray(value) ? value.map(val => new _xml_parser_js__WEBPACK_IMPORTED_MODULE_3__.SimpleDOMNode("value", val)) : [new _xml_parser_js__WEBPACK_IMPORTED_MODULE_3__.SimpleDOMNode("#text", value)];
     } else {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`Node not found for path: ${path}`);
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`Node not found for path: ${path}`);
     }
   }
   const buffer = [];
@@ -260,7 +260,7 @@ async function updateAcroform({
   changes
 }) {
   if (hasXfa && !hasXfaDatasetsEntry && !xfaDatasetsRef) {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("XFA - Cannot save it");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("XFA - Cannot save it");
   }
   if (!needAppearances && (!hasXfa || !xfaDatasetsRef || hasXfaDatasetsEntry)) {
     return;

@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.545
- * pdfjsBuild = bfede9ba0
+ * pdfjsVersion = 7.0.560
+ * pdfjsBuild = ba31bdb14
  */
 
 ;// ./web/ui_utils.js
@@ -903,7 +903,7 @@ const {
 } = globalThis.pdfjsLib;
 
 ;// ./web/internal_evt.js
-const INTERNAL_EVT = "c55f9c35-38cb-4aed-b711-3933ce37f69b";
+const INTERNAL_EVT = "53c1cb5b-790e-461d-9189-19367a5d6cdb";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -4766,6 +4766,7 @@ class PasswordPrompt {
 
 const TREEITEM_SELECTED_CLASS = "selected";
 class BaseTreeViewer {
+  #evtAC = null;
   constructor(options) {
     this.container = options.container;
     this.eventBus = options.eventBus;
@@ -4778,6 +4779,8 @@ class BaseTreeViewer {
     this._currentTreeItem = null;
     this.container.replaceChildren();
     this.container.classList.remove("withNesting");
+    this.#evtAC?.abort();
+    this.#evtAC = null;
   }
   _dispatchEvent(count) {
     throw new Error("Not implemented: _dispatchEvent");
@@ -4811,6 +4814,7 @@ class BaseTreeViewer {
     if (hasAnyNesting) {
       this.container.classList.add("withNesting");
       this._lastToggleIsShow = !fragment.querySelector(".treeItemsHidden");
+      this.#evtAC = new AbortController();
       this.container.addEventListener("click", e => {
         const {
           target
@@ -4824,6 +4828,8 @@ class BaseTreeViewer {
           const shouldShowAll = !target.classList.contains("treeItemsHidden");
           this._toggleTreeItem(target.parentNode, shouldShowAll);
         }
+      }, {
+        signal: this.#evtAC.signal
       });
     }
     this._l10n.pause();
@@ -13867,7 +13873,7 @@ class PDFViewer {
   #savedPageViews = null;
   #deletedPageNumbers = null;
   constructor(options) {
-    const viewerVersion = "7.0.545";
+    const viewerVersion = "7.0.560";
     if (version !== viewerVersion) {
       throw new Error(`The API version "${version}" does not match the Viewer version "${viewerVersion}".`);
     }

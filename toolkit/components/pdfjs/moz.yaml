@@ -20,8 +20,8 @@ origin:
 
   # Human-readable identifier for this version/release
   # Generally "version NNN", "tag SSS", "bookmark SSS"
-  release: bfede9ba0d865d3cabd4e5778938c4864e224865 (2026-12-29T12:39:23Z).
-  revision: bfede9ba0d865d3cabd4e5778938c4864e224865
+  release: ba31bdb1438e9a2a6e502bca744ab32a88872dd4 (2026-12-30T17:43:12Z).
+  revision: ba31bdb1438e9a2a6e502bca744ab32a88872dd4
 
   # The package's license, where possible using the mnemonic from
   # https://spdx.org/licenses/

@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.545
- * pdfjsBuild = bfede9ba0
+ * pdfjsVersion = 7.0.560
+ * pdfjsBuild = ba31bdb14
  */
 export const __webpack_esm_ids__ = ["postscript"],
 __webpack_esm_modules__ = {
@@ -327,7 +327,7 @@ class Parser {
     const block = this._parseBlock();
     this._expect(TOKEN.rbrace);
     if (this._token.id !== TOKEN.eof) {
-      util.warn("PostScript function: unexpected content after closing brace.");
+      (0,util.warn)("PostScript function: unexpected content after closing brace.");
     }
     return new PsProgram(block);
   }
@@ -1960,7 +1960,7 @@ function unsignedLEB128(n) {
   return out;
 }
 function encodeASCIIString(s) {
-  return [...unsignedLEB128(s.length), ...util.stringToBytes(s)];
+  return [...unsignedLEB128(s.length), ...(0,util.stringToBytes)(s)];
 }
 function section(id, data) {
   return [id, ...unsignedLEB128(data.length), ...data];
@@ -2675,7 +2675,7 @@ function buildPostScriptFunction(code, domain, range, useWasm) {
       }
     } catch {}
   }
-  util.warn("Failed to compile PostScript function to wasm, falling back to JS");
+  (0,util.warn)("Failed to compile PostScript function to wasm, falling back to JS");
   return buildPostScriptJsFunction(code, domain, range);
 }
 

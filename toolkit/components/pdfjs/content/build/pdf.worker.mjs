@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.545
- * pdfjsBuild = bfede9ba0
+ * pdfjsVersion = 7.0.560
+ * pdfjsBuild = ba31bdb14
  */
 /******/ var __webpack_modules__ = ({
 
@@ -174,7 +174,7 @@ class DefaultAppearanceEvaluator extends core_evaluator.EvaluatorPreprocessor {
         }
       }
     } catch (reason) {
-      util.warn(`parseDefaultAppearance - ignoring errors: "${reason}".`);
+      (0,util.warn)(`parseDefaultAppearance - ignoring errors: "${reason}".`);
     }
     return result;
   }
@@ -188,7 +188,7 @@ class AppearanceStreamEvaluator extends core_evaluator.EvaluatorPreprocessor {
     try {
       bytes = stream.getBytes();
     } catch (reason) {
-      util.warn(`parseAppearanceStream - ignoring errors: "${reason}".`);
+      (0,util.warn)(`parseAppearanceStream - ignoring errors: "${reason}".`);
       bytes = new Uint8Array(0);
     }
     stream.reset();
@@ -283,17 +283,17 @@ class AppearanceStreamEvaluator extends core_evaluator.EvaluatorPreprocessor {
         }
       }
     } catch (reason) {
-      util.warn(`parseAppearanceStream - ignoring errors: "${reason}".`);
+      (0,util.warn)(`parseAppearanceStream - ignoring errors: "${reason}".`);
     }
     delete result.scaleFactor;
     delete result.fillColorSpace;
     return result;
   }
   get _localColorSpaceCache() {
-    return util.shadow(this, "_localColorSpaceCache", new image_utils.LocalColorSpaceCache());
+    return (0,util.shadow)(this, "_localColorSpaceCache", new image_utils.LocalColorSpaceCache());
   }
   get _pdfFunctionFactory() {
-    return util.shadow(this, "_pdfFunctionFactory", new core_function.PDFFunctionFactory({
+    return (0,util.shadow)(this, "_pdfFunctionFactory", new core_function.PDFFunctionFactory({
       xref: this.xref
     }));
   }
@@ -338,7 +338,7 @@ class FakeUnicodeFont {
     fontDescriptor.setIfName("FontStretch", "Normal");
     fontDescriptor.set("FontWeight", 400);
     fontDescriptor.set("ItalicAngle", 0);
-    return util.shadow(this, "fontDescriptorRef", this.xref.getNewPersistentRef(fontDescriptor));
+    return (0,util.shadow)(this, "fontDescriptorRef", this.xref.getNewPersistentRef(fontDescriptor));
   }
   get descendantFontRef() {
     const descendantFont = new primitives.Dict(this.xref);
@@ -647,7 +647,7 @@ class AnnotationFactory {
       attachments,
       globalColorSpaceCache
     }), reason => {
-      util.warn(`createGlobals: "${reason}".`);
+      (0,util.warn)(`createGlobals: "${reason}".`);
       return null;
     });
   }
@@ -723,7 +723,7 @@ class AnnotationFactory {
           case "Sig":
             return SignatureWidgetAnnotation.create(parameters);
         }
-        util.warn(`Unimplemented widget field type "${fieldType}", ` + "falling back to base field type.");
+        (0,util.warn)(`Unimplemented widget field type "${fieldType}", ` + "falling back to base field type.");
         return WidgetAnnotation.create(parameters);
       case "Popup":
         return PopupAnnotation.create(parameters);
@@ -764,9 +764,9 @@ class AnnotationFactory {
       default:
         if (!collectFields) {
           if (!subtype) {
-            util.warn("Annotation is missing the required /Subtype.");
+            (0,util.warn)("Annotation is missing the required /Subtype.");
           } else {
-            util.warn(`Unimplemented annotation type "${subtype}", ` + "falling back to base annotation.");
+            (0,util.warn)(`Unimplemented annotation type "${subtype}", ` + "falling back to base annotation.");
           }
         }
         return Annotation.create(parameters);
@@ -783,7 +783,7 @@ class AnnotationFactory {
         try {
           return await pdfManager.ensureCatalog("getPageIndex", [pageRef]);
         } catch (ex) {
-          util.info(`_getPageIndex -- not a valid page reference: "${ex}".`);
+          (0,util.info)(`_getPageIndex -- not a valid page reference: "${ex}".`);
         }
       }
       if (annotDict.has("Kids")) {
@@ -800,13 +800,13 @@ class AnnotationFactory {
         }
       }
     } catch (ex) {
-      util.warn(`_getPageIndex: "${ex}".`);
+      (0,util.warn)(`_getPageIndex: "${ex}".`);
     }
     return -1;
   }
   static generateImages(annotations, xref, isOffscreenCanvasSupported) {
     if (!isOffscreenCanvasSupported) {
-      util.warn("generateImages: OffscreenCanvas is not supported, cannot save or print some annotations with images.");
+      (0,util.warn)("generateImages: OffscreenCanvas is not supported, cannot save or print some annotations with images.");
       return null;
     }
     let imagePromises;
@@ -1326,7 +1326,7 @@ class Annotation {
         if (ex instanceof core_utils.MissingDataException) {
           throw ex;
         }
-        util.warn(`#setOptionalContent: ${ex}`);
+        (0,util.warn)(`#setOptionalContent: ${ex}`);
       }
     }
   }
@@ -1486,7 +1486,7 @@ class Annotation {
   }
   _constructFieldName(dict) {
     if (!dict.has("T") && !dict.has("Parent")) {
-      util.warn("Unknown field name, falling back to empty field name.");
+      (0,util.warn)("Unknown field name, falling back to empty field name.");
       return "";
     }
     if (!dict.has("Parent")) {
@@ -1559,7 +1559,7 @@ class AnnotationBorderStyle {
         const maxWidth = (rect[2] - rect[0]) / 2;
         const maxHeight = (rect[3] - rect[1]) / 2;
         if (maxWidth > 0 && maxHeight > 0 && (width > maxWidth || width > maxHeight)) {
-          util.warn(`AnnotationBorderStyle.setWidth - ignoring width: ${width}`);
+          (0,util.warn)(`AnnotationBorderStyle.setWidth - ignoring width: ${width}`);
           width = 1;
         }
       }
@@ -2015,7 +2015,7 @@ class WidgetAnnotation extends Annotation {
   }
   amendSavedDict(annotationStorage, dict) {}
   _isFieldValue(value, annotationStorage) {
-    return Array.isArray(value) && Array.isArray(this.data.fieldValue) && util.isArrayEqual(value, this.data.fieldValue);
+    return Array.isArray(value) && Array.isArray(this.data.fieldValue) && (0,util.isArrayEqual)(value, this.data.fieldValue);
   }
   setValue(dict, value, xref, changes) {
     const {
@@ -2163,7 +2163,7 @@ class WidgetAnnotation extends Annotation {
     if (Array.isArray(value) && value.length === 1) {
       value = value[0];
     }
-    util.assert(typeof value === "string", "Expected `value` to be a string.");
+    (0,util.assert)(typeof value === "string", "Expected `value` to be a string.");
     value = value.trimEnd();
     if (this.data.combo) {
       const [index] = this._getSelectedIndices(annotationStorage);
@@ -2243,7 +2243,7 @@ class WidgetAnnotation extends Annotation {
       this.data.defaultAppearanceData = savedDefaultAppearance;
     } else {
       if (!this._isOffscreenCanvasSupported) {
-        util.warn("_getAppearance: OffscreenCanvas is not supported, annotation may not render correctly.");
+        (0,util.warn)("_getAppearance: OffscreenCanvas is not supported, annotation may not render correctly.");
       }
       [defaultAppearance, fontSize, lineHeight] = this._computeFontSize(totalHeight - 2 * defaultPadding, totalWidth - 2 * defaultHPadding, value, font, lineCount, totalWidth - defaultHPadding);
     }
@@ -2424,7 +2424,7 @@ class TextWidgetAnnotation extends WidgetAnnotation {
     if (dict.has("PMD")) {
       this.flags |= util.AnnotationFlag.HIDDEN;
       this.data.hidden = true;
-      util.warn("Barcodes are not supported");
+      (0,util.warn)("Barcodes are not supported");
     }
     this.data.hasOwnCanvas = this.data.readOnly && !this.data.noHTML;
     this._hasText = true;
@@ -2682,7 +2682,7 @@ class ButtonWidgetAnnotation extends WidgetAnnotation {
     } else if (this.data.pushButton) {
       this._processPushButton(params);
     } else {
-      util.warn("Invalid field flags for button widget annotation");
+      (0,util.warn)("Invalid field flags for button widget annotation");
     }
   }
   get _ownCanvasRequiresForms() {
@@ -3119,7 +3119,7 @@ class ButtonWidgetAnnotation extends WidgetAnnotation {
       annotationGlobals
     } = params;
     if (!dict.has("A") && !dict.has("AA") && !this.data.alternativeText) {
-      util.warn("Push buttons without action dictionaries are not supported");
+      (0,util.warn)("Push buttons without action dictionaries are not supported");
       return;
     }
     this.data.isTooltipOnly = !dict.has("A") && !dict.has("AA");
@@ -3163,7 +3163,7 @@ class ButtonWidgetAnnotation extends WidgetAnnotation {
     dict.setIfName("Type", "FallbackType");
     dict.setIfName("Subtype", "FallbackType");
     dict.setIfName("Encoding", "ZapfDingbatsEncoding");
-    return util.shadow(this, "fallbackFontDict", dict);
+    return (0,util.shadow)(this, "fallbackFontDict", dict);
   }
 }
 class ChoiceWidgetAnnotation extends WidgetAnnotation {
@@ -3229,7 +3229,7 @@ class ChoiceWidgetAnnotation extends WidgetAnnotation {
     return value === undefined ? this.data.selectedIndices : this.#getIndices(value, indices);
   }
   _isFieldValue(value, annotationStorage) {
-    return super._isFieldValue(value) && util.isArrayEqual(this._getSelectedIndices(annotationStorage), this.data.selectedIndices);
+    return super._isFieldValue(value) && (0,util.isArrayEqual)(this._getSelectedIndices(annotationStorage), this.data.selectedIndices);
   }
   getFieldObject() {
     const type = this.data.combo ? "combobox" : "listbox";
@@ -3259,7 +3259,7 @@ class ChoiceWidgetAnnotation extends WidgetAnnotation {
     const {
       value = this.data.fieldValue
     } = annotationStorage?.get(this.data.id) ?? {};
-    if (this.hasIndices || !util.isArrayEqual(indices, this.#getIndices(value))) {
+    if (this.hasIndices || !(0,util.isArrayEqual)(indices, this.#getIndices(value))) {
       dict.set("I", indices);
     }
   }
@@ -3423,7 +3423,7 @@ class PopupAnnotation extends Annotation {
     }
     let parentItem = dict.get("Parent");
     if (!parentItem) {
-      util.warn("Popup annotation has a missing or invalid parent annotation.");
+      (0,util.warn)("Popup annotation has a missing or invalid parent annotation.");
       return;
     }
     this.data.parentRect = core_utils.lookupNormalRect(parentItem.getArray("Rect"), null);
@@ -3510,7 +3510,7 @@ class FreeTextAnnotation extends MarkupAnnotation {
         this.appearance = fakeUnicodeFont.createAppearance(this._contents.str, this.rectangle, this.rotation, fontSize, fontColor, strokeAlpha);
         this._streams.push(this.appearance);
       } else {
-        util.warn("FreeTextAnnotation: OffscreenCanvas is not supported, annotation may not render correctly.");
+        (0,util.warn)("FreeTextAnnotation: OffscreenCanvas is not supported, annotation may not render correctly.");
       }
     }
   }
@@ -4484,7 +4484,7 @@ class RichMediaAnnotation extends MediaAnnotation {
     }
     const asset = RichMediaAnnotation.#findAsset(content, xref);
     if (!asset) {
-      util.warn("RichMedia annotation has no playable asset.");
+      (0,util.warn)("RichMedia annotation has no playable asset.");
       return;
     }
     this._setMediaData(asset, annotationGlobals);
@@ -4671,7 +4671,7 @@ class SoundAnnotation extends MediaAnnotation {
       if (ex instanceof core_utils.MissingDataException) {
         throw ex;
       }
-      util.warn(`SoundAnnotation: "${ex}".`);
+      (0,util.warn)(`SoundAnnotation: "${ex}".`);
       return;
     }
     if (!(sound instanceof base_stream.BaseStream) || !core_sound.getSoundFormat(sound.dict)) {
@@ -4700,25 +4700,25 @@ class SoundAnnotation extends MediaAnnotation {
 
 class BaseStream {
   get length() {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable("Abstract getter `length` accessed");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract getter `length` accessed");
   }
   get isEmpty() {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable("Abstract getter `isEmpty` accessed");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract getter `isEmpty` accessed");
   }
   get isDataLoaded() {
-    return _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow(this, "isDataLoaded", true);
+    return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow)(this, "isDataLoaded", true);
   }
   getByte() {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable("Abstract method `getByte` called");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `getByte` called");
   }
   getBytes(length) {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable("Abstract method `getBytes` called");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `getBytes` called");
   }
   async getImageData(length, decoderOptions) {
     return this.getBytes(length, decoderOptions);
   }
   async asyncGetBytes() {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable("Abstract method `asyncGetBytes` called");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `asyncGetBytes` called");
   }
   get isAsync() {
     return false;
@@ -4760,25 +4760,25 @@ class BaseStream {
     return (b0 << 24) + (b1 << 16) + (b2 << 8) + b3;
   }
   getByteRange(begin, end) {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable("Abstract method `getByteRange` called");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `getByteRange` called");
   }
   getString(length) {
-    return _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.bytesToString(this.getBytes(length));
+    return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.bytesToString)(this.getBytes(length));
   }
   skip(n) {
     this.pos += n || 1;
   }
   reset() {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable("Abstract method `reset` called");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `reset` called");
   }
   moveStart() {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable("Abstract method `moveStart` called");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `moveStart` called");
   }
   makeSubStream(start, length, dict = null) {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable("Abstract method `makeSubStream` called");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `makeSubStream` called");
   }
   clone() {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable("Abstract method `clone` called");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `clone` called");
   }
   getBaseStreams() {
     return null;
@@ -7512,10 +7512,10 @@ class BrotliStream extends decode_stream.DecodeStream {
 
 const PARAMS = {
   get r() {
-    return _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow(this, "r", new Uint8Array([7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21]));
+    return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow)(this, "r", new Uint8Array([7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21]));
   },
   get k() {
-    return _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow(this, "k", new Int32Array([-680876936, -389564586, 606105819, -1044525330, -176418897, 1200080426, -1473231341, -45705983, 1770035416, -1958414417, -42063, -1990404162, 1804603682, -40341101, -1502002290, 1236535329, -165796510, -1069501632, 643717713, -373897302, -701558691, 38016083, -660478335, -405537848, 568446438, -1019803690, -187363961, 1163531501, -1444681467, -51403784, 1735328473, -1926607734, -378558, -2022574463, 1839030562, -35309556, -1530992060, 1272893353, -155497632, -1094730640, 681279174, -358537222, -722521979, 76029189, -640364487, -421815835, 530742520, -995338651, -198630844, 1126891415, -1416354905, -57434055, 1700485571, -1894986606, -1051523, -2054922799, 1873313359, -30611744, -1560198380, 1309151649, -145523070, -1120210379, 718787259, -343485551]));
+    return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow)(this, "k", new Int32Array([-680876936, -389564586, 606105819, -1044525330, -176418897, 1200080426, -1473231341, -45705983, 1770035416, -1958414417, -42063, -1990404162, 1804603682, -40341101, -1502002290, 1236535329, -165796510, -1069501632, 643717713, -373897302, -701558691, 38016083, -660478335, -405537848, 568446438, -1019803690, -187363961, 1163531501, -1444681467, -51403784, 1735328473, -1926607734, -378558, -2022574463, 1839030562, -35309556, -1530992060, 1272893353, -155497632, -1094730640, 681279174, -358537222, -722521979, 76029189, -640364487, -421815835, 530742520, -995338651, -198630844, 1126891415, -1416354905, -57434055, 1700485571, -1894986606, -1051523, -2054922799, 1873313359, -30611744, -1560198380, 1309151649, -145523070, -1120210379, 718787259, -343485551]));
   }
 };
 function calculateMD5(data, offset, length) {
@@ -7803,19 +7803,19 @@ class Catalog {
     const version = this.#catDict.get("Version");
     if (version instanceof primitives.Name) {
       if (core_utils.PDF_VERSION_REGEXP.test(version.name)) {
-        return util.shadow(this, "version", version.name);
+        return (0,util.shadow)(this, "version", version.name);
       }
-      util.warn(`Invalid PDF catalog version: ${version.name}`);
+      (0,util.warn)(`Invalid PDF catalog version: ${version.name}`);
     }
-    return util.shadow(this, "version", null);
+    return (0,util.shadow)(this, "version", null);
   }
   get lang() {
     const lang = this.#catDict.get("Lang");
-    return util.shadow(this, "lang", lang && typeof lang === "string" ? string_utils.stringToPDFString(lang) : null);
+    return (0,util.shadow)(this, "lang", lang && typeof lang === "string" ? string_utils.stringToPDFString(lang) : null);
   }
   get needsRendering() {
     const needsRendering = this.#catDict.get("NeedsRendering");
-    return util.shadow(this, "needsRendering", needsRendering === true);
+    return (0,util.shadow)(this, "needsRendering", needsRendering === true);
   }
   get collection() {
     let collection = null;
@@ -7828,9 +7828,9 @@ class Catalog {
       if (ex instanceof core_utils.MissingDataException) {
         throw ex;
       }
-      util.info("Cannot fetch Collection entry; assuming no collection is present.");
+      (0,util.info)("Cannot fetch Collection entry; assuming no collection is present.");
     }
-    return util.shadow(this, "collection", collection);
+    return (0,util.shadow)(this, "collection", collection);
   }
   get acroForm() {
     let acroForm = null;
@@ -7843,24 +7843,24 @@ class Catalog {
       if (ex instanceof core_utils.MissingDataException) {
         throw ex;
       }
-      util.info("Cannot fetch AcroForm entry; assuming no forms are present.");
+      (0,util.info)("Cannot fetch AcroForm entry; assuming no forms are present.");
     }
-    return util.shadow(this, "acroForm", acroForm);
+    return (0,util.shadow)(this, "acroForm", acroForm);
   }
   get acroFormRef() {
     const value = this.#catDict.getRaw("AcroForm");
-    return util.shadow(this, "acroFormRef", value instanceof primitives.Ref ? value : null);
+    return (0,util.shadow)(this, "acroFormRef", value instanceof primitives.Ref ? value : null);
   }
   get metadata() {
     const streamRef = this.#catDict.getRaw("Metadata");
     if (!(streamRef instanceof primitives.Ref)) {
-      return util.shadow(this, "metadata", null);
+      return (0,util.shadow)(this, "metadata", null);
     }
     let metadata = null;
     try {
       const stream = this.xref.fetch(streamRef, !this.xref.encrypt?.encryptMetadata);
       if (stream instanceof base_stream.BaseStream && primitives.isDict(stream.dict, "Metadata") && primitives.isName(stream.dict.get("Subtype"), "XML")) {
-        const data = util.stringToUTF8String(stream.getString());
+        const data = (0,util.stringToUTF8String)(stream.getString());
         if (data) {
           metadata = new MetadataParser(data).serializable;
         }
@@ -7869,9 +7869,9 @@ class Catalog {
       if (ex instanceof core_utils.MissingDataException) {
         throw ex;
       }
-      util.info(`Skipping invalid Metadata: "${ex}".`);
+      (0,util.info)(`Skipping invalid Metadata: "${ex}".`);
     }
-    return util.shadow(this, "metadata", metadata);
+    return (0,util.shadow)(this, "metadata", metadata);
   }
   get markInfo() {
     let markInfo = null;
@@ -7881,9 +7881,9 @@ class Catalog {
       if (ex instanceof core_utils.MissingDataException) {
         throw ex;
       }
-      util.warn("Unable to read mark info.");
+      (0,util.warn)("Unable to read mark info.");
     }
-    return util.shadow(this, "markInfo", markInfo);
+    return (0,util.shadow)(this, "markInfo", markInfo);
   }
   #readMarkInfo() {
     const obj = this.#catDict.get("MarkInfo");
@@ -7908,9 +7908,9 @@ class Catalog {
       if (ex instanceof core_utils.MissingDataException) {
         throw ex;
       }
-      util.warn("Unable read to structTreeRoot info.");
+      (0,util.warn)("Unable read to structTreeRoot info.");
     }
-    return util.shadow(this, "structTreeRoot", structTree);
+    return (0,util.shadow)(this, "structTreeRoot", structTree);
   }
   #readStructTreeRoot() {
     const rawObj = this.#catDict.getRaw("StructTreeRoot"),
@@ -7922,7 +7922,7 @@ class Catalog {
     if (!(pagesObj instanceof primitives.Dict)) {
       throw new util.FormatError("Invalid top-level pages dictionary.");
     }
-    return util.shadow(this, "toplevelPagesDict", pagesObj);
+    return (0,util.shadow)(this, "toplevelPagesDict", pagesObj);
   }
   get documentOutline() {
     let obj = null;
@@ -7932,9 +7932,9 @@ class Catalog {
       if (ex instanceof core_utils.MissingDataException) {
         throw ex;
       }
-      util.warn("Unable to read document outline.");
+      (0,util.warn)("Unable to read document outline.");
     }
-    return util.shadow(this, "documentOutline", obj);
+    return (0,util.shadow)(this, "documentOutline", obj);
   }
   #readDocumentOutline(options = {}) {
     let obj = this.#catDict.get("Outlines");
@@ -7963,7 +7963,7 @@ class Catalog {
         continue;
       }
       if (!outlineDict.has("Title")) {
-        util.warn("Invalid outline item encountered.");
+        (0,util.warn)("Invalid outline item encountered.");
       }
       const data = {
         url: null,
@@ -8034,9 +8034,9 @@ class Catalog {
       if (ex instanceof core_utils.MissingDataException) {
         throw ex;
       }
-      util.warn("Unable to read document outline.");
+      (0,util.warn)("Unable to read document outline.");
     }
-    return util.shadow(this, "documentOutlineForEditor", obj);
+    return (0,util.shadow)(this, "documentOutlineForEditor", obj);
   }
   get permissions() {
     let permissions = null;
@@ -8046,9 +8046,9 @@ class Catalog {
       if (ex instanceof core_utils.MissingDataException) {
         throw ex;
       }
-      util.warn("Unable to read permissions.");
+      (0,util.warn)("Unable to read permissions.");
     }
-    return util.shadow(this, "permissions", permissions);
+    return (0,util.shadow)(this, "permissions", permissions);
   }
   #readPermissions() {
     const encrypt = this.xref.trailer.get("Encrypt");
@@ -8073,15 +8073,15 @@ class Catalog {
     try {
       const properties = this.#catDict.get("OCProperties");
       if (!properties) {
-        return util.shadow(this, "optionalContentConfig", null);
+        return (0,util.shadow)(this, "optionalContentConfig", null);
       }
       const defaultConfig = properties.get("D");
       if (!defaultConfig) {
-        return util.shadow(this, "optionalContentConfig", null);
+        return (0,util.shadow)(this, "optionalContentConfig", null);
       }
       const groupsData = properties.get("OCGs");
       if (!Array.isArray(groupsData)) {
-        return util.shadow(this, "optionalContentConfig", null);
+        return (0,util.shadow)(this, "optionalContentConfig", null);
       }
       const groupRefCache = new primitives.RefMap();
       for (const groupRef of groupsData) {
@@ -8095,9 +8095,9 @@ class Catalog {
       if (ex instanceof core_utils.MissingDataException) {
         throw ex;
       }
-      util.warn(`Unable to read optional content config: ${ex}`);
+      (0,util.warn)(`Unable to read optional content config: ${ex}`);
     }
-    return util.shadow(this, "optionalContentConfig", config);
+    return (0,util.shadow)(this, "optionalContentConfig", config);
   }
   #readOptionalContentGroup(groupRef) {
     const group = this.xref.fetch(groupRef);
@@ -8203,7 +8203,7 @@ class Catalog {
     }
     function parseNestedOrder(ref, nestedLevels) {
       if (++nestedLevels > MAX_NESTED_LEVELS) {
-        util.warn("parseNestedOrder - reached MAX_NESTED_LEVELS.");
+        (0,util.warn)("parseNestedOrder - reached MAX_NESTED_LEVELS.");
         return null;
       }
       const value = xref.fetchIfRef(ref);
@@ -8263,7 +8263,7 @@ class Catalog {
     if (!Number.isInteger(obj)) {
       throw new util.FormatError("Page count in top-level pages dictionary is not an integer.");
     }
-    return util.shadow(this, "_pagesCount", obj);
+    return (0,util.shadow)(this, "_pagesCount", obj);
   }
   get numPages() {
     return this.#actualNumPages ?? this._pagesCount;
@@ -8287,7 +8287,7 @@ class Catalog {
         }
       }
     }
-    return util.shadow(this, "destinations", dests);
+    return (0,util.shadow)(this, "destinations", dests);
   }
   getDestination(id) {
     if (Object.hasOwn(this, "destinations")) {
@@ -8330,9 +8330,9 @@ class Catalog {
       if (ex instanceof core_utils.MissingDataException) {
         throw ex;
       }
-      util.warn("Unable to read page labels.");
+      (0,util.warn)("Unable to read page labels.");
     }
-    return util.shadow(this, "pageLabels", obj);
+    return (0,util.shadow)(this, "pageLabels", obj);
   }
   #readPageLabels() {
     const nums = this.rawPageLabels;
@@ -8421,7 +8421,7 @@ class Catalog {
           pageLayout = obj.name;
       }
     }
-    return util.shadow(this, "pageLayout", pageLayout);
+    return (0,util.shadow)(this, "pageLayout", pageLayout);
   }
   get pageMode() {
     const obj = this.#catDict.get("PageMode");
@@ -8437,12 +8437,12 @@ class Catalog {
           pageMode = obj.name;
       }
     }
-    return util.shadow(this, "pageMode", pageMode);
+    return (0,util.shadow)(this, "pageMode", pageMode);
   }
   get viewerPreferences() {
     const obj = this.#catDict.get("ViewerPreferences");
     if (!(obj instanceof primitives.Dict)) {
-      return util.shadow(this, "viewerPreferences", null);
+      return (0,util.shadow)(this, "viewerPreferences", null);
     }
     let prefs = null;
     for (const [key, value] of obj) {
@@ -8539,16 +8539,16 @@ class Catalog {
           }
           break;
         default:
-          util.warn(`Ignoring non-standard key in ViewerPreferences: ${key}.`);
+          (0,util.warn)(`Ignoring non-standard key in ViewerPreferences: ${key}.`);
           continue;
       }
       if (prefValue === undefined) {
-        util.warn(`Bad value, for key "${key}", in ViewerPreferences: ${value}.`);
+        (0,util.warn)(`Bad value, for key "${key}", in ViewerPreferences: ${value}.`);
         continue;
       }
       (prefs ??= new Map()).set(key, prefValue);
     }
-    return util.shadow(this, "viewerPreferences", prefs);
+    return (0,util.shadow)(this, "viewerPreferences", prefs);
   }
   get openAction() {
     const obj = this.#catDict.get("OpenAction");
@@ -8573,7 +8573,7 @@ class Catalog {
     } else if (isValidExplicitDest(obj)) {
       openAction.set("dest", obj);
     }
-    return util.shadow(this, "openAction", openAction.size ? openAction : null);
+    return (0,util.shadow)(this, "openAction", openAction.size ? openAction : null);
   }
   get attachments() {
     const obj = this.#catDict.get("Names");
@@ -8584,7 +8584,7 @@ class Catalog {
         (attachments ??= new Map()).set(string_utils.stringToPDFString(key, true), new file_spec.FileSpec(value).serializable);
       }
     }
-    return util.shadow(this, "attachments", attachments);
+    return (0,util.shadow)(this, "attachments", attachments);
   }
   #attachmentContentByName(id) {
     const obj = this.#catDict.get("Names");
@@ -8634,7 +8634,7 @@ class Catalog {
         }
       }
     }
-    return util.shadow(this, "xfaImages", xfaImages);
+    return (0,util.shadow)(this, "xfaImages", xfaImages);
   }
   #collectJavaScript() {
     const obj = this.#catDict.get("Names");
@@ -8675,7 +8675,7 @@ class Catalog {
         actions.getOrInsertComputed(key, util.makeArr).push(val);
       }
     }
-    return util.shadow(this, "jsActions", actions);
+    return (0,util.shadow)(this, "jsActions", actions);
   }
   async cleanup(manuallyTriggered = false) {
     cleanup_helper.clearGlobalCaches();
@@ -8818,7 +8818,7 @@ class Catalog {
         throw error;
       }
       if (recoveryMode && ignoreErrors && pageIndex === 0) {
-        util.warn(`getAllPageDicts - Skipping invalid first page: "${error}".`);
+        (0,util.warn)(`getAllPageDicts - Skipping invalid first page: "${error}".`);
         error = primitives.Dict.empty;
       }
       map.set(pageIndex++, [error, null]);
@@ -8983,15 +8983,15 @@ class Catalog {
     if (uri instanceof primitives.Dict) {
       const base = uri.get("Base");
       if (typeof base === "string") {
-        const absoluteUrl = util.createValidAbsoluteUrl(base, null, {
+        const absoluteUrl = (0,util.createValidAbsoluteUrl)(base, null, {
           tryConvertEncoding: true
         });
         if (absoluteUrl) {
-          return util.shadow(this, "baseUrl", absoluteUrl.href);
+          return (0,util.shadow)(this, "baseUrl", absoluteUrl.href);
         }
       }
     }
-    return util.shadow(this, "baseUrl", this.pdfManager.docBaseUrl);
+    return (0,util.shadow)(this, "baseUrl", this.pdfManager.docBaseUrl);
   }
   static #getDestFromStructElement(xref, seRef) {
     const seDict = xref.fetchIfRef(seRef);
@@ -9089,7 +9089,7 @@ class Catalog {
     docAttachments = null
   }) {
     if (!(destDict instanceof primitives.Dict)) {
-      util.warn("parseDestDictionary: `destDict` must be a dictionary.");
+      (0,util.warn)("parseDestDictionary: `destDict` must be a dictionary.");
       return;
     }
     let action = destDict.get("A"),
@@ -9112,7 +9112,7 @@ class Catalog {
     if (action instanceof primitives.Dict) {
       const actionType = action.get("S");
       if (!(actionType instanceof primitives.Name)) {
-        util.warn("parseDestDictionary: Invalid type in Action dictionary.");
+        (0,util.warn)("parseDestDictionary: Invalid type in Action dictionary.");
         return;
       }
       const actionName = actionType.name;
@@ -9188,7 +9188,7 @@ class Catalog {
               break;
             }
             if (ids.length > MAX_TARGETS) {
-              util.warn(`Max /GoToE target depth limit reached.`);
+              (0,util.warn)(`Max /GoToE target depth limit reached.`);
               break;
             }
             ids.push(string_utils.stringToPDFString(name, true));
@@ -9202,7 +9202,7 @@ class Catalog {
               resultObj.attachmentDest = attachmentDest;
             }
           } else {
-            util.warn(`parseDestDictionary - unimplemented "GoToE" action.`);
+            (0,util.warn)(`parseDestDictionary - unimplemented "GoToE" action.`);
           }
           break;
         case "Named":
@@ -9257,14 +9257,14 @@ class Catalog {
           if (actionName === "JavaScript" || actionName === "SubmitForm") {
             break;
           }
-          util.warn(`parseDestDictionary - unsupported action: "${actionName}".`);
+          (0,util.warn)(`parseDestDictionary - unsupported action: "${actionName}".`);
           break;
       }
     } else if (destDict.has("Dest")) {
       dest = destDict.get("Dest");
     }
     if (typeof url === "string") {
-      const absoluteUrl = util.createValidAbsoluteUrl(url, docBaseUrl, {
+      const absoluteUrl = (0,util.createValidAbsoluteUrl)(url, docBaseUrl, {
         addDefaultProtocol: true,
         tryConvertEncoding: true
       });
@@ -9295,7 +9295,7 @@ class Catalog {
           if (ex instanceof core_utils.MissingDataException) {
             throw ex;
           }
-          util.info("SE parsing failed.");
+          (0,util.info)("SE parsing failed.");
         }
       }
     }
@@ -9509,11 +9509,11 @@ function isDefaultDecodeHelper(decode, expectedLen) {
   }
   const decodeLen = decode.length;
   if (decodeLen < expectedLen) {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("Decode map length is too short.");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("Decode map length is too short.");
     return true;
   }
   if (decodeLen > expectedLen) {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.info("Truncating too long decode map.");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.info)("Truncating too long decode map.");
     decode.length = expectedLen;
   }
   return false;
@@ -9533,10 +9533,10 @@ class ColorSpace {
     return _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.Util.makeHexColor(buffer[0], buffer[1], buffer[2]);
   }
   getRgbItem(src, srcOffset, dest, destOffset) {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable("Should not call ColorSpace.getRgbItem");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Should not call ColorSpace.getRgbItem");
   }
   getRgbBuffer(src, srcOffset, count, dest, destOffset, bits, alpha01) {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable("Should not call ColorSpace.getRgbBuffer");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Should not call ColorSpace.getRgbBuffer");
   }
   getRgbItems(src, count, dest, destOffset, alpha01) {
     const {
@@ -9613,7 +9613,7 @@ class ColorSpace {
     }
   }
   get usesZeroToOneRange() {
-    return _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow(this, "usesZeroToOneRange", true);
+    return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow)(this, "usesZeroToOneRange", true);
   }
   static isDefaultDecode(decode, numComps) {
     if (isDefaultDecodeHelper(decode, numComps * 2)) {
@@ -9692,7 +9692,7 @@ class PatternCS extends ColorSpace {
     this.base = baseCS;
   }
   isDefaultDecode(decode, bpc) {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable("Should not call PatternCS.isDefaultDecode");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Should not call PatternCS.isDefaultDecode");
   }
 }
 class IndexedCS extends ColorSpace {
@@ -9740,7 +9740,7 @@ class IndexedCS extends ColorSpace {
       return true;
     }
     if (!Number.isInteger(bpc) || bpc < 1) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("Bits per component is not correct");
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("Bits per component is not correct");
       return true;
     }
     return decode[0] === 0 && decode[1] === (1 << bpc) - 1;
@@ -9848,14 +9848,14 @@ class CalGrayCS extends ColorSpace {
       throw new _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.FormatError(`Invalid WhitePoint components for ${this.name}, no fallback available`);
     }
     if (this.XB < 0 || this.YB < 0 || this.ZB < 0) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.info(`Invalid BlackPoint for ${this.name}, falling back to default.`);
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.info)(`Invalid BlackPoint for ${this.name}, falling back to default.`);
       this.XB = this.YB = this.ZB = 0;
     }
     if (this.XB !== 0 || this.YB !== 0 || this.ZB !== 0) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`${this.name}, BlackPoint: XB: ${this.XB}, YB: ${this.YB}, ` + `ZB: ${this.ZB}, only default values are supported.`);
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`${this.name}, BlackPoint: XB: ${this.XB}, YB: ${this.YB}, ` + `ZB: ${this.ZB}, only default values are supported.`);
     }
     if (this.G < 1) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.info(`Invalid Gamma: ${this.G} for ${this.name}, falling back to default.`);
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.info)(`Invalid Gamma: ${this.G} for ${this.name}, falling back to default.`);
       this.G = 1;
     }
   }
@@ -9902,11 +9902,11 @@ class CalRGBCS extends ColorSpace {
       throw new _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.FormatError(`Invalid WhitePoint components for ${this.name}, no fallback available`);
     }
     if (XB < 0 || YB < 0 || ZB < 0) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.info(`Invalid BlackPoint for ${this.name} [${XB}, ${YB}, ${ZB}], ` + "falling back to default.");
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.info)(`Invalid BlackPoint for ${this.name} [${XB}, ${YB}, ${ZB}], ` + "falling back to default.");
       this.blackPoint = new Float32Array(3);
     }
     if (this.GR < 0 || this.GG < 0 || this.GB < 0) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.info(`Invalid Gamma [${this.GR}, ${this.GG}, ${this.GB}] for ` + `${this.name}, falling back to default.`);
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.info)(`Invalid Gamma [${this.GR}, ${this.GG}, ${this.GB}] for ` + `${this.name}, falling back to default.`);
       this.GR = this.GG = this.GB = 1;
     }
   }
@@ -10035,11 +10035,11 @@ class LabCS extends ColorSpace {
       throw new _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.FormatError("Invalid WhitePoint components, no fallback available");
     }
     if (this.XB < 0 || this.YB < 0 || this.ZB < 0) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.info("Invalid BlackPoint, falling back to default");
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.info)("Invalid BlackPoint, falling back to default");
       this.XB = this.YB = this.ZB = 0;
     }
     if (this.amin > this.amax || this.bmin > this.bmax) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.info("Invalid Range, falling back to defaults");
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.info)("Invalid Range, falling back to defaults");
       this.amin = -100;
       this.amax = 100;
       this.bmin = -100;
@@ -10106,7 +10106,7 @@ class LabCS extends ColorSpace {
     return true;
   }
   get usesZeroToOneRange() {
-    return _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow(this, "usesZeroToOneRange", false);
+    return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow)(this, "usesZeroToOneRange", false);
   }
 }
 
@@ -10229,7 +10229,7 @@ class IccColorSpace extends colorspace.ColorSpace {
         }
         return true;
       } catch (ex) {
-        util.warn(`No ICC color space support: "${ex}".`);
+        (0,util.warn)(`No ICC color space support: "${ex}".`);
         return false;
       }
     });
@@ -10242,7 +10242,7 @@ class IccColorSpace extends colorspace.ColorSpace {
       const iccProfile = await wasm_loader.WasmLoader.fetch(context, "iccUrl", "CGATS001Compat-v2-micro.icc");
       return new IccColorSpace(iccProfile, "DeviceCMYK", 4);
     } catch (ex) {
-      util.warn(`No CMYK ICC profile support: "${ex}".`);
+      (0,util.warn)(`No CMYK ICC profile support: "${ex}".`);
       return null;
     }
   }
@@ -10361,7 +10361,7 @@ class ColorSpaceUtils {
               break;
             }
           }
-          util.warn(`Unrecognized ColorSpace: ${cs.name}`);
+          (0,util.warn)(`Unrecognized ColorSpace: ${cs.name}`);
           return this.gray;
       }
     }
@@ -10412,7 +10412,7 @@ class ColorSpaceUtils {
               if (ex instanceof core_utils.MissingDataException) {
                 throw ex;
               }
-              util.warn(`ICCBased color space (${cs[1]}): "${ex}".`);
+              (0,util.warn)(`ICCBased color space (${cs[1]}): "${ex}".`);
             }
           }
           const altRaw = dict.getRaw("Alternate");
@@ -10421,7 +10421,7 @@ class ColorSpaceUtils {
             if (altCS.numComps === numComps) {
               return altCS;
             }
-            util.warn("ICCBased color space: Ignoring incorrect /Alternate entry.");
+            (0,util.warn)("ICCBased color space: Ignoring incorrect /Alternate entry.");
           }
           if (numComps === 1) {
             return this.gray;
@@ -10453,24 +10453,24 @@ class ColorSpaceUtils {
           const range = params.getArray("Range");
           return new colorspace.LabCS(whitePoint, blackPoint, range);
         default:
-          util.warn(`Unimplemented ColorSpace object: ${mode}`);
+          (0,util.warn)(`Unimplemented ColorSpace object: ${mode}`);
           return this.gray;
       }
     }
-    util.warn(`Unrecognized ColorSpace object: ${cs}`);
+    (0,util.warn)(`Unrecognized ColorSpace object: ${cs}`);
     return this.gray;
   }
   static get gray() {
-    return util.shadow(this, "gray", new colorspace.DeviceGrayCS());
+    return (0,util.shadow)(this, "gray", new colorspace.DeviceGrayCS());
   }
   static get rgb() {
-    return util.shadow(this, "rgb", new colorspace.DeviceRgbCS());
+    return (0,util.shadow)(this, "rgb", new colorspace.DeviceRgbCS());
   }
   static get rgba() {
-    return util.shadow(this, "rgba", new colorspace.DeviceRgbaCS());
+    return (0,util.shadow)(this, "rgba", new colorspace.DeviceRgbaCS());
   }
   static get deviceCmyk() {
-    return util.shadow(this, "deviceCmyk", new colorspace.DeviceCmykCS());
+    return (0,util.shadow)(this, "deviceCmyk", new colorspace.DeviceCmykCS());
   }
   static getCmyk(xref) {
     const context = xref?.pdfManager?.binaryDataContext;
@@ -10684,7 +10684,7 @@ function deepCompare(a, b) {
 }
 const ROMAN_NUMBER_MAP = ["", "C", "CC", "CCC", "CD", "D", "DC", "DCC", "DCCC", "CM", "", "X", "XX", "XXX", "XL", "L", "LX", "LXX", "LXXX", "XC", "", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
 function toRomanNumerals(number, lowerCase = false) {
-  _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.assert(Number.isInteger(number) && number > 0, "The number should be a positive integer.");
+  (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.assert)(Number.isInteger(number) && number > 0, "The number should be a positive integer.");
   const roman = "M".repeat(number / 1000 | 0) + ROMAN_NUMBER_MAP[number % 1000 / 100 | 0] + ROMAN_NUMBER_MAP[10 + (number % 100 / 10 | 0)] + ROMAN_NUMBER_MAP[20 + number % 10];
   return lowerCase ? roman.toLowerCase() : roman;
 }
@@ -10885,13 +10885,13 @@ function validateFontName(fontFamily, mustWarn = false) {
     const re = new RegExp(`[^\\\\]${m[1]}`);
     if (re.test(fontFamily.slice(1, -1))) {
       if (mustWarn) {
-        _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`FontFamily contains unescaped ${m[1]}: ${fontFamily}.`);
+        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`FontFamily contains unescaped ${m[1]}: ${fontFamily}.`);
       }
       return false;
     }
     if (_shared_css_utils_js__WEBPACK_IMPORTED_MODULE_3__.CONTROL_CHAR_REGEXP.test(fontFamily)) {
       if (mustWarn) {
-        _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`FontFamily contains control characters: ${fontFamily}.`);
+        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`FontFamily contains control characters: ${fontFamily}.`);
       }
       return false;
     }
@@ -10899,7 +10899,7 @@ function validateFontName(fontFamily, mustWarn = false) {
     for (const ident of fontFamily.split(/[ \t]+/)) {
       if (/^(?:\d|-[\d-])/.test(ident) || !/^[\w\\-]+$/.test(ident)) {
         if (mustWarn) {
-          _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`FontFamily contains invalid <custom-ident>: ${fontFamily}.`);
+          (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`FontFamily contains invalid <custom-ident>: ${fontFamily}.`);
         }
         return false;
       }
@@ -11126,7 +11126,7 @@ class DecodeStream extends _base_stream_js__WEBPACK_IMPORTED_MODULE_1__.BaseStre
     }
   }
   readBlock() {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable("Abstract method `readBlock` called");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `readBlock` called");
   }
   get isEmpty() {
     while (!this.eof && this.bufferLength === 0) {
@@ -11350,9 +11350,9 @@ var xml_parser = __webpack_require__(3103);
 
 function decodeString(str) {
   try {
-    return util.stringToUTF8String(str);
+    return (0,util.stringToUTF8String)(str);
   } catch (ex) {
-    util.warn(`UTF-8 decoding failed: "${ex}".`);
+    (0,util.warn)(`UTF-8 decoding failed: "${ex}".`);
     return str;
   }
 }
@@ -11636,7 +11636,7 @@ class XRef {
     if (!recoveryMode) {
       trailerDict = this.readXRef();
     } else {
-      util.warn("Indexing all PDF objects");
+      (0,util.warn)("Indexing all PDF objects");
       trailerDict = this.indexObjects();
     }
     trailerDict.assignXref(this);
@@ -11648,7 +11648,7 @@ class XRef {
       if (ex instanceof core_utils.MissingDataException) {
         throw ex;
       }
-      util.warn(`XRef.parse - Invalid "Encrypt" reference: "${ex}".`);
+      (0,util.warn)(`XRef.parse - Invalid "Encrypt" reference: "${ex}".`);
     }
     if (encrypt instanceof primitives.Dict) {
       const ids = trailerDict.get("ID");
@@ -11666,7 +11666,7 @@ class XRef {
       if (ex instanceof core_utils.MissingDataException) {
         throw ex;
       }
-      util.warn(`XRef.parse - Invalid "Root" reference: "${ex}".`);
+      (0,util.warn)(`XRef.parse - Invalid "Root" reference: "${ex}".`);
     }
     if (root instanceof primitives.Dict) {
       try {
@@ -11679,7 +11679,7 @@ class XRef {
         if (ex instanceof core_utils.MissingDataException) {
           throw ex;
         }
-        util.warn(`XRef.parse - Invalid "Pages" reference: "${ex}".`);
+        (0,util.warn)(`XRef.parse - Invalid "Pages" reference: "${ex}".`);
       }
     }
     if (!recoveryMode) {
@@ -11907,7 +11907,7 @@ class XRef {
     const stream = this.stream;
     stream.pos = 0;
     const buffer = stream.getBytes(),
-      bufferStr = util.bytesToString(buffer),
+      bufferStr = (0,util.bytesToString)(buffer),
       length = buffer.length;
     let position = stream.start;
     const trailers = [],
@@ -11951,7 +11951,7 @@ class XRef {
             updateEntries = true;
           } catch (ex) {
             if (ex instanceof core_utils.ParserEOFException) {
-              util.warn(`indexObjects -- checking object (${token}): "${ex}".`);
+              (0,util.warn)(`indexObjects -- checking object (${token}): "${ex}".`);
             } else {
               updateEntries = true;
             }
@@ -11971,7 +11971,7 @@ class XRef {
           const endPos = gEndobjRegExp.lastIndex + 1;
           contentLength = endPos - position;
           if (match[1] !== "endobj") {
-            util.warn(`indexObjects: Found "${match[1]}" inside of another "obj", ` + 'caused by missing "endobj" -- trying to recover.');
+            (0,util.warn)(`indexObjects: Found "${match[1]}" inside of another "obj", ` + 'caused by missing "endobj" -- trying to recover.');
             contentLength -= match[1].length + 1;
           }
         } else {
@@ -11994,7 +11994,7 @@ class XRef {
           const endPos = gStartxrefRegExp.lastIndex + 1;
           contentLength = endPos - position;
           if (match[1] !== "startxref") {
-            util.warn(`indexObjects: Found "${match[1]}" after "trailer", ` + 'caused by missing "startxref" -- trying to recover.');
+            (0,util.warn)(`indexObjects: Found "${match[1]}" after "trailer", ` + 'caused by missing "startxref" -- trying to recover.');
             contentLength -= match[1].length + 1;
           }
         } else {
@@ -12100,7 +12100,7 @@ class XRef {
       try {
         const startXRef = this.startXRefQueue[0];
         if (startXRefParsedCache.has(startXRef)) {
-          util.warn("readXRef - skipping XRef table since it was already parsed.");
+          (0,util.warn)("readXRef - skipping XRef table since it was already parsed.");
           this.startXRefQueue.shift();
           continue;
         }
@@ -12147,7 +12147,7 @@ class XRef {
         delete this._tableState;
         delete this.streamState;
         this.#xrefSectionsComplete = false;
-        util.info("(while reading XRef): " + e);
+        (0,util.info)("(while reading XRef): " + e);
       }
       this.startXRefQueue.shift();
     }
@@ -12197,7 +12197,7 @@ class XRef {
     }
     if (this.#pendingRefs.has(ref)) {
       this.#pendingRefs.remove(ref);
-      util.warn(`Ignoring circular reference: ${ref}.`);
+      (0,util.warn)(`Ignoring circular reference: ${ref}.`);
       return primitives.CIRCULAR_REF;
     }
     this.#pendingRefs.put(ref);
@@ -12221,7 +12221,7 @@ class XRef {
     if (xrefEntry.gen !== gen) {
       const msg = `Inconsistent generation in XRef: ${ref}`;
       if (this._generationFallback && xrefEntry.gen < gen) {
-        util.warn(msg);
+        (0,util.warn)(msg);
         return this.fetchUncompressed(primitives.Ref.get(num, xrefEntry.gen), xrefEntry, suppressEncryption);
       }
       throw new core_utils.XRefEntryException(msg);
@@ -12439,7 +12439,7 @@ class Page {
   }
   get resources() {
     const resources = this.#getInheritableProperty("Resources");
-    return util.shadow(this, "resources", resources instanceof primitives.Dict ? resources : primitives.Dict.empty);
+    return (0,util.shadow)(this, "resources", resources instanceof primitives.Dict ? resources : primitives.Dict.empty);
   }
   getBoundingBox(name) {
     if (this.xfaData) {
@@ -12450,33 +12450,33 @@ class Page {
       if (box[2] - box[0] > 0 && box[3] - box[1] > 0) {
         return box;
       }
-      util.warn(`Empty, or invalid, /${name} entry.`);
+      (0,util.warn)(`Empty, or invalid, /${name} entry.`);
     }
     return null;
   }
   get mediaBox() {
-    return util.shadow(this, "mediaBox", this.getBoundingBox("MediaBox") || LETTER_SIZE_MEDIABOX);
+    return (0,util.shadow)(this, "mediaBox", this.getBoundingBox("MediaBox") || LETTER_SIZE_MEDIABOX);
   }
   get cropBox() {
-    return util.shadow(this, "cropBox", this.getBoundingBox("CropBox") || this.mediaBox);
+    return (0,util.shadow)(this, "cropBox", this.getBoundingBox("CropBox") || this.mediaBox);
   }
   get userUnit() {
     const obj = this.pageDict.get("UserUnit");
-    return util.shadow(this, "userUnit", typeof obj === "number" && obj > 0 ? obj : 1.0);
+    return (0,util.shadow)(this, "userUnit", typeof obj === "number" && obj > 0 ? obj : 1.0);
   }
   get view() {
     const {
       cropBox,
       mediaBox
     } = this;
-    if (cropBox !== mediaBox && !util.isArrayEqual(cropBox, mediaBox)) {
+    if (cropBox !== mediaBox && !(0,util.isArrayEqual)(cropBox, mediaBox)) {
       const box = util.Util.intersect(cropBox, mediaBox);
       if (box && box[2] - box[0] > 0 && box[3] - box[1] > 0) {
-        return util.shadow(this, "view", box);
+        return (0,util.shadow)(this, "view", box);
       }
-      util.warn("Empty /CropBox and /MediaBox intersection.");
+      (0,util.warn)("Empty /CropBox and /MediaBox intersection.");
     }
-    return util.shadow(this, "view", mediaBox);
+    return (0,util.shadow)(this, "view", mediaBox);
   }
   get rotate() {
     let rotate = this.#getInheritableProperty("Rotate") || 0;
@@ -12487,11 +12487,11 @@ class Page {
     } else if (rotate < 0) {
       rotate = (rotate % 360 + 360) % 360;
     }
-    return util.shadow(this, "rotate", rotate);
+    return (0,util.shadow)(this, "rotate", rotate);
   }
   #onSubStreamError(reason, objId) {
     if (this.evaluatorOptions.ignoreErrors) {
-      util.warn(`getContentStream - ignoring sub-stream (${objId}): "${reason}".`);
+      (0,util.warn)(`getContentStream - ignoring sub-stream (${objId}): "${reason}".`);
       return;
     }
     throw reason;
@@ -12527,7 +12527,7 @@ class Page {
     return new stream.NullStream();
   }
   get xfaData() {
-    return util.shadow(this, "xfaData", this.xfaFactory ? {
+    return (0,util.shadow)(this, "xfaData", this.xfaFactory ? {
       bbox: this.xfaFactory.getBoundingBox(this.pageIndex)
     } : null);
   }
@@ -12539,7 +12539,7 @@ class Page {
       }
       const ref = primitives.Ref.fromString(annotation.id);
       if (!ref) {
-        util.warn(`A non-linked annotation cannot be modified: ${annotation.id}`);
+        (0,util.warn)(`A non-linked annotation cannot be modified: ${annotation.id}`);
         continue;
       }
       if (annotation.deleted) {
@@ -12578,7 +12578,7 @@ class Page {
         annotation.oldAnnotation = obj.clone();
       }
     }, () => {
-      util.warn(`Cannot fetch \`oldAnnotation\` for: ${ref}.`);
+      (0,util.warn)(`Cannot fetch \`oldAnnotation\` for: ${ref}.`);
     });
   }
   async saveNewAnnotations(handler, task, annotations, imagePromises, changes) {
@@ -12616,7 +12616,7 @@ class Page {
     const promises = [];
     for (const annotation of annotations) {
       promises.push(annotation.save(partialEvaluator, task, annotationStorage, changes).catch(reason => {
-        util.warn("save - ignoring annotation data during " + `"${task.name}" task: "${reason}".`);
+        (0,util.warn)("save - ignoring annotation data during " + `"${task.name}" task: "${reason}".`);
         return null;
       }));
     }
@@ -12748,7 +12748,7 @@ class Page {
     for (const annotation of annotations) {
       if (intentAny || intentDisplay && annotation.mustBeViewed(annotationStorage, renderForms) && annotation.mustBeViewedWhenEditing(isEditing, modifiedIds) || intentPrint && annotation.mustBePrinted(annotationStorage)) {
         opListPromises.push(annotation.getOperatorList(partialEvaluator, task, intent, annotationStorage).catch(reason => {
-          util.warn("getOperatorList - ignoring annotation data during " + `"${task.name}" task: "${reason}".`);
+          (0,util.warn)("getOperatorList - ignoring annotation data during " + `"${task.name}" task: "${reason}".`);
           return {
             opList: null,
             separateForm: false,
@@ -12793,7 +12793,7 @@ class Page {
       debugFonts: this.evaluatorOptions.debugTextLayerFonts,
       intersector,
       loadStructActualText: structTreeRoot?.parentTree ? (method, key) => this.pdfManager.ensure(structTreeRoot, method, [key]).catch(reason => {
-        util.warn(`extractTextContent - ignoring ActualText: "${reason}".`);
+        (0,util.warn)(`extractTextContent - ignoring ActualText: "${reason}".`);
         return null;
       }) : null
     });
@@ -12820,7 +12820,7 @@ class Page {
       const structTree = await this.pdfManager.ensure(this, "_parseStructTree", [structTreeRoot]);
       return await this.pdfManager.ensure(structTree, "serializable");
     } catch (ex) {
-      util.warn(`getStructTree: "${ex}".`);
+      (0,util.warn)(`getStructTree: "${ex}".`);
       return null;
     }
   }
@@ -12849,7 +12849,7 @@ class Page {
       if (annotation.hasTextContent && isVisible) {
         partialEvaluator ??= this._createPartialEvaluator(handler);
         textContentPromises.push(annotation.extractTextContent(partialEvaluator, task, [-Infinity, -Infinity, Infinity, Infinity]).catch(reason => {
-          util.warn(`getAnnotationsData - ignoring textContent during "${task.name}" task: "${reason}".`);
+          (0,util.warn)(`getAnnotationsData - ignoring textContent during "${task.name}" task: "${reason}".`);
         }));
       } else if (annotation.overlaysTextContent && isVisible) {
         highlightedAnnotations.push(annotation);
@@ -12873,7 +12873,7 @@ class Page {
   }
   get annotations() {
     const annots = this.#getInheritableProperty("Annots");
-    return util.shadow(this, "annotations", Array.isArray(annots) ? annots : []);
+    return (0,util.shadow)(this, "annotations", Array.isArray(annots) ? annots : []);
   }
   get _parsedAnnotations() {
     const promise = this.pdfManager.ensure(this, "annotations").then(async annots => {
@@ -12888,7 +12888,7 @@ class Page {
       const annotationPromises = [];
       for (const annotationRef of annots) {
         annotationPromises.push(core_annotation.AnnotationFactory.create(this.xref, annotationRef, annotationGlobals, this._localIdFactory, false, orphanFields, null, this.ref).catch(reason => {
-          util.warn(`_parsedAnnotations: "${reason}".`);
+          (0,util.warn)(`_parsedAnnotations: "${reason}".`);
           return null;
         }));
       }
@@ -12916,11 +12916,11 @@ class Page {
       }
       return sortedAnnotations;
     });
-    return util.shadow(this, "_parsedAnnotations", promise);
+    return (0,util.shadow)(this, "_parsedAnnotations", promise);
   }
   get jsActions() {
     const actions = core_utils.collectActions(this.xref, this.pageDict, util.PageActionEventType);
-    return util.shadow(this, "jsActions", actions);
+    return (0,util.shadow)(this, "jsActions", actions);
   }
   async collectAnnotationsByType(handler, task, types, promises, annotationGlobals) {
     const {
@@ -12952,7 +12952,7 @@ class Page {
         }
         return annotation.data;
       }).catch(reason => {
-        util.warn(`collectAnnotationsByType: "${reason}".`);
+        (0,util.warn)(`collectAnnotationsByType: "${reason}".`);
         return null;
       }));
     }
@@ -13021,10 +13021,10 @@ class PDFDocument {
         return `f${++idCounters.font}`;
       }
       static createObjId() {
-        util.unreachable("Abstract method `createObjId` called.");
+        (0,util.unreachable)("Abstract method `createObjId` called.");
       }
       static getPageObjId() {
-        util.unreachable("Abstract method `getPageObjId` called.");
+        (0,util.unreachable)("Abstract method `getPageObjId` called.");
       }
     };
   }
@@ -13064,9 +13064,9 @@ class PDFDocument {
       if (err instanceof core_utils.MissingDataException) {
         throw err;
       }
-      util.info(err);
+      (0,util.info)(err);
     }
-    return util.shadow(this, "linearization", linearization);
+    return (0,util.shadow)(this, "linearization", linearization);
   }
   get startXRef() {
     const stream = this.stream;
@@ -13112,7 +13112,7 @@ class PDFDocument {
         }
       }
     }
-    return util.shadow(this, "startXRef", startXRef);
+    return (0,util.shadow)(this, "startXRef", startXRef);
   }
   checkHeader() {
     const stream = this.stream;
@@ -13130,7 +13130,7 @@ class PDFDocument {
     if (core_utils.PDF_VERSION_REGEXP.test(version)) {
       this.#version = version;
     } else {
-      util.warn(`Invalid PDF header version: ${version}`);
+      (0,util.warn)(`Invalid PDF header version: ${version}`);
     }
   }
   parseStartXRef() {
@@ -13147,7 +13147,7 @@ class PDFDocument {
     } else {
       num = this.catalog.numPages;
     }
-    return util.shadow(this, "numPages", num);
+    return (0,util.shadow)(this, "numPages", num);
   }
   #hasOnlyDocumentSignatures(fields, recursionDepth = 0) {
     const RECURSION_LIMIT = 10;
@@ -13161,7 +13161,7 @@ class PDFDocument {
       }
       if (field.has("Kids")) {
         if (++recursionDepth > RECURSION_LIMIT) {
-          util.warn("#hasOnlyDocumentSignatures: maximum recursion depth reached");
+          (0,util.warn)("#hasOnlyDocumentSignatures: maximum recursion depth reached");
           return false;
         }
         return this.#hasOnlyDocumentSignatures(field.get("Kids"), recursionDepth);
@@ -13214,7 +13214,7 @@ class PDFDocument {
   get xfaDatasets() {
     const streams = this._xfaStreams;
     if (!streams) {
-      return util.shadow(this, "xfaDatasets", null);
+      return (0,util.shadow)(this, "xfaDatasets", null);
     }
     for (const key of ["datasets", "xdp:xdp"]) {
       const stream = streams.get(key);
@@ -13222,17 +13222,17 @@ class PDFDocument {
         continue;
       }
       try {
-        const str = util.stringToUTF8String(stream.getString());
+        const str = (0,util.stringToUTF8String)(stream.getString());
         const data = {
           [key]: str
         };
-        return util.shadow(this, "xfaDatasets", new DatasetReader(data));
+        return (0,util.shadow)(this, "xfaDatasets", new DatasetReader(data));
       } catch {
-        util.warn("XFA - Invalid utf-8 string.");
+        (0,util.warn)("XFA - Invalid utf-8 string.");
         break;
       }
     }
-    return util.shadow(this, "xfaDatasets", null);
+    return (0,util.shadow)(this, "xfaDatasets", null);
   }
   get xfaData() {
     const streams = this._xfaStreams;
@@ -13245,16 +13245,16 @@ class PDFDocument {
         continue;
       }
       try {
-        data.set(key, util.stringToUTF8String(stream.getString()));
+        data.set(key, (0,util.stringToUTF8String)(stream.getString()));
       } catch {
-        util.warn("XFA - Invalid utf-8 string.");
+        (0,util.warn)("XFA - Invalid utf-8 string.");
         return null;
       }
     }
     return data;
   }
   get hasOnlyXfa() {
-    return util.shadow(this, "hasOnlyXfa", this.catalog.needsRendering && this.formInfo.hasXfa && !this.formInfo.hasAcroForm);
+    return (0,util.shadow)(this, "hasOnlyXfa", this.catalog.needsRendering && this.formInfo.hasXfa && !this.formInfo.hasAcroForm);
   }
   async loadXfaFactory() {
     const data = this.hasOnlyXfa && this.xfaData;
@@ -13323,7 +13323,7 @@ class PDFDocument {
       }
     };
     const parseFont = (fontName, fallbackFontDict, cssFontInfo) => partialEvaluator.handleSetFont(resources, [primitives.Name.get(fontName), 1], null, operatorList, task, initialState, fallbackFontDict, cssFontInfo).catch(reason => {
-      util.warn(`loadXfaFonts: "${reason}".`);
+      (0,util.warn)(`loadXfaFonts: "${reason}".`);
       return null;
     });
     const promises = [];
@@ -13418,7 +13418,7 @@ class PDFDocument {
       acroForm
     } = this.catalog;
     if (!acroForm) {
-      return util.shadow(this, "formInfo", formInfo);
+      return (0,util.shadow)(this, "formInfo", formInfo);
     }
     try {
       const fields = acroForm.get("Fields");
@@ -13435,9 +13435,9 @@ class PDFDocument {
       if (ex instanceof core_utils.MissingDataException) {
         throw ex;
       }
-      util.warn(`Cannot fetch form information: "${ex}".`);
+      (0,util.warn)(`Cannot fetch form information: "${ex}".`);
     }
-    return util.shadow(this, "formInfo", formInfo);
+    return (0,util.shadow)(this, "formInfo", formInfo);
   }
   get documentInfo() {
     const {
@@ -13462,10 +13462,10 @@ class PDFDocument {
       if (err instanceof core_utils.MissingDataException) {
         throw err;
       }
-      util.info("The document information dictionary is invalid.");
+      (0,util.info)("The document information dictionary is invalid.");
     }
     if (!(infoDict instanceof primitives.Dict)) {
-      return util.shadow(this, "documentInfo", docInfo);
+      return (0,util.shadow)(this, "documentInfo", docInfo);
     }
     for (const [key, value] of infoDict) {
       switch (key) {
@@ -13503,15 +13503,15 @@ class PDFDocument {
                 customValue = value;
                 break;
               }
-              util.warn(`Bad value, for custom key "${key}", in Info: ${value}.`);
+              (0,util.warn)(`Bad value, for custom key "${key}", in Info: ${value}.`);
               continue;
           }
           (docInfo.Custom ??= new Map()).set(key, customValue);
           continue;
       }
-      util.warn(`Bad value, for key "${key}", in Info: ${value}.`);
+      (0,util.warn)(`Bad value, for key "${key}", in Info: ${value}.`);
     }
-    return util.shadow(this, "documentInfo", docInfo);
+    return (0,util.shadow)(this, "documentInfo", docInfo);
   }
   get fingerprints() {
     const FINGERPRINT_FIRST_BYTES = 1024;
@@ -13522,14 +13522,14 @@ class PDFDocument {
     const id = this.xref.trailer.get("ID");
     let hashOriginal, hashModified;
     if (Array.isArray(id) && validate(id[0])) {
-      hashOriginal = util.stringToBytes(id[0]);
+      hashOriginal = (0,util.stringToBytes)(id[0]);
       if (id[1] !== id[0] && validate(id[1])) {
-        hashModified = util.stringToBytes(id[1]);
+        hashModified = (0,util.stringToBytes)(id[1]);
       }
     } else {
       hashOriginal = calculate_md5.calculateMD5(this.stream.getByteRange(0, FINGERPRINT_FIRST_BYTES), 0, FINGERPRINT_FIRST_BYTES);
     }
-    return util.shadow(this, "fingerprints", [hashOriginal.toHex(), hashModified?.toHex() ?? null]);
+    return (0,util.shadow)(this, "fingerprints", [hashOriginal.toHex(), hashModified?.toHex() ?? null]);
   }
   async #getLinearizationPage(pageIndex) {
     const {
@@ -13557,7 +13557,7 @@ class PDFDocument {
       }
       throw new util.FormatError("The Linearization dictionary doesn't point to a valid Page dictionary.");
     } catch (reason) {
-      util.warn(`_getLinearizationPage: "${reason.message}".`);
+      (0,util.warn)(`_getLinearizationPage: "${reason.message}".`);
       return catalog.getPageDict(pageIndex);
     }
   }
@@ -13625,7 +13625,7 @@ class PDFDocument {
       if (reason instanceof core_utils.XRefEntryException && !recoveryMode) {
         throw new core_utils.XRefParseException();
       }
-      util.warn(`checkLastPage - invalid /Pages tree /Count: ${numPages}.`);
+      (0,util.warn)(`checkLastPage - invalid /Pages tree /Count: ${numPages}.`);
       let pagesTree;
       try {
         pagesTree = await catalog.getAllPageDicts(recoveryMode);
@@ -13637,7 +13637,7 @@ class PDFDocument {
         return;
       }
       for (const [pageIndex, [pageDict, ref]] of pagesTree) {
-        const capability = util.createPromiseCapability();
+        const capability = (0,util.createPromiseCapability)();
         this.#pagePromises.set(pageIndex, capability.promise);
         if (pageDict instanceof Error) {
           capability.reject(pageDict);
@@ -13711,7 +13711,7 @@ class PDFDocument {
       orphanFields.put(fieldRef, parentRef);
     }
     promises.getOrInsertComputed(name, util.makeArr).push(core_annotation.AnnotationFactory.create(xref, fieldRef, annotationGlobals, null, true, orphanFields, null, null).then(annotation => annotation?.getFieldObject()).catch(reason => {
-      util.warn(`#collectFieldObjects: "${reason}".`);
+      (0,util.warn)(`#collectFieldObjects: "${reason}".`);
       return null;
     }));
     if (!field.has("Kids")) {
@@ -13758,7 +13758,7 @@ class PDFDocument {
         orphanFields
       };
     });
-    return util.shadow(this, "fieldObjects", promise);
+    return (0,util.shadow)(this, "fieldObjects", promise);
   }
   async #collectSignatureFields(fields, out, visitedRefs) {
     if (!Array.isArray(fields)) {
@@ -13852,7 +13852,7 @@ class PDFDocument {
       subFilter,
       signatureType,
       byteRange,
-      pkcs7: util.stringToBytes(contents),
+      pkcs7: (0,util.stringToBytes)(contents),
       revisionIndex: 0,
       parentId: null
     };
@@ -13901,7 +13901,7 @@ class PDFDocument {
       this.#signatureData = signatureData;
       return metadata.length ? metadata : null;
     });
-    return util.shadow(this, "signatures", promise);
+    return (0,util.shadow)(this, "signatures", promise);
   }
   async getSignatureData(id) {
     await this.signatures;
@@ -13930,7 +13930,7 @@ class PDFDocument {
       }
       return false;
     });
-    return util.shadow(this, "hasJSActions", promise);
+    return (0,util.shadow)(this, "hasJSActions", promise);
   }
   get calculationOrderIds() {
     const co = this.catalog.acroForm?.get("CO");
@@ -13942,10 +13942,10 @@ class PDFDocument {
         }
       }
     }
-    return util.shadow(this, "calculationOrderIds", ids);
+    return (0,util.shadow)(this, "calculationOrderIds", ids);
   }
   get annotationGlobals() {
-    return util.shadow(this, "annotationGlobals", core_annotation.AnnotationFactory.createGlobals(this.pdfManager));
+    return (0,util.shadow)(this, "annotationGlobals", core_annotation.AnnotationFactory.createGlobals(this.pdfManager));
   }
   async toJSObject(value, firstCall = true) {
     throw new Error("Not implemented: toJSObject");
@@ -14243,7 +14243,7 @@ function hexToStr(a, size) {
   if (size === 1) {
     return String.fromCharCode(a[0], a[1]);
   }
-  return size === 3 ? String.fromCharCode(a[0], a[1], a[2], a[3]) : util.bytesToString(a.subarray(0, size + 1));
+  return size === 3 ? String.fromCharCode(a[0], a[1], a[2], a[3]) : (0,util.bytesToString)(a.subarray(0, size + 1));
 }
 function addHex(a, b, size) {
   let c = 0;
@@ -14334,7 +14334,7 @@ class BinaryCMapStream extends core_stream.Stream {
     const buf = Array.from({
       length: ii
     }, () => this.readNumber());
-    return util.bytesToString(buf);
+    return (0,util.bytesToString)(buf);
   }
 }
 class BinaryCMapReader {
@@ -14621,16 +14621,16 @@ class IdentityCMap extends CMap {
     this.addCodespaceRange(n, 0, 0xffff);
   }
   mapCidRange(low, high, dstLow) {
-    util.unreachable("should not call mapCidRange");
+    (0,util.unreachable)("should not call mapCidRange");
   }
   mapBfRange(low, high, dstLow) {
-    util.unreachable("should not call mapBfRange");
+    (0,util.unreachable)("should not call mapBfRange");
   }
   mapBfRangeToArray(low, high, array) {
-    util.unreachable("should not call mapBfRangeToArray");
+    (0,util.unreachable)("should not call mapBfRangeToArray");
   }
   mapOne(src, dst) {
-    util.unreachable("should not call mapCidOne");
+    (0,util.unreachable)("should not call mapCidOne");
   }
   lookup(code) {
     return Number.isInteger(code) && code <= 0xffff ? code : undefined;
@@ -14647,13 +14647,13 @@ class IdentityCMap extends CMap {
     return Number.isInteger(value) && value <= 0xffff ? value : -1;
   }
   getMap() {
-    util.unreachable("should not call getMap");
+    (0,util.unreachable)("should not call getMap");
   }
   get size() {
     return 0x10000;
   }
   get isIdentityCMap() {
-    util.unreachable("should not access .isIdentityCMap");
+    (0,util.unreachable)("should not access .isIdentityCMap");
   }
 }
 function strToInt(str) {
@@ -14837,7 +14837,7 @@ async function parseCMap(cMap, lexer, fetchBuiltInCMap, useCMap) {
       if (ex instanceof core_utils.MissingDataException) {
         throw ex;
       }
-      util.warn("Invalid cMap data: " + ex);
+      (0,util.warn)("Invalid cMap data: " + ex);
       continue;
     }
   }
@@ -15253,7 +15253,7 @@ function getFontSubstitution(systemFontCache, idFactory, baseFontName, standardF
   const loadedName = `${idFactory.getDocId()}_s${idFactory.createFontId()}`;
   if (!substitution) {
     if (!core_utils.validateFontName(baseFontName)) {
-      util.warn(`Cannot substitute the font because of its name: ${baseFontName}`);
+      (0,util.warn)(`Cannot substitute the font because of its name: ${baseFontName}`);
       systemFontCache.set(key, null);
       return null;
     }
@@ -15868,7 +15868,7 @@ class Hellbox {
         toFontChar
       }, replacesFont);
     } catch (ex) {
-      util.warn(`Hellbox.generate - "${font.name}": "${ex}".`);
+      (0,util.warn)(`Hellbox.generate - "${font.name}": "${ex}".`);
     }
   }
   static async generateXfaFont(context, standardFontName, widths) {
@@ -15887,7 +15887,7 @@ class Hellbox {
       const codePoints = standard_font_codepoints(standardFontName);
       return generate_standard_font(codePoints, new Uint32Array(codePoints.length).fill(1), Float64Array.from(codePoints, cp => widthByCodePoint.get(cp) ?? NaN), new Uint32Array(0), standardFontName);
     } catch (ex) {
-      util.warn(`Hellbox.generateXfaFont - "${standardFontName}": "${ex}".`);
+      (0,util.warn)(`Hellbox.generateXfaFont - "${standardFontName}": "${ex}".`);
       return null;
     }
   }
@@ -15963,7 +15963,7 @@ function normalizeBlendMode(value, parsingArray = false) {
         return maybeBM;
       }
     }
-    util.warn(`Unsupported blend mode Array: ${value}`);
+    (0,util.warn)(`Unsupported blend mode Array: ${value}`);
     return "source-over";
   }
   if (value instanceof primitives.Name) {
@@ -16002,7 +16002,7 @@ function normalizeBlendMode(value, parsingArray = false) {
       case "Luminosity":
         return "luminosity";
     }
-    util.warn(`Unsupported blend mode: ${value.name}`);
+    (0,util.warn)(`Unsupported blend mode: ${value.name}`);
   }
   return parsingArray ? null : "source-over";
 }
@@ -16069,7 +16069,7 @@ class PartialEvaluator {
     this._fetchBuiltInCMapBound = name => builtInCMapCache.getOrInsertComputed(name, fetchBuiltInCMap);
   }
   get _pdfFunctionFactory() {
-    return util.shadow(this, "_pdfFunctionFactory", new core_function.PDFFunctionFactory({
+    return (0,util.shadow)(this, "_pdfFunctionFactory", new core_function.PDFFunctionFactory({
       xref: this.xref
     }));
   }
@@ -16107,7 +16107,7 @@ class PartialEvaluator {
               graphicState = xref.fetch(graphicState);
             } catch (ex) {
               processed.put(graphicState);
-              util.info(`hasBlendModes - ignoring ExtGState: "${ex}".`);
+              (0,util.info)(`hasBlendModes - ignoring ExtGState: "${ex}".`);
               continue;
             }
           }
@@ -16146,7 +16146,7 @@ class PartialEvaluator {
             xObject = xref.fetch(xObject);
           } catch (ex) {
             processed.put(xObject);
-            util.info(`hasBlendModes - ignoring XObject: "${ex}".`);
+            (0,util.info)(`hasBlendModes - ignoring XObject: "${ex}".`);
             continue;
           }
         }
@@ -16303,7 +16303,7 @@ class PartialEvaluator {
     const w = dict.get("W", "Width");
     const h = dict.get("H", "Height");
     if (!(w && typeof w === "number") || !(h && typeof h === "number")) {
-      util.warn("Image dimensions are missing, or not numbers.");
+      (0,util.warn)("Image dimensions are missing, or not numbers.");
       return;
     }
     let optionalContent;
@@ -16341,7 +16341,7 @@ class PartialEvaluator {
           operatorList.addImageOps(util.OPS.constructPath, args, optionalContent);
           return;
         }
-        util.warn("Cannot compile Type3 glyph.");
+        (0,util.warn)("Cannot compile Type3 glyph.");
         operatorList.addImageOps(util.OPS.paintImageMaskXObject, [imgData], optionalContent);
         return;
       }
@@ -16392,7 +16392,7 @@ class PartialEvaluator {
         if (!ignoreErrors) {
           throw new Error(msg);
         }
-        util.warn(msg);
+        (0,util.warn)(msg);
       }
       return;
     }
@@ -16405,7 +16405,7 @@ class PartialEvaluator {
     } else if (cacheKey && imageRef) {
       cacheGlobally = this.globalImageCache.shouldCache(imageRef, this.pageIndex);
       if (cacheGlobally) {
-        util.assert(!isInline, "Cannot cache an inline image globally.");
+        (0,util.assert)(!isInline, "Cannot cache an inline image globally.");
         objId = `${this.idFactory.getDocId()}_${objId}`;
       } else if (this.pageProxyId !== null) {
         this.globalImageCache.startDecodedImage(imageRef, this.pageProxyId);
@@ -16457,7 +16457,7 @@ class PartialEvaluator {
       }
       return this._sendImgData(objId, imgData, cacheGlobally);
     }).catch(reason => {
-      util.warn(`Unable to decode image "${objId}": "${reason}".`);
+      (0,util.warn)(`Unable to decode image "${objId}": "${reason}".`);
       if (imageRef) {
         this.globalImageCache.addDecodeFailed(imageRef);
       }
@@ -16475,7 +16475,7 @@ class PartialEvaluator {
       if (imageRef) {
         this._regionalImageCache.set(null, imageRef, cacheData);
         if (cacheGlobally) {
-          util.assert(globalCacheData, "The global cache-data must be available.");
+          (0,util.assert)(globalCacheData, "The global cache-data must be available.");
           this.globalImageCache.setData(imageRef, globalCacheData);
         }
       }
@@ -16574,7 +16574,7 @@ class PartialEvaluator {
         return;
       }
       if (this.options.ignoreErrors) {
-        util.warn(`handleTilingType - ignoring pattern: "${reason}".`);
+        (0,util.warn)(`handleTilingType - ignoring pattern: "${reason}".`);
         return;
       }
       throw reason;
@@ -16610,7 +16610,7 @@ class PartialEvaluator {
     }
     const reason = new util.FormatError("Missing setFont (Tf) operator before text rendering operator.");
     if (this.options.ignoreErrors) {
-      util.warn(`ensureStateFont: "${reason}".`);
+      (0,util.warn)(`ensureStateFont: "${reason}".`);
       return;
     }
     throw reason;
@@ -16636,7 +16636,7 @@ class PartialEvaluator {
           break;
         case "LW":
           if (typeof value !== "number") {
-            util.warn(`Invalid LW (line width): ${value}`);
+            (0,util.warn)(`Invalid LW (line width): ${value}`);
             break;
           }
           gStateObj.push([key, Math.abs(value)]);
@@ -16671,7 +16671,7 @@ class PartialEvaluator {
             promise = promise.then(() => this.handleSMask(value, resources, operatorList, task, stateManager, localColorSpaceCache, seenRefs));
             gStateObj.push([key, true]);
           } else {
-            util.warn("Unsupported SMask type");
+            (0,util.warn)("Unsupported SMask type");
           }
           break;
         case "TR":
@@ -16696,10 +16696,10 @@ class PartialEvaluator {
         case "SA":
         case "AIS":
         case "TK":
-          util.info("graphic state operator " + key);
+          (0,util.info)("graphic state operator " + key);
           break;
         default:
-          util.info("Unknown graphic state operator " + key);
+          (0,util.info)("Unknown graphic state operator " + key);
           break;
       }
     }
@@ -16738,15 +16738,15 @@ class PartialEvaluator {
       try {
         font = this.xref.fetchIfRef(fontRef);
       } catch (ex) {
-        util.warn(`loadFont - lookup failed: "${ex}".`);
+        (0,util.warn)(`loadFont - lookup failed: "${ex}".`);
       }
     }
     if (!(font instanceof primitives.Dict)) {
       if (!this.options.ignoreErrors && !this.parsingType3Font) {
-        util.warn(`Font "${fontName}" is not available.`);
+        (0,util.warn)(`Font "${fontName}" is not available.`);
         return errorFont();
       }
-      util.warn(`Font "${fontName}" is not available -- attempting to fallback to a default font.`);
+      (0,util.warn)(`Font "${fontName}" is not available -- attempting to fallback to a default font.`);
       font = fallbackFontDict || PartialEvaluator.fallbackFontDict;
     }
     if (font.cacheKey && this.fontCache.has(font.cacheKey)) {
@@ -16755,13 +16755,13 @@ class PartialEvaluator {
     const {
       promise,
       resolve
-    } = util.createPromiseCapability();
+    } = (0,util.createPromiseCapability)();
     let preEvaluatedFont;
     try {
       preEvaluatedFont = this.preEvaluateFont(font);
       preEvaluatedFont.cssFontInfo = cssFontInfo;
     } catch (reason) {
-      util.warn(`loadFont - preEvaluateFont failed: "${reason}".`);
+      (0,util.warn)(`loadFont - preEvaluateFont failed: "${reason}".`);
       return errorFont();
     }
     const {
@@ -16790,7 +16790,7 @@ class PartialEvaluator {
     } else {
       fontID = this.idFactory.createFontId();
     }
-    util.assert(fontID?.startsWith("f"), 'The "fontID" must be (correctly) defined.');
+    (0,util.assert)(fontID?.startsWith("f"), 'The "fontID" must be (correctly) defined.');
     if (fontRefIsRef) {
       this.fontCache.put(fontRef, promise);
     } else {
@@ -16817,7 +16817,7 @@ class PartialEvaluator {
       }
       resolve(translated);
     }).catch(reason => {
-      util.warn(`loadFont - translateFont failed: "${reason}".`);
+      (0,util.warn)(`loadFont - translateFont failed: "${reason}".`);
       resolve(new TranslatedFont({
         loadedName,
         font: new fonts.ErrorFont(reason?.message),
@@ -16920,7 +16920,7 @@ class PartialEvaluator {
         return null;
       }
       if (this.options.ignoreErrors) {
-        util.warn(`_handleColorSpace - ignoring ColorSpace: "${ex}".`);
+        (0,util.warn)(`_handleColorSpace - ignoring ColorSpace: "${ex}".`);
         return null;
       }
       throw ex;
@@ -16957,7 +16957,7 @@ class PartialEvaluator {
         return null;
       }
       if (this.options.ignoreErrors) {
-        util.warn(`parseShading - ignoring shading: "${reason}".`);
+        (0,util.warn)(`parseShading - ignoring shading: "${reason}".`);
         return null;
       }
       throw reason;
@@ -17156,7 +17156,7 @@ class PartialEvaluator {
                 }).then(resolveXObject, rejectXObject);
                 return;
               } else if (type.name === "PS") {
-                util.info("Ignored XObject subtype PS");
+                (0,util.info)("Ignored XObject subtype PS");
               } else {
                 throw new util.FormatError(`Unhandled XObject subtype ${type.name}`);
               }
@@ -17166,7 +17166,7 @@ class PartialEvaluator {
                 return;
               }
               if (self.options.ignoreErrors) {
-                util.warn(`getOperatorList - ignoring XObject: "${reason}".`);
+                (0,util.warn)(`getOperatorList - ignoring XObject: "${reason}".`);
                 return;
               }
               throw reason;
@@ -17370,7 +17370,7 @@ class PartialEvaluator {
                 continue;
               }
               if (self.options.ignoreErrors) {
-                util.warn(`getOperatorList - ignoring Shading: "${reason}".`);
+                (0,util.warn)(`getOperatorList - ignoring Shading: "${reason}".`);
                 continue;
               }
               throw reason;
@@ -17428,7 +17428,7 @@ class PartialEvaluator {
                 return;
               }
               if (self.options.ignoreErrors) {
-                util.warn(`getOperatorList - ignoring ExtGState: "${reason}".`);
+                (0,util.warn)(`getOperatorList - ignoring ExtGState: "${reason}".`);
                 return;
               }
               throw reason;
@@ -17438,7 +17438,7 @@ class PartialEvaluator {
             {
               const [thickness] = args;
               if (typeof thickness !== "number") {
-                util.warn(`Invalid setLineWidth: ${thickness}`);
+                (0,util.warn)(`Invalid setLineWidth: ${thickness}`);
                 continue;
               }
               args[0] = Math.abs(thickness);
@@ -17448,12 +17448,12 @@ class PartialEvaluator {
             {
               const dashPhase = args[1];
               if (typeof dashPhase !== "number") {
-                util.warn(`Invalid setDash: ${dashPhase}`);
+                (0,util.warn)(`Invalid setDash: ${dashPhase}`);
                 continue;
               }
               const dashArray = args[0];
               if (!Array.isArray(dashArray)) {
-                util.warn(`Invalid setDash: ${dashArray}`);
+                (0,util.warn)(`Invalid setDash: ${dashArray}`);
                 continue;
               }
               if (dashArray.some(x => typeof x !== "number")) {
@@ -17509,7 +17509,7 @@ class PartialEvaluator {
           case util.OPS.beginMarkedContentProps:
             markedContentLevel++;
             if (!(args[0] instanceof primitives.Name)) {
-              util.warn(`Expected name for beginMarkedContentProps arg0=${args[0]}`);
+              (0,util.warn)(`Expected name for beginMarkedContentProps arg0=${args[0]}`);
               operatorList.addOp(util.OPS.beginMarkedContentProps, ["OC", null]);
               continue;
             }
@@ -17521,7 +17521,7 @@ class PartialEvaluator {
                   return;
                 }
                 if (self.options.ignoreErrors) {
-                  util.warn(`getOperatorList - ignoring beginMarkedContentProps: "${reason}".`);
+                  (0,util.warn)(`getOperatorList - ignoring beginMarkedContentProps: "${reason}".`);
                   operatorList.addOp(util.OPS.beginMarkedContentProps, ["OC", null]);
                   return;
                 }
@@ -17533,14 +17533,14 @@ class PartialEvaluator {
             break;
           case util.OPS.beginMarkedContent:
             if (args?.some(argIsDict)) {
-              util.warn(`getOperatorList - ignoring operator: ${fn}`);
+              (0,util.warn)(`getOperatorList - ignoring operator: ${fn}`);
               continue;
             }
             markedContentLevel++;
             break;
           case util.OPS.endMarkedContent:
             if (args?.some(argIsDict)) {
-              util.warn(`getOperatorList - ignoring operator: ${fn}`);
+              (0,util.warn)(`getOperatorList - ignoring operator: ${fn}`);
               continue;
             }
             if (markedContentLevel === 0) {
@@ -17550,7 +17550,7 @@ class PartialEvaluator {
             break;
           default:
             if (args?.some(argIsDict)) {
-              util.warn(`getOperatorList - ignoring operator: ${fn}`);
+              (0,util.warn)(`getOperatorList - ignoring operator: ${fn}`);
               continue;
             }
         }
@@ -17568,7 +17568,7 @@ class PartialEvaluator {
         return;
       }
       if (this.options.ignoreErrors) {
-        util.warn(`getOperatorList - ignoring errors during "${task.name}" ` + `task: "${reason}".`);
+        (0,util.warn)(`getOperatorList - ignoring errors during "${task.name}" ` + `task: "${reason}".`);
         closePendingMarkedContentOPS();
         closePendingRestoreOPS();
         return;
@@ -17646,7 +17646,7 @@ class PartialEvaluator {
         fontMatrix,
         fontSize
       } = textState;
-      if (font.isType3Font && (fontSize <= 1 || font.isCharBBox) && !util.isArrayEqual(fontMatrix, util.FONT_IDENTITY_MATRIX)) {
+      if (font.isType3Font && (fontSize <= 1 || font.isCharBBox) && !(0,util.isArrayEqual)(fontMatrix, util.FONT_IDENTITY_MATRIX)) {
         const glyphHeight = font.bbox[3] - font.bbox[1];
         if (glyphHeight > 0) {
           return glyphHeight * fontMatrix[3];
@@ -18047,7 +18047,7 @@ class PartialEvaluator {
                 return;
               }
               if (self.options.ignoreErrors) {
-                util.warn(`getTextContent - ignoring XObject: "${reason}".`);
+                (0,util.warn)(`getTextContent - ignoring XObject: "${reason}".`);
                 return;
               }
               throw reason;
@@ -18084,7 +18084,7 @@ class PartialEvaluator {
                 return;
               }
               if (self.options.ignoreErrors) {
-                util.warn(`getTextContent - ignoring ExtGState: "${reason}".`);
+                (0,util.warn)(`getTextContent - ignoring ExtGState: "${reason}".`);
                 return;
               }
               throw reason;
@@ -18145,7 +18145,7 @@ class PartialEvaluator {
         return;
       }
       if (this.options.ignoreErrors) {
-        util.warn(`getTextContent - ignoring errors during "${task.name}" ` + `task: "${reason}".`);
+        (0,util.warn)(`getTextContent - ignoring errors during "${task.name}" ` + `task: "${reason}".`);
         closeContent();
         collectTextContent();
         return;
@@ -18175,7 +18175,7 @@ class PartialEvaluator {
         if (!this.options.ignoreErrors) {
           throw ex;
         }
-        util.warn(`extractDataStructures - ignoring CIDToGIDMap data: "${ex}".`);
+        (0,util.warn)(`extractDataStructures - ignoring CIDToGIDMap data: "${ex}".`);
       }
     }
     const differences = new Map();
@@ -18207,7 +18207,7 @@ class PartialEvaluator {
         if (!this.options.ignoreErrors) {
           throw new util.FormatError(msg);
         }
-        util.warn(msg);
+        (0,util.warn)(msg);
       }
       if (baseEncodingName !== "MacRomanEncoding" && baseEncodingName !== "MacExpertEncoding" && baseEncodingName !== "WinAnsiEncoding") {
         baseEncodingName = null;
@@ -18276,7 +18276,7 @@ class PartialEvaluator {
     }
   }
   _simpleFontToUnicode(properties, forceGlyphs = false) {
-    util.assert(!properties.composite, "Must be a simple font.");
+    (0,util.assert)(!properties.composite, "Must be a simple font.");
     const toUnicode = new char_code_map.CharCodeMap();
     const encoding = properties.defaultEncoding.slice();
     const baseEncodingName = properties.baseEncodingName;
@@ -18455,7 +18455,7 @@ class PartialEvaluator {
           return null;
         }
         if (this.options.ignoreErrors) {
-          util.warn(`readToUnicode - ignoring ToUnicode data: "${reason}".`);
+          (0,util.warn)(`readToUnicode - ignoring ToUnicode data: "${reason}".`);
           return null;
         }
         throw reason;
@@ -18837,7 +18837,7 @@ class PartialEvaluator {
         fontName = primitives.Name.get(type);
       }
     } else if (fontNameStr !== baseFontStr) {
-      util.info(`The FontDescriptor's FontName is "${fontNameStr}" but ` + `should be the same as the Font's BaseFont "${baseFontStr}".`);
+      (0,util.info)(`The FontDescriptor's FontName is "${fontNameStr}" but ` + `should be the same as the Font's BaseFont "${baseFontStr}".`);
       if (fontNameStr && baseFontStr && (baseFontStr.startsWith(fontNameStr) || !standard_fonts.isKnownFontName(fontNameStr) && standard_fonts.isKnownFontName(baseFontStr))) {
         fontName = null;
       }
@@ -18874,7 +18874,7 @@ class PartialEvaluator {
       if (!this.options.ignoreErrors) {
         throw ex;
       }
-      util.warn(`translateFont - fetching "${fontName.name}" font file: "${ex}".`);
+      (0,util.warn)(`translateFont - fetching "${fontName.name}" font file: "${ex}".`);
       fontFile = null;
     }
     let systemFontInfo = null;
@@ -19002,7 +19002,7 @@ class PartialEvaluator {
         handler.send("commonobj", [glyphName, "FontPath", buffer], [buffer]);
       } catch (reason) {
         if (evaluatorOptions.ignoreErrors) {
-          util.warn(`buildFontPaths - ignoring ${glyphName} glyph: "${reason}".`);
+          (0,util.warn)(`buildFontPaths - ignoring ${glyphName} glyph: "${reason}".`);
           return;
         }
         throw reason;
@@ -19022,7 +19022,7 @@ class PartialEvaluator {
     dict.set("Type", primitives.Name.get("FallbackType"));
     dict.set("Subtype", primitives.Name.get("FallbackType"));
     dict.set("Encoding", primitives.Name.get("WinAnsiEncoding"));
-    return util.shadow(this, "fallbackFontDict", dict);
+    return (0,util.shadow)(this, "fallbackFontDict", dict);
   }
 }
 class TranslatedFont {
@@ -19075,11 +19075,11 @@ class TranslatedFont {
       font,
       type3Dependencies
     } = this;
-    util.assert(font.isType3Font, "Must be a Type3 font.");
+    (0,util.assert)(font.isType3Font, "Must be a Type3 font.");
     const {
       promise,
       resolve
-    } = util.createPromiseCapability();
+    } = (0,util.createPromiseCapability)();
     this.#type3Loaded = promise;
     const type3Evaluator = evaluator.clone({
       ignoreErrors: false
@@ -19121,7 +19121,7 @@ class TranslatedFont {
           type3Dependencies.add(dependency);
         }
       } catch (ex) {
-        util.warn(`Type3 font resource "${key}" is not available: "${ex}".`);
+        (0,util.warn)(`Type3 font resource "${key}" is not available: "${ex}".`);
         charProcOperatorList.set(key, new operator_list.OperatorList().getIR());
       }
     }
@@ -19308,7 +19308,7 @@ class EvalState {
 }
 class EvaluatorPreprocessor {
   static get opMap() {
-    return util.shadow(this, "opMap", Object.assign(Object.create(null), {
+    return (0,util.shadow)(this, "opMap", Object.assign(Object.create(null), {
       w: {
         id: util.OPS.setLineWidth,
         numArgs: 1,
@@ -19708,7 +19708,7 @@ class EvaluatorPreprocessor {
         const cmd = obj.cmd;
         const opSpec = EvaluatorPreprocessor.opMap[cmd];
         if (!opSpec) {
-          util.warn(`Unknown command "${cmd}".`);
+          (0,util.warn)(`Unknown command "${cmd}".`);
           continue;
         }
         const fn = opSpec.id;
@@ -19738,14 +19738,14 @@ class EvaluatorPreprocessor {
             if (this._isPathOp && ++this._numInvalidPathOPS > EvaluatorPreprocessor.MAX_INVALID_PATH_OPS) {
               throw new util.FormatError(`Invalid ${partialMsg}`);
             }
-            util.warn(`Skipping ${partialMsg}`);
+            (0,util.warn)(`Skipping ${partialMsg}`);
             if (args !== null) {
               args.length = 0;
             }
             continue;
           }
         } else if (argsLength > numArgs) {
-          util.info(`Command ${cmd}: expected [0, ${numArgs}] args, ` + `but received ${argsLength} args.`);
+          (0,util.info)(`Command ${cmd}: expected [0, ${numArgs}] args, ` + `but received ${argsLength} args.`);
         }
         this.preprocessCommand(fn, args);
         operation.fn = fn;
@@ -19798,13 +19798,13 @@ class EvaluatorPreprocessor {
 function _parseVisibilityExpression(xref, array, nestingCounter, currentResult) {
   const MAX_NESTING = 10;
   if (++nestingCounter > MAX_NESTING) {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn("Visibility expression is too deeply nested");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn)("Visibility expression is too deeply nested");
     return;
   }
   const length = array.length;
   const operator = xref.fetchIfRef(array[0]);
   if (length < 2 || !(operator instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_0__.Name)) {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn("Invalid visibility expression");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn)("Invalid visibility expression");
     return;
   }
   switch (operator.name) {
@@ -19814,7 +19814,7 @@ function _parseVisibilityExpression(xref, array, nestingCounter, currentResult) 
       currentResult.push(operator.name);
       break;
     default:
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn(`Invalid operator ${operator.name} in visibility expression`);
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn)(`Invalid operator ${operator.name} in visibility expression`);
       return;
   }
   for (let i = 1; i < length; i++) {
@@ -19910,7 +19910,7 @@ class FileSpec {
     }
     this.root = root;
     if (root.has("RF")) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("Related file specifications are not supported");
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("Related file specifications are not supported");
     }
   }
   get filename() {
@@ -19931,7 +19931,7 @@ class FileSpec {
     } = this;
     return {
       rawFilename: filename,
-      filename: _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.stripPath(filename) || "unnamed",
+      filename: (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.stripPath)(filename) || "unnamed",
       description
     };
   }
@@ -19954,7 +19954,7 @@ class FileSpec {
     }
     const ef = this.pickPlatformItem(dict.get("EF"));
     if (!(ef instanceof _base_stream_js__WEBPACK_IMPORTED_MODULE_1__.BaseStream)) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("Embedded file specification points to non-existing/invalid content");
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("Embedded file specification points to non-existing/invalid content");
       return null;
     }
     return this.readStreamContent(ef);
@@ -20292,7 +20292,7 @@ class CFFParser {
       topDict.setByName("FontBBox", fontBBox);
     } else if (cffBBoxHasUnsignedCoords) {
       const recoveredFontBBox = recoverSigned16BitBBox(fontBBox);
-      const descriptorCorroborates = descriptorBBox && properties.bbox.some(coord => coord < 0) && !properties.bbox.some(looksLikeUnsigned16BitNegative) && util.isArrayEqual(recoveredFontBBox, descriptorBBox);
+      const descriptorCorroborates = descriptorBBox && properties.bbox.some(coord => coord < 0) && !properties.bbox.some(looksLikeUnsigned16BitNegative) && (0,util.isArrayEqual)(recoveredFontBBox, descriptorBBox);
       if (descriptorCorroborates || cffBBoxHasUnsignedLowerLeft) {
         fontBBox = descriptorCorroborates ? recoveredFontBBox : recoverSigned16BitBBox(fontBBox, true);
         topDict.setByName("FontBBox", fontBBox);
@@ -20308,7 +20308,7 @@ class CFFParser {
       const fdArrayIndex = this.parseIndex(topDict.getByName("FDArray")).obj;
       let fdArrayCount = fdArrayIndex.count;
       if (fdArrayCount > MAX_FD_ARRAY_COUNT) {
-        util.warn(`CFFParser.parse: too many FDArray entries (${fdArrayCount}).`);
+        (0,util.warn)(`CFFParser.parse: too many FDArray entries (${fdArrayCount}).`);
         fdArrayCount = MAX_FD_ARRAY_COUNT;
       }
       for (let i = 0; i < fdArrayCount; ++i) {
@@ -20354,7 +20354,7 @@ class CFFParser {
       throw new util.FormatError("Invalid CFF header");
     }
     if (offset !== 0) {
-      util.info("cff data is shifted");
+      (0,util.info)("cff data is shifted");
       bytes = bytes.subarray(offset);
       this.bytes = bytes;
     }
@@ -20390,7 +20390,7 @@ class CFFParser {
       } else if (value >= 251 && value <= 254) {
         return -((value - 251) * 256) - dict[pos++] - 108;
       }
-      util.warn(`CFFParser.parseDict: "${value}" is a reserved command.`);
+      (0,util.warn)(`CFFParser.parseDict: "${value}" is a reserved command.`);
       return NaN;
     }
     function parseFloatOperand() {
@@ -20471,7 +20471,7 @@ class CFFParser {
     const names = [];
     for (let i = 0, ii = index.count; i < ii; ++i) {
       const name = index.get(i);
-      names.push(util.bytesToString(name));
+      names.push((0,util.bytesToString)(name));
     }
     return names;
   }
@@ -20479,7 +20479,7 @@ class CFFParser {
     const strings = new CFFStrings();
     for (let i = 0, ii = index.count; i < ii; ++i) {
       const data = index.get(i);
-      strings.add(util.bytesToString(data));
+      strings.add((0,util.bytesToString)(data));
     }
     return strings;
   }
@@ -20523,7 +20523,7 @@ class CFFParser {
       argStarts[stackSize] = j;
       const value = data[j++];
       if (++state.tokens > MAX_CHARSTRING_TOKENS || stackSize > MAX_STACK_SIZE) {
-        util.warn("Charstring exceeds the execution limits.");
+        (0,util.warn)("Charstring exceeds the execution limits.");
         return false;
       }
       let validationCommand = null;
@@ -20573,7 +20573,7 @@ class CFFParser {
         const subrsIndex = value === 10 ? localSubrIndex : globalSubrIndex;
         if (!subrsIndex) {
           validationCommand = CharstringValidationData[value];
-          util.warn("Missing subrsIndex for " + validationCommand.id);
+          (0,util.warn)("Missing subrsIndex for " + validationCommand.id);
           return false;
         }
         let bias = 32768;
@@ -20585,7 +20585,7 @@ class CFFParser {
         const subrNumber = stack[--stackSize] + bias;
         if (subrNumber < 0 || subrNumber >= subrsIndex.count || isNaN(subrNumber)) {
           validationCommand = CharstringValidationData[value];
-          util.warn("Out of bounds subrIndex for " + validationCommand.id);
+          (0,util.warn)("Out of bounds subrIndex for " + validationCommand.id);
           return false;
         }
         state.stackSize = stackSize;
@@ -20616,12 +20616,12 @@ class CFFParser {
           if (value === 3 || value === 23) {
             state.hasVStems = true;
           } else if (state.hasVStems && (value === 1 || value === 18)) {
-            util.warn("CFF stem hints are in wrong order");
+            (0,util.warn)("CFF stem hints are in wrong order");
             data[j - 1] = value === 1 ? 3 : 23;
           }
         }
         if (stackSize < validationCommand.min) {
-          util.warn("Not enough parameters for " + validationCommand.id + "; actual: " + stackSize + ", expected: " + validationCommand.min);
+          (0,util.warn)("Not enough parameters for " + validationCommand.id + "; actual: " + stackSize + ", expected: " + validationCommand.min);
           if (stackSize === 0) {
             data[j - 1] = 14;
             return true;
@@ -20683,11 +20683,11 @@ class CFFParser {
       if (fdSelect && fdArray.length) {
         const fdIndex = fdSelect.getFDIndex(i);
         if (fdIndex === -1) {
-          util.warn("Glyph index is not in fd select.");
+          (0,util.warn)("Glyph index is not in fd select.");
           valid = false;
         }
         if (fdIndex >= fdArray.length) {
-          util.warn("Invalid fd index for glyph index.");
+          (0,util.warn)("Invalid fd index for glyph index.");
           valid = false;
         }
         if (valid) {
@@ -20840,7 +20840,7 @@ class CFFParser {
       case 1:
         while (charset.length <= length) {
           if (pos + 3 > bytes.length) {
-            util.warn("parseCharsets: Truncated charset.");
+            (0,util.warn)("parseCharsets: Truncated charset.");
             break;
           }
           id = bytes[pos++] << 8 | bytes[pos++];
@@ -20939,7 +20939,7 @@ class CFFParser {
         for (i = 0; i < rangesCount; ++i) {
           let first = bytes[pos++] << 8 | bytes[pos++];
           if (i === 0 && first !== 0) {
-            util.warn("parseFDSelect: The first range must have a first GID of 0" + " -- trying to recover.");
+            (0,util.warn)("parseFDSelect: The first range must have a first GID of 0" + " -- trying to recover.");
             first = 0;
           }
           const fdIndex = bytes[pos++];
@@ -20993,7 +20993,7 @@ class CFF {
         id--;
       }
       if (id === 0) {
-        util.warn("Not enough space in charstrings to duplicate first glyph.");
+        (0,util.warn)("Not enough space in charstrings to duplicate first glyph.");
         return 0;
       }
       charStrings.set(id, glyphZero);
@@ -21081,7 +21081,7 @@ class CFFDict {
     }
     for (const val of value) {
       if (isNaN(val)) {
-        util.warn(`Invalid CFFDict value: "${value}" for key "${key}".`);
+        (0,util.warn)(`Invalid CFFDict value: "${value}" for key "${key}".`);
         return true;
       }
     }
@@ -21138,7 +21138,7 @@ class CFFDict {
 const CFFTopDictLayout = [[[12, 30], "ROS", ["sid", "sid", "num"], null], [[12, 20], "SyntheticBase", "num", null], [0, "version", "sid", null], [1, "Notice", "sid", null], [[12, 0], "Copyright", "sid", null], [2, "FullName", "sid", null], [3, "FamilyName", "sid", null], [4, "Weight", "sid", null], [[12, 1], "isFixedPitch", "num", 0], [[12, 2], "ItalicAngle", "num", 0], [[12, 3], "UnderlinePosition", "num", -100], [[12, 4], "UnderlineThickness", "num", 50], [[12, 5], "PaintType", "num", 0], [[12, 6], "CharstringType", "num", 2], [[12, 7], "FontMatrix", ["num", "num", "num", "num", "num", "num"], [0.001, 0, 0, 0.001, 0, 0]], [13, "UniqueID", "num", null], [5, "FontBBox", ["num", "num", "num", "num"], [0, 0, 0, 0]], [[12, 8], "StrokeWidth", "num", 0], [14, "XUID", "array", null], [15, "charset", "offset", 0], [16, "Encoding", "offset", 0], [17, "CharStrings", "offset", 0], [18, "Private", ["offset", "offset"], null], [[12, 21], "PostScript", "sid", null], [[12, 22], "BaseFontName", "sid", null], [[12, 23], "BaseFontBlend", "delta", null], [[12, 31], "CIDFontVersion", "num", 0], [[12, 32], "CIDFontRevision", "num", 0], [[12, 33], "CIDFontType", "num", 0], [[12, 34], "CIDCount", "num", 8720], [[12, 35], "UIDBase", "num", null], [[12, 37], "FDSelect", "offset", null], [[12, 36], "FDArray", "offset", null], [[12, 38], "FontName", "sid", null]];
 class CFFTopDict extends CFFDict {
   static get tables() {
-    return util.shadow(this, "tables", this.createTables(CFFTopDictLayout));
+    return (0,util.shadow)(this, "tables", this.createTables(CFFTopDictLayout));
   }
   privateDict = null;
   constructor(strings) {
@@ -21148,7 +21148,7 @@ class CFFTopDict extends CFFDict {
 const CFFPrivateDictLayout = [[6, "BlueValues", "delta", null], [7, "OtherBlues", "delta", null], [8, "FamilyBlues", "delta", null], [9, "FamilyOtherBlues", "delta", null], [[12, 9], "BlueScale", "num", DEFAULT_BLUE_SCALE], [[12, 10], "BlueShift", "num", DEFAULT_BLUE_SHIFT], [[12, 11], "BlueFuzz", "num", DEFAULT_BLUE_FUZZ], [10, "StdHW", "num", null], [11, "StdVW", "num", null], [[12, 12], "StemSnapH", "delta", null], [[12, 13], "StemSnapV", "delta", null], [[12, 14], "ForceBold", "num", 0], [[12, 17], "LanguageGroup", "num", 0], [[12, 18], "ExpansionFactor", "num", DEFAULT_EXPANSION_FACTOR], [[12, 19], "initialRandomSeed", "num", 0], [20, "defaultWidthX", "num", 0], [21, "nominalWidthX", "num", 0], [19, "Subrs", "offset", null]];
 class CFFPrivateDict extends CFFDict {
   static get tables() {
-    return util.shadow(this, "tables", this.createTables(CFFPrivateDictLayout));
+    return (0,util.shadow)(this, "tables", this.createTables(CFFPrivateDictLayout));
   }
   subrsIndex = null;
   constructor(strings) {
@@ -21296,7 +21296,7 @@ class CFFCompiler {
     return Number.isInteger(value) ? this.encodeInteger(value) : this.encodeFloat(value);
   }
   static get EncodeFloatRegExp() {
-    return util.shadow(this, "EncodeFloatRegExp", /\.(\d*?)(?:9{5,20}|0{5,20})\d{0,2}(?:e(.+)|$)/);
+    return (0,util.shadow)(this, "EncodeFloatRegExp", /\.(\d*?)(?:9{5,20}|0{5,20})\d{0,2}(?:e(.+)|$)/);
   }
   encodeFloat(num) {
     let value = num.toString();
@@ -21362,7 +21362,7 @@ class CFFCompiler {
       if (sanitizedName === "") {
         sanitizedName = "Bad_Font_Name";
       }
-      nameIndex.add(util.stringToBytes(sanitizedName));
+      nameIndex.add((0,util.stringToBytes)(sanitizedName));
     }
     return this.compileIndex(nameIndex);
   }
@@ -21476,7 +21476,7 @@ class CFFCompiler {
   compileStringIndex(strings) {
     const stringIndex = new CFFIndex();
     for (const string of strings) {
-      stringIndex.add(util.stringToBytes(string));
+      stringIndex.add((0,util.stringToBytes)(string));
     }
     return this.compileIndex(stringIndex);
   }
@@ -21513,7 +21513,7 @@ class CFFCompiler {
             sid = 0;
             if (!warned) {
               warned = true;
-              util.warn(`Couldn't find ${name} in CFF strings`);
+              (0,util.warn)(`Couldn't find ${name} in CFF strings`);
             }
           }
         }
@@ -21686,7 +21686,7 @@ class CFFFont {
       this.data = compiler.compile();
       this.isCompiled = true;
     } catch (ex) {
-      util.warn(`Failed to compile font "${properties.loadedName}": "${ex}".`);
+      (0,util.warn)(`Failed to compile font "${properties.loadedName}": "${ex}".`);
       file.reset();
       this.data = file.getBytes();
     }
@@ -21907,7 +21907,7 @@ function compileGlyf(code, cmds, font, visitedGlyphs = new Set()) {
     return;
   }
   if (visitedGlyphs.has(code)) {
-    util.warn("compileGlyf: skipping recursive composite glyph reference.");
+    (0,util.warn)("compileGlyf: skipping recursive composite glyph reference.");
     return;
   }
   visitedGlyphs.add(code);
@@ -22170,7 +22170,7 @@ function compileCharString(charStringCode, cmds, font, glyphId) {
                 subrCode = subrs[n];
               }
             } else {
-              util.warn("Invalid fd index for glyph index.");
+              (0,util.warn)("Invalid fd index for glyph index.");
             }
           } else {
             subrCode = font.subrs[n + font.subrsBias];
@@ -22468,7 +22468,7 @@ class CompiledFont {
     this.fontMatrix = fontMatrix;
   }
   static get NOOP() {
-    return util.shadow(this, "NOOP", new Float16Array(0));
+    return (0,util.shadow)(this, "NOOP", new Float16Array(0));
   }
   getPath(unicode) {
     const {
@@ -22502,10 +22502,10 @@ class CompiledFont {
         const fontDict = this.fdArray[fdIndex];
         fontMatrix = fontDict.getByName("FontMatrix") || util.FONT_IDENTITY_MATRIX;
       } else {
-        util.warn("Invalid fd index for glyph index.");
+        (0,util.warn)("Invalid fd index for glyph index.");
       }
     }
-    util.assert(core_utils.isNumberArray(fontMatrix, 6), "Expected a valid fontMatrix.");
+    (0,util.assert)(core_utils.isNumberArray(fontMatrix, 6), "Expected a valid fontMatrix.");
     const cmds = new Commands();
     cmds.transform(fontMatrix.slice());
     this.compileGlyphImpl(code, cmds, glyphId);
@@ -22513,7 +22513,7 @@ class CompiledFont {
     return cmds.getPath();
   }
   compileGlyphImpl() {
-    util.unreachable("Children classes should implement this.");
+    (0,util.unreachable)("Children classes should implement this.");
   }
 }
 class TrueTypeCompiled extends CompiledFont {
@@ -22551,7 +22551,7 @@ class FontRendererFactory {
     let cmap, glyf, loca, cff, indexToLocFormat, unitsPerEm;
     const numTables = view.getUint16(4);
     for (let i = 0, p = 12; i < numTables; i++, p += 16) {
-      const tag = util.bytesToString(data.subarray(p, p + 4));
+      const tag = (0,util.bytesToString)(data.subarray(p, p + 4));
       const offset = view.getUint32(p + 8);
       const length = view.getUint32(p + 12);
       switch (tag) {
@@ -22920,7 +22920,7 @@ class Type1CharString {
             this.stack = [];
             break;
           default:
-            util.warn('Unknown type 1 charstring command of "' + value + '"');
+            (0,util.warn)('Unknown type 1 charstring command of "' + value + '"');
             break;
         }
         if (error) {
@@ -23538,7 +23538,7 @@ function getHeaderBlock(stream, suggestedLength) {
       };
     }
   }
-  util.warn('Invalid "Length1" property in Type1 font -- trying to recover.');
+  (0,util.warn)('Invalid "Length1" property in Type1 font -- trying to recover.');
   stream.pos = streamStartPos;
   const SCAN_BLOCK_LENGTH = 2048;
   let actualLength;
@@ -23561,7 +23561,7 @@ function getHeaderBlock(stream, suggestedLength) {
       length: actualLength
     };
   }
-  util.warn('Unable to recover "Length1" property in Type1 font -- using as is.');
+  (0,util.warn)('Unable to recover "Length1" property in Type1 font -- using as is.');
   return {
     stream: new core_stream.Stream(stream.getBytes(suggestedLength)),
     length: suggestedLength
@@ -23582,7 +23582,7 @@ function isCidKeyedType1File(file) {
   if (sample.length < 2 || sample[0] !== 0x25 || sample[1] !== 0x21) {
     return false;
   }
-  const text = util.bytesToString(sample);
+  const text = (0,util.bytesToString)(sample);
   return text.includes("Resource-CIDFont") || /\/CIDFontType\s+0\b/.test(text);
 }
 class Type1Font {
@@ -23634,7 +23634,7 @@ class Type1Font {
     const data = parser.extractCidKeyedFontProgram(properties);
     if (!data) {
       file.pos = fileStart;
-      util.warn("Type1Font: unable to parse CID-keyed Type 1 font.");
+      (0,util.warn)("Type1Font: unable to parse CID-keyed Type 1 font.");
       return null;
     }
     this.#rawFileLength = length;
@@ -23977,10 +23977,10 @@ class Glyph {
     return this.#isUnicodeVisual;
   }
   get category() {
-    return util.shadow(this, "category", core_unicode.getCharUnicodeCategory(this.unicode), true);
+    return (0,util.shadow)(this, "category", core_unicode.getCharUnicodeCategory(this.unicode), true);
   }
   get normalizedUnicode() {
-    return util.shadow(this, "normalizedUnicode", util.normalizeUnicode(this.unicode), true);
+    return (0,util.shadow)(this, "normalizedUnicode", (0,util.normalizeUnicode)(this.unicode), true);
   }
 }
 function int16(b0, b1) {
@@ -24002,16 +24002,16 @@ function writeUint32(bytes, index, value) {
 }
 function isTrueTypeFile(file) {
   const header = file.peekBytes(4),
-    str = util.bytesToString(header);
+    str = (0,util.bytesToString)(header);
   return str === "\x00\x01\x00\x00" || str === "true";
 }
 function isTrueTypeCollectionFile(file) {
   const header = file.peekBytes(4);
-  return util.bytesToString(header) === "ttcf";
+  return (0,util.bytesToString)(header) === "ttcf";
 }
 function isOpenTypeFile(file) {
   const header = file.peekBytes(4);
-  return util.bytesToString(header) === "OTTO";
+  return (0,util.bytesToString)(header) === "OTTO";
 }
 function isType1File(file) {
   const header = file.peekBytes(2);
@@ -24055,7 +24055,7 @@ function getFontFileType(file, {
       fileSubtype = "Type1C";
     }
   } else {
-    util.warn("getFontFileType: Unable to detect correct font file Type/Subtype.");
+    (0,util.warn)("getFontFileType: Unable to detect correct font file Type/Subtype.");
     fileType = type;
     fileSubtype = subtype;
   }
@@ -24108,7 +24108,7 @@ function convertCidString(charCode, cid, shouldThrow = false) {
   if (shouldThrow) {
     throw new util.FormatError(msg);
   }
-  util.warn(msg);
+  (0,util.warn)(msg);
   return cid;
 }
 let LIGATURE_TO_UNICODE;
@@ -24129,7 +24129,7 @@ function adjustMapping(charCodeToGlyphId, hasGlyph, newGlyphZeroId, toUnicode) {
     if (nextAvailableFontCharCode > privateUseOffetEnd) {
       privateUseAreaIndex++;
       if (privateUseAreaIndex >= PRIVATE_USE_AREAS.length) {
-        util.warn("Ran out of space in font private use area.");
+        (0,util.warn)("Ran out of space in font private use area.");
         break;
       }
       nextAvailableFontCharCode = PRIVATE_USE_AREAS[privateUseAreaIndex][0];
@@ -24647,20 +24647,20 @@ class Font {
     }
     if (!file || file.isEmpty) {
       if (file) {
-        util.warn('Font file is empty in "' + name + '" (' + this.loadedName + ")");
+        (0,util.warn)('Font file is empty in "' + name + '" (' + this.loadedName + ")");
       }
       this.fallbackToSystemFont(properties);
       return;
     }
     [type, subtype] = getFontFileType(file, properties);
     if (type !== this.type || subtype !== this.subtype) {
-      util.info("Inconsistent font file Type/SubType, expected: " + `${this.type}/${this.subtype} but found: ${type}/${subtype}.`);
+      (0,util.info)("Inconsistent font file Type/SubType, expected: " + `${this.type}/${this.subtype} but found: ${type}/${subtype}.`);
     }
     let data;
     try {
       switch (type) {
         case "MMType1":
-          util.info("MMType1 font (" + name + "), falling back to Type1.");
+          (0,util.info)("MMType1 font (" + name + "), falling back to Type1.");
         case "Type1":
         case "CIDFontType0":
           const cff = subtype === "Type1C" || subtype === "CIDFontType0C" ? new CFFFont(file, properties) : new Type1Font(name, file, properties);
@@ -24680,7 +24680,7 @@ class Font {
           throw new util.FormatError(`Font ${type} is not supported`);
       }
     } catch (e) {
-      util.warn(e);
+      (0,util.warn)(e);
       this.fallbackToSystemFont(properties);
       return;
     }
@@ -24696,7 +24696,7 @@ class Font {
   }
   get renderer() {
     const renderer = FontRendererFactory.create(this, (/* inlined export .SEAC_ANALYSIS_ENABLED */true), !this.#isCFFCompiled);
-    return util.shadow(this, "renderer", renderer);
+    return (0,util.shadow)(this, "renderer", renderer);
   }
   #getExportData(props) {
     const data = Object.create(null);
@@ -24958,7 +24958,7 @@ class Font {
     }
     function readTrueTypeCollectionHeader(ttc) {
       const ttcTag = ttc.getString(4);
-      util.assert(ttcTag === "ttcf", "Must be a TrueType Collection font.");
+      (0,util.assert)(ttcTag === "ttcf", "Must be a TrueType Collection font.");
       const majorVersion = ttc.getUint16();
       const minorVersion = ttc.getUint16();
       const numFonts = ttc.getInt32() >>> 0;
@@ -25027,7 +25027,7 @@ class Font {
         }
       }
       if (fallbackData) {
-        util.warn(`TrueType Collection does not contain "${fontName}" font, ` + `falling back to "${fallbackData.name}" font instead.`);
+        (0,util.warn)(`TrueType Collection does not contain "${fontName}" font, ` + `falling back to "${fallbackData.name}" font instead.`);
         return {
           header: fallbackData.header,
           tables: fallbackData.tables
@@ -25040,7 +25040,7 @@ class Font {
         cmap
       } = tables;
       if (!cmap) {
-        util.warn("No cmap table available.");
+        (0,util.warn)("No cmap table available.");
         return {
           platformId: -1,
           encodingId: -1,
@@ -25104,7 +25104,7 @@ class Font {
         file.pos = start + potentialTable.offset;
       }
       if (!potentialTable || file.peekByte() === -1) {
-        util.warn("Could not find a preferred cmap table.");
+        (0,util.warn)("Could not find a preferred cmap table.");
         return {
           platformId: -1,
           encodingId: -1,
@@ -25254,7 +25254,7 @@ class Font {
           }
         }
       } else {
-        util.warn("cmap table has unsupported format: " + format);
+        (0,util.warn)("cmap table has unsupported format: " + format);
         return {
           platformId: -1,
           encodingId: -1,
@@ -25311,7 +25311,7 @@ class Font {
         }
       }
       if (numOfMetrics > numGlyphs) {
-        util.info(`The numOfMetrics (${numOfMetrics}) should not be ` + `greater than the numGlyphs (${numGlyphs}).`);
+        (0,util.info)(`The numOfMetrics (${numOfMetrics}) should not be ` + `greater than the numGlyphs (${numGlyphs}).`);
         numOfMetrics = numGlyphs;
         header.data[34] = (numOfMetrics & 0xff00) >> 8;
         header.data[35] = numOfMetrics & 0x00ff;
@@ -25435,12 +25435,12 @@ class Font {
       } = head;
       const version = view.getInt32(0);
       if (version >> 16 !== 1) {
-        util.info("Attempting to fix invalid version in head table: " + version);
+        (0,util.info)("Attempting to fix invalid version in head table: " + version);
         view.setInt32(0, 0x00010000);
       }
       const indexToLocFormat = signedInt16(data[50], data[51]);
       if (indexToLocFormat < 0 || indexToLocFormat > 1) {
-        util.info("Attempting to fix invalid indexToLocFormat in head table: " + indexToLocFormat);
+        (0,util.info)("Attempting to fix invalid indexToLocFormat in head table: " + indexToLocFormat);
         const numGlyphsPlusOne = numGlyphs + 1;
         if (locaLength === numGlyphsPlusOne << 1) {
           data[50] = 0;
@@ -25613,7 +25613,7 @@ class Font {
         case 0x00030000:
           break;
         default:
-          util.warn("Unknown/unsupported post table version " + version);
+          (0,util.warn)("Unknown/unsupported post table version " + version);
           valid = false;
           if (propertiesObj.defaultEncoding) {
             glyphNames = propertiesObj.defaultEncoding;
@@ -25737,13 +25737,13 @@ class Font {
           if (!inFDEF && !inELSE) {
             funcId = stack.at(-1);
             if (isNaN(funcId)) {
-              util.info("TT: CALL empty stack (or invalid entry).");
+              (0,util.info)("TT: CALL empty stack (or invalid entry).");
             } else {
               ttContext.functionsUsed[funcId] = true;
               if (funcId in ttContext.functionsStackDeltas) {
                 const newStackLength = stack.length + ttContext.functionsStackDeltas[funcId];
                 if (newStackLength < 0) {
-                  util.warn("TT: CALL invalid functions stack delta.");
+                  (0,util.warn)("TT: CALL invalid functions stack delta.");
                   ttContext.hintsValid = false;
                   return;
                 }
@@ -25757,7 +25757,7 @@ class Font {
                 functionsCalled.push(funcId);
                 pc = ttContext.functionsDefined[funcId];
                 if (!pc) {
-                  util.warn("TT: CALL non-existent function");
+                  (0,util.warn)("TT: CALL non-existent function");
                   ttContext.hintsValid = false;
                   return;
                 }
@@ -25768,7 +25768,7 @@ class Font {
           }
         } else if (op === 0x2c && !tooComplexToFollowFunctions) {
           if (inFDEF || inELSE) {
-            util.warn("TT: nested FDEFs not allowed");
+            (0,util.warn)("TT: nested FDEFs not allowed");
             tooComplexToFollowFunctions = true;
           }
           inFDEF = true;
@@ -25785,7 +25785,7 @@ class Font {
           } else {
             pc = callstack.pop();
             if (!pc) {
-              util.warn("TT: ENDF bad stack");
+              (0,util.warn)("TT: ENDF bad stack");
               ttContext.hintsValid = false;
               return;
             }
@@ -25796,7 +25796,7 @@ class Font {
           }
         } else if (op === 0x89) {
           if (inFDEF || inELSE) {
-            util.warn("TT: nested IDEFs not allowed");
+            (0,util.warn)("TT: nested IDEFs not allowed");
             tooComplexToFollowFunctions = true;
           }
           inFDEF = true;
@@ -25849,7 +25849,7 @@ class Font {
         content.push(new Uint8Array(i - data.length));
       }
       if (lastDeff > lastEndf) {
-        util.warn("TT: complementing a missing function tail");
+        (0,util.warn)("TT: complementing a missing function tail");
         content.push(new Uint8Array([0x22, 0x2d]));
       }
       foldTTTable(table, content);
@@ -25859,18 +25859,18 @@ class Font {
         return;
       }
       if (ttContext.functionsDefined.length > maxFunctionDefs) {
-        util.warn("TT: more functions defined than expected");
+        (0,util.warn)("TT: more functions defined than expected");
         ttContext.hintsValid = false;
         return;
       }
       for (let j = 0, jj = ttContext.functionsUsed.length; j < jj; j++) {
         if (j > maxFunctionDefs) {
-          util.warn("TT: invalid function id: " + j);
+          (0,util.warn)("TT: invalid function id: " + j);
           ttContext.hintsValid = false;
           return;
         }
         if (ttContext.functionsUsed[j] && !ttContext.functionsDefined[j]) {
-          util.warn("TT: undefined function: " + j);
+          (0,util.warn)("TT: undefined function: " + j);
           ttContext.hintsValid = false;
           return;
         }
@@ -25934,7 +25934,7 @@ class Font {
       try {
         parsedCff = new CFFParser(new core_stream.Stream(tables["CFF "].data), properties, (/* inlined export .SEAC_ANALYSIS_ENABLED */true)).parse();
       } catch {
-        util.warn("Failed to parse font " + properties.loadedName);
+        (0,util.warn)("Failed to parse font " + properties.loadedName);
       }
       if (header.version === "OTTO" && (!properties.composite || properties.fontFileN === "FontFile3" && parsedCff?.isCIDFont) || !tables.head || !tables.hhea || !tables.maxp || !tables.post) {
         return this.convert(name, new CFFFont(new core_stream.Stream(tables["CFF "].data), properties), properties);
@@ -25950,7 +25950,7 @@ class Font {
         throw new util.FormatError('Required "loca" table is not found');
       }
       if (!tables.glyf) {
-        util.warn('Required "glyf" table is not found -- trying to recover.');
+        (0,util.warn)('Required "glyf" table is not found -- trying to recover.');
         tables.glyf = {
           tag: "glyf",
           data: new Uint8Array(0)
@@ -25969,7 +25969,7 @@ class Font {
         this.#isCFFCompiled = true;
         numGlyphsFromCFF = parsedCff.charStringCount;
       } catch {
-        util.warn("Failed to compile font " + properties.loadedName);
+        (0,util.warn)("Failed to compile font " + properties.loadedName);
       }
     }
     font.pos = (font.start || 0) + tables.maxp.offset;
@@ -25993,7 +25993,7 @@ class Font {
     if (tables.loca) {
       const locaLength = isGlyphLocationsLong ? (numGlyphs + 1) * 4 : (numGlyphs + 1) * 2;
       if (tables.loca.length !== locaLength) {
-        util.warn("Incorrect 'loca' table length -- attempting to fix it.");
+        (0,util.warn)("Incorrect 'loca' table length -- attempting to fix it.");
         const sortedTables = Object.values(tables).filter(Boolean).sort((a, b) => a.offset - b.offset);
         const locaIndex = sortedTables.indexOf(tables.loca);
         const nextTable = sortedTables[locaIndex + 1] || null;
@@ -26012,7 +26012,7 @@ class Font {
     if (numGlyphsOut > 0xffff) {
       dupFirstEntry = false;
       numGlyphsOut = numGlyphs;
-      util.warn("Not enough space in glyfs to duplicate first glyph.");
+      (0,util.warn)("Not enough space in glyfs to duplicate first glyph.");
     }
     let maxFunctionDefs = 0;
     let maxSizeOfInstructions = 0;
@@ -26473,7 +26473,7 @@ class Font {
         break;
       }
     }
-    return util.shadow(this, "spaceWidth", width || this.defaultWidth);
+    return (0,util.shadow)(this, "spaceWidth", width || this.defaultWidth);
   }
   #lookupCid(charCode) {
     const cid = this.cMap?.lookup(charCode);
@@ -26543,7 +26543,7 @@ class Font {
       if (fontCharCode <= 0x10ffff) {
         fontChar = String.fromCodePoint(fontCharCode);
       } else {
-        util.warn(`charToGlyph - invalid fontCharCode: ${fontCharCode}`);
+        (0,util.warn)(`charToGlyph - invalid fontCharCode: ${fontCharCode}`);
       }
     }
     if (this.#generatedCodePoints?.has(fontChar.codePointAt(0))) {
@@ -26745,7 +26745,7 @@ function recoverGlyphName(name, glyphsUnicodeMap) {
       }
     }
   }
-  _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.info("Unable to recover a standard glyph name for: " + name);
+  (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.info)("Unable to recover a standard glyph name for: " + name);
   return name;
 }
 function buildMapping(baseEncoding, glyphNames) {
@@ -27027,7 +27027,7 @@ class PDFFunctionFactory {
     return parsedFn;
   }
   get _localFunctionCache() {
-    return _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow(this, "_localFunctionCache", new _image_utils_js__WEBPACK_IMPORTED_MODULE_4__.LocalFunctionCache());
+    return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow)(this, "_localFunctionCache", new _image_utils_js__WEBPACK_IMPORTED_MODULE_4__.LocalFunctionCache());
   }
 }
 function toNumberArray(arr) {
@@ -27120,7 +27120,7 @@ class PDFFunction {
     const bps = dict.get("BitsPerSample");
     const order = dict.get("Order") || 1;
     if (order !== 1) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.info("No support for cubic spline interpolation: " + order);
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.info)("No support for cubic spline interpolation: " + order);
     }
     let encode = toNumberArray(dict.getArray("Encode"));
     if (!encode) {
@@ -27280,7 +27280,7 @@ class PDFFunction {
     const {
       buildPostScriptFunction
     } = await __webpack_require__.e(/* import() | postscript */ "postscript").then(() => (__webpack_require__(6737)));
-    const psCode = _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.bytesToString(fn.peekBytes());
+    const psCode = (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.bytesToString)(fn.peekBytes());
     const numInputs = domain.length / 2,
       numOutputs = range.length / 2;
     return setArity(buildPostScriptFunction(psCode, domain, range, factory.useWasm), numInputs, numOutputs);
@@ -32312,7 +32312,7 @@ class PDFImage {
     let width = dict.get("W", "Width");
     let height = dict.get("H", "Height");
     if (Number.isInteger(image.width) && image.width > 0 && Number.isInteger(image.height) && image.height > 0 && (image.width !== width || image.height !== height)) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("PDFImage - using the Width/Height of the image data, " + "rather than the image dictionary.");
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("PDFImage - using the Width/Height of the image data, " + "rather than the image dictionary.");
       width = image.width;
       height = image.height;
     } else {
@@ -32322,7 +32322,7 @@ class PDFImage {
         if (!image.fallbackDims) {
           throw new _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.FormatError(`Invalid image width: ${width} or height: ${height}`);
         }
-        _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("PDFImage - using the Width/Height of the parent image, for SMask/Mask data.");
+        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("PDFImage - using the Width/Height of the parent image, for SMask/Mask data.");
         if (!validWidth) {
           width = image.fallbackDims.width;
         }
@@ -32436,7 +32436,7 @@ class PDFImage {
         const maskDict = mask.dict,
           imageMask = maskDict.get("IM", "ImageMask");
         if (!imageMask) {
-          _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("Ignoring /Mask in image without /ImageMask.");
+          (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("Ignoring /Mask in image without /ImageMask.");
         } else {
           mask.fallbackDims ??= {
             width,
@@ -32468,11 +32468,11 @@ class PDFImage {
     if (smask) {
       mask = null;
       if (!(smask instanceof _base_stream_js__WEBPACK_IMPORTED_MODULE_2__.BaseStream)) {
-        _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("Unsupported /SMask format.");
+        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("Unsupported /SMask format.");
         smask = null;
       }
     } else if (mask && !(mask instanceof _base_stream_js__WEBPACK_IMPORTED_MODULE_2__.BaseStream || Array.isArray(mask))) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("Unsupported /Mask format.");
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("Unsupported /Mask format.");
       mask = null;
     }
     return new PDFImage().#initialize({
@@ -33186,7 +33186,7 @@ class PDFImage {
     if (internal || this.image instanceof _decode_stream_js__WEBPACK_IMPORTED_MODULE_5__.DecodeStream) {
       return imageBytes;
     }
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.assert(imageBytes instanceof Uint8Array, 'PDFImage.getImageBytes: Unsupported "imageBytes" type.');
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.assert)(imageBytes instanceof Uint8Array, 'PDFImage.getImageBytes: Unsupported "imageBytes" type.');
     return new Uint8Array(imageBytes);
   }
 }
@@ -33222,7 +33222,7 @@ class BaseLocalCache {
   }
   getByName(name) {
     if (this._onlyRefs) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable("Should not call `getByName` method.");
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Should not call `getByName` method.");
     }
     const ref = this._nameRefMap.get(name);
     return ref ? this.getByRef(ref) : this._imageMap.get(name) || null;
@@ -33231,7 +33231,7 @@ class BaseLocalCache {
     return this._imageCache.get(ref) || null;
   }
   set(name, ref, data) {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable("Abstract method `set` called.");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `set` called.");
   }
 }
 class LocalImageCache extends BaseLocalCache {
@@ -33430,7 +33430,7 @@ class GlobalImageCache {
         };
       }
     } catch (reason) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`GlobalImageCache.setDecodedImage - "${reason}".`);
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`GlobalImageCache.setDecodedImage - "${reason}".`);
     }
     if (!entry.imgData) {
       this.#decodedImages.remove(ref);
@@ -33482,7 +33482,7 @@ class GlobalImageCache {
       return;
     }
     if (this.#cacheLimitReached) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("GlobalImageCache.setData - cache limit reached.");
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("GlobalImageCache.setData - cache limit reached.");
       return;
     }
     this._imageCache.put(ref, data);
@@ -33532,10 +33532,10 @@ class JpegStream extends _decode_stream_js__WEBPACK_IMPORTED_MODULE_2__.DecodeSt
     this.#pdfManager = pdfManager;
   }
   static get canUseImageDecoder() {
-    return _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow(this, "canUseImageDecoder", ImageDecoder.isTypeSupported("image/jpeg"));
+    return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow)(this, "canUseImageDecoder", ImageDecoder.isTypeSupported("image/jpeg"));
   }
   get bytes() {
-    return _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow(this, "bytes", this.stream.getBytes(this.maybeLength));
+    return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow)(this, "bytes", this.stream.getBytes(this.maybeLength));
   }
   get isAsyncDecoder() {
     return true;
@@ -33551,7 +33551,7 @@ class JpegStream extends _decode_stream_js__WEBPACK_IMPORTED_MODULE_2__.DecodeSt
         jpegOptions.colorTransform = colorTransform;
       }
     }
-    return _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow(this, "jpegOptions", jpegOptions);
+    return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow)(this, "jpegOptions", jpegOptions);
   }
   #skipUselessBytes(data) {
     for (let i = 0, ii = data.length - 1; i < ii; i++) {
@@ -33641,7 +33641,7 @@ class JpegStream extends _decode_stream_js__WEBPACK_IMPORTED_MODULE_2__.DecodeSt
       decoder = new ImageDecoder(init);
       return (await decoder.decode()).image;
     } catch (reason) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`getTransferableImage - failed: "${reason}".`);
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`getTransferableImage - failed: "${reason}".`);
       return null;
     } finally {
       decoder?.close();
@@ -33704,7 +33704,7 @@ function readDataBlock(data, view, offset) {
   let endOffset = offset + length - 2;
   const fileMarker = findNextFileMarker(data, view, endOffset, offset);
   if (fileMarker?.invalid) {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`readDataBlock - incorrect length, current marker is: ${fileMarker.invalid}`);
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`readDataBlock - incorrect length, current marker is: ${fileMarker.invalid}`);
     endOffset = fileMarker.offset;
   }
   const array = data.subarray(offset, endOffset);
@@ -33804,7 +33804,7 @@ class JpxError extends _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.BaseExceptio
 }
 class JpxImage extends _wasm_image_js__WEBPACK_IMPORTED_MODULE_1__.WasmImage {
   static get instance() {
-    return _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow(this, "instance", new JpxImage("openjpeg.wasm", "openjpeg_nowasm_fallback.js"));
+    return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow)(this, "instance", new JpxImage("openjpeg.wasm", "openjpeg_nowasm_fallback.js"));
   }
   async decode(context, bytes, {
     numComponents,
@@ -36981,7 +36981,7 @@ class NameOrNumberTree {
     const MAX_LEVELS = 10;
     while (kidsOrEntries.has("Kids")) {
       if (++loopCount > MAX_LEVELS) {
-        _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn(`Search depth limit reached for "${this._type}" tree.`);
+        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn)(`Search depth limit reached for "${this._type}" tree.`);
         return null;
       }
       const kids = kidsOrEntries.get("Kids");
@@ -37086,10 +37086,10 @@ class PATTERN_INFO {
 }
 class InfoUtils {
   static get decoder() {
-    return util.shadow(this, "decoder", new TextDecoder());
+    return (0,util.shadow)(this, "decoder", new TextDecoder());
   }
   static get encoder() {
-    return util.shadow(this, "encoder", new TextEncoder());
+    return (0,util.shadow)(this, "encoder", new TextEncoder());
   }
 }
 
@@ -37130,7 +37130,7 @@ function compileCssFontInfo(info) {
   const data = new Uint8Array(buffer);
   const view = new DataView(buffer);
   const offset = writeStrings(encodedStrings, data, view);
-  util.assert(offset === buffer.byteLength, "compileCssFontInfo: Buffer overflow");
+  (0,util.assert)(offset === buffer.byteLength, "compileCssFontInfo: Buffer overflow");
   return buffer;
 }
 function compileSystemFontInfo(info) {
@@ -37155,7 +37155,7 @@ function compileSystemFontInfo(info) {
   if (encodedStyleStrings) {
     offset = writeStrings(encodedStyleStrings, data, view, offset);
   }
-  util.assert(offset === buffer.byteLength, "compileSystemFontInfo: Buffer overflow");
+  (0,util.assert)(offset === buffer.byteLength, "compileSystemFontInfo: Buffer overflow");
   return buffer;
 }
 function compileFontInfo(font) {
@@ -37179,7 +37179,7 @@ function compileFontInfo(font) {
     }
     const length = buf.byteLength;
     view.setUint32(offset, length);
-    util.assert(offset + 4 + length <= buffer.byteLength, `compileFontInfo: Buffer overflow at ${name}`);
+    (0,util.assert)(offset + 4 + length <= buffer.byteLength, `compileFontInfo: Buffer overflow at ${name}`);
     data.set(new Uint8Array(buf), offset + 4);
     offset += 4 + length;
   }
@@ -37207,11 +37207,11 @@ function compileFontInfo(font) {
       boolBit = 0;
     }
   }
-  util.assert(offset === FONT_INFO.OFFSET_BBOX, "compileFontInfo: Boolean properties offset mismatch");
+  (0,util.assert)(offset === FONT_INFO.OFFSET_BBOX, "compileFontInfo: Boolean properties offset mismatch");
   writeArray(font.bbox, 4, "setInt16", 2);
-  util.assert(offset === FONT_INFO.OFFSET_FONT_MATRIX, "compileFontInfo: BBox properties offset mismatch");
+  (0,util.assert)(offset === FONT_INFO.OFFSET_FONT_MATRIX, "compileFontInfo: BBox properties offset mismatch");
   writeArray(font.fontMatrix, 6, "setFloat64", 8);
-  util.assert(offset === FONT_INFO.OFFSET_STRINGS, "compileFontInfo: FontMatrix properties offset mismatch");
+  (0,util.assert)(offset === FONT_INFO.OFFSET_STRINGS, "compileFontInfo: FontMatrix properties offset mismatch");
   view.setUint32(offset, stringsLength);
   offset = writeStrings(encodedStrings, data, view, offset + 4);
   writeBuffer(systemFontInfoBuffer, "systemFontInfo");
@@ -37224,7 +37224,7 @@ function compileFontInfo(font) {
     data.set(font.data, offset + 4);
     offset += 4 + font.data.length;
   }
-  util.assert(offset === buffer.byteLength, "compileFontInfo: Buffer overflow");
+  (0,util.assert)(offset === buffer.byteLength, "compileFontInfo: Buffer overflow");
   return buffer;
 }
 function compilePatternInfo(ir) {
@@ -37369,7 +37369,7 @@ class ObjectLoader {
           currentNode = this.xref.fetch(currentNode);
         } catch (ex) {
           if (!(ex instanceof _core_utils_js__WEBPACK_IMPORTED_MODULE_2__.MissingDataException)) {
-            _shared_util_js__WEBPACK_IMPORTED_MODULE_3__.warn(`ObjectLoader.#walk - requesting all data: "${ex}".`);
+            (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_3__.warn)(`ObjectLoader.#walk - requesting all data: "${ex}".`);
             await this.xref.stream.manager.requestAllChunks();
             return;
           }
@@ -37486,7 +37486,7 @@ class OpenTypeFileBuilder {
     if (sfnt === "true") {
       sfnt = "\x00\x01\x00\x00";
     }
-    file.set(_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.stringToBytes(sfnt), 0);
+    file.set((0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.stringToBytes)(sfnt), 0);
     view.setInt16(4, numTables);
     const searchParams = OpenTypeFileBuilder.getSearchParams(numTables, 16);
     view.setInt16(6, searchParams.range);
@@ -37495,7 +37495,7 @@ class OpenTypeFileBuilder {
     offset = OTF_HEADER_SIZE;
     for (let i = 0; i < numTables; i++) {
       const tableName = tablesNames[i];
-      file.set(_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.stringToBytes(tableName), offset);
+      file.set((0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.stringToBytes)(tableName), offset);
       view.setInt32(offset + 4, computeOpenTypeChecksum(view, tableOffsets[i], tableOffsets[i + 1]));
       view.setInt32(offset + 8, tableOffsets[i]);
       view.setInt32(offset + 12, tables.get(tableName).length);
@@ -38033,7 +38033,7 @@ class OperatorList {
   }
   addOpList(opList) {
     if (!(opList instanceof OperatorList)) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn('addOpList - ignoring invalid "opList" parameter.');
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)('addOpList - ignoring invalid "opList" parameter.');
       return;
     }
     for (const dependency of opList.dependencies) {
@@ -38288,7 +38288,7 @@ class Jbig2Error extends util.BaseException {
 }
 class JBig2CCITTFaxImage extends wasm_image.WasmImage {
   static get instance() {
-    return util.shadow(this, "instance", new JBig2CCITTFaxImage("jbig2.wasm", "jbig2_nowasm_fallback.js"));
+    return (0,util.shadow)(this, "instance", new JBig2CCITTFaxImage("jbig2.wasm", "jbig2_nowasm_fallback.js"));
   }
   async decode(context, bytes, width, height, globals, CCITTOptions) {
     const module = await this._getModule(context, () => __webpack_require__.e(/* import() | jbig2 */ "jbig2").then(() => (__webpack_require__(2708))));
@@ -38356,7 +38356,7 @@ class CCITTFaxStream extends decode_stream.DecodeStream {
     };
   }
   get bytes() {
-    return util.shadow(this, "bytes", this.stream.getBytes(this.maybeLength));
+    return (0,util.shadow)(this, "bytes", this.stream.getBytes(this.maybeLength));
   }
   get isImageStream() {
     return true;
@@ -38395,7 +38395,7 @@ class FlateStream extends decode_stream.DecodeStream {
     this.stream = str;
     this.dict = str.dict;
     if (str instanceof core_stream.Stream && str.length < FlateStream.#MIN_NATIVE_COMPRESSED_LENGTH) {
-      util.assert(!str.isAsync, "Stream sub-classes are never asynchronous");
+      (0,util.assert)(!str.isAsync, "Stream sub-classes are never asynchronous");
       this.#decodeInJS = true;
     }
     const cmf = str.getByte();
@@ -38528,7 +38528,7 @@ class FlateStream extends decode_stream.DecodeStream {
       if (!(ex instanceof util.FormatError)) {
         throw ex;
       }
-      util.info(ex.message);
+      (0,util.info)(ex.message);
       this.eof = true;
     }
   }
@@ -38690,7 +38690,7 @@ class Jbig2Stream extends decode_stream.DecodeStream {
     this.#pdfManager = pdfManager;
   }
   get bytes() {
-    return util.shadow(this, "bytes", this.stream.getBytes(this.maybeLength));
+    return (0,util.shadow)(this, "bytes", this.stream.getBytes(this.maybeLength));
   }
   ensureBuffer(requested) {}
   get isAsyncDecoder() {
@@ -38746,7 +38746,7 @@ class JpxStream extends decode_stream.DecodeStream {
     this.#pdfManager = pdfManager;
   }
   get bytes() {
-    return util.shadow(this, "bytes", this.stream.getBytes(this.maybeLength));
+    return (0,util.shadow)(this, "bytes", this.stream.getBytes(this.maybeLength));
   }
   ensureBuffer(requested) {}
   get isAsyncDecoder() {
@@ -39197,7 +39197,7 @@ class Parser {
           const dict = new primitives.Dict(this.xref);
           while (!primitives.isCmd(this.buf1, ">>") && this.buf1 !== primitives.EOF) {
             if (!(this.buf1 instanceof primitives.Name)) {
-              util.info("Malformed dictionary: key must be a name object");
+              (0,util.info)("Malformed dictionary: key must be a name object");
               this.shift();
               continue;
             }
@@ -39279,7 +39279,7 @@ class Parser {
             continue;
           }
           if (!knownCommands) {
-            util.warn("findDefaultInlineStreamEnd - `lexer.knownCommands` is undefined.");
+            (0,util.warn)("findDefaultInlineStreamEnd - `lexer.knownCommands` is undefined.");
             continue;
           }
           const tmpLexer = new Lexer(new core_stream.Stream(stream.peekBytes(5 * n)), knownCommands);
@@ -39313,9 +39313,9 @@ class Parser {
       }
     }
     if (ch === -1) {
-      util.warn("findDefaultInlineStreamEnd: " + "Reached the end of the stream without finding a valid EI marker");
+      (0,util.warn)("findDefaultInlineStreamEnd: " + "Reached the end of the stream without finding a valid EI marker");
       if (maybeEIPos) {
-        util.warn('... trying to recover by using the last "EI" occurrence.');
+        (0,util.warn)('... trying to recover by using the last "EI" occurrence.');
         stream.skip(-(stream.pos - maybeEIPos));
       }
     }
@@ -39424,7 +39424,7 @@ class Parser {
     const length = stream.pos - startPos;
     if (ch === -1) {
       const type = name === "DCTDecode" ? "EOI" : "EOD";
-      util.warn(`Inline ${name} image stream: ${type} marker not found, searching for /EI/ instead.`);
+      (0,util.warn)(`Inline ${name} image stream: ${type} marker not found, searching for /EI/ instead.`);
       stream.skip(-length);
       return this.findDefaultInlineStreamEnd(stream);
     }
@@ -39561,7 +39561,7 @@ class Parser {
             if (k >= partLen) {
               const lastByte = scanBytes[pos + j + k];
               if (core_utils.isWhiteSpace(lastByte)) {
-                util.info(`Found "${util.bytesToString([...END_SIGNATURE, ...part])}" when ` + "searching for endstream command.");
+                (0,util.info)(`Found "${(0,util.bytesToString)([...END_SIGNATURE, ...part])}" when ` + "searching for endstream command.");
                 found = true;
               }
               break;
@@ -39585,7 +39585,7 @@ class Parser {
     const startPos = stream.pos - 1;
     let length = dict.get("Length");
     if (!Number.isInteger(length)) {
-      util.info(`Bad length "${length && length.toString()}" in stream.`);
+      (0,util.info)(`Bad length "${length && length.toString()}" in stream.`);
       length = 0;
     }
     stream.pos = startPos + length;
@@ -39616,7 +39616,7 @@ class Parser {
     let params = dict.get("DP", "DecodeParms");
     if (filter instanceof primitives.Name) {
       if (Array.isArray(params)) {
-        util.warn("/DecodeParms should not be an Array, when /Filter is a Name.");
+        (0,util.warn)("/DecodeParms should not be an Array, when /Filter is a Name.");
       }
       return this.makeFilter(stream, filter.name, length, params, cipherTransform);
     }
@@ -39641,7 +39641,7 @@ class Parser {
   }
   makeFilter(stream, name, maybeLength, params, cipherTransform = null) {
     if (maybeLength === 0) {
-      util.warn(`Empty "${name}" stream.`);
+      (0,util.warn)(`Empty "${name}" stream.`);
       return new core_stream.NullStream();
     }
     const pdfManager = this.xref?.pdfManager;
@@ -39691,7 +39691,7 @@ class Parser {
         case "Crypt":
           {
             if (!cipherTransform) {
-              util.warn('Filter "Crypt" is missing a cipher transform.');
+              (0,util.warn)('Filter "Crypt" is missing a cipher transform.');
               return stream;
             }
             const param = params instanceof primitives.Dict ? params.get("Name") : null;
@@ -39699,13 +39699,13 @@ class Parser {
             return cipherTransform.createStream(stream, maybeLength, cryptName);
           }
       }
-      util.warn(`Filter "${name}" is not supported.`);
+      (0,util.warn)(`Filter "${name}" is not supported.`);
       return stream;
     } catch (ex) {
       if (ex instanceof core_utils.MissingDataException) {
         throw ex;
       }
-      util.warn(`Invalid stream: "${ex}"`);
+      (0,util.warn)(`Invalid stream: "${ex}"`);
       return new core_stream.NullStream();
     }
   }
@@ -39760,7 +39760,7 @@ class Lexer {
     if (ch < 0x30 || ch > 0x39) {
       const msg = `Invalid number: ${String.fromCharCode(ch)} (charCode ${ch})`;
       if (core_utils.isWhiteSpace(ch) || ch === 0x28 || ch === 0x3c || ch === -1) {
-        util.info(`Lexer.getNumber - "${msg}".`);
+        (0,util.info)(`Lexer.getNumber - "${msg}".`);
         return 0;
       }
       throw new util.FormatError(msg);
@@ -39780,7 +39780,7 @@ class Lexer {
           break;
         }
       } else if (ch === 0x2d) {
-        util.warn("Badly formatted number: minus sign in the middle");
+        (0,util.warn)("Badly formatted number: minus sign in the middle");
       } else {
         break;
       }
@@ -39800,7 +39800,7 @@ class Lexer {
       let charBuffered = false;
       switch (ch | 0) {
         case -1:
-          util.warn("Unterminated string");
+          (0,util.warn)("Unterminated string");
           done = true;
           break;
         case 0x28:
@@ -39819,7 +39819,7 @@ class Lexer {
           ch = this.nextChar();
           switch (ch) {
             case -1:
-              util.warn("Unterminated string");
+              (0,util.warn)("Unterminated string");
               done = true;
               break;
             case 0x6e:
@@ -39900,7 +39900,7 @@ class Lexer {
       if (ch === 0x23) {
         ch = this.nextChar();
         if (specialChars[ch]) {
-          util.warn("Lexer_getName: " + "NUMBER SIGN (#) should be followed by a hexadecimal number.");
+          (0,util.warn)("Lexer_getName: " + "NUMBER SIGN (#) should be followed by a hexadecimal number.");
           strBuf.push("#");
           break;
         }
@@ -39910,7 +39910,7 @@ class Lexer {
           ch = this.nextChar();
           const x2 = toHexDigit(ch);
           if (x2 === -1) {
-            util.warn(`Lexer_getName: Illegal digit (${String.fromCharCode(ch)}) ` + "in hexadecimal number.");
+            (0,util.warn)(`Lexer_getName: Illegal digit (${String.fromCharCode(ch)}) ` + "in hexadecimal number.");
             strBuf.push("#", String.fromCharCode(previousCh));
             if (specialChars[ch]) {
               break;
@@ -39927,20 +39927,20 @@ class Lexer {
       }
     }
     if (strBuf.length > 127) {
-      util.warn(`Name token is longer than allowed by the spec: ${strBuf.length}`);
+      (0,util.warn)(`Name token is longer than allowed by the spec: ${strBuf.length}`);
     }
     return primitives.Name.get(strBuf.join(""));
   }
   _hexStringWarn(ch) {
     const MAX_HEX_STRING_NUM_WARN = 5;
     if (this._hexStringNumWarn++ === MAX_HEX_STRING_NUM_WARN) {
-      util.warn("getHexString - ignoring additional invalid characters.");
+      (0,util.warn)("getHexString - ignoring additional invalid characters.");
       return;
     }
     if (this._hexStringNumWarn > MAX_HEX_STRING_NUM_WARN) {
       return;
     }
-    util.warn(`getHexString - ignoring invalid character: ${ch}`);
+    (0,util.warn)(`getHexString - ignoring invalid character: ${ch}`);
   }
   getHexString() {
     const strBuf = this.strBuf;
@@ -39951,7 +39951,7 @@ class Lexer {
     this._hexStringNumWarn = 0;
     while (true) {
       if (ch < 0) {
-        util.warn("Unterminated hex string");
+        (0,util.warn)("Unterminated hex string");
         break;
       } else if (ch === 0x3e) {
         this.nextChar();
@@ -40189,7 +40189,7 @@ async function parseShadingFunction(fnObj, pdfFunctionFactory, numInputs, numOut
 }
 class Pattern {
   constructor() {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable("Cannot initialize Pattern.");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Cannot initialize Pattern.");
   }
   static async parseShading(shading, xref, res, pdfFunctionFactory, globalColorSpaceCache, localColorSpaceCache) {
     const dict = shading instanceof _base_stream_js__WEBPACK_IMPORTED_MODULE_2__.BaseStream ? shading.dict : shading;
@@ -40224,7 +40224,7 @@ class Pattern {
       if (ex instanceof _core_utils_js__WEBPACK_IMPORTED_MODULE_1__.MissingDataException) {
         throw ex;
       }
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(ex);
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(ex);
       return new DummyShading();
     }
   }
@@ -40232,7 +40232,7 @@ class Pattern {
 class BaseShading {
   static SMALL_NUMBER = 1e-6;
   getIR() {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable("Abstract method `getIR` called.");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `getIR` called.");
   }
 }
 class RadialAxialShading extends BaseShading {
@@ -40258,7 +40258,7 @@ class RadialAxialShading extends BaseShading {
     const step = (t1 - t0) / NUMBER_OF_SAMPLES;
     const colorStops = this.colorStops = [];
     if (t0 >= t1 || step <= 0) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.info("Bad shading domain.");
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.info)("Bad shading domain.");
       return;
     }
     const {
@@ -40353,7 +40353,7 @@ class RadialAxialShading extends BaseShading {
       r1 = coordsArr[5];
       type = "radial";
     } else {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable(`getPattern type unknown: ${shadingType}`);
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)(`getPattern type unknown: ${shadingType}`);
     }
     return ["RadialAxial", type, this.bbox, this.colorStops, p0, p1, r0, r1];
   }
@@ -40676,7 +40676,7 @@ class MeshShading extends BaseShading {
         patchMesh = true;
         break;
       default:
-        _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable("Unsupported mesh type.");
+        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Unsupported mesh type.");
         break;
     }
     if (patchMesh) {
@@ -40991,7 +40991,7 @@ class MeshShading extends BaseShading {
   }
   _buildFigureFromPatch(index) {
     const figure = this.figures[index];
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.assert(figure.type === _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.MeshFigureType.PATCH, "Unexpected patch mesh figure");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.assert)(figure.type === _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.MeshFigureType.PATCH, "Unexpected patch mesh figure");
     const coords = this.coords,
       colors = this.colors;
     const pi = figure.coords;
@@ -41299,7 +41299,7 @@ class ChunkedStreamManager {
   #abortReason = null;
   #requestId = 0;
   #chunksNeededByRequest = new Map();
-  #loadedStreamCapability = util.createPromiseCapability();
+  #loadedStreamCapability = (0,util.createPromiseCapability)();
   _promisesByRequest = new Map();
   _requestsByChunk = new Map();
   constructor(pdfStream, args) {
@@ -41359,7 +41359,7 @@ class ChunkedStreamManager {
     }
     const requestId = this.#requestId++;
     this.#chunksNeededByRequest.set(requestId, chunksNeeded);
-    const capability = util.createPromiseCapability();
+    const capability = (0,util.createPromiseCapability)();
     this._promisesByRequest.set(requestId, capability);
     const chunksToRequest = [];
     for (const chunk of chunksNeeded) {
@@ -41496,7 +41496,7 @@ class ChunkedStreamManager {
     return Math.floor((end - 1) / this.chunkSize) + 1;
   }
   abort(reason) {
-    util.assert(reason instanceof Error, "abort must have a valid reason");
+    (0,util.assert)(reason instanceof Error, "abort must have a valid reason");
     this.#abortReason = reason;
     this.pdfStream?.cancelAllRequests(reason);
     for (const capability of this._promisesByRequest.values()) {
@@ -41527,7 +41527,7 @@ class ImageResizer {
     this.#isImageDecoderSupported = isImageDecoderSupported;
   }
   static get canUseImageDecoder() {
-    return util.shadow(this, "canUseImageDecoder", ImageDecoder.isTypeSupported("image/bmp"));
+    return (0,util.shadow)(this, "canUseImageDecoder", ImageDecoder.isTypeSupported("image/bmp"));
   }
   needsToBeResized(width, height) {
     if (this.#maxArea === null) {
@@ -41565,7 +41565,7 @@ class ImageResizer {
     this.#goodSquareLength = this._guessMax(this.#goodSquareLength, MAX_DIM, MAX_ERROR, 0);
     const maxArea = this.#goodSquareLength ** 2;
     this._hasMaxArea = true;
-    util.shadow(this, "MAX_AREA", maxArea);
+    (0,util.shadow)(this, "MAX_AREA", maxArea);
     return area > maxArea;
   }
   getReducePower(width, height, maxArea = Infinity) {
@@ -41587,11 +41587,11 @@ class ImageResizer {
     return this.getReducePower(width, height, 2 ** 30 / (componentsCount * 4));
   }
   static get MAX_DIM() {
-    return util.shadow(this, "MAX_DIM", this._guessMax(MIN_IMAGE_DIM, MAX_IMAGE_DIM, 0, 1));
+    return (0,util.shadow)(this, "MAX_DIM", this._guessMax(MIN_IMAGE_DIM, MAX_IMAGE_DIM, 0, 1));
   }
   static get MAX_AREA() {
     this._hasMaxArea = true;
-    return util.shadow(this, "MAX_AREA", this._guessMax(this.#goodSquareLength, this.MAX_DIM, MAX_ERROR, 0) ** 2);
+    return (0,util.shadow)(this, "MAX_AREA", this._guessMax(this.#goodSquareLength, this.MAX_DIM, MAX_ERROR, 0) ** 2);
   }
   get MAX_DIM() {
     return ImageResizer.MAX_DIM;
@@ -41644,7 +41644,7 @@ class ImageResizer {
         transfer: [data.buffer]
       });
       imagePromise = decoder.decode().catch(reason => {
-        util.warn(`BMP image decoding failed: ${reason}`);
+        (0,util.warn)(`BMP image decoding failed: ${reason}`);
         return createImageBitmap(new Blob([this._encodeBMP(imgData, isMask).buffer], {
           type: "image/bmp"
         }));
@@ -41902,11 +41902,11 @@ var core_document = __webpack_require__(2689);
 
 function parseDocBaseUrl(url) {
   if (url) {
-    const absoluteUrl = util.createValidAbsoluteUrl(url);
+    const absoluteUrl = (0,util.createValidAbsoluteUrl)(url);
     if (absoluteUrl) {
       return absoluteUrl.href;
     }
-    util.warn(`Invalid absolute docBaseUrl: "${url}".`);
+    (0,util.warn)(`Invalid absolute docBaseUrl: "${url}".`);
   }
   return null;
 }
@@ -41959,7 +41959,7 @@ class BasePdfManager {
           await this.cleanup();
           throw new core_utils.XRefParseException();
         }
-        util.warn(`Cannot load XFA data: "${reason}".`);
+        (0,util.warn)(`Cannot load XFA data: "${reason}".`);
       }
     }
     await this.ensureDoc("checkFirstPage", [recoveryMode]);
@@ -41972,16 +41972,16 @@ class BasePdfManager {
     return this.pdfDocument.cleanup(manuallyTriggered);
   }
   async ensure(obj, prop, args) {
-    util.unreachable("Abstract method `ensure` called");
+    (0,util.unreachable)("Abstract method `ensure` called");
   }
   requestRange(begin, end) {
-    util.unreachable("Abstract method `requestRange` called");
+    (0,util.unreachable)("Abstract method `requestRange` called");
   }
   requestLoadedStream(noFetch = false) {
-    util.unreachable("Abstract method `requestLoadedStream` called");
+    (0,util.unreachable)("Abstract method `requestLoadedStream` called");
   }
   sendProgressiveData(chunk) {
-    util.unreachable("Abstract method `sendProgressiveData` called");
+    (0,util.unreachable)("Abstract method `sendProgressiveData` called");
   }
   updatePassword(password) {
     this._password = password;
@@ -42205,9 +42205,9 @@ class Dict {
   static get empty() {
     const emptyDict = new Dict(null);
     emptyDict.set = (key, value) => {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable("Should not call `set` on the empty dictionary.");
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Should not call `set` on the empty dictionary.");
     };
-    return _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow(this, "empty", emptyDict);
+    return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow)(this, "empty", emptyDict);
   }
   static merge({
     xref,
@@ -42437,10 +42437,10 @@ function soundStreamToWav(stream, samples) {
   }
   const wav = new Uint8Array(WAV_HEADER_SIZE + dataLength);
   const view = new DataView(wav.buffer);
-  wav.set(_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.stringToBytes("RIFF"), 0);
+  wav.set((0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.stringToBytes)("RIFF"), 0);
   view.setUint32(4, WAV_HEADER_SIZE - 8 + dataLength, true);
-  wav.set(_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.stringToBytes("WAVE"), 8);
-  wav.set(_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.stringToBytes("fmt "), 12);
+  wav.set((0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.stringToBytes)("WAVE"), 8);
+  wav.set((0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.stringToBytes)("fmt "), 12);
   view.setUint32(16, 16, true);
   view.setUint16(20, 1, true);
   view.setUint16(22, channels, true);
@@ -42448,7 +42448,7 @@ function soundStreamToWav(stream, samples) {
   view.setUint32(28, sampleRate * blockAlign, true);
   view.setUint16(32, blockAlign, true);
   view.setUint16(34, bitsPerSample, true);
-  wav.set(_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.stringToBytes("data"), 36);
+  wav.set((0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.stringToBytes)("data"), 36);
   view.setUint32(40, dataLength, true);
   if (bitsPerSample === 16) {
     const signed = encoding === "Signed";
@@ -43550,7 +43550,7 @@ class Stream extends _base_stream_js__WEBPACK_IMPORTED_MODULE_0__.BaseStream {
 }
 class StringStream extends Stream {
   constructor(str, dict = null) {
-    super(_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.stringToBytes(str), NaN, NaN, dict);
+    super((0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.stringToBytes)(str), NaN, NaN, dict);
   }
 }
 class NullStream extends Stream {
@@ -43622,11 +43622,11 @@ function stringToPDFString(str, keepEscapeSequence = false) {
         const decoder = PDFStringTextDecoders[encoding] ??= new TextDecoder(encoding, {
           fatal: true
         });
-        const buffer = _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.stringToBytes(str);
+        const buffer = (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.stringToBytes)(str);
         const decoded = decoder.decode(buffer);
         return keepEscapeSequence || !decoded.includes("\x1b") ? decoded : decoded.replaceAll(/\x1b[^\x1b]*(?:\x1b|$)/g, "");
       } catch (ex) {
-        _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`stringToPDFString: "${ex}".`);
+        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`stringToPDFString: "${ex}".`);
       }
     }
   }
@@ -43780,7 +43780,7 @@ class StructTreeRoot {
           return;
         }
         if (level > MAX_DEPTH) {
-          _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("StructTree MAX_DEPTH reached.");
+          (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("StructTree MAX_DEPTH reached.");
           return;
         }
         visited.add(dict);
@@ -43834,7 +43834,7 @@ class StructTreeRoot {
     newAnnotationsByPage
   }) {
     if (!(catalogRef instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Ref)) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("Cannot save the struct tree: no catalog reference.");
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("Cannot save the struct tree: no catalog reference.");
       return false;
     }
     let nextKey = 0;
@@ -43844,7 +43844,7 @@ class StructTreeRoot {
         ref: pageRef
       } = await pdfManager.getPage(pageIndex);
       if (!(pageRef instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Ref)) {
-        _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`Cannot save the struct tree: page ${pageIndex} has no ref.`);
+        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`Cannot save the struct tree: page ${pageIndex} has no ref.`);
         hasNothingToUpdate = true;
         break;
       }
@@ -43911,22 +43911,22 @@ class StructTreeRoot {
     newAnnotationsByPage
   }) {
     if (!this.ref) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("Cannot update the struct tree: no root reference.");
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("Cannot update the struct tree: no root reference.");
       return false;
     }
     let nextKey = this.dict.get("ParentTreeNextKey");
     if (!Number.isInteger(nextKey) || nextKey < 0) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("Cannot update the struct tree: invalid next key.");
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("Cannot update the struct tree: invalid next key.");
       return false;
     }
     const parentTree = this.dict.get("ParentTree");
     if (!(parentTree instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Dict)) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("Cannot update the struct tree: ParentTree isn't a dict.");
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("Cannot update the struct tree: ParentTree isn't a dict.");
       return false;
     }
     const nums = parentTree.get("Nums");
     if (!Array.isArray(nums)) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("Cannot update the struct tree: nums isn't an array.");
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("Cannot update the struct tree: nums isn't an array.");
       return false;
     }
     const numberTree = new _name_number_tree_js__WEBPACK_IMPORTED_MODULE_6__.NumberTree(parentTree, this.xref);
@@ -43939,7 +43939,7 @@ class StructTreeRoot {
       }
       const id = pageDict.get("StructParents");
       if (!Number.isInteger(id) || !Array.isArray(numberTree.get(id))) {
-        _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`Cannot save the struct tree: page ${pageIndex} has a wrong id.`);
+        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`Cannot save the struct tree: page ${pageIndex} has a wrong id.`);
         return false;
       }
     }
@@ -44275,7 +44275,7 @@ class StructElementNode {
       if (!(fileStream instanceof _base_stream_js__WEBPACK_IMPORTED_MODULE_4__.BaseStream) || !_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isDict(fileStream.dict, "EmbeddedFile") || !_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(fileStream.dict.get("Subtype"), "application/mathml+xml")) {
         continue;
       }
-      return _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.stringToUTF8String(fileStream.getString());
+      return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.stringToUTF8String)(fileStream.getString());
     }
     for (const attributes of this.attributes) {
       if (_primitives_js__WEBPACK_IMPORTED_MODULE_1__.isName(attributes.get("O"), "MSFT_Office")) {
@@ -44328,7 +44328,7 @@ class StructElementNode {
       }
     }
     this.#collectAttributes(this.dict.getRaw("A"), attributes);
-    return _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow(this, "attributes", attributes);
+    return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow)(this, "attributes", attributes);
   }
   get tableAttributes() {
     const {
@@ -44512,7 +44512,7 @@ class StructTreePage {
       return;
     }
     if (level > MAX_DEPTH) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("StructTree MAX_DEPTH reached.");
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("StructTree MAX_DEPTH reached.");
       return;
     }
     const xobjs = resources.get("XObject");
@@ -44538,7 +44538,7 @@ class StructTreePage {
         if (ex instanceof _core_utils_js__WEBPACK_IMPORTED_MODULE_2__.MissingDataException) {
           throw ex;
         }
-        _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`StructTree: ignoring XObject ${ref}: "${ex}".`);
+        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`StructTree: ignoring XObject ${ref}: "${ex}".`);
       }
     }
   }
@@ -44592,7 +44592,7 @@ class StructTreePage {
   }
   addNode(dict, map, level = 0, mustHavePageContent = false) {
     if (level > MAX_DEPTH) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("StructTree MAX_DEPTH reached.");
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("StructTree MAX_DEPTH reached.");
       return null;
     }
     if (!(dict instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Dict)) {
@@ -44687,7 +44687,7 @@ class StructTreePage {
     const formStructParents = this.#formStructParents;
     function nodeToSerializable(node, parent, level = 0) {
       if (level > MAX_DEPTH) {
-        _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn("StructTree too deep to be fully serialized.");
+        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)("StructTree too deep to be fully serialized.");
         return;
       }
       const obj = Object.create(null);
@@ -44720,7 +44720,7 @@ class StructTreePage {
           if (ex instanceof _core_utils_js__WEBPACK_IMPORTED_MODULE_2__.MissingDataException) {
             throw ex;
           }
-          _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`Ignoring mathML: "${ex}".`);
+          (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`Ignoring mathML: "${ex}".`);
         }
       }
       let bbox = null,
@@ -45372,7 +45372,7 @@ function createLayoutTable(tags, length) {
   table.setInt16(count);
   let featureOffset = 2 + 6 * count;
   for (const lookup of lookups) {
-    table.setArray(util.stringToBytes(tags[lookup]));
+    table.setArray((0,util.stringToBytes)(tags[lookup]));
     table.setInt16(featureOffset);
     featureOffset += 6;
   }
@@ -48183,7 +48183,7 @@ class TextExtraction {
     if (/^\p{Cf}+$/u.test(text)) {
       return FORMAT_ONLY_ACTUAL_TEXT;
     }
-    return new ActualText(enableNormalization ? util.normalizeUnicode(text) : text, level, !!this.#intersector, state, text && this.fonts ? new TextRuns(run => this.#prepareRun(run), this) : null);
+    return new ActualText(enableNormalization ? (0,util.normalizeUnicode)(text) : text, level, !!this.#intersector, state, text && this.fonts ? new TextRuns(run => this.#prepareRun(run), this) : null);
   }
   #prepareRun(run, intersector = null) {
     if (!run.glyphs) {
@@ -48393,7 +48393,7 @@ class IdentityToUnicodeMap {
     return Number.isInteger(v) && v >= this.firstChar && v <= this.lastChar ? v : -1;
   }
   amend(map) {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable("Should not call amend()");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Should not call amend()");
   }
 }
 
@@ -48585,8 +48585,8 @@ const fontSpecificGlyphsUnicodeForText = new Map();
 function getGlyphsUnicodeForText(fontName) {
   if (!glyphsUnicodeForText) {
     glyphsUnicodeForText = Object.create((0,_glyphlist_js__WEBPACK_IMPORTED_MODULE_0__.getGlyphsUnicode)());
-    _glyphlist_js__WEBPACK_IMPORTED_MODULE_0__.addAMSGlyphsUnicode(glyphsUnicodeForText);
-    _glyphlist_js__WEBPACK_IMPORTED_MODULE_0__.addGlyphsUnicodeSequences(glyphsUnicodeForText);
+    (0,_glyphlist_js__WEBPACK_IMPORTED_MODULE_0__.addAMSGlyphsUnicode)(glyphsUnicodeForText);
+    (0,_glyphlist_js__WEBPACK_IMPORTED_MODULE_0__.addGlyphsUnicodeSequences)(glyphsUnicodeForText);
     Object.assign(glyphsUnicodeForText, StandardGlyphsUnicode);
   }
   if (fontName) {
@@ -48716,7 +48716,7 @@ class WasmImage {
   static #instances = new Set();
   #modulePromises = new WeakMap();
   static get instance() {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable("Abstract getter `instance` accessed");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract getter `instance` accessed");
   }
   static cleanup(context) {
     for (const instance of WasmImage.#instances) {
@@ -48741,7 +48741,7 @@ class WasmImage {
       const {
         promise,
         resolve
-      } = _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.createPromiseCapability();
+      } = (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.createPromiseCapability)();
       return Promise.race([promise, loadDecoder().then(({
         default: createDecoder
       }) => createDecoder({
@@ -48751,7 +48751,7 @@ class WasmImage {
     });
   }
   async decode(context, bytes, _params) {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable("Abstract method `decode` called");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `decode` called");
   }
 }
 
@@ -48853,7 +48853,7 @@ class WasmLoader {
         init(imports => new WebAssembly.Instance(module, imports).exports);
         return true;
       } catch (ex) {
-        _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn(`WasmLoader - "${filename}": "${ex}".`);
+        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn)(`WasmLoader - "${filename}": "${ex}".`);
       }
     }
     if (wasmUrl) {
@@ -48864,7 +48864,7 @@ class WasmLoader {
         init(instantiate);
         return true;
       } catch (ex) {
-        _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn(`WasmLoader - "${noWasmFilename}": "${ex}".`);
+        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn)(`WasmLoader - "${noWasmFilename}": "${ex}".`);
       }
     }
     return false;
@@ -48913,7 +48913,7 @@ function isWhitespaceString(s) {
 }
 class XMLParserBase {
   static get _entityRegex() {
-    return _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.shadow(this, "_entityRegex", /&(?:#x([^;&]+)|#([^;&]+)|([^;&]+));/g);
+    return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.shadow)(this, "_entityRegex", /&(?:#x([^;&]+)|#([^;&]+)|([^;&]+));/g);
   }
   _resolveEntities(s) {
     return s.replaceAll(XMLParserBase._entityRegex, (all, hex, dec, entity) => {
@@ -50734,7 +50734,7 @@ class MessageHandler {
   }
   sendWithPromise(actionName, data, transfers) {
     const callbackId = this.#callbackId++,
-      capability = util.createPromiseCapability();
+      capability = (0,util.createPromiseCapability)();
     this.#callbackCapabilities.set(callbackId, capability);
     try {
       this.#comObj.postMessage({
@@ -50756,7 +50756,7 @@ class MessageHandler {
       comObj = this.#comObj;
     return new ReadableStream({
       start: controller => {
-        const startCapability = util.createPromiseCapability();
+        const startCapability = (0,util.createPromiseCapability)();
         this.#streamControllers.set(streamId, {
           controller,
           startCall: startCapability,
@@ -50775,7 +50775,7 @@ class MessageHandler {
         return startCapability.promise;
       },
       pull: controller => {
-        const pullCapability = util.createPromiseCapability();
+        const pullCapability = (0,util.createPromiseCapability)();
         this.#streamControllers.get(streamId).pullCall = pullCapability;
         comObj.postMessage({
           sourceName,
@@ -50787,8 +50787,8 @@ class MessageHandler {
         return pullCapability.promise;
       },
       cancel: reason => {
-        util.assert(reason instanceof Error, "cancel must have a valid reason");
-        const cancelCapability = util.createPromiseCapability();
+        (0,util.assert)(reason instanceof Error, "cancel must have a valid reason");
+        const cancelCapability = (0,util.createPromiseCapability)();
         this.#streamControllers.get(streamId).cancelCall = cancelCapability;
         this.#streamControllers.get(streamId).isClosed = true;
         comObj.postMessage({
@@ -50817,7 +50817,7 @@ class MessageHandler {
         const lastDesiredSize = this.desiredSize;
         this.desiredSize -= size;
         if (lastDesiredSize > 0 && this.desiredSize <= 0) {
-          this.sinkCapability = util.createPromiseCapability();
+          this.sinkCapability = (0,util.createPromiseCapability)();
           this.ready = this.sinkCapability.promise;
         }
         comObj.postMessage({
@@ -50854,7 +50854,7 @@ class MessageHandler {
           reason: wrapReason(reason)
         });
       },
-      sinkCapability: util.createPromiseCapability(),
+      sinkCapability: (0,util.createPromiseCapability)(),
       onPull: null,
       onCancel: null,
       isCancelled: false,
@@ -50938,14 +50938,14 @@ class MessageHandler {
         });
         break;
       case StreamKind.ENQUEUE:
-        util.assert(streamController, "enqueue should have stream controller");
+        (0,util.assert)(streamController, "enqueue should have stream controller");
         if (streamController.isClosed) {
           break;
         }
         streamController.controller.enqueue(data.chunk);
         break;
       case StreamKind.CLOSE:
-        util.assert(streamController, "close should have stream controller");
+        (0,util.assert)(streamController, "close should have stream controller");
         if (streamController.isClosed) {
           break;
         }
@@ -50954,7 +50954,7 @@ class MessageHandler {
         this.#deleteStreamController(streamController, streamId);
         break;
       case StreamKind.ERROR:
-        util.assert(streamController, "error should have stream controller");
+        (0,util.assert)(streamController, "error should have stream controller");
         streamController.controller.error(wrapReason(data.reason));
         this.#deleteStreamController(streamController, streamId);
         break;
@@ -51027,7 +51027,7 @@ class BasePDFStream {
     return this._fullReader?._loaded ?? 0;
   }
   getFullReader() {
-    util.assert(!this._fullReader, "BasePDFStream.getFullReader can only be called once.");
+    (0,util.assert)(!this._fullReader, "BasePDFStream.getFullReader can only be called once.");
     return this._fullReader = new this.#PDFStreamReader(this);
   }
   getRangeReader(begin, end) {
@@ -51049,7 +51049,7 @@ class BasePDFStreamReader {
   onProgress = null;
   _contentLength = 0;
   _filename = null;
-  _headersCapability = util.createPromiseCapability();
+  _headersCapability = (0,util.createPromiseCapability)();
   _isRangeSupported = false;
   _isStreamingSupported = false;
   _loaded = 0;
@@ -51079,10 +51079,10 @@ class BasePDFStreamReader {
     return this._isStreamingSupported;
   }
   async read() {
-    util.unreachable("Abstract method `read` called");
+    (0,util.unreachable)("Abstract method `read` called");
   }
   cancel(reason) {
-    util.unreachable("Abstract method `cancel` called");
+    (0,util.unreachable)("Abstract method `cancel` called");
   }
 }
 class BasePDFStreamRangeReader {
@@ -51091,10 +51091,10 @@ class BasePDFStreamRangeReader {
     this._stream = stream;
   }
   async read() {
-    util.unreachable("Abstract method `read` called");
+    (0,util.unreachable)("Abstract method `read` called");
   }
   cancel(reason) {
-    util.unreachable("Abstract method `cancel` called");
+    (0,util.unreachable)("Abstract method `cancel` called");
   }
 }
 
@@ -51186,7 +51186,7 @@ var struct_tree = __webpack_require__(8802);
 
 
 class WorkerTask {
-  #capability = util.createPromiseCapability();
+  #capability = (0,util.createPromiseCapability)();
   terminated = false;
   constructor(name) {
     this.name = name;
@@ -51214,7 +51214,7 @@ class WorkerMessageHandler {
   }
   static setup(handler, port) {
     handler.on("configure", data => {
-      util.setVerbosityLevel(data.verbosity);
+      (0,util.setVerbosityLevel)(data.verbosity);
     });
     handler.on("GetDocRequest", data => this.createDocumentHandler(data, port));
   }
@@ -51227,7 +51227,7 @@ class WorkerMessageHandler {
       docId,
       apiVersion
     } = docParams;
-    const workerVersion = "7.0.545";
+    const workerVersion = "7.0.560";
     if (apiVersion !== workerVersion) {
       throw new Error(`The API version "${apiVersion}" does not match the Worker version "${workerVersion}".`);
     }
@@ -51305,7 +51305,7 @@ class WorkerMessageHandler {
         promise,
         resolve,
         reject
-      } = util.createPromiseCapability();
+      } = (0,util.createPromiseCapability)();
       let newPdfManager,
         cachedChunks = [];
       cancelXHRs = reason => pdfStream.cancelAllRequests(reason);
@@ -51579,7 +51579,7 @@ class WorkerMessageHandler {
       intent
     }) {
       if (!pageInfos) {
-        util.warn("extractPages: nothing to extract.");
+        (0,util.warn)("extractPages: nothing to extract.");
         return null;
       }
       if (!Array.isArray(pageInfos)) {
@@ -51616,7 +51616,7 @@ class WorkerMessageHandler {
                   continue;
                 } else {
                   isValid = false;
-                  util.warn("extractPages: XRefParseException.");
+                  (0,util.warn)("extractPages: XRefParseException.");
                 }
               } else if (e instanceof util.PasswordException) {
                 try {
@@ -51624,11 +51624,11 @@ class WorkerMessageHandler {
                   manager.updatePassword(password);
                 } catch {
                   isValid = false;
-                  util.warn("extractPages: invalid password.");
+                  (0,util.warn)("extractPages: invalid password.");
                 }
               } else {
                 isValid = false;
-                util.warn("extractPages: invalid document.");
+                (0,util.warn)("extractPages: invalid document.");
               }
               if (!isValid) {
                 break;
@@ -51639,13 +51639,13 @@ class WorkerMessageHandler {
             pageInfo.document = null;
           } else if (await manager.ensureDoc("hasOnlyXfa")) {
             pageInfo.document = null;
-            util.warn("extractPages does not support pure XFA documents.");
+            (0,util.warn)("extractPages does not support pure XFA documents.");
           } else {
             pageInfo.document = manager.pdfDocument;
           }
         } else {
           pageInfo.document = null;
-          util.warn("extractPages: invalid document.");
+          (0,util.warn)("extractPages: invalid document.");
         }
       }
       let task;
@@ -51670,7 +51670,7 @@ class WorkerMessageHandler {
           task
         });
       } catch (reason) {
-        util.warn(`extractPages: "${reason}".`);
+        (0,util.warn)(`extractPages: "${reason}".`);
         return null;
       } finally {
         if (task) {
@@ -51767,7 +51767,7 @@ class WorkerMessageHandler {
               pageRef: page.ref
             };
           } catch (reason) {
-            util.warn(`flattenDocument - ignoring page ${pageIndex}: "${reason}".`);
+            (0,util.warn)(`flattenDocument - ignoring page ${pageIndex}: "${reason}".`);
             return {
               hadWidgets: true,
               hasWidgets: true
@@ -51837,7 +51837,7 @@ class WorkerMessageHandler {
         }
         return changes;
       } catch (reason) {
-        util.warn(`generateAppearances: "${reason}".`);
+        (0,util.warn)(`generateAppearances: "${reason}".`);
         return null;
       }
     }
@@ -51948,7 +51948,7 @@ class WorkerMessageHandler {
           xfaDatasetsRef = xref.getNewTemporaryRef();
         }
       } else if (xfa) {
-        util.warn("Unsupported XFA type.");
+        (0,util.warn)("Unsupported XFA type.");
       }
       let newXrefInfo = Object.create(null);
       if (xref.trailer) {

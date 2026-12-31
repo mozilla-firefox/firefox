@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.545
- * pdfjsBuild = bfede9ba0
+ * pdfjsVersion = 7.0.560
+ * pdfjsBuild = ba31bdb14
  */
 export const __webpack_esm_ids__ = ["flatten"],
 __webpack_esm_modules__ = {
@@ -88,7 +88,7 @@ class PageAnnotationFlattener {
     try {
       return await this.#changesXref.fetchIfRefAsync(obj);
     } catch (ex) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`flattenAnnotations - cannot fetch "${obj}": "${ex}".`);
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`flattenAnnotations - cannot fetch "${obj}": "${ex}".`);
       return null;
     }
   }
@@ -147,7 +147,7 @@ class PageAnnotationFlattener {
         subtype = dict.get("Subtype");
         flags = dict.get("F");
       } catch (ex) {
-        _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`flattenAnnotations - ignoring annotation: "${ex}".`);
+        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`flattenAnnotations - ignoring annotation: "${ex}".`);
         kept.push({
           annotation
         });
@@ -179,7 +179,7 @@ class PageAnnotationFlattener {
             isModified
           });
         } catch (ex) {
-          _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`flattenAnnotations - cannot get the appearance: "${ex}".`);
+          (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`flattenAnnotations - cannot get the appearance: "${ex}".`);
         }
       }
       if (subtype instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_2__.Name && INTERACTIVE_ANNOTATION_TYPES.has(subtype.name)) {
@@ -303,7 +303,7 @@ class PageAnnotationFlattener {
       unbalanced = getUnbalancedOperators(contentStream, xref);
       resources = await this.#getResources(contentStream.dict);
     } catch (ex) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`flattenAnnotations - cannot parse the page content: "${ex}".`);
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`flattenAnnotations - cannot parse the page content: "${ex}".`);
       return false;
     }
     const {
@@ -350,7 +350,7 @@ class PageAnnotationFlattener {
         try {
           oldDict = resources.get(key);
         } catch (ex) {
-          _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`flattenAnnotations - cannot get the resources: "${ex}".`);
+          (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`flattenAnnotations - cannot get the resources: "${ex}".`);
         }
         dict = oldDict instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_2__.Dict ? oldDict.clone() : new _primitives_js__WEBPACK_IMPORTED_MODULE_2__.Dict(xref);
         newResources.set(key, dict);
@@ -614,7 +614,7 @@ function removeUnmatchedRestores(stream, count, xref) {
     }
     return count === 0 ? data : null;
   } catch (ex) {
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`flattenAnnotations - cannot remove the unmatched restores: "${ex}".`);
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`flattenAnnotations - cannot remove the unmatched restores: "${ex}".`);
     return null;
   }
 }
@@ -869,7 +869,7 @@ class StructTreeFlattener {
     try {
       this.#entries = numberTree.getAll(true);
     } catch (ex) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`StructTreeFlattener: cannot read the parent tree: "${ex}".`);
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`StructTreeFlattener: cannot read the parent tree: "${ex}".`);
       this.#numberTree = numberTree;
       return;
     }
@@ -897,7 +897,7 @@ class StructTreeFlattener {
         xref
       }) : null;
     } catch (ex) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`StructTreeFlattener: "${ex}".`);
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`StructTreeFlattener: "${ex}".`);
       return null;
     }
   }
@@ -922,7 +922,7 @@ class StructTreeFlattener {
         type: this.#entries && type instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_2__.Name ? type.name : null
       };
     } catch (ex) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`StructTreeFlattener.getTag: "${ex}".`);
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`StructTreeFlattener.getTag: "${ex}".`);
       return null;
     }
   }
@@ -960,7 +960,7 @@ class StructTreeFlattener {
           this.#isModified = true;
         }
       } catch (ex) {
-        _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`StructTreeFlattener.update: "${ex}".`);
+        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`StructTreeFlattener.update: "${ex}".`);
       }
     }
   }
@@ -1001,7 +1001,7 @@ class StructTreeFlattener {
       try {
         obj = this.#fetch(kid);
       } catch (ex) {
-        _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`StructTreeFlattener: cannot read a structure kid: "${ex}".`);
+        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`StructTreeFlattener: cannot read a structure kid: "${ex}".`);
       }
       const objRef = obj instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_2__.Dict && _primitives_js__WEBPACK_IMPORTED_MODULE_2__.isName(obj.get("Type"), "OBJR") ? obj.getRaw("Obj") : null;
       if (objRef instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_2__.Ref && annotation instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_2__.Ref && _primitives_js__WEBPACK_IMPORTED_MODULE_2__.isRefsEqual(objRef, annotation)) {

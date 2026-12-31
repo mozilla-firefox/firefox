@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.545
- * pdfjsBuild = bfede9ba0
+ * pdfjsVersion = 7.0.560
+ * pdfjsBuild = ba31bdb14
  */
 export const __webpack_esm_ids__ = ["xfa"],
 __webpack_esm_modules__ = {
@@ -3299,7 +3299,7 @@ class PageArea extends xfa_object.XFAObject {
         };
       }
     } else {
-      util.warn("XFA - No medium specified in pageArea: please file a bug.");
+      (0,util.warn)("XFA - No medium specified in pageArea: please file a bug.");
     }
     this[symbol_utils.$childrenToHTML]({
       filter: new Set(["area", "draw", "field", "subform"]),
@@ -3986,7 +3986,7 @@ class Subform extends xfa_object.XFAObject {
       return utils.HTMLResult.EMPTY;
     }
     if (this.breakBefore.children.length > 1 || this.breakAfter.children.length > 1) {
-      util.warn("XFA - Several breakBefore or breakAfter in subforms: please file a bug.");
+      (0,util.warn)("XFA - Several breakBefore or breakAfter in subforms: please file a bug.");
     }
     if (this.breakBefore.children.length >= 1) {
       const breakBefore = this.breakBefore.children[0];
@@ -4229,10 +4229,10 @@ class Template extends xfa_object.XFAObject {
   }
   [symbol_utils.$finalize]() {
     if (this.subform.children.length === 0) {
-      util.warn("XFA - No subforms in template node.");
+      (0,util.warn)("XFA - No subforms in template node.");
     }
     if (this.subform.children.length >= 2) {
-      util.warn("XFA - Several subforms in template node: please file a bug.");
+      (0,util.warn)("XFA - Several subforms in template node: please file a bug.");
     }
     this[symbol_utils.$tabIndex] = DEFAULT_TAB_INDEX;
   }
@@ -4314,7 +4314,7 @@ class Template extends xfa_object.XFAObject {
       if (!hasSomething) {
         mainHtml.children.pop();
         if (++hasSomethingCounter === MAX_EMPTY_PAGES) {
-          util.warn("XFA - Something goes wrong: please file a bug.");
+          (0,util.warn)("XFA - Something goes wrong: please file a bug.");
           return mainHtml;
         }
       } else {
@@ -4461,7 +4461,7 @@ class Text extends xfa_object.ContentObject {
       this[symbol_utils.$content] = child;
       return true;
     }
-    util.warn(`XFA - Invalid content in Text: ${child[symbol_utils.$nodeName]}.`);
+    (0,util.warn)(`XFA - Invalid content in Text: ${child[symbol_utils.$nodeName]}.`);
     return false;
   }
   [symbol_utils.$onText](str) {
@@ -5200,12 +5200,12 @@ class Binder {
         const value = data[symbol_utils.$getChildren]().map(child => child[symbol_utils.$content].trim()).join("\n");
         formNode[symbol_utils.$setValue](createText(value));
       } else if (this._isConsumeData()) {
-        util.warn(`XFA - Nodes haven't the same type.`);
+        (0,util.warn)(`XFA - Nodes haven't the same type.`);
       }
     } else if (!data[symbol_utils.$isDataValue]() || this._isMatchTemplate()) {
       this._bindElement(formNode, data);
     } else {
-      util.warn(`XFA - Nodes haven't the same type.`);
+      (0,util.warn)(`XFA - Nodes haven't the same type.`);
     }
   }
   _findDataByNameToConsume(name, isValue, dataNode, global) {
@@ -5258,31 +5258,31 @@ class Binder {
       }
       const nodes = som.searchNode(this.root, dataNode, ref, false, false);
       if (!nodes) {
-        util.warn(`XFA - Invalid reference: ${ref}.`);
+        (0,util.warn)(`XFA - Invalid reference: ${ref}.`);
         continue;
       }
       const [node] = nodes;
       if (!node[symbol_utils.$isDescendent](this.data)) {
-        util.warn(`XFA - Invalid node: must be a data node.`);
+        (0,util.warn)(`XFA - Invalid node: must be a data node.`);
         continue;
       }
       const targetNodes = som.searchNode(this.root, formNode, target, false, false);
       if (!targetNodes) {
-        util.warn(`XFA - Invalid target: ${target}.`);
+        (0,util.warn)(`XFA - Invalid target: ${target}.`);
         continue;
       }
       const [targetNode] = targetNodes;
       if (!targetNode[symbol_utils.$isDescendent](formNode)) {
-        util.warn(`XFA - Invalid target: must be a property or subproperty.`);
+        (0,util.warn)(`XFA - Invalid target: must be a property or subproperty.`);
         continue;
       }
       const targetParent = targetNode[symbol_utils.$getParent]();
       if (targetNode instanceof SetProperty || targetParent instanceof SetProperty) {
-        util.warn(`XFA - Invalid target: cannot be a setProperty or one of its properties.`);
+        (0,util.warn)(`XFA - Invalid target: cannot be a setProperty or one of its properties.`);
         continue;
       }
       if (targetNode instanceof BindItems || targetParent instanceof BindItems) {
-        util.warn(`XFA - Invalid target: cannot be a bindItems or one of its properties.`);
+        (0,util.warn)(`XFA - Invalid target: cannot be a bindItems or one of its properties.`);
         continue;
       }
       const content = node[symbol_utils.$text]();
@@ -5295,7 +5295,7 @@ class Binder {
         continue;
       }
       if (!Object.hasOwn(targetNode, symbol_utils.$content)) {
-        util.warn(`XFA - Invalid node to use in setProperty`);
+        (0,util.warn)(`XFA - Invalid node to use in setProperty`);
         continue;
       }
       targetNode[symbol_utils.$data] = node;
@@ -5331,32 +5331,32 @@ class Binder {
       }
       const nodes = som.searchNode(this.root, dataNode, ref, false, false);
       if (!nodes) {
-        util.warn(`XFA - Invalid reference: ${ref}.`);
+        (0,util.warn)(`XFA - Invalid reference: ${ref}.`);
         continue;
       }
       for (const node of nodes) {
         if (!node[symbol_utils.$isDescendent](this.datasets)) {
-          util.warn(`XFA - Invalid ref (${ref}): must be a datasets child.`);
+          (0,util.warn)(`XFA - Invalid ref (${ref}): must be a datasets child.`);
           continue;
         }
         const labelNodes = som.searchNode(this.root, node, labelRef, true, false);
         if (!labelNodes) {
-          util.warn(`XFA - Invalid label: ${labelRef}.`);
+          (0,util.warn)(`XFA - Invalid label: ${labelRef}.`);
           continue;
         }
         const [labelNode] = labelNodes;
         if (!labelNode[symbol_utils.$isDescendent](this.datasets)) {
-          util.warn(`XFA - Invalid label: must be a datasets child.`);
+          (0,util.warn)(`XFA - Invalid label: must be a datasets child.`);
           continue;
         }
         const valueNodes = som.searchNode(this.root, node, valueRef, true, false);
         if (!valueNodes) {
-          util.warn(`XFA - Invalid value: ${valueRef}.`);
+          (0,util.warn)(`XFA - Invalid value: ${valueRef}.`);
           continue;
         }
         const [valueNode] = valueNodes;
         if (!valueNode[symbol_utils.$isDescendent](this.datasets)) {
-          util.warn(`XFA - Invalid value: must be a datasets child.`);
+          (0,util.warn)(`XFA - Invalid value: must be a datasets child.`);
           continue;
         }
         const label = createText(labelNode[symbol_utils.$text]());
@@ -5483,7 +5483,7 @@ class Binder {
             break;
           case "dataRef":
             if (!child.bind.ref) {
-              util.warn(`XFA - ref is empty in node ${child[symbol_utils.$nodeName]}.`);
+              (0,util.warn)(`XFA - ref is empty in node ${child[symbol_utils.$nodeName]}.`);
               this._setAndBind(child, dataNode);
               continue;
             }
@@ -5936,7 +5936,7 @@ class EquateRange extends xfa_object.XFAObject {
       }
       ranges.push(range);
     }
-    return util.shadow(this, "unicodeRange", ranges);
+    return (0,util.shadow)(this, "unicodeRange", ranges);
   }
 }
 class Exclude extends xfa_object.ContentObject {
@@ -6379,7 +6379,7 @@ class Rename extends xfa_object.ContentObject {
   [symbol_utils.$finalize]() {
     this[symbol_utils.$content] = this[symbol_utils.$content].trim();
     if (this[symbol_utils.$content].toLowerCase().startsWith("xml") || /[\p{L}_][\p{L}\d._\p{M}-]*/u.test(this[symbol_utils.$content])) {
-      util.warn("XFA - Rename: invalid XFA name");
+      (0,util.warn)("XFA - Rename: invalid XFA name");
     }
   }
 }
@@ -7712,7 +7712,7 @@ class XFAFactory {
       this.dataHandler = new DataHandler(this.root, binder.getData());
       this.form[symbol_utils.$globalData].template = this.form;
     } catch (e) {
-      util.warn(`XFA - an error occurred during parsing and binding: ${e}`);
+      (0,util.warn)(`XFA - an error occurred during parsing and binding: ${e}`);
     }
   }
   isValid() {
@@ -7747,7 +7747,7 @@ class XFAFactory {
         return [0, 0, parseInt(width, 10), parseInt(height, 10)];
       });
     } catch (e) {
-      util.warn(`XFA - an error occurred during layout: ${e}`);
+      (0,util.warn)(`XFA - an error occurred during layout: ${e}`);
     }
   }
   getBoundingBox(pageIndex) {
@@ -7903,14 +7903,14 @@ class FontFinder {
     }
     if (maybe.length >= 1) {
       if (maybe.length !== 1 && mustWarn) {
-        _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`XFA - Too many choices to guess the correct font: ${fontName}`);
+        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`XFA - Too many choices to guess the correct font: ${fontName}`);
       }
       this.cache.set(fontName, maybe[0]);
       return maybe[0];
     }
     if (mustWarn && !this.warned.has(fontName)) {
       this.warned.add(fontName);
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn(`XFA - Cannot find the font: ${fontName}`);
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.warn)(`XFA - Cannot find the font: ${fontName}`);
     }
     return null;
   }
@@ -8503,7 +8503,7 @@ function toStyle(node, ...names) {
       if (newStyle) {
         Object.assign(style, newStyle);
       } else {
-        util.warn(`(DEBUG) - XFA - style for ${name} not implemented yet`);
+        (0,util.warn)(`(DEBUG) - XFA - style for ${name} not implemented yet`);
       }
     }
   }
@@ -8688,7 +8688,7 @@ function setFontFamily(xfaFont, node, fontFinder, style) {
   }
 }
 function fixURL(str) {
-  const absoluteUrl = util.createValidAbsoluteUrl(str, null, {
+  const absoluteUrl = (0,util.createValidAbsoluteUrl)(str, null, {
     addDefaultProtocol: true,
     tryConvertEncoding: true
   });
@@ -8919,7 +8919,7 @@ class Builder {
     if (prefixStack?.length > 0) {
       return prefixStack.at(-1);
     }
-    util.warn(`Unknown namespace prefix: ${prefix}.`);
+    (0,util.warn)(`Unknown namespace prefix: ${prefix}.`);
     return null;
   }
   clean(data) {
@@ -9024,7 +9024,7 @@ class XFAParserBase extends xml_parser.XMLParserBase {
         if (!namespace) {
           namespace = value;
         } else {
-          util.warn(`XFA - multiple namespace definition in <${tagName}>`);
+          (0,util.warn)(`XFA - multiple namespace definition in <${tagName}>`);
         }
       } else if (name.startsWith("xmlns:")) {
         const prefix = name.substring("xmlns:".length);
@@ -9146,7 +9146,7 @@ function parseExpression(expr, dotDotAllowed, noExpr = true) {
     if (char === "[") {
       match = expr.slice(pos).match(indexPattern);
       if (!match) {
-        _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn("XFA - Invalid index in SOM expression");
+        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn)("XFA - Invalid index in SOM expression");
         return null;
       }
       parsed.at(-1).index = parseIndex(match[0]);
@@ -9168,14 +9168,14 @@ function parseExpression(expr, dotDotAllowed, noExpr = true) {
         break;
       case "[":
         if (noExpr) {
-          _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn("XFA - SOM expression contains a FormCalc subexpression which is not supported for now.");
+          (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn)("XFA - SOM expression contains a FormCalc subexpression which is not supported for now.");
           return null;
         }
         operator = operators.dotBracket;
         break;
       case "(":
         if (noExpr) {
-          _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn("XFA - SOM expression contains a JavaScript subexpression which is not supported for now.");
+          (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn)("XFA - SOM expression contains a JavaScript subexpression which is not supported for now.");
           return null;
         }
         operator = operators.dotParen;
@@ -9315,7 +9315,7 @@ function createDataNode(root, container, expr) {
     if (index < children.length) {
       const child = children[index];
       if (!child.isXFAObject) {
-        _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn(`XFA - Cannot create a node.`);
+        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.warn)(`XFA - Cannot create a node.`);
         return null;
       }
       root = child;
@@ -9657,10 +9657,10 @@ function getBBox(data) {
 }
 class HTMLResult {
   static get FAILURE() {
-    return _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.shadow(this, "FAILURE", new HTMLResult(false, null, null, null));
+    return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.shadow)(this, "FAILURE", new HTMLResult(false, null, null, null));
   }
   static get EMPTY() {
-    return _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.shadow(this, "EMPTY", new HTMLResult(true, null, null, null));
+    return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_1__.shadow)(this, "EMPTY", new HTMLResult(true, null, null, null));
   }
   constructor(success, html, bbox, breakNode) {
     this.success = success;
@@ -9785,7 +9785,7 @@ class XFAObject {
     } else if (this.name) {
       id = ` (name: ${this.name} ${this.h.value})`;
     }
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn(`XFA - node "${this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]}"${id} has already enough "${name}"!`);
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn)(`XFA - node "${this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]}"${id} has already enough "${name}"!`);
     return false;
   }
   [_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$onChildCheck](child) {
@@ -9879,7 +9879,7 @@ class XFAObject {
         attributes.add(name);
       }
     }
-    return _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.shadow(this, _attributeNames, proto._attributes);
+    return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.shadow)(this, _attributeNames, proto._attributes);
   }
   [_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$isDescendent](parent) {
     let node = this;
@@ -10039,15 +10039,15 @@ class XFAObject {
       proto &&= proto[0];
     }
     if (!proto) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn(`XFA - Invalid prototype reference: ${ref}.`);
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn)(`XFA - Invalid prototype reference: ${ref}.`);
       return null;
     }
     if (proto[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName] !== this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn(`XFA - Incompatible prototype: ${proto[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]} !== ${this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]}.`);
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn)(`XFA - Incompatible prototype: ${proto[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]} !== ${this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]}.`);
       return null;
     }
     if (ancestors.has(proto)) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn(`XFA - Cycle detected in prototypes use.`);
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn)(`XFA - Cycle detected in prototypes use.`);
       return null;
     }
     ancestors.add(proto);
@@ -10061,7 +10061,7 @@ class XFAObject {
   }
   [_applyPrototype](proto, ids, ancestors) {
     if (ancestors.has(proto)) {
-      _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn(`XFA - Cycle detected in prototypes use.`);
+      (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn)(`XFA - Cycle detected in prototypes use.`);
       return;
     }
     if (!this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content] && proto[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content]) {
@@ -10125,7 +10125,7 @@ class XFAObject {
       try {
         clone[$symbol] = this[$symbol];
       } catch {
-        _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.shadow(clone, $symbol, this[$symbol]);
+        (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.shadow)(clone, $symbol, this[$symbol]);
       }
     }
     clone[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$uid] = `${clone[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]}${uid++}`;
@@ -10198,7 +10198,7 @@ class XFAObjectArray {
       this[_children].push(child);
       return true;
     }
-    _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn(`XFA - node "${child[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]}" accepts no more than ${this[_max]} children`);
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.warn)(`XFA - node "${child[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$nodeName]}" accepts no more than ${this[_max]} children`);
     return false;
   }
   isEmpty() {
@@ -10277,11 +10277,11 @@ class XmlObject extends XFAObject {
       buf.push(_core_utils_js__WEBPACK_IMPORTED_MODULE_3__.encodeToXmlString(this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content]));
       return;
     }
-    const utf8TagName = _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.utf8StringToString(tagName);
+    const utf8TagName = (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.utf8StringToString)(tagName);
     const prefix = this[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$namespaceId] === NS_DATASETS ? "xfa:" : "";
     buf.push(`<${prefix}${utf8TagName}`);
     for (const [name, value] of this[_attributes]) {
-      const utf8Name = _shared_util_js__WEBPACK_IMPORTED_MODULE_2__.utf8StringToString(name);
+      const utf8Name = (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_2__.utf8StringToString)(name);
       buf.push(` ${utf8Name}="${_core_utils_js__WEBPACK_IMPORTED_MODULE_3__.encodeToXmlString(value[_symbol_utils_js__WEBPACK_IMPORTED_MODULE_0__.$content])}"`);
     }
     if (this[_dataValue] !== null) {

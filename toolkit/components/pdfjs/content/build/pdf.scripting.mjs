@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.545
- * pdfjsBuild = bfede9ba0
+ * pdfjsVersion = 7.0.560
+ * pdfjsBuild = ba31bdb14
  */
 /******/ (() => { // webpackBootstrap
 /******/ 	"use strict";
@@ -3177,7 +3177,7 @@ class Util {
   }
   #createDateActions(cFormat) {
     const actions = [];
-    cFormat.replaceAll(/(d+)|(m+)|(y+)|(H+)|(M+)|(s+)/g, function (_, d, m, y, H, M, s) {
+    cFormat.replaceAll(/(d+)|(m+)|(y+)|([Hh]+)|(M+)|(s+)/g, function (_, d, m, y, H, M, s) {
       if (d) {
         actions.push((n, data) => {
           if (n >= 1 && n <= 31) {
@@ -3228,49 +3228,84 @@ class Util {
     });
     return actions;
   }
-  #tryToGuessDate(cFormat, cDate) {
-    const actions = (this.#dateActionsCache ??= new Map()).getOrInsertComputed(cFormat, this.#createDateActionsBound);
-    const number = /\d+/g;
-    let i = 0;
-    let array;
-    const data = {
-      year: new Date().getFullYear(),
-      month: 0,
-      day: 1,
-      hours: 12,
-      minutes: 0,
-      seconds: 0
-    };
-    while ((array = number.exec(cDate)) !== null) {
-      if (i < actions.length) {
-        if (!actions[i++](parseInt(array[0]), data)) {
-          return null;
-        }
-      } else {
-        break;
+  static #makeDate({
+    year = 2000,
+    month = 0,
+    day,
+    dayOfWeek,
+    hours = 0,
+    minutes = 0,
+    seconds = 0,
+    period
+  }) {
+    if (period) {
+      hours = hours % 12 + (period.startsWith("a") ? 0 : 12);
+    }
+    const date = new Date(year, month, day ?? 1, hours, minutes, seconds);
+    if (day === undefined && dayOfWeek !== undefined) {
+      date.setDate(1 + (dayOfWeek - date.getDay() + 7) % 7);
+    }
+    return date;
+  }
+  #parseMonth(cDate) {
+    const hasNumericDate = /\d\s*[/.-]\s*\d/.test(cDate);
+    for (const [word] of cDate.matchAll(/\p{L}{3,}/gu)) {
+      if (word === "mar" && hasNumericDate) {
+        continue;
+      }
+      const month = this.#months.findIndex(name => name.toLowerCase().startsWith(word));
+      if (month !== -1) {
+        return month;
       }
     }
-    if (i === 0) {
-      return null;
+    return -1;
+  }
+  #tryToGuessDate(cFormat, cDate) {
+    cFormat = cFormat.replaceAll(/d{3,}/g, "");
+    const data = Object.create(null);
+    if (cFormat.includes("t")) {
+      data.period = /\d\s*([ap])(?:\.?m)?(?!\p{L})/u.exec(cDate)?.[1];
     }
-    return new Date(data.year, data.month, data.day, data.hours, data.minutes, data.seconds);
+    if (cFormat.includes("m")) {
+      const month = this.#parseMonth(cDate);
+      if (month !== -1) {
+        data.month = month;
+        cFormat = cFormat.replaceAll("m", "");
+        if (!cFormat) {
+          return Util.#makeDate(data);
+        }
+      }
+    }
+    const actions = (this.#dateActionsCache ??= new Map()).getOrInsertComputed(cFormat, this.#createDateActionsBound);
+    data.year = new Date().getFullYear();
+    data.hours = 12;
+    let i = 0;
+    for (const [number] of cDate.matchAll(/\d+/g)) {
+      if (i === actions.length) {
+        break;
+      }
+      if (!actions[i++](parseInt(number), data)) {
+        return null;
+      }
+    }
+    return i ? Util.#makeDate(data) : null;
   }
   #createScandData(cFormat) {
-    const months = this.#months,
-      days = this.#days;
+    function nameHandler(field, names, length) {
+      names = names.map(name => name.toLowerCase().substring(0, length));
+      return {
+        pattern: `(${names.join("|")})`,
+        action: (value, data) => {
+          data[field] = names.indexOf(value);
+        }
+      };
+    }
+    function setPeriod(value, data) {
+      data.period = value;
+    }
     const handlers = {
-      mmmm: {
-        pattern: `(${months.join("|")})`,
-        action: (value, data) => {
-          data.month = months.indexOf(value);
-        }
-      },
-      mmm: {
-        pattern: `(${months.map(month => month.substring(0, 3)).join("|")})`,
-        action: (value, data) => {
-          data.month = months.findIndex(month => month.substring(0, 3) === value);
-        }
-      },
+      mmmm: nameHandler("month", this.#months),
+      mmm: nameHandler("month", this.#months, 3),
       mm: {
         pattern: `(\\d{2})`,
         action: (value, data) => {
@@ -3283,18 +3318,8 @@ class Util {
           data.month = parseInt(value) - 1;
         }
       },
-      dddd: {
-        pattern: `(${days.join("|")})`,
-        action: (value, data) => {
-          data.day = days.indexOf(value);
-        }
-      },
-      ddd: {
-        pattern: `(${days.map(day => day.substring(0, 3)).join("|")})`,
-        action: (value, data) => {
-          data.day = days.findIndex(day => day.substring(0, 3) === value);
-        }
-      },
+      dddd: nameHandler("dayOfWeek", this.#days),
+      ddd: nameHandler("dayOfWeek", this.#days, 3),
       dd: {
         pattern: "(\\d{2})",
         action: (value, data) => {
@@ -3368,20 +3393,15 @@ class Util {
         }
       },
       tt: {
-        pattern: "([aApP][mM])",
-        action: (value, data) => {
-          const char = value.charAt(0);
-          data.am = char === "a" || char === "A";
-        }
+        pattern: "([ap]m)",
+        action: setPeriod
       },
       t: {
-        pattern: "([aApP])",
-        action: (value, data) => {
-          data.am = value === "a" || value === "A";
-        }
+        pattern: "([ap])",
+        action: setPeriod
       }
     };
-    const escapedFormat = cFormat.replaceAll(/[.*+\-?^${}()|[\]\\]/g, "\\$&");
+    const escapedFormat = cFormat.replaceAll(/[.*+\-?^${}()|[\]\\]/g, "\\$&").replaceAll(" t", " ?t");
     const patterns = /(mmmm|mmm|mm|m|dddd|ddd|dd|d|yyyy|yy|HH|H|hh|h|MM|M|ss|s|tt|t)/g;
     const actions = [];
     const re = escapedFormat.replaceAll(patterns, function (_, patternElement) {
@@ -3392,7 +3412,7 @@ class Util {
       actions.push(action);
       return pattern.includes(",") ? `(?=${pattern})\\${actions.length}` : pattern;
     });
-    return [new RegExp(`^${re}$`), actions];
+    return [new RegExp(`^${re}$`, "i"), actions];
   }
   scand(cFormat, cDate) {
     if (typeof cDate !== "string") {
@@ -3409,25 +3429,15 @@ class Util {
       case 2:
         return this.scand("m/d/yy h:MM:ss tt", cDate);
     }
+    cDate = cDate.toLowerCase();
     const [regex, actions] = (this.#scandCache ??= new Map()).getOrInsertComputed(cFormat, this.#createScandDataBound);
     const matches = regex.exec(cDate);
     if (!matches || matches.length !== actions.length + 1) {
       return this.#tryToGuessDate(cFormat, cDate);
     }
-    const data = {
-      year: 2000,
-      month: 0,
-      day: 1,
-      hours: 0,
-      minutes: 0,
-      seconds: 0,
-      am: null
-    };
+    const data = Object.create(null);
     actions.forEach((action, i) => action(matches[i + 1], data));
-    if (data.am !== null) {
-      data.hours = data.hours % 12 + (data.am ? 0 : 12);
-    }
-    return new Date(data.year, data.month, data.day, data.hours, data.minutes, data.seconds);
+    return Util.#makeDate(data);
   }
   spansToXML() {}
   stringFromStream() {}
