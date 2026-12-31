@@ -285,6 +285,12 @@ class http2ProxyCode {
         stream.end();
         return;
       }
+      if (target == "[2001:db8::1]:443") {
+        // The authority of a CONNECT to an IPv6 literal has to be bracketed
+        stream.respond({ ":status": 502 });
+        stream.end();
+        return;
+      }
       if (target == "reset.example.com:443") {
         // always reset the stream.
         stream.close(0x0);
@@ -573,6 +579,26 @@ add_task(async function proxy_too_many_requests_failure() {
     await proxy_session_counter(),
     1,
     "No new session created by 429 after 504"
+  );
+});
+
+// The CONNECT to an IPv6 literal origin carries the bracketed authority
+// (RFC 9113 section 8.5), as the HTTP/1.1 CONNECT does. The proxy answers 502
+// only for "[2001:db8::1]:443"; any other form of the authority is tunneled to
+// the test origin server, which does not match the certificate.
+add_task(async function proxy_connect_ipv6_literal_authority() {
+  const { status, http_code, proxy_connect_response_code } = await get_response(
+    make_channel(`https://[2001:db8::1]/`),
+    CL_EXPECT_FAILURE
+  );
+
+  Assert.equal(status, Cr.NS_ERROR_PROXY_BAD_GATEWAY);
+  Assert.equal(proxy_connect_response_code, 502);
+  Assert.equal(http_code, undefined);
+  Assert.equal(
+    await proxy_session_counter(),
+    1,
+    "No new session created by the IPv6 literal CONNECT"
   );
 });
 

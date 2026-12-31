@@ -314,9 +314,10 @@ nsresult Http2StreamTunnel::CallToWriteData(uint32_t count,
 nsresult Http2StreamTunnel::GenerateHeaders(nsCString& aCompressedData,
                                             uint8_t& firstFrameFlags) {
   nsAutoCString authorityHeader;
-  authorityHeader = mConnectionInfo->GetOrigin();
-  authorityHeader.Append(':');
-  authorityHeader.AppendInt(mConnectionInfo->OriginPort());
+  nsresult rv = nsHttpHandler::GenerateHostPort(mConnectionInfo->GetOrigin(),
+                                                mConnectionInfo->OriginPort(),
+                                                authorityHeader);
+  NS_ENSURE_SUCCESS(rv, rv);
 
   RefPtr<Http2Session> session = Session();
 
@@ -325,7 +326,7 @@ nsresult Http2StreamTunnel::GenerateHeaders(nsCString& aCompressedData,
 
   mRequestBodyLenRemaining = 0x0fffffffffffffffULL;
 
-  nsresult rv = session->Compressor()->EncodeHeaderBlock(
+  rv = session->Compressor()->EncodeHeaderBlock(
       mFlatHttpRequestHeaders, "CONNECT"_ns, EmptyCString(), authorityHeader,
       EmptyCString(), EmptyCString(), true, aCompressedData, true);
   NS_ENSURE_SUCCESS(rv, rv);
