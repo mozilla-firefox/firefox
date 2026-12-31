@@ -3250,7 +3250,9 @@ nsresult Http2Session::WriteSegmentsAgain(nsAHttpSegmentWriter* writer,
 
       // if we were doing PROCESSING_COMPLETE_HEADERS need to pop the state
       // back to PROCESSING_DATA_FRAME where we came from
-      mDownstreamState = PROCESSING_DATA_FRAME;
+      if (mDownstreamState == PROCESSING_COMPLETE_HEADERS) {
+        mDownstreamState = PROCESSING_DATA_FRAME;
+      }
 
       if (mInputFrameDataRead == mInputFrameDataSize) ResetDownstreamState();
       LOG3(

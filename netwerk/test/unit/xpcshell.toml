@@ -998,6 +998,8 @@ skip-if = [
   "os == 'android'",
 ]
 
+["test_http2_proxy_inner_goaway.js"]
+
 ["test_http2_stalled_upload.js"]
 
 ["test_http2_with_http3_proxy.js"]
