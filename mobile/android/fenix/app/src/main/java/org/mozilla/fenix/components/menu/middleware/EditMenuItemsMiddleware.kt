@@ -49,8 +49,8 @@ import org.mozilla.fenix.utils.Settings
  *   cannot be removed from the menu.
  * @param settings [Settings] application settings updated when the items differ from their default ones.
  * @param isCustomizeMenuBannerEnabled Whether the banner promoting the menu customization may be shown, by default
- *   whether menu customization is enabled by Nimbus or the secret setting. If not, customizing the items leaves the
- *   banner settings untouched.
+ *   whether menu customization is enabled by Nimbus. If not, customizing the items leaves the banner settings
+ *   untouched.
  */
 class EditMenuItemsMiddleware(
     private val repository: MenuCustomizationRepository,

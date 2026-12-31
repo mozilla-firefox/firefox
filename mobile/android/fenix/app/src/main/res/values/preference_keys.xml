@@ -542,8 +542,6 @@
     <string name="pref_key_show_debug_info" translatable="false">pref_key_show_debug_info</string>
     <string name="pref_key_enable_uninstall_survey" translatable="false">pref_key_enable_uninstall_survey</string>
     <string name="pref_key_enable_homepage_trending_recent_search" translatable="false">pref_key_enable_homepage_trending_recent_search</string>
-    <!-- Renamed when menu customization moved to Nimbus, so that values saved from the old XML default of false are ignored. -->
-    <string name="pref_key_enable_menu_customization_screen" translatable="false">pref_key_enable_menu_customization_screen_v2</string>
     <string name="pref_key_enable_account_settings_new_ui" translatable="false">pref_key_enable_account_settings_new_ui</string>
     <string name="pref_key_enable_sync_decoupling" translatable="false">pref_key_enable_sync_decoupling</string>
     <string name="pref_key_enable_sync_per_device" translatable="false">pref_key_enable_sync_per_device</string>

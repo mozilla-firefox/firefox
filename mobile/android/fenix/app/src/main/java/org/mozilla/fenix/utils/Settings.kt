@@ -3598,11 +3598,8 @@ class Settings(
         )
 
     /** Whether customizing the sections of the browser menu and their items is allowed. */
-    var isMenuCustomizationScreenEnabled by
-        booleanPreference(
-            key = appContext.getPreferenceKey(R.string.pref_key_enable_menu_customization_screen),
-            default = { FxNimbus.features.customizableMenu.value().enabled },
-        )
+    val isMenuCustomizationScreenEnabled: Boolean
+        get() = FxNimbus.features.customizableMenu.value().enabled
 
     /** Indicates whether the app should automatically clean up downloaded files. */
     fun shouldCleanUpDownloadsAutomatically(): Boolean {

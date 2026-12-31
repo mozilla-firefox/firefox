@@ -65,7 +65,7 @@ class CustomizeMenuBannerSession(
  * @param session [CustomizeMenuBannerSession] describing the menu being built, `null` if it is neither a browser nor a
  *   home menu.
  * @param isBannerFeatureEnabled Whether the banner may be shown at all, by default whether menu customization is
- *   enabled by Nimbus or the secret setting. If not, the provider neither offers it nor changes any of its settings.
+ *   enabled by Nimbus. If not, the provider neither offers it nor changes any of its settings.
  */
 class CustomizeMenuBannerMenuItemProvider(
     private val settings: Settings,

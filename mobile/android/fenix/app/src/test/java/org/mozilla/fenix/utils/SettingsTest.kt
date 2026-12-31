@@ -1768,7 +1768,7 @@ class SettingsTest {
     }
 
     @Test
-    fun `GIVEN Nimbus enables menu customization WHEN the user never changed it THEN menu customization is enabled`() {
+    fun `GIVEN Nimbus enables menu customization THEN menu customization is enabled`() {
         FxNimbus.features.customizableMenu.withCachedValue(CustomizableMenu(enabled = true))
 
         assertTrue(settings.isMenuCustomizationScreenEnabled)
@@ -1777,23 +1777,12 @@ class SettingsTest {
     }
 
     @Test
-    fun `GIVEN Nimbus disables menu customization WHEN the user never changed it THEN menu customization is disabled`() {
+    fun `GIVEN Nimbus disables menu customization THEN menu customization is disabled`() {
         FxNimbus.features.customizableMenu.withCachedValue(CustomizableMenu(enabled = false))
 
         assertFalse(settings.isMenuCustomizationScreenEnabled)
 
         FxNimbus.features.customizableMenu.withCachedValue(null)
-    }
-
-    @Test
-    fun `GIVEN menu customization preferences WHEN modified THEN reflect stored values`() {
-        settings.isMenuCustomizationScreenEnabled = true
-
-        assertTrue(settings.isMenuCustomizationScreenEnabled)
-
-        settings.isMenuCustomizationScreenEnabled = false
-
-        assertFalse(settings.isMenuCustomizationScreenEnabled)
     }
 
     @Test

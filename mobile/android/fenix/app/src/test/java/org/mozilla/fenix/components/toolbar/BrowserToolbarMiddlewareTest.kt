@@ -120,6 +120,7 @@ import mozilla.components.support.utils.FakeDateTimeProvider
 import mozilla.components.support.utils.INTENT_TYPE_PDF
 import mozilla.components.ui.icons.R as iconsR
 import mozilla.components.ui.tabcounter.R as tabcounterR
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -210,6 +211,8 @@ import org.mozilla.fenix.components.usecases.FenixBrowserUseCases
 import org.mozilla.fenix.components.usecases.ShareUseCases
 import org.mozilla.fenix.ext.directionsEq
 import org.mozilla.fenix.helpers.FenixGleanTestRule
+import org.mozilla.fenix.nimbus.CustomizableMenu
+import org.mozilla.fenix.nimbus.FxNimbus
 import org.mozilla.fenix.nimbus.TrackersBlockedAnimationMode
 import org.mozilla.fenix.settings.ShortcutType
 import org.mozilla.fenix.summarization.SummarizationNavigator
@@ -279,7 +282,12 @@ class BrowserToolbarMiddlewareTest {
         settings.isTabStripEnabled = false
         settings.enableHomepageAsNewTab = false
         settings.enableHomepageTrendingRecentSearch = false
-        settings.isMenuCustomizationScreenEnabled = false
+        FxNimbus.features.customizableMenu.withCachedValue(CustomizableMenu(enabled = false))
+    }
+
+    @After
+    fun tearDown() {
+        FxNimbus.features.customizableMenu.withCachedValue(null)
     }
 
     @Test
@@ -3760,7 +3768,7 @@ class BrowserToolbarMiddlewareTest {
     @Test
     fun `GIVEN the user hid the extensions item WHEN an extension update notification is added THEN the menu button is not highlighted`() =
         runTest(testDispatcher) {
-            settings.isMenuCustomizationScreenEnabled = true
+            FxNimbus.features.customizableMenu.withCachedValue(CustomizableMenu(enabled = true))
             val sectionsInfoFlow =
                 MutableStateFlow<Map<String, CustomizedSectionInfo>?>(
                     mapOf(
@@ -3790,7 +3798,7 @@ class BrowserToolbarMiddlewareTest {
     @Test
     fun `GIVEN the extensions item is hidden and has an update pending WHEN the user shows it again THEN the menu button is highlighted`() =
         runTest(testDispatcher) {
-            settings.isMenuCustomizationScreenEnabled = true
+            FxNimbus.features.customizableMenu.withCachedValue(CustomizableMenu(enabled = true))
             val sectionsInfoFlow =
                 MutableStateFlow<Map<String, CustomizedSectionInfo>?>(
                     mapOf(
@@ -3862,7 +3870,7 @@ class BrowserToolbarMiddlewareTest {
     @Test
     fun `GIVEN a downloads notification WHEN the menu customization is not read yet THEN the menu button is not highlighted until it is read`() =
         runTest(testDispatcher) {
-            settings.isMenuCustomizationScreenEnabled = true
+            FxNimbus.features.customizableMenu.withCachedValue(CustomizableMenu(enabled = true))
             val appStore =
                 AppStore(
                     initialState = AppState(supportedMenuNotifications = setOf(SupportedMenuNotifications.Downloads))
@@ -3920,7 +3928,7 @@ class BrowserToolbarMiddlewareTest {
     @Test
     fun `GIVEN menu customization is on and an extension update notification WHEN the menu sections are read before the tools items THEN the menu button is highlighted only after both are read`() =
         runTest(testDispatcher) {
-            settings.isMenuCustomizationScreenEnabled = true
+            FxNimbus.features.customizableMenu.withCachedValue(CustomizableMenu(enabled = true))
             val appStore =
                 AppStore(
                     initialState =
