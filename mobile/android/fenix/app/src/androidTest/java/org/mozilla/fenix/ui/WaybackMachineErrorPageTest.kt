@@ -24,7 +24,7 @@ import org.mozilla.fenix.ui.robots.navigationToolbar
  * UI test for the Wayback Machine archive action on error pages.
  *
  * Only the presence of the "View archived version" button on an eligible error page is asserted: the availability
- * lookup runs in the error page's JavaScript against the live archive.org, so the redirect / "no archived version
+ * lookup runs in the error page's JavaScript against the live ff.archive.org, so the redirect / "no archived version
  * found" outcomes cannot be exercised deterministically here. Those paths are covered by the JavaScript in
  * `lowMediumErrorPages.js` and, for the URL handling, by `AppRequestInterceptorTest`.
  *
