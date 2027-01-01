@@ -3292,7 +3292,7 @@
     %1$s is a localized date (for example "Jun 9") indicating the end of the promotional period.
     %2$s is a link using ip_protection_onboarding_body_link_promo (“Learn more”) as text. It links to a support article about VPN on Firefox.
   -->
-  <string name="ip_protection_onboarding_body_promo">Habilitá esta opción para que tu navegación sea más privada y más difícil de rastrear. Probalo ahora para conseguir ancho de banda ilimitado a través de %1$s. %2$s</string>
+  <string name="ip_protection_onboarding_body_promo">Habilitá esta opción para que tu navegación sea más privada y más difícil de rastrear. Probalo ahora para conseguir ancho de banda ilimitado hasta el %1$s. %2$s</string>
   <!--
     The body of the VPN onboarding card when the user qualifies for using VPN without signing in to a Mozilla account
     %1$d is the amount of free data in GB available without signing in (for example "5").
@@ -3655,6 +3655,8 @@
   -->
   <string name="homepage_shortcuts_show_all_content_description">Mostrar todos los atajos de teclado</string>
   <!--
+    Top Sites
+
     Label for the button in the shortcuts home screen section that expands the section to show
     every shortcut.
   -->
@@ -4177,7 +4179,7 @@
     Protections dashboard - Category details (empty state) for fingerprinters. Message displayed when no domains of known fingerprinters have been recorded. Domains of suspected fingerprinters are never recorded, but they are included in the number of blocked fingerprinters.
     %1$s is the app name (for example, "Firefox").
   -->
-  <string name="protections_dashboard_fingerprinters_no_details">%1$s muestra aquí los dominios de los detectores de huellas digitales conocidos que bloquea. Se cuentan los detectores de huellas digitales sospechosos, pero sus dominios no se registran.</string>
+  <string name="protections_dashboard_fingerprinters_no_details">%1$s muestra acá los dominios de los sistemas identificadores conocidos que bloquea. Se cuentan los sistemas identificadores dudosos, pero sus dominios no se registran.</string>
   <plurals name="protections_dashboard_blocked_cross_site_cookies">
     <!--
       Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cross-site tracking cookies.

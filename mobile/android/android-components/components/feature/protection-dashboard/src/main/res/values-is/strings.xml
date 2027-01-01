@@ -25,4 +25,12 @@
     <item quantity="one">Lokað á %1$d rekjara síðan %2$s</item>
     <item quantity="other">Lokað á %1$d rekjara síðan %2$s</item>
   </plurals>
+  <plurals name="mozac_protections_dashboard_trackers_blocked_in_total">
+    <!--
+      Subtitle line shown in the dashboard header summarizing the all-time total trackers blocked.
+      %1$s is the locale-formatted count number (e.g. "5,305").
+    -->
+    <item quantity="one">Lokað á %1$s rekjara hingað til</item>
+    <item quantity="other">Lokað á %1$s rekjara hingað til</item>
+  </plurals>
 </resources>

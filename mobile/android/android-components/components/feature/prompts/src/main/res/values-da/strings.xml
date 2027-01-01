@@ -154,6 +154,8 @@
   <string name="mozac_feature_prompts_collapse_credit_cards_content_description_2">Sammenfold gemte kort</string>
   <!-- Option in the expanded select card prompt that links to cards settings. -->
   <string name="mozac_feature_prompts_manage_credit_cards_2">Håndter kort</string>
+  <!-- Text in the select credit card prompt that indicates the security code for a credit card was saved. -->
+  <string name="mozac_feature_prompts_credit_card_security_code_saved">CVV gemt</string>
   <!-- Text for the title of a save credit card dialog. -->
   <string name="mozac_feature_prompts_save_credit_card_prompt_title">Gem dette kort sikkert?</string>
   <!-- Text for the title of an update credit card dialog. -->
@@ -192,6 +194,10 @@
   <string name="mozac_feature_prompts_edit_credit_card_expiry_year">Udløbsår</string>
   <!-- Edit credit card screen - label for the credit card security code field (CVV is the common short form in English and stands for Card Verification Value) -->
   <string name="mozac_feature_prompts_edit_credit_card_security_code">CVV (valgfrit)</string>
+  <!-- Edit credit card screen - Error message for a security code that does not meet the 3-digit length requirement. -->
+  <string name="mozac_feature_prompts_edit_credit_card_security_code_length_error">Sikkerhedskoden skal indeholde tre cifre</string>
+  <!-- Edit credit card screen - Error message for a security code that does not meet the 4-digit length requirement (used for American Express cards only). -->
+  <string name="mozac_feature_prompts_edit_credit_card_security_code_amex_error">American Express-sikkerhedskoder indeholder fire cifre</string>
   <!-- Edit credit card screen - Error message for the security code field when the entered code is too short. -->
   <string name="mozac_feature_prompts_edit_credit_card_security_code_error">Indtast en tre- eller fire-cifret sikkerhedskode</string>
   <!-- Edit credit card screen - Accessibility description of the button that clears the security code field -->

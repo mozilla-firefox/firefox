@@ -57,6 +57,8 @@
   <string name="tab_manager_empty_synced_tabs_page_header">Recupera tus pestañas de cualquier dispositivo</string>
   <!-- The supplementary text displayed on the synced tabs page when the user is not logged into an account. -->
   <string name="tab_manager_empty_synced_tabs_page_description">Inicia sesión para administrar las pestañas sincronizadas de todos tus dispositivos.</string>
+  <!-- Message displayed on the synced tabs section, displayed when the view is empty because the user is not signed in. Signing in populates the section with the list of tabs open on the user's other devices. -->
+  <string name="tab_manager_empty_synced_tabs_page_description_2">Inicia sesión para ver las pestañas abiertas en tus otros dispositivos.</string>
   <!-- The action text displayed on the synced tabs page when the user is not logged into an account, prompting the user to sign into their account. When clicked, it takes the user to the account sign-in flow. -->
   <string name="tab_manager_empty_synced_tabs_page_sign_in_cta">Iniciar sesión</string>
   <!-- Text for the button used to show all stories -->
@@ -157,6 +159,8 @@
   <string name="recent_tabs_show_all">Mostrar todo</string>
   <!-- Text for button in synced tab card that opens synced tabs tray -->
   <string name="recent_tabs_see_all_synced_tabs_button_text">Ver todas las pestañas sincronizadas</string>
+  <!-- Text for the button in Synced tabs banner, displayed on the homepage. Tapping it opens the list of tabs open on the user's other devices. -->
+  <string name="recent_tabs_view_open_tabs_from_other_devices">Ver pestañas abiertas de otros dispositivos</string>
   <!-- Accessibility description for device icon used for recent synced tab -->
   <string name="recent_tabs_synced_device_icon_content_description">Dispositivo sincronizado</string>
   <!-- Text for the dropdown menu to remove a recent synced tab from the homescreen -->
@@ -545,7 +549,7 @@
   -->
   <string name="onboarding_redesign_tou_body_two" tools:ignore="BrandUsage,UnusedResources">Firefox se preocupa por tu privacidad. Obtén más información en nuestra %1$s.</string>
   <!-- Used as text for the link in onboarding_redesign_tou_body_two. -->
-  <string name="onboarding_redesign_tou_body_two_link_text" tools:ignore="UnusedResources">Política de privacidad</string>
+  <string name="onboarding_redesign_tou_body_two_link_text" tools:ignore="UnusedResources">Aviso de privacidad</string>
   <!--
     Terms of use (ToU) third body text. 'Firefox' and 'Mozilla' are intentionally hardcoded.
     %1$s is replaced by an active link using onboarding_redesign_tou_body_three_link_text as text (“Manage Settings”).
@@ -740,7 +744,7 @@
   <!-- Widget description in the widget picker screen for the search bar widget that includes buttons for private search and for voice search -->
   <string name="search_bar_widget_description">Barra de búsqueda con búsqueda privada y por voz</string>
   <!-- Widget description in the widget picker screen for the search bar widget that includes buttons for image search, private search and voice search -->
-  <string name="search_bar_with_lens_widget_description">Barra de búsqueda con búsqueda privada, por imagen, y por voz</string>
+  <string name="search_bar_with_lens_widget_description">Barra de búsqueda con búsqueda privada, por imagen y por voz</string>
   <!-- Widget description in the widget picker screen for the compact search bar widget -->
   <string name="compact_search_bar_widget_description">Barra de búsqueda compacta</string>
   <!--
@@ -1209,6 +1213,12 @@
   <string name="preferences_sync_category">Elige qué quieres sincronizar</string>
   <!-- Preference category for sync controls -->
   <string name="preferences_category_sync">Datos sincronizados</string>
+  <!-- Title of the section in account settings that lists the types of data (bookmarks, history, passwords...) the user can choose to sync. These choices only apply to the current device. -->
+  <string name="preferences_category_sync_2">Elige qué sincronizar en este dispositivo</string>
+  <!-- Body of the sync update banner in account settings. Explains that the user's sync preferences affect only the current device. -->
+  <string name="per_device_sync_notice_message">Tus opciones de sincronización ahora se aplican solo a este dispositivo.</string>
+  <!-- Link in the sync update banner that opens a support page about how Sync choices work across devices. -->
+  <string name="per_device_sync_notice_learn_more">Más información</string>
   <!-- Preference title for the toggle that allows user to turn sync on or off for the device they are on -->
   <string name="preferences_enable_sync_title">Sincronizar este dispositivo</string>
   <!-- Preference summary for the toggle that turns sync on or off for the device, shown when sync is on. -->
@@ -2558,7 +2568,7 @@
   <string name="notification_pbm_delete_text_2">Cerrar pestañas privadas</string>
   <!-- Text shown in the notification that pops up to remind the user that a private browsing session is active for Android 14+ -->
   <string name="notification_erase_title_android_14">¿Cerrar pestañas privadas?</string>
-  <string name="notification_erase_text_android_14">Toque o deslice esta notificación para cerrar las pestañas privadas.</string>
+  <string name="notification_erase_text_android_14">Toca o desliza esta notificación para cerrar las pestañas privadas.</string>
   <!-- Name of the marketing notification channel. Displayed in the "App notifications" system settings for the app -->
   <string name="notification_marketing_channel_name">Difusión</string>
   <!--
@@ -2607,7 +2617,7 @@
   <!-- Text shown in snackbar when user bookmarks a list of tabs. %s is the name of the folder the bookmark was saved into. -->
   <string name="snackbar_message_bookmarks_saved_in_2">Marcadores guardados en “%s”</string>
   <!-- Text shown in snackbar when user adds a site to shortcuts -->
-  <string name="snackbar_added_to_shortcuts">¡Agregado a atajos!</string>
+  <string name="snackbar_added_to_shortcuts">¡Agregado a los accesos directos!</string>
   <!-- Text shown in snackbar when user closes a private tab -->
   <string name="snackbar_private_tab_closed">Pestaña privada cerrada</string>
   <!-- Text shown in snackbar to undo deleting a tab, top site or collection -->
@@ -2642,7 +2652,7 @@
   <!-- Summary for Accessibility Text Automatic Size Scaling Preference -->
   <string name="preference_accessibility_auto_size_summary">El tamaño de fuente coincidirá con la configuración de Android. Desactiva esta opción para ajustar el tamaño de fuente aquí.</string>
   <!-- Title for the Delete browsing data preference -->
-  <string name="preferences_delete_browsing_data">Eliminar datos del navegador</string>
+  <string name="preferences_delete_browsing_data">Eliminar datos de navegación</string>
   <!-- Title for the tabs item in Delete browsing data -->
   <string name="preferences_delete_browsing_data_tabs_title_2">Pestañas abiertas</string>
   <!-- Subtitle for the tabs item in Delete browsing data, %d is the number of open tabs -->
@@ -2678,8 +2688,12 @@
   <string name="preference_summary_delete_browsing_data_on_quit_2">Eliminar automáticamente los datos de navegación cuando selecciones “Salir” en el menú principal</string>
   <!-- Title text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_title">Rango de tiempo a eliminar</string>
+  <!-- Title of the confirmation dialog shown when the user deletes history. The dialog lets users pick a time range to delete. -->
+  <string name="delete_history_prompt_title_2">¿Eliminar historial?</string>
   <!-- Body text of a delete browsing data dialog. -->
   <string name="delete_history_prompt_body_2">Elimina el historial (incluido el historial sincronizado de otros dispositivos)</string>
+  <!-- Message of the confirmation dialog shown when the user deletes history. History is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="delete_history_prompt_body_3">Esto borra el historial de %s, incluyendo el historial sincronizado con otros dispositivos.</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for the last hour. -->
   <string name="delete_history_prompt_button_last_hour">Última hora</string>
   <!-- Radio button in the delete browsing data dialog to delete history items for today and yesterday. -->
@@ -2688,12 +2702,14 @@
   <string name="delete_history_prompt_button_everything">Todo</string>
   <!-- Dialog message to the user asking to delete browsing data. %s is the name of the app (for example "Firefox"). -->
   <string name="delete_browsing_data_prompt_message_3">%s eliminará los datos de navegación seleccionados.</string>
+  <!-- Message of the confirmation dialog shown when the user deletes the browsing data selected in the "Delete browsing data" settings. -->
+  <string name="delete_browsing_data_prompt_message_4">¿Eliminar datos de navegación seleccionados?</string>
   <!-- Text for the cancel button for the data deletion dialog -->
   <string name="delete_browsing_data_prompt_cancel">Cancelar</string>
   <!-- Text for the allow button for the data deletion dialog -->
   <string name="delete_browsing_data_prompt_allow">Eliminar</string>
   <!-- Text for the snackbar confirmation that the data was deleted -->
-  <string name="preferences_delete_browsing_data_snackbar">Se han eliminado los datos del navegador</string>
+  <string name="preferences_delete_browsing_data_snackbar">Se han eliminado los datos de navegación</string>
   <!-- Text for the snackbar to show the user that the deletion of browsing data is in progress -->
   <string name="deleting_browsing_data_in_progress">Eliminando datos de navegación…</string>
   <!-- Dialog message to the user asking to delete all history items inside the opened group. %s is a history group name. -->
@@ -2740,6 +2756,8 @@
   <string name="sign_out_dialog_title">¿Desconectar cuenta?</string>
   <!-- Body of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_message">Los datos anteriormente sincronizados permanecerán guardados en tu cuenta.</string>
+  <!-- Message of the confirmation dialog shown when the user signs out of their account. %s is the name of the app (for example "Firefox"). -->
+  <string name="sign_out_dialog_message_2">%s dejará de sincronizar este dispositivo con tu cuenta. Tus datos de navegación permanecerán en este dispositivo.</string>
   <!-- Text for the primary action button of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_confirm_button">Cerrar sesión</string>
   <!-- Option to continue signing out of account shown in confirmation dialog to sign out of account -->
@@ -2771,6 +2789,8 @@
   </plurals>
   <!-- Text shown on the trackers blocked card when no trackers have been blocked yet -->
   <string name="trackers_blocked_empty">Tu navegación es segura</string>
+  <!-- Blocked trackers badge: Option displayed if the user long-presses the badge. Tapping it removes the badge (hides it from view). Screen readers also use it to describe the long press, as in “Double tap and hold to Remove”. -->
+  <string name="trackers_blocked_menu_item_remove">Eliminar</string>
   <!-- Text shown below the trackers blocked card with typing animation -->
   <string name="help_catch_trackers">Ayuda a detectar rastreadores</string>
   <!-- Preference for enhanced tracking protection for the standard protection settings -->
@@ -2840,7 +2860,7 @@
   <!-- Preference for enhanced tracking protection for the custom protection settings -->
   <string name="preference_enhanced_tracking_protection_custom_cryptominers">Criptomineros</string>
   <!-- Preference for enhanced tracking protection for the custom protection settings -->
-  <string name="preference_enhanced_tracking_protection_custom_known_fingerprinters">Huellas dactilares conocidas</string>
+  <string name="preference_enhanced_tracking_protection_custom_known_fingerprinters">Rastreadores de identidad digital conocidos</string>
   <!-- Header for categories that are being being blocked by current Enhanced Tracking Protection settings -->
   <string name="enhanced_tracking_protection_blocked">Bloqueado</string>
   <!-- Category of trackers (social media trackers) that can be blocked by Enhanced Tracking Protection -->
@@ -2854,7 +2874,7 @@
   <!-- Description of cross-site tracking cookies that can be blocked by Enhanced Tracking Protection -->
   <string name="etp_cookies_description">Bloquea las cookies que utilizan las redes publicitarias y las empresas de análisis para compilar tus datos de navegación en muchos sitios.</string>
   <!-- Description of cross-site tracking cookies that can be blocked by Enhanced Tracking Protection -->
-  <string name="etp_cookies_description_2">Total Cookie Protection aísla las cookies del sitio en el que se encuentra para que los rastreadores, como las redes publicitarias, no puedan usarlas para seguirte a través de los sitios.</string>
+  <string name="etp_cookies_description_2">Total Cookie Protection aísla las cookies de cada sitio que visitas para que los rastreadores (como las redes publicitarias) no puedan usarlas para seguirte de un sitio a otro.</string>
   <!-- Category of trackers (cryptominers) that can be blocked by Enhanced Tracking Protection -->
   <string name="etp_cryptominers_title">Criptomineros</string>
   <!-- Description of cryptominers that can be blocked by Enhanced Tracking Protection -->
@@ -2884,11 +2904,11 @@
   <!-- Description of redirect tracker cookies that can be blocked by Enhanced Tracking Protection -->
   <string name="etp_redirect_trackers_description">Limpia las cookies creadas por redirecciones a sitios web de seguimiento conocidos.</string>
   <!-- Preference for fingerprinting protection for the custom protection settings -->
-  <string name="etp_suspected_fingerprinters_title">Presuntos detectores de huellas digitales</string>
+  <string name="etp_suspected_fingerprinters_title">Presuntos rastreadores de identidad digital</string>
   <!-- Description of fingerprinters that can be blocked by fingerprinting protection -->
-  <string name="etp_suspected_fingerprinters_description">Habilita la protección que bloquea potenciales rastreadores de huella digital.</string>
+  <string name="etp_suspected_fingerprinters_description">Habilita la protección que bloquea presuntos rastreadores de identidad digital.</string>
   <!-- Category of trackers (fingerprinters) that can be blocked by Enhanced Tracking Protection -->
-  <string name="etp_known_fingerprinters_title">Huellas dactilares conocidas</string>
+  <string name="etp_known_fingerprinters_title">Rastreadores de identidad digital conocidos</string>
   <!--
     Content description (not visible, for screen readers etc.):
     Enhanced tracking protection exception preference icon for ETP settings.
@@ -3136,6 +3156,12 @@
   <string name="saved_logins_menu_dropdown_chevron_icon_content_description_2">Menú para ordenar contraseñas</string>
   <!-- Label for button to import passwords from file. -->
   <string name="passwords_import_menu_button">Importar desde un archivo</string>
+  <!-- Snackbar message shown when password import finished successfully -->
+  <string name="passwords_import_snackbar_success">Contraseñas importadas</string>
+  <!-- Snackbar message shown when password import fails (general error, no specific reason provided) -->
+  <string name="passwords_import_snackbar_failure_general">No se pudieron importar las contraseñas. Intenta de nuevo.</string>
+  <!-- Snackbar message shown when password import fails when the format of the import file is not supported -->
+  <string name="passwords_import_snackbar_failure_unsupported_type">No se pudieron importar las contraseñas. El formato de archivo no es compatible.</string>
   <!--
     Email Masks
 
@@ -3381,6 +3407,8 @@
   <string name="credit_cards_delete_card_button">Eliminar tarjeta</string>
   <!-- The text for the confirmation message of "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_confirmation_2">¿Eliminar tarjeta?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved payment card. This card is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="credit_cards_delete_dialog_confirmation_3">¿Eliminar esta tarjeta de %s en todos tus dispositivos sincronizados?</string>
   <!-- The text for the positive button on "Delete card" dialog -->
   <string name="credit_cards_delete_dialog_button">Eliminar</string>
   <!-- The title for the "Save" menu item for saving a credit card -->
@@ -3495,6 +3523,8 @@
   <string name="addresses_cancel_button">Cancelar</string>
   <!-- The title for the "Delete address" confirmation dialog -->
   <string name="addressess_confirm_dialog_message_2">¿Eliminar esta dirección?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved address. The address is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="addresses_confirm_dialog_message_3">¿Eliminar esta dirección de %s en todos tus dispositivos sincronizados?</string>
   <!-- The text for the positive button on "Delete address" dialog -->
   <string name="addressess_confirm_dialog_ok_button">Eliminar</string>
   <!-- The text for the negative button on "Delete address" dialog -->
@@ -3558,17 +3588,19 @@
   <!-- label shown when there are not site exceptions to show in the site exception settings -->
   <string name="no_site_exceptions">Sin excepciones de sitio</string>
   <!-- Browser menu button that adds a shortcut to the home fragment -->
-  <string name="browser_menu_add_to_shortcuts">Agregar a los atajos</string>
+  <string name="browser_menu_add_to_shortcuts">Agregar a los accesos directos</string>
   <!-- Browser menu button that removes a shortcut from the home fragment -->
-  <string name="browser_menu_remove_from_shortcuts">Eliminar de los atajos</string>
+  <string name="browser_menu_remove_from_shortcuts">Eliminar de los accesos directos</string>
   <!-- Message in delete confirmation dialog for password -->
   <string name="login_deletion_confirmation_2">¿Estás seguro de que deseas eliminar esta contraseña?</string>
+  <!-- Message of the confirmation dialog shown when the user deletes a saved password. The password is also deleted on the user's other synced devices. %s is the name of the app (for example "Firefox"). -->
+  <string name="login_deletion_confirmation_3">¿Eliminar esta contraseña de %s en todos tus dispositivos sincronizados?</string>
   <!-- The page title for editing a saved password. -->
   <string name="edit_2">Editar contraseña</string>
   <!-- The page title for adding new password. -->
   <string name="add_login_2">Agregar contraseña</string>
   <!-- Error text displayed underneath the password field when it is in an error case. -->
-  <string name="saved_login_password_required_2">Ingresar una contraseña</string>
+  <string name="saved_login_password_required_2">Ingresa una contraseña</string>
   <!-- The error message in add login view when username field is blank. -->
   <string name="saved_login_username_required_2">Ingresa un nombre de usuario</string>
   <!-- The error message in add login view when hostname field is blank. -->
@@ -3597,6 +3629,8 @@
   <string name="synced_tabs_reauth">Por favor, vuelve a autenticarte.</string>
   <!-- Text displayed when user has disabled tab syncing in Firefox Sync Account -->
   <string name="synced_tabs_enable_tab_syncing">Por favor habilita la sincronización de pestañas.</string>
+  <!-- Message on the synced tabs page of the tabs tray, shown when the user has turned off tab syncing on this device. -->
+  <string name="synced_tabs_tab_syncing_off">La sincronización de pestañas está desactivada.</string>
   <!-- Text displayed when user has no tabs that have been synced -->
   <string name="synced_tabs_no_tabs" tools:ignore="BrandUsage">No tienes ninguna pestaña abierta en Firefox en tus otros dispositivos.</string>
   <!-- Text displayed in the synced tabs screen when a user is not signed in to Firefox Sync describing Synced Tabs -->
@@ -3621,6 +3655,8 @@
   -->
   <string name="homepage_shortcuts_show_all_content_description">Mostrar todos los accesos directos</string>
   <!--
+    Top Sites
+
     Label for the button in the shortcuts home screen section that expands the section to show
     every shortcut.
   -->
@@ -3647,7 +3683,7 @@
   <!-- Title text displayed in the rename top site dialog. -->
   <string name="top_sites_rename_dialog_title">Nombre</string>
   <!-- Hint for renaming title of a shortcut -->
-  <string name="shortcut_name_hint">Nombre del atajo</string>
+  <string name="shortcut_name_hint">Nombre del acceso directo</string>
   <!-- Hint for editing URL of a shortcut. -->
   <string name="shortcut_url_hint">URL del acceso directo</string>
   <!-- Dialog button text for canceling the rename top site prompt. -->
@@ -3784,7 +3820,7 @@
   <!-- Label for the dropdown to select which language to translate to on the translations dialog. Usually the translate to language selected will be the user's preferred language. -->
   <string name="translations_bottom_sheet_translate_to">Traducir a</string>
   <!-- Label for the dropdown to select which language to translate from on the translations dialog when the page language is not supported. This selection is to allow the user to select another language, in case we automatically detected the page language incorrectly. -->
-  <string name="translations_bottom_sheet_translate_from_unsupported_language">Pruebe con otro idioma de origen</string>
+  <string name="translations_bottom_sheet_translate_from_unsupported_language">Prueba con otro idioma de origen</string>
   <!-- Button text on the translations dialog to dismiss the dialog and return to the browser. -->
   <string name="translations_bottom_sheet_negative_button">Ahora no</string>
   <!-- Button text on the translations dialog to restore the translated website back to the original untranslated version. -->
@@ -3837,7 +3873,7 @@
   <!-- Toggle switch label that allows a user to set if they would like to never be offered a translation of the given language. %1$s is the language name, for example, "Spanish". -->
   <string name="translation_option_bottom_sheet_never_translate_in_language">Nunca traducir %1$s</string>
   <!-- Toggle switch label that allows a user to set the setting if they would like the browser to never translate the site the user is currently visiting. -->
-  <string name="translation_option_bottom_sheet_never_translate_site">Nunca traducir este sitio</string>
+  <string name="translation_option_bottom_sheet_never_translate_site">No traducir nunca este sitio</string>
   <!-- Toggle switch description that will appear under the "Never translate these sites" settings toggle switch to provide more information on how this setting interacts with other settings. -->
   <string name="translation_option_bottom_sheet_switch_never_translate_site_description">Anula todas las demás configuraciones</string>
   <!-- Toggle switch description that will appear under the "Never translate" and "Always translate" toggle switch settings to provide more information on how these  settings interacts with other settings. -->
@@ -4081,8 +4117,8 @@
       Text for displaying in the trackers blocked panel the total number of blocked social media trackers.
       %1$d is a placeholder for the number of social media trackers blocked.
     -->
-    <item quantity="one">%1$d rastreador de social media</item>
-    <item quantity="other">%1$d rastreadores de social media</item>
+    <item quantity="one">%1$d rastreador de redes sociales</item>
+    <item quantity="other">%1$d rastreadores de redes sociales</item>
   </plurals>
   <plurals name="trackers_blocked_panel_num_cross_site_cookies">
     <!--
@@ -4124,6 +4160,66 @@
     <item quantity="one">%1$d rastreador bloqueado esta semana</item>
     <item quantity="other">%1$d rastreadores bloqueados esta semana</item>
   </plurals>
+  <plurals name="trackers_blocked_panel_num_trackers_blocked_last_30_days">
+    <!--
+      Text for displaying the number of trackers blocked in the last 30 days in the trackers blocked panel. Tapping it opens the protections dashboard.
+      %1$d is the number of trackers blocked in the last 30 days.
+    -->
+    <item quantity="one">%1$d rastreador bloqueado en los últimos 30 días</item>
+    <item quantity="other">%1$d rastreadores bloqueados en los últimos 30 días</item>
+  </plurals>
+  <!-- Protections dashboard - Header displayed next to the back arrow button. Only shown in the detailed view for a tracker category. Indicates the user can tap the arrow to go back to the dashboard. -->
+  <string name="protections_dashboard_title">Panel de protecciones</string>
+  <!--
+    Protections dashboard - Category details (empty state). Message displayed no tracker domains have been recorded yet for the category the user selected.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_tracker_category_no_details">%1$s ahora registra los dominios donde se han bloqueado rastreadores. A medida que navegas, aparecerán aquí.</string>
+  <!--
+    Protections dashboard - Category details (empty state) for fingerprinters. Message displayed when no domains of known fingerprinters have been recorded. Domains of suspected fingerprinters are never recorded, but they are included in the number of blocked fingerprinters.
+    %1$s is the app name (for example, "Firefox").
+  -->
+  <string name="protections_dashboard_fingerprinters_no_details">%1$s muestra aquí los dominios que bloquea porque son rastreadores de identidad digital conocidos. También se contabilizan los presuntos rastreadores de identidad digital, pero sus dominios no se registran.</string>
+  <plurals name="protections_dashboard_blocked_cross_site_cookies">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cross-site tracking cookies.
+      %1$d is the number of blocked cross-site tracking cookies.
+    -->
+    <item quantity="one">Se bloqueó %1$d cookie de rastreo entre sitios</item>
+    <item quantity="other">Se bloquearon %1$d cookies de rastreo entre sitios</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_social_media_trackers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked social media trackers.
+      %1$d is the number of blocked social media trackers.
+    -->
+    <item quantity="one">Se bloqueó %1$d rastreador de redes sociales</item>
+    <item quantity="other">Se bloquearon %1$d rastreadores de redes sociales</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_fingerprinters">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked fingerprinters.
+      %1$d is the number of blocked fingerprinters.
+    -->
+    <item quantity="one">Se bloqueó %1$d rastreador de identidad digital</item>
+    <item quantity="other">Se bloquearon %1$d rastreadores de identidad digital</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_tracking_content">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked tracking content.
+      %1$d is the number of blocked tracking content items.
+    -->
+    <item quantity="one">Se bloqueó %1$d contenido de rastreo</item>
+    <item quantity="other">Se bloquearon %1$d contenidos de rastreo</item>
+  </plurals>
+  <plurals name="protections_dashboard_blocked_cryptominers">
+    <!--
+      Protections dashboard - Category details. Title displayed above the list of domains where Firefox blocked cryptominers.
+      %1$d is the number of blocked cryptominers.
+    -->
+    <item quantity="one">Se bloqueó %1$d criptominero</item>
+    <item quantity="other">Se bloquearon %1$d criptomineros</item>
+  </plurals>
   <!--
     Description text for a dialog confirming whether the user wants to delete all data for current site.
     %s is a placeholder for the base domain of website.
@@ -4148,6 +4244,8 @@
   <string name="connection_security_panel_verified_by">Verificado por %s</string>
   <!-- Content description (not visible, for screen readers etc.) for the handle used to drag the protections dashboard to the bottom of the screen and close it. -->
   <string name="tracker_protections_dashboard_close_handlebar_content_description">Cerrar panel de control</string>
+  <!-- Button in the protections dashboard. Tapping it opens a screen where the user can confirm they want to delete all past cookies and site data. -->
+  <string name="tracker_protections_dashboard_clear_cookies_and_site_data">Limpiar cookies y datos del sitio</string>
   <!--
     Text for the connection security panel when the site uses a QWAC.
     %s is a placeholder for the organization for which the certificate was issued.
