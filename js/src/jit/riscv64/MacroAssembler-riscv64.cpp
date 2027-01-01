@@ -999,102 +999,35 @@ void MacroAssemblerRiscv64::RoundHelper(FPURegister dst, FPURegister src,
   bind(&done);
 }
 
-template <typename CvtFunc>
-void MacroAssemblerRiscv64::RoundFloatingPointToInteger(
-    Register rd, FPURegister fs, Register result, CvtFunc fcvt_generator) {
-  // Save csr_fflags to scratch & clear exception flags
-  if (result != Register::Invalid()) {
-    UseScratchRegisterScope temps(this);
-    Register scratch = temps.Acquire();
-
-    csrrci(scratch, csr_fflags, kInvalidOperation);
-
-    // actual conversion instruction
-    fcvt_generator(this, rd, fs);
-
-    // check kInvalidOperation flag (out-of-range, NaN)
-    // set result to 1 if normal, otherwise set result to 0 for abnormal
-    frflags(result);
-    andi(result, result, kInvalidOperation);
-    seqz(result, result);  // result <-- 1 (normal), result <-- 0 (abnormal)
-
-    // restore csr_fflags
-    csrw(csr_fflags, scratch);
-  } else {
-    // actual conversion instruction
-    fcvt_generator(this, rd, fs);
-  }
+void MacroAssemblerRiscv64::Trunc_uw_d(Register rd, FPURegister fs) {
+  fcvt_wu_d(rd, fs, RTZ);
 }
 
-void MacroAssemblerRiscv64::Trunc_uw_d(Register rd, FPURegister fs,
-                                       Register result) {
-  RoundFloatingPointToInteger(
-      rd, fs, result,
-      [](MacroAssemblerRiscv64* masm, Register dst, FPURegister src) {
-        masm->fcvt_wu_d(dst, src, RTZ);
-      });
+void MacroAssemblerRiscv64::Trunc_w_d(Register rd, FPURegister fs) {
+  fcvt_w_d(rd, fs, RTZ);
 }
 
-void MacroAssemblerRiscv64::Trunc_w_d(Register rd, FPURegister fs,
-                                      Register result) {
-  RoundFloatingPointToInteger(
-      rd, fs, result,
-      [](MacroAssemblerRiscv64* masm, Register dst, FPURegister src) {
-        masm->fcvt_w_d(dst, src, RTZ);
-      });
+void MacroAssemblerRiscv64::Trunc_uw_s(Register rd, FPURegister fs) {
+  fcvt_wu_s(rd, fs, RTZ);
 }
 
-void MacroAssemblerRiscv64::Trunc_uw_s(Register rd, FPURegister fs,
-                                       Register result) {
-  RoundFloatingPointToInteger(
-      rd, fs, result,
-      [](MacroAssemblerRiscv64* masm, Register dst, FPURegister src) {
-        masm->fcvt_wu_s(dst, src, RTZ);
-      });
+void MacroAssemblerRiscv64::Trunc_w_s(Register rd, FPURegister fs) {
+  fcvt_w_s(rd, fs, RTZ);
+}
+void MacroAssemblerRiscv64::Trunc_ul_d(Register rd, FPURegister fs) {
+  fcvt_lu_d(rd, fs, RTZ);
 }
 
-void MacroAssemblerRiscv64::Trunc_w_s(Register rd, FPURegister fs,
-                                      Register result) {
-  RoundFloatingPointToInteger(
-      rd, fs, result,
-      [](MacroAssemblerRiscv64* masm, Register dst, FPURegister src) {
-        masm->fcvt_w_s(dst, src, RTZ);
-      });
-}
-void MacroAssemblerRiscv64::Trunc_ul_d(Register rd, FPURegister fs,
-                                       Register result) {
-  RoundFloatingPointToInteger(
-      rd, fs, result,
-      [](MacroAssemblerRiscv64* masm, Register dst, FPURegister src) {
-        masm->fcvt_lu_d(dst, src, RTZ);
-      });
+void MacroAssemblerRiscv64::Trunc_l_d(Register rd, FPURegister fs) {
+  fcvt_l_d(rd, fs, RTZ);
 }
 
-void MacroAssemblerRiscv64::Trunc_l_d(Register rd, FPURegister fs,
-                                      Register result) {
-  RoundFloatingPointToInteger(
-      rd, fs, result,
-      [](MacroAssemblerRiscv64* masm, Register dst, FPURegister src) {
-        masm->fcvt_l_d(dst, src, RTZ);
-      });
+void MacroAssemblerRiscv64::Trunc_ul_s(Register rd, FPURegister fs) {
+  fcvt_lu_s(rd, fs, RTZ);
 }
 
-void MacroAssemblerRiscv64::Trunc_ul_s(Register rd, FPURegister fs,
-                                       Register result) {
-  RoundFloatingPointToInteger(
-      rd, fs, result,
-      [](MacroAssemblerRiscv64* masm, Register dst, FPURegister src) {
-        masm->fcvt_lu_s(dst, src, RTZ);
-      });
-}
-
-void MacroAssemblerRiscv64::Trunc_l_s(Register rd, FPURegister fs,
-                                      Register result) {
-  RoundFloatingPointToInteger(
-      rd, fs, result,
-      [](MacroAssemblerRiscv64* masm, Register dst, FPURegister src) {
-        masm->fcvt_l_s(dst, src, RTZ);
-      });
+void MacroAssemblerRiscv64::Trunc_l_s(Register rd, FPURegister fs) {
+  fcvt_l_s(rd, fs, RTZ);
 }
 
 void MacroAssemblerRiscv64::Floor_d_d(FPURegister fd, FPURegister fs) {
@@ -1129,112 +1062,52 @@ void MacroAssemblerRiscv64::Round_s_s(FPURegister fd, FPURegister fs) {
   RoundHelper<float>(fd, fs, RNE);
 }
 
-void MacroAssemblerRiscv64::Round_w_s(Register rd, FPURegister fs,
-                                      Register result) {
-  RoundFloatingPointToInteger(
-      rd, fs, result,
-      [](MacroAssemblerRiscv64* masm, Register dst, FPURegister src) {
-        masm->fcvt_w_s(dst, src, RNE);
-      });
+void MacroAssemblerRiscv64::Round_w_s(Register rd, FPURegister fs) {
+  fcvt_w_s(rd, fs, RNE);
 }
 
-void MacroAssemblerRiscv64::Round_w_d(Register rd, FPURegister fs,
-                                      Register result) {
-  RoundFloatingPointToInteger(
-      rd, fs, result,
-      [](MacroAssemblerRiscv64* masm, Register dst, FPURegister src) {
-        masm->fcvt_w_d(dst, src, RNE);
-      });
+void MacroAssemblerRiscv64::Round_w_d(Register rd, FPURegister fs) {
+  fcvt_w_d(rd, fs, RNE);
 }
 
-void MacroAssemblerRiscv64::Ceil_w_s(Register rd, FPURegister fs,
-                                     Register result) {
-  RoundFloatingPointToInteger(
-      rd, fs, result,
-      [](MacroAssemblerRiscv64* masm, Register dst, FPURegister src) {
-        masm->fcvt_w_s(dst, src, RUP);
-      });
+void MacroAssemblerRiscv64::Ceil_w_s(Register rd, FPURegister fs) {
+  fcvt_w_s(rd, fs, RUP);
 }
 
-void MacroAssemblerRiscv64::Ceil_l_d(Register rd, FPURegister fs,
-                                     Register result) {
-  RoundFloatingPointToInteger(
-      rd, fs, result,
-      [](MacroAssemblerRiscv64* masm, Register dst, FPURegister src) {
-        masm->fcvt_l_d(dst, src, RUP);
-      });
+void MacroAssemblerRiscv64::Ceil_l_d(Register rd, FPURegister fs) {
+  fcvt_l_d(rd, fs, RUP);
 }
 
-void MacroAssemblerRiscv64::Ceil_l_s(Register rd, FPURegister fs,
-                                     Register result) {
-  RoundFloatingPointToInteger(
-      rd, fs, result,
-      [](MacroAssemblerRiscv64* masm, Register dst, FPURegister src) {
-        masm->fcvt_l_s(dst, src, RUP);
-      });
+void MacroAssemblerRiscv64::Ceil_l_s(Register rd, FPURegister fs) {
+  fcvt_l_s(rd, fs, RUP);
 }
 
-void MacroAssemblerRiscv64::Ceil_w_d(Register rd, FPURegister fs,
-                                     Register result) {
-  RoundFloatingPointToInteger(
-      rd, fs, result,
-      [](MacroAssemblerRiscv64* masm, Register dst, FPURegister src) {
-        masm->fcvt_w_d(dst, src, RUP);
-      });
+void MacroAssemblerRiscv64::Ceil_w_d(Register rd, FPURegister fs) {
+  fcvt_w_d(rd, fs, RUP);
 }
 
-void MacroAssemblerRiscv64::Floor_w_s(Register rd, FPURegister fs,
-                                      Register result) {
-  RoundFloatingPointToInteger(
-      rd, fs, result,
-      [](MacroAssemblerRiscv64* masm, Register dst, FPURegister src) {
-        masm->fcvt_w_s(dst, src, RDN);
-      });
+void MacroAssemblerRiscv64::Floor_w_s(Register rd, FPURegister fs) {
+  fcvt_w_s(rd, fs, RDN);
 }
 
-void MacroAssemblerRiscv64::Floor_w_d(Register rd, FPURegister fs,
-                                      Register result) {
-  RoundFloatingPointToInteger(
-      rd, fs, result,
-      [](MacroAssemblerRiscv64* masm, Register dst, FPURegister src) {
-        masm->fcvt_w_d(dst, src, RDN);
-      });
+void MacroAssemblerRiscv64::Floor_w_d(Register rd, FPURegister fs) {
+  fcvt_w_d(rd, fs, RDN);
 }
 
-void MacroAssemblerRiscv64::Floor_l_s(Register rd, FPURegister fs,
-                                      Register result) {
-  RoundFloatingPointToInteger(
-      rd, fs, result,
-      [](MacroAssemblerRiscv64* masm, Register dst, FPURegister src) {
-        masm->fcvt_l_s(dst, src, RDN);
-      });
+void MacroAssemblerRiscv64::Floor_l_s(Register rd, FPURegister fs) {
+  fcvt_l_s(rd, fs, RDN);
 }
 
-void MacroAssemblerRiscv64::Floor_l_d(Register rd, FPURegister fs,
-                                      Register result) {
-  RoundFloatingPointToInteger(
-      rd, fs, result,
-      [](MacroAssemblerRiscv64* masm, Register dst, FPURegister src) {
-        masm->fcvt_l_d(dst, src, RDN);
-      });
+void MacroAssemblerRiscv64::Floor_l_d(Register rd, FPURegister fs) {
+  fcvt_l_d(rd, fs, RDN);
 }
 
-void MacroAssemblerRiscv64::RoundMaxMag_l_s(Register rd, FPURegister fs,
-                                            Register result) {
-  RoundFloatingPointToInteger(
-      rd, fs, result,
-      [](MacroAssemblerRiscv64* masm, Register dst, FPURegister src) {
-        masm->fcvt_l_s(dst, src, RMM);
-      });
+void MacroAssemblerRiscv64::RoundMaxMag_l_s(Register rd, FPURegister fs) {
+  fcvt_l_s(rd, fs, RMM);
 }
 
-void MacroAssemblerRiscv64::RoundMaxMag_l_d(Register rd, FPURegister fs,
-                                            Register result) {
-  RoundFloatingPointToInteger(
-      rd, fs, result,
-      [](MacroAssemblerRiscv64* masm, Register dst, FPURegister src) {
-        masm->fcvt_l_d(dst, src, RMM);
-      });
+void MacroAssemblerRiscv64::RoundMaxMag_l_d(Register rd, FPURegister fs) {
+  fcvt_l_d(rd, fs, RMM);
 }
 
 // Checks whether a double is representable as a 32-bit integer. If so, the

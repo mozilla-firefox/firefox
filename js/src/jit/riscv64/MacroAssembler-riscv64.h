@@ -429,36 +429,32 @@ class MacroAssemblerRiscv64 : public Assembler {
   template <typename F_TYPE>
   void RoundHelper(FPURegister dst, FPURegister src, FPURoundingMode mode);
 
-  template <typename CvtFunc>
-  void RoundFloatingPointToInteger(Register rd, FPURegister fs, Register result,
-                                   CvtFunc fcvt_generator);
-
   void Clear_if_nan_d(Register rd, FPURegister fs);
   void Clear_if_nan_s(Register rd, FPURegister fs);
 
   // Convert double to unsigned word.
-  void Trunc_uw_d(Register rd, FPURegister fs, Register result = InvalidReg);
+  void Trunc_uw_d(Register rd, FPURegister fs);
 
   // Convert double to signed word.
-  void Trunc_w_d(Register rd, FPURegister fs, Register result = InvalidReg);
+  void Trunc_w_d(Register rd, FPURegister fs);
 
   // Convert double to unsigned long.
-  void Trunc_ul_d(Register rd, FPURegister fs, Register result = InvalidReg);
+  void Trunc_ul_d(Register rd, FPURegister fs);
 
   // Convert single to signed long.
-  void Trunc_l_d(Register rd, FPURegister fs, Register result = InvalidReg);
+  void Trunc_l_d(Register rd, FPURegister fs);
 
   // Convert single to signed word.
-  void Trunc_w_s(Register rd, FPURegister fs, Register result = InvalidReg);
+  void Trunc_w_s(Register rd, FPURegister fs);
 
   // Convert single to unsigned word.
-  void Trunc_uw_s(Register rd, FPURegister fs, Register result = InvalidReg);
+  void Trunc_uw_s(Register rd, FPURegister fs);
 
   // Convert single to unsigned long.
-  void Trunc_ul_s(Register rd, FPURegister fs, Register result = InvalidReg);
+  void Trunc_ul_s(Register rd, FPURegister fs);
 
   // Convert single to signed long.
-  void Trunc_l_s(Register rd, FPURegister fs, Register result = InvalidReg);
+  void Trunc_l_s(Register rd, FPURegister fs);
 
   // Round double functions
   void Trunc_d_d(FPURegister fd, FPURegister fs);
@@ -473,42 +469,40 @@ class MacroAssemblerRiscv64 : public Assembler {
   void Ceil_s_s(FPURegister fd, FPURegister fs);
 
   // Round single to signed word.
-  void Round_w_s(Register rd, FPURegister fs, Register result = InvalidReg);
+  void Round_w_s(Register rd, FPURegister fs);
 
   // Round double to signed word.
-  void Round_w_d(Register rd, FPURegister fs, Register result = InvalidReg);
+  void Round_w_d(Register rd, FPURegister fs);
 
   // Ceil single to signed word.
-  void Ceil_w_s(Register rd, FPURegister fs, Register result = InvalidReg);
+  void Ceil_w_s(Register rd, FPURegister fs);
 
   // Ceil double to signed word.
-  void Ceil_w_d(Register rd, FPURegister fs, Register result = InvalidReg);
+  void Ceil_w_d(Register rd, FPURegister fs);
 
   // Ceil single to signed long.
-  void Ceil_l_s(Register rd, FPURegister fs, Register result = InvalidReg);
+  void Ceil_l_s(Register rd, FPURegister fs);
 
   // Ceil double to signed long.
-  void Ceil_l_d(Register rd, FPURegister fs, Register result = InvalidReg);
+  void Ceil_l_d(Register rd, FPURegister fs);
 
   // Floor single to signed word.
-  void Floor_w_s(Register rd, FPURegister fs, Register result = InvalidReg);
+  void Floor_w_s(Register rd, FPURegister fs);
 
   // Floor double to signed word.
-  void Floor_w_d(Register rd, FPURegister fs, Register result = InvalidReg);
+  void Floor_w_d(Register rd, FPURegister fs);
 
   // Floor single to signed long.
-  void Floor_l_s(Register rd, FPURegister fs, Register result = InvalidReg);
+  void Floor_l_s(Register rd, FPURegister fs);
 
   // Floor double to signed long.
-  void Floor_l_d(Register rd, FPURegister fs, Register result = InvalidReg);
+  void Floor_l_d(Register rd, FPURegister fs);
 
   // Round single to signed long, ties to max magnitude (or away from zero).
-  void RoundMaxMag_l_s(Register rd, FPURegister fs,
-                       Register result = InvalidReg);
+  void RoundMaxMag_l_s(Register rd, FPURegister fs);
 
   // Round double to signed long, ties to max magnitude (or away from zero).
-  void RoundMaxMag_l_d(Register rd, FPURegister fs,
-                       Register result = InvalidReg);
+  void RoundMaxMag_l_d(Register rd, FPURegister fs);
 
   void Clz32(Register rd, Register rs);
   void Ctz32(Register rd, Register rs);
