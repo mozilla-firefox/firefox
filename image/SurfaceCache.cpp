@@ -166,6 +166,9 @@ class CachedSurface {
     return mProvider->Availability().IsPlaceholder();
   }
   bool IsDecoded() const { return !IsPlaceholder() && mProvider->IsFinished(); }
+  bool IsForProvider(const ISurfaceProvider* aProvider) const {
+    return mProvider.get() == aProvider;
+  }
 
   ImageKey GetImageKey() const { return mProvider->GetImageKey(); }
   const SurfaceKey& GetSurfaceKey() const { return mProvider->GetSurfaceKey(); }
@@ -1087,6 +1090,16 @@ class SurfaceCacheImpl final : public nsIMemoryReporter {
       return;
     }
 
+    // An animated provider is only kept in sync with its image's animation
+    // state while it is in the cache, so one that was evicted must stay out.
+    if (aProvider->GetSurfaceKey().Playback() == PlaybackType::eAnimated) {
+      RefPtr<CachedSurface> surface = GetSurfaceEvenIfPlaceholder(
+          aProvider->GetImageKey(), aProvider->GetSurfaceKey(), aAutoLock);
+      if (!surface || !surface->IsForProvider(aProvider)) {
+        return;
+      }
+    }
+
     // Reinsert the provider, requesting that Insert() mark it available. This
     // may or may not succeed, depending on whether some other decoder has
     // beaten us to the punch and inserted a non-placeholder version of this
@@ -1237,7 +1250,7 @@ class SurfaceCacheImpl final : public nsIMemoryReporter {
     aDiscard = std::move(mCachedSurfacesDiscard);
   }
 
-  already_AddRefed<CachedSurface> GetSurfaceForResetAnimation(
+  already_AddRefed<CachedSurface> GetSurfaceEvenIfPlaceholder(
       const ImageKey aImageKey, const SurfaceKey& aSurfaceKey,
       const StaticMutexAutoLock& /*aAutoLock*/) {
     RefPtr<CachedSurface> surface;
@@ -1857,7 +1870,7 @@ void SurfaceCache::ResetAnimation(const ImageKey aImageKey,
     }
 
     surface =
-        sInstance->GetSurfaceForResetAnimation(aImageKey, aSurfaceKey, lock);
+        sInstance->GetSurfaceEvenIfPlaceholder(aImageKey, aSurfaceKey, lock);
     sInstance->TakeDiscard(discard, lock);
   }
 

@@ -309,7 +309,10 @@ struct SurfaceCache {
    * the unlocked state.
    *
    * If the cache entry containing @aProvider has already been evicted from the
-   * surface cache, this function has no effect.
+   * surface cache, this function has no effect if @aProvider is animated,
+   * because its current frame may no longer match the animation's. Otherwise
+   * @aProvider is inserted again, unless there is already a surface available
+   * for its key.
    *
    * It's illegal to call this function if @aProvider is not a placeholder; by
    * definition, non-placeholder ISurfaceProviders should have a surface

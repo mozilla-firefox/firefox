@@ -20,6 +20,7 @@
 #include "ImageOps.h"
 #include "ProgressTracker.h"
 #include "SourceBuffer.h"
+#include "SurfaceCache.h"
 #include "imgIContainer.h"
 #include "mozilla/Preferences.h"
 #include "mozilla/RefPtr.h"
@@ -588,6 +589,8 @@ static void WithSingleChunkAnimationDecode(const ImageTestCase& aTestCase,
   auto provider = MakeRefPtr<AnimationSurfaceProvider>(rasterImage, surfaceKey,
                                                        WrapNotNull(decoder),
                                                        /* aCurrentFrame */ 0);
+  ASSERT_EQ(SurfaceCache::Insert(WrapNotNull(provider)),
+            InsertOutcome::SUCCESS);
 
   // Run the full decoder synchronously.
   provider->Run();
