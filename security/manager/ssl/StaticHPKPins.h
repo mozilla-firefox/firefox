@@ -599,4 +599,4 @@ static const TransportSecurityPreload kPublicKeyPinningPreloadList[] = {
 
 static const int32_t kUnknownId = -1;
 
-static const PRTime kPreloadPKPinsExpirationTime = INT64_C(1806686949490000);
+static const PRTime kPreloadPKPinsExpirationTime = INT64_C(1807291746852000);
