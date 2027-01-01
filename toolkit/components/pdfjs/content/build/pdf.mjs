@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.560
- * pdfjsBuild = ba31bdb14
+ * pdfjsVersion = 7.0.570
+ * pdfjsBuild = 8850f3027
  */
 
 ;// ./src/shared/util.js
@@ -2042,7 +2042,7 @@ class FloatingToolbar {
 }
 
 ;// ./src/shared/internal_evt.js
-const INTERNAL_EVT = "53c1cb5b-790e-461d-9189-19367a5d6cdb";
+const INTERNAL_EVT = "04a56a42-38cb-41fe-b66d-e9cf18fa735d";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -2198,7 +2198,7 @@ class ImageManager {
     return this.#get(`${lastModified}_${name}_${size}_${type}`, file);
   }
   async getFromUrl(url) {
-    return this.#get(url, url);
+    return typeof url === "string" && isDataScheme(url) ? this.#get(url, url) : null;
   }
   async getFromBlob(id, blobPromise) {
     const blob = await blobPromise;
@@ -14861,7 +14861,7 @@ class RendererWorker {
         terminateEarly("TypedArray transfer test failed.");
         return;
       }
-      const apiVersion = "7.0.560";
+      const apiVersion = "7.0.570";
       if (apiVersion !== data.workerVersion) {
         terminateEarly(`The API version "${apiVersion}" does not match the Worker version "${data.workerVersion}".`);
         return;
@@ -15594,7 +15594,7 @@ function getDocument(src = {}) {
   }
   const docParams = {
     docId,
-    apiVersion: "7.0.560",
+    apiVersion: "7.0.570",
     data,
     password,
     disableAutoFetch,
@@ -17322,8 +17322,8 @@ class InternalRenderTask {
     }
   }
 }
-const version = "7.0.560";
-const build = "ba31bdb14";
+const version = "7.0.570";
+const build = "8850f3027";
 
 ;// ./src/display/editor/color_picker.js
 
@@ -18870,10 +18870,14 @@ class TextAnnotationElement extends AnnotationElement {
   render() {
     this.container.classList.add("textAnnotation");
     const image = document.createElement("img");
-    image.src = this.imageResourcesPath + "annotation-" + this.data.name.toLowerCase() + ".svg";
+    const {
+      imgSrc,
+      type
+    } = this.#getImage();
+    image.src = imgSrc;
     image.setAttribute("data-l10n-id", "pdfjs-text-annotation-type");
     image.setAttribute("data-l10n-args", JSON.stringify({
-      type: this.data.name
+      type
     }));
     if (!this.data.popupRef && this.hasPopupData) {
       this.hasOwnCommentButton = true;
@@ -18881,6 +18885,32 @@ class TextAnnotationElement extends AnnotationElement {
     }
     this.container.append(image);
     return this.container;
+  }
+  #getImage() {
+    const {
+        name
+      } = this.data,
+      lowerName = name.toLowerCase();
+    let kind = "note";
+    switch (lowerName) {
+      case "check":
+      case "comment":
+      case "help":
+      case "insert":
+      case "key":
+      case "newparagraph":
+      case "noicon":
+      case "note":
+      case "paperclip":
+      case "paragraph":
+      case "pushpin":
+        kind = lowerName;
+        break;
+    }
+    return {
+      imgSrc: `${this.imageResourcesPath}annotation-${kind}.svg`,
+      type: getFilenameFromUrl(name)
+    };
   }
 }
 class WidgetAnnotationElement extends AnnotationElement {

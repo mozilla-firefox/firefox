@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.560
- * pdfjsBuild = ba31bdb14
+ * pdfjsVersion = 7.0.570
+ * pdfjsBuild = 8850f3027
  */
 
 ;// ./web/ui_utils.js
@@ -903,7 +903,7 @@ const {
 } = globalThis.pdfjsLib;
 
 ;// ./web/internal_evt.js
-const INTERNAL_EVT = "53c1cb5b-790e-461d-9189-19367a5d6cdb";
+const INTERNAL_EVT = "04a56a42-38cb-41fe-b66d-e9cf18fa735d";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -7162,10 +7162,13 @@ class MathMLSanitizer {
   }
 }
 const HEADING_PATTERN = /^H(\d+)$/;
+function createMathElement(name) {
+  return document.createElementNS(MathMLNamespace, name);
+}
 class StructTreeLayerBuilder {
-  #promise;
+  #structTreePromise;
   #treeDom = null;
-  #treePromise;
+  #renderPromise;
   #annotationIds = new Set();
   #elementAttributes = new Map();
   #pendingLinkOwnership = new Map();
@@ -7178,31 +7181,26 @@ class StructTreeLayerBuilder {
   #elementsToHideInTextLayer = null;
   #elementsToStealFromTextLayer = null;
   constructor(pdfPage, rawDims) {
-    this.#promise = pdfPage.getStructTree();
+    this.#structTreePromise = pdfPage.getStructTree();
     this.#rawDims = rawDims;
   }
-  async render() {
-    if (this.#treePromise) {
-      return this.#treePromise;
-    }
-    const {
-      promise,
-      resolve,
-      reject
-    } = createPromiseCapability();
-    this.#treePromise = promise;
+  render() {
+    return this.#renderPromise ??= this.#render();
+  }
+  async #render() {
+    let tree;
     try {
-      const tree = await this.#promise;
-      this.#collectStructElements(tree);
-      this.#collectAnnotations(tree);
-      this.#treeDom = this.#walk(tree);
-    } catch (ex) {
-      reject(ex);
+      tree = await this.#structTreePromise;
+    } finally {
+      this.#structTreePromise = null;
     }
-    this.#promise = null;
-    this.#treeDom?.classList.add("structTree");
-    resolve(this.#treeDom);
-    return promise;
+    if (!tree) {
+      return null;
+    }
+    this.#collectTreeIds(tree);
+    this.#treeDom = this.#walk(tree);
+    this.#treeDom.classList.add("structTree");
+    return this.#treeDom;
   }
   async getAriaAttributes(annotationId, {
     enableLinkOwnership = false
@@ -7242,27 +7240,15 @@ class StructTreeLayerBuilder {
       this.#treeDom.hidden = false;
     }
   }
-  #collectStructElements(node) {
-    if (!node) {
-      return;
+  #collectTreeIds(node) {
+    if (node.type === "annotation") {
+      this.#annotationIds.add(node.id);
     }
     if (node.structId) {
       this.#structElements.getOrInsert(node.structId, node);
     }
     for (const child of node.children || []) {
-      this.#collectStructElements(child);
-    }
-  }
-  #collectAnnotations(node) {
-    if (!node) {
-      return;
-    }
-    if (node.type === "annotation") {
-      this.#annotationIds.add(node.id);
-      return;
-    }
-    for (const child of node.children || []) {
-      this.#collectAnnotations(child);
+      this.#collectTreeIds(child);
     }
   }
   #getStructElementId(structId) {
@@ -7439,74 +7425,77 @@ class StructTreeLayerBuilder {
       this.#collectIds(kid, ids);
     }
   }
+  #createElement(node, parentNodes) {
+    const {
+      role,
+      children
+    } = node;
+    if (MathMLElements.has(role)) {
+      return createMathElement(role);
+    }
+    if (role === "Formula" && !node.mathML && children?.length === 1 && children[0].role !== "math") {
+      return createMathElement("math");
+    }
+    const element = document.createElement("span");
+    const match = role?.match(HEADING_PATTERN);
+    if (match) {
+      element.setAttribute("role", "heading");
+      element.setAttribute("aria-level", match[1]);
+      return element;
+    }
+    let htmlRole = PDF_ROLE_TO_HTML_ROLE[role];
+    if (role === "TH") {
+      if (node.scope === "Row") {
+        htmlRole = "rowheader";
+      } else if (node.scope === "Column") {
+        htmlRole = "columnheader";
+      } else if (parentNodes.at(-1)?.role === "TR" && parentNodes.at(-2)?.role === "TBody") {
+        htmlRole = "rowheader";
+      }
+    } else if (role === "Caption") {
+      const parentRole = parentNodes.at(-1)?.role;
+      if (parentRole !== "Table" && parentRole !== "Figure") {
+        htmlRole = null;
+      }
+    }
+    if (htmlRole) {
+      element.setAttribute("role", htmlRole);
+    }
+    return element;
+  }
   #walk(node, parentNodes = []) {
-    if (!node) {
-      return null;
-    }
-    let element;
+    const {
+      role
+    } = node;
+    const element = this.#createElement(node, parentNodes);
     let visitChildren = true;
-    if ("role" in node) {
-      const {
-        role
-      } = node;
-      if (MathMLElements.has(role)) {
-        element = document.createElementNS(MathMLNamespace, role);
-        const ids = [];
-        (this.#elementsToStealFromTextLayer ||= []).push(element, ids);
-        for (const {
-          type,
-          id
-        } of node.children || []) {
-          if (type === "content" && id) {
-            ids.push(id);
-          }
-        }
-      } else {
-        element = document.createElement("span");
-      }
-      const match = role.match(HEADING_PATTERN);
-      if (match) {
-        element.setAttribute("role", "heading");
-        element.setAttribute("aria-level", match[1]);
-      } else if (PDF_ROLE_TO_HTML_ROLE[role]) {
-        let htmlRole = PDF_ROLE_TO_HTML_ROLE[role];
-        if (role === "TH") {
-          if (node.scope === "Row") {
-            htmlRole = "rowheader";
-          } else if (node.scope === "Column") {
-            htmlRole = "columnheader";
-          } else if (parentNodes.at(-1)?.role === "TR" && parentNodes.at(-2)?.role === "TBody") {
-            htmlRole = "rowheader";
-          }
-        } else if (role === "Caption") {
-          const parentRole = parentNodes.at(-1)?.role;
-          if (parentRole !== "Table" && parentRole !== "Figure") {
-            htmlRole = null;
-          }
-        }
-        if (htmlRole) {
-          element.setAttribute("role", htmlRole);
-        }
-      }
-      if (role === "Figure" && this.#addImageInTextLayer(node, element)) {
-        return element;
-      }
-      if (role === "Formula") {
-        if (node.mathML && MathMLSanitizer.sanitizer) {
-          visitChildren = false;
-          element.setHTML(node.mathML, {
-            sanitizer: MathMLSanitizer.sanitizer
-          });
-          this.#collectIds(node, this.#elementsToHideInTextLayer ||= []);
-          delete node.alt;
-        }
-        if (!node.mathML && node.children.length === 1 && node.children[0].role !== "math") {
-          element = document.createElementNS(MathMLNamespace, "math");
-          delete node.alt;
+    if (MathMLElements.has(role)) {
+      const ids = [];
+      (this.#elementsToStealFromTextLayer ||= []).push(element, ids);
+      for (const {
+        type,
+        id
+      } of node.children || []) {
+        if (type === "content" && id) {
+          ids.push(id);
         }
       }
     }
-    element ||= document.createElement("span");
+    if (role === "Figure" && this.#addImageInTextLayer(node, element)) {
+      return element;
+    }
+    if (role === "Formula") {
+      if (node.mathML && MathMLSanitizer.sanitizer) {
+        visitChildren = false;
+        element.setHTML(node.mathML, {
+          sanitizer: MathMLSanitizer.sanitizer
+        });
+        this.#collectIds(node, this.#elementsToHideInTextLayer ||= []);
+        delete node.alt;
+      } else if (element.localName === "math") {
+        delete node.alt;
+      }
+    }
     this.#setAttributes(node, element);
     if (node.children) {
       if (node.children.length === 1 && !("role" in node.children[0]) && "id" in node.children[0] && element.getAttribute("role") !== "none") {
@@ -7519,7 +7508,7 @@ class StructTreeLayerBuilder {
         parentNodes.pop();
       }
     }
-    if (node.role === "Link") {
+    if (role === "Link") {
       const annotations = node.children?.filter(child => child.type === "annotation");
       if (annotations?.length === 1) {
         const annotation = annotations[0];
@@ -9068,7 +9057,7 @@ class PDFViewer {
   #savedPageViews = null;
   #deletedPageNumbers = null;
   constructor(options) {
-    const viewerVersion = "7.0.560";
+    const viewerVersion = "7.0.570";
     if (version !== viewerVersion) {
       throw new Error(`The API version "${version}" does not match the Viewer version "${viewerVersion}".`);
     }

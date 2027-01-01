@@ -20,8 +20,8 @@
  */
 
 /**
- * pdfjsVersion = 7.0.560
- * pdfjsBuild = ba31bdb14
+ * pdfjsVersion = 7.0.570
+ * pdfjsBuild = 8850f3027
  */
 /******/ var __webpack_modules__ = ({
 
@@ -3376,7 +3376,8 @@ class TextAnnotation extends MarkupAnnotation {
     } else {
       this.data.rect[1] = this.data.rect[3] - DEFAULT_ICON_SIZE;
       this.data.rect[2] = this.data.rect[0] + DEFAULT_ICON_SIZE;
-      this.data.name = dict.has("Name") ? dict.get("Name").name : "Note";
+      const name = dict.get("Name");
+      this.data.name = name instanceof primitives.Name ? name.name : "Note";
     }
     if (dict.has("State")) {
       this.data.state = dict.get("State") || null;
@@ -23823,6 +23824,13 @@ class Type1Font {
 
 const SUPPLEMENTARY_PRIVATE_USE_AREA_B = 0x100000;
 const PRIVATE_USE_AREAS = [[0xe000, 0xf8ff], [SUPPLEMENTARY_PRIVATE_USE_AREA_B, 0x10fffd]];
+function isControlChar(str) {
+  if (str.length !== 1) {
+    return false;
+  }
+  const code = str.charCodeAt(0);
+  return code <= 0x1f || code >= 0x7f && code <= 0x9f;
+}
 const PDF_GLYPH_SPACE_UNITS = 1000;
 const EXPORT_DATA_PROPERTIES = ["bbox", "black", "bold", "cssFontInfo", "data", "disableFontFace", "fallbackName", "fontExtraProperties", "fontMatrix", "generatedFontName", "isInvalidPDFjsFont", "isType3Font", "italic", "loadedName", "missingFile", "remeasure", "systemFontInfo", "vertical"];
 const EXPORT_DATA_EXTRA_PROPERTIES = ["ascent", "composite", "defaultEncoding", "defaultVMetrics", "defaultWidth", "descent", "differences", "isMonospace", "isSerifFont", "isSymbolicFont", "name", "seacMap", "subtype", "toFontChar", "type", "vmetrics", "widths"];
@@ -26506,7 +26514,7 @@ class Font {
     }
     if (useGlyphShape) {
       unicode = this.#getGlyphShape(charcode) ?? "";
-    } else if (/^\p{Cc}$/u.test(unicode) && !(hasExplicitToUnicode && /^\s$/.test(mappedUnicode))) {
+    } else if (isControlChar(unicode) && !(hasExplicitToUnicode && /^\s$/.test(mappedUnicode))) {
       unicode = String.fromCodePoint(SUPPLEMENTARY_PRIVATE_USE_AREA_B + unicode.charCodeAt(0));
     }
     const isUnicodeVisual = useGlyphShape ? !!(0,bidi.getMirroredChar)(unicode) : this.#isUnicodeVisual(charcode, mappedUnicode);
@@ -51227,7 +51235,7 @@ class WorkerMessageHandler {
       docId,
       apiVersion
     } = docParams;
-    const workerVersion = "7.0.560";
+    const workerVersion = "7.0.570";
     if (apiVersion !== workerVersion) {
       throw new Error(`The API version "${apiVersion}" does not match the Worker version "${workerVersion}".`);
     }
