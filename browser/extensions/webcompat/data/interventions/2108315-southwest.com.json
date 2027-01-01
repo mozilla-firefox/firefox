@@ -1,0 +1,20 @@
+{
+  "label": "southwest.com",
+  "bugs": {
+    "2108315": {
+      "issue": "broken-scrolling",
+      "matches": [
+        "*://www.southwest.com/customer-enhancements/assigned-seating*"
+      ]
+    }
+  },
+  "css": {
+    "equalize_carousel_slide_heights": "@media (max-width: 1460px) { #carouselHero .carousel-item img.d-block { aspect-ratio: 3/1; object-fit: cover; } }"
+  },
+  "interventions": [
+    {
+      "platforms": ["all"],
+      "css": ["equalize_carousel_slide_heights"]
+    }
+  ]
+}
