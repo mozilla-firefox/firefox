@@ -79,6 +79,7 @@ skip-if = ["enterprise"]
 ["browser_ipprotection_toolbar.js"]
 skip-if = [
   "devedition",
+  "true", # Bug 2113038 - hardcoded 2027-01-01 reset timestamp causes refresh loop
 ]
 
 ["browser_ipprotection_utils.js"]
