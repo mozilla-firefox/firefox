@@ -16,15 +16,17 @@ import org.mozilla.fenix.ui.efficiency.helpers.SwipeDirection
 object SettingsLanguageSelectors : SelectorContainer {
 
     val TOOLBAR_TITLE =
-        navigationToolbarTitle(
-            title = getStringResource(R.string.preferences_language),
+        Selector(
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT,
+            value = getStringResource(R.string.preferences_language),
             description = "Language toolbar title",
+            readiness = PageReadinessProfiles.IDENTITY_ANCHOR,
         )
 
     val SEARCH_BUTTON =
         Selector(
-            strategy = SelectorStrategy.ESPRESSO_BY_ID,
-            value = "search",
+            strategy = SelectorStrategy.COMPOSE_BY_CONTENT_DESCRIPTION,
+            value = getStringResource(R.string.locale_search_hint),
             description = "Language toolbar search button",
             readiness = PageReadinessProfiles.READY_CONTENT,
         )

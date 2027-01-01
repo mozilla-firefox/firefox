@@ -674,7 +674,7 @@ class SettingsRobot {
             Log.i(TAG, "openLanguageSubMenu: Clicked the $localizedText button")
 
             SettingsSubMenuLanguageRobot(composeTestRule).interact()
-            return SettingsSubMenuLanguageRobot.Transition()
+            return SettingsSubMenuLanguageRobot.Transition(composeTestRule)
         }
 
         fun openSetDefaultBrowserSubMenu(

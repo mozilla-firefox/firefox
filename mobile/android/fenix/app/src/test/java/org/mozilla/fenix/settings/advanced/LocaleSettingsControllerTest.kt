@@ -143,4 +143,18 @@ class LocaleSettingsControllerTest {
 
         verify { localeSettingsStore.dispatch(LocaleSettingsAction.Search(query)) }
     }
+
+    @Test
+    fun `WHEN the user opens the search THEN a search with an empty query is dispatched to the store`() {
+        controller.handleSearchOpened()
+
+        verify { localeSettingsStore.dispatch(LocaleSettingsAction.Search()) }
+    }
+
+    @Test
+    fun `WHEN the user closes the search THEN the close search action is dispatched to the store`() {
+        controller.handleSearchClosed()
+
+        verify { localeSettingsStore.dispatch(LocaleSettingsAction.CloseSearch) }
+    }
 }

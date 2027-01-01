@@ -35,6 +35,12 @@ interface LocaleSettingsController {
      */
     fun handleSearchQueryTyped(query: String)
 
+    /** Handles the user opening the locale search. */
+    fun handleSearchOpened()
+
+    /** Handles the user closing the locale search. */
+    fun handleSearchClosed()
+
     /** Handles the selection of the system's default locale. */
     fun handleDefaultLocaleSelected()
 }
@@ -92,6 +98,14 @@ class DefaultLocaleSettingsController(
 
     override fun handleSearchQueryTyped(query: String) {
         localeSettingsStore.dispatch(LocaleSettingsAction.Search(query))
+    }
+
+    override fun handleSearchOpened() {
+        localeSettingsStore.dispatch(LocaleSettingsAction.Search())
+    }
+
+    override fun handleSearchClosed() {
+        localeSettingsStore.dispatch(LocaleSettingsAction.CloseSearch)
     }
 
     /** Recreates the activity to apply locale changes and provides a smooth, instant transition. */

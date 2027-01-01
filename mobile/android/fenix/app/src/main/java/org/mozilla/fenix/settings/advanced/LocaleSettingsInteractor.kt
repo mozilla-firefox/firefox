@@ -17,9 +17,21 @@ interface LocaleSettingsViewInteractor {
 
     /** Called when the user changes the search [query]. */
     fun onSearchQueryTyped(query: String)
+
+    /** Called when the user opens the search. */
+    fun onSearchOpened()
+
+    /** Called when the user closes the search. */
+    fun onSearchClosed()
+
+    /** Called when the user taps the navigate up button. */
+    fun onNavigateUp()
 }
 
-class LocaleSettingsInteractor(private val controller: LocaleSettingsController) : LocaleSettingsViewInteractor {
+class LocaleSettingsInteractor(
+    private val controller: LocaleSettingsController,
+    private val navigateUp: () -> Unit,
+) : LocaleSettingsViewInteractor {
 
     override fun onLocaleSelected(locale: Locale) {
         controller.handleLocaleSelected(locale)
@@ -31,5 +43,17 @@ class LocaleSettingsInteractor(private val controller: LocaleSettingsController)
 
     override fun onSearchQueryTyped(query: String) {
         controller.handleSearchQueryTyped(query)
+    }
+
+    override fun onSearchOpened() {
+        controller.handleSearchOpened()
+    }
+
+    override fun onSearchClosed() {
+        controller.handleSearchClosed()
+    }
+
+    override fun onNavigateUp() {
+        navigateUp()
     }
 }

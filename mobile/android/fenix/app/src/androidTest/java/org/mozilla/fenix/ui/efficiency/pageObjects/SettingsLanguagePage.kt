@@ -43,7 +43,7 @@ class SettingsLanguagePage(composeRule: AndroidComposeTestRule<HomeActivityInten
     fun verifyLanguageSettingHeaderIsTranslated(translatedLanguage: String): SettingsLanguagePage {
         mozVerify(
             Selector(
-                strategy = SelectorStrategy.UIAUTOMATOR_WITH_TEXT_CONTAINS,
+                strategy = SelectorStrategy.COMPOSE_BY_TEXT,
                 value = translatedLanguage,
                 description = "Translated language setting header",
             )
