@@ -1241,8 +1241,7 @@
         tools:layout="@layout/fragment_sign_out" />
     <fragment
         android:id="@+id/trackingProtectionBlockingFragment"
-        android:name="org.mozilla.fenix.trackingprotection.TrackingProtectionBlockingFragment"
-        tools:layout="@layout/fragment_tracking_protection_blocking">
+        android:name="org.mozilla.fenix.trackingprotection.TrackingProtectionBlockingFragment">
         <argument
             android:name="protectionMode"
             app:argType="org.mozilla.fenix.trackingprotection.TrackingProtectionMode" />

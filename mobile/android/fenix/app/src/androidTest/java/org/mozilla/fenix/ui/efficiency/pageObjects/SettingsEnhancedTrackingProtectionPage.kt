@@ -100,8 +100,9 @@ class SettingsEnhancedTrackingProtectionPage(composeRule: AndroidComposeTestRule
         mozVerify(Blocking.CROSS_SITE_COOKIES)
         mozVerify(Blocking.CRYPTOMINERS)
         mozVerify(Blocking.KNOWN_FINGERPRINTERS)
-        mozVerify(Blocking.REDIRECT_TRACKERS)
-        mozVerify(Blocking.SUSPECTED_FINGERPRINTERS)
+        mozVerify(Blocking.REDIRECT_TRACKERS, applyPreconditions = true)
+        mozVerify(Blocking.SUSPECTED_FINGERPRINTERS, applyPreconditions = true)
+        mozVerifyElementAbsent(Blocking.TRACKING_CONTENT)
         mozPressBack()
         return this
     }
@@ -113,9 +114,9 @@ class SettingsEnhancedTrackingProtectionPage(composeRule: AndroidComposeTestRule
         mozVerify(Blocking.CROSS_SITE_COOKIES)
         mozVerify(Blocking.CRYPTOMINERS)
         mozVerify(Blocking.KNOWN_FINGERPRINTERS)
-        mozVerify(Blocking.TRACKING_CONTENT)
-        mozVerify(Blocking.REDIRECT_TRACKERS)
-        mozVerify(Blocking.SUSPECTED_FINGERPRINTERS)
+        mozVerify(Blocking.TRACKING_CONTENT, applyPreconditions = true)
+        mozVerify(Blocking.REDIRECT_TRACKERS, applyPreconditions = true)
+        mozVerify(Blocking.SUSPECTED_FINGERPRINTERS, applyPreconditions = true)
         mozPressBack()
         return this
     }
@@ -127,9 +128,9 @@ class SettingsEnhancedTrackingProtectionPage(composeRule: AndroidComposeTestRule
         mozVerify(Blocking.CROSS_SITE_COOKIES)
         mozVerify(Blocking.CRYPTOMINERS)
         mozVerify(Blocking.KNOWN_FINGERPRINTERS)
-        mozVerify(Blocking.TRACKING_CONTENT)
-        mozVerify(Blocking.REDIRECT_TRACKERS)
-        mozVerify(Blocking.SUSPECTED_FINGERPRINTERS)
+        mozVerify(Blocking.TRACKING_CONTENT, applyPreconditions = true)
+        mozVerify(Blocking.REDIRECT_TRACKERS, applyPreconditions = true)
+        mozVerify(Blocking.SUSPECTED_FINGERPRINTERS, applyPreconditions = true)
         mozPressBack()
         return this
     }

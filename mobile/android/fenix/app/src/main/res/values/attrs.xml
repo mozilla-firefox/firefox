@@ -50,11 +50,6 @@
     <attr name="customizeMenuBannerCardColor" format="reference|color" />
     <attr name="customizeMenuBannerPanelColor" format="reference|color" />
 
-    <declare-styleable name="TrackingProtectionCategoryItem">
-        <attr name="categoryItemTitle" format="reference" />
-        <attr name="categoryItemDescription" format="reference" />
-    </declare-styleable>
-
     <declare-styleable name="DeleteBrowsingDataItem">
         <attr name="deleteBrowsingDataItemTitle" format="reference" />
         <attr name="deleteBrowsingDataItemSubtitle" format="reference" />
