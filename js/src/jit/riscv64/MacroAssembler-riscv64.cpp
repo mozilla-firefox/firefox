@@ -4101,6 +4101,12 @@ void MacroAssembler::oolWasmTruncateCheckF32ToI64(
   }
   bind(&notNaN);
 
+  if (!(flags & TRUNC_UNSIGNED)) {
+    ScratchFloat32Scope fpscratch(*this);
+    loadConstantFloat32(float(INT64_MIN), fpscratch);
+    BranchFloat32(Assembler::DoubleEqual, input, fpscratch, rejoin, LongJump);
+  }
+
   FaultingCodeRange fcr2 = wasmTrap(wasm::Trap::IntegerOverflow, trapSiteDesc);
   if (stackMapRegistry) {
     propagateOOM(stackMapRegistry->addMap(stackMapForTraps, fcr2));
@@ -4122,6 +4128,12 @@ void MacroAssembler::oolWasmTruncateCheckF64ToI64(
     propagateOOM(stackMapRegistry->addMap(stackMapForTraps, fcr1));
   }
   bind(&notNaN);
+
+  if (!(flags & TRUNC_UNSIGNED)) {
+    ScratchDoubleScope fpscratch(*this);
+    loadConstantDouble(double(INT64_MIN), fpscratch);
+    BranchFloat64(Assembler::DoubleEqual, input, fpscratch, rejoin, LongJump);
+  }
 
   FaultingCodeRange fcr2 = wasmTrap(wasm::Trap::IntegerOverflow, trapSiteDesc);
   if (stackMapRegistry) {
@@ -5104,10 +5116,18 @@ void MacroAssembler::wasmTruncateDoubleToInt64(
     Trunc_l_d(output.reg, input);
     Clear_if_nan_d(output.reg, input);
   } else {
+    Trunc_l_d(output.reg, input);
+
     UseScratchRegisterScope temps(this);
     Register scratch = temps.Acquire();
-    Trunc_l_d(output.reg, input, scratch);
-    ma_b(scratch, Imm32(0), oolEntry, Assembler::Equal, ShortJump);
+
+    // Invalid inputs saturate to INT64_MIN or INT64_MAX. The out-of-line path
+    // rejoins for an input of exactly -2^63.
+    srai(scratch, output.reg, 63);
+    xor_(scratch, scratch, output.reg);
+    addi(scratch, scratch, 1);
+    ma_b(scratch, Imm32(0), oolEntry, Assembler::LessThan, ShortJump);
+    bind(oolRejoin);
   }
 }
 
@@ -5119,10 +5139,15 @@ void MacroAssembler::wasmTruncateDoubleToUInt32(FloatRegister input,
     Trunc_uw_d(output, input);
     Clear_if_nan_d(output, input);
   } else {
+    Trunc_l_d(output, input);
+
     UseScratchRegisterScope temps(this);
     Register scratch = temps.Acquire();
-    Trunc_uw_d(output, input, scratch);
-    ma_b(scratch, Imm32(0), oolEntry, Assembler::Equal, ShortJump);
+
+    // The result is a Uint32 only if the upper 32 bits are clear.
+    srli(scratch, output, 32);
+    ma_b(scratch, Imm32(0), oolEntry, Assembler::NotEqual, ShortJump);
+    move32SignExtendToPtr(output, output);
   }
 }
 
@@ -5133,9 +5158,18 @@ void MacroAssembler::wasmTruncateDoubleToUInt64(
     Trunc_ul_d(output.reg, input);
     Clear_if_nan_d(output.reg, input);
   } else {
+    Trunc_ul_d(output.reg, input);
+
     UseScratchRegisterScope temps(this);
     Register scratch = temps.Acquire();
-    Trunc_ul_d(output.reg, input, scratch);
+    Trunc_l_d(scratch, input);
+
+    // The signed conversion is negative for inputs of -1 or less, and the
+    // unsigned conversion saturates to UINT64_MAX for NaN and inputs of 2^64
+    // or more.
+    srai(scratch, scratch, 63);
+    or_(scratch, scratch, output.reg);
+    addi(scratch, scratch, 1);
     ma_b(scratch, Imm32(0), oolEntry, Assembler::Equal, ShortJump);
   }
 }
@@ -5166,10 +5200,18 @@ void MacroAssembler::wasmTruncateFloat32ToInt64(
     Trunc_l_s(output.reg, input);
     Clear_if_nan_s(output.reg, input);
   } else {
+    Trunc_l_s(output.reg, input);
+
     UseScratchRegisterScope temps(this);
     Register scratch = temps.Acquire();
-    Trunc_l_s(output.reg, input, scratch);
-    ma_b(scratch, Imm32(0), oolEntry, Assembler::Equal, ShortJump);
+
+    // Invalid inputs saturate to INT64_MIN or INT64_MAX. The out-of-line path
+    // rejoins for an input of exactly -2^63.
+    srai(scratch, output.reg, 63);
+    xor_(scratch, scratch, output.reg);
+    addi(scratch, scratch, 1);
+    ma_b(scratch, Imm32(0), oolEntry, Assembler::LessThan, ShortJump);
+    bind(oolRejoin);
   }
 }
 
@@ -5181,10 +5223,15 @@ void MacroAssembler::wasmTruncateFloat32ToUInt32(FloatRegister input,
     Trunc_uw_s(output, input);
     Clear_if_nan_s(output, input);
   } else {
+    Trunc_l_s(output, input);
+
     UseScratchRegisterScope temps(this);
     Register scratch = temps.Acquire();
-    Trunc_uw_s(output, input, scratch);
-    ma_b(scratch, Imm32(0), oolEntry, Assembler::Equal, ShortJump);
+
+    // The result is a Uint32 only if the upper 32 bits are clear.
+    srli(scratch, output, 32);
+    ma_b(scratch, Imm32(0), oolEntry, Assembler::NotEqual, ShortJump);
+    move32SignExtendToPtr(output, output);
   }
 }
 
@@ -5195,9 +5242,18 @@ void MacroAssembler::wasmTruncateFloat32ToUInt64(
     Trunc_ul_s(output.reg, input);
     Clear_if_nan_s(output.reg, input);
   } else {
+    Trunc_ul_s(output.reg, input);
+
     UseScratchRegisterScope temps(this);
     Register scratch = temps.Acquire();
-    Trunc_ul_s(output.reg, input, scratch);
+    Trunc_l_s(scratch, input);
+
+    // The signed conversion is negative for inputs of -1 or less, and the
+    // unsigned conversion saturates to UINT64_MAX for NaN and inputs of 2^64
+    // or more.
+    srai(scratch, scratch, 63);
+    or_(scratch, scratch, output.reg);
+    addi(scratch, scratch, 1);
     ma_b(scratch, Imm32(0), oolEntry, Assembler::Equal, ShortJump);
   }
 }

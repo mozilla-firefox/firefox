@@ -213,8 +213,9 @@ void CodeGeneratorRiscv64::visitOutOfLineWasmTruncateCheck(
     MOZ_CRASH("unexpected type");
   }
 
-  // The OOL path is only used to execute the correct trap.
-  MOZ_ASSERT(!oolRejoin->bound(), "ool path doesn't return");
+  // Only the signed Int64 path rejoins, for an input of exactly -2^63.
+  MOZ_ASSERT_IF(toType == MIRType::Int32 || (flags & TRUNC_UNSIGNED),
+                !oolRejoin->bound());
 }
 
 void CodeGenerator::visitBox(LBox* ins) {
@@ -850,10 +851,6 @@ void CodeGenerator::visitWasmTruncateToInt64(LWasmTruncateToInt64* ins) {
                                       oolRejoin, InvalidFloatReg);
     }
   }
-
-  // RISCV can handle all success case. The OOL path is only used to execute
-  // the correct trap.
-  MOZ_ASSERT(!ool || !ool->rejoin()->bound(), "ool path doesn't return");
 }
 
 void CodeGenerator::visitInt64ToFloatingPoint(LInt64ToFloatingPoint* ins) {
