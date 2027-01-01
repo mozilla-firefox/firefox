@@ -91,7 +91,7 @@ describe("Smart actions toolbar telemetry", () => {
         duration_ms: request.duration_ms,
         flow_id: request.flow_id,
         model,
-        prompt_version: "",
+        prompt_version: promptRecordVersion("smart-actions"),
         result: "suggested",
         suggestions: "1",
       },

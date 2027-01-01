@@ -35,7 +35,6 @@ import { createPreviewFavicons } from "chrome://browser/content/aiwindow/preview
 
 const OPTIONS_BUTTON_ID = "smart-actions-toolbar-options";
 const OPTIONS_MENU_ID = "smart-actions-toolbar-menu";
-const PROMPT_PREF = "browser.smartwindow.actionsToolbar.prompt";
 // Tab changes that can change which tabs a page compares or groups with.
 const TAB_EVENTS = [
   "TabAttrModified",
@@ -65,8 +64,11 @@ const lazy = XPCOMUtils.declareLazy({
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
   generateFromPrompt:
     "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsSuggestions.sys.mjs",
+  getCustomPrompt:
+    "moz-src:///browser/components/aiwindow/models/PromptLoader.sys.mjs",
   MAX_SIDEBAR_STARTERS:
     "moz-src:///browser/components/aiwindow/ui/modules/StarterSlots.sys.mjs",
+  MODEL_FEATURES: "moz-src:///browser/components/aiwindow/models/Utils.sys.mjs",
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   parsePrefList:
     "moz-src:///browser/components/aiwindow/ui/modules/SmartActionsSuggestions.sys.mjs",
@@ -109,6 +111,11 @@ const lazy = XPCOMUtils.declareLazy({
     pref: "browser.smartwindow.actionsToolbar.blockedKinds",
     onUpdate: () => refreshBarsAndSidebars(),
   },
+  customPrompts: {
+    pref: "browser.smartwindow.customPrompts",
+    // After PromptLoader's own getter sees the change, so asking again uses it.
+    onUpdate: () => Promise.resolve().then(forgetSuggestions),
+  },
   disabledActions: {
     pref: "browser.smartwindow.actionsToolbar.disabledActions",
     transform: value => lazy.parsePrefList(value),
@@ -132,13 +139,6 @@ const lazy = XPCOMUtils.declareLazy({
   moveChatsToSidebar: {
     pref: "browser.smartwindow.actionsToolbar.moveChatsToSidebar",
     onUpdate: () => SmartActionsToolbar.updateAll(),
-  },
-  // Template for the selected chat model, which answers with JSON actions that
-  // each have a type, a label and an optional detail.
-  // TODO: Bug 2093449 - review the page content the default prompt includes
-  prompt: {
-    pref: PROMPT_PREF,
-    onUpdate: forgetSuggestions,
   },
   // How long a new page stays before asking on its own, so pages left right
   // away don't ask.
@@ -545,9 +545,10 @@ function contextKey(browser) {
  * @param {MozTabbrowserTab} tab - The tab whose page to ask about.
  * @param {AbortSignal} signal
  * @param {SuggestionRequest} request - Records what was sent and answered.
+ * @param {() => boolean} isStale - Whether the tab left the page.
  * @returns {Promise<Suggestion[]>}
  */
-async function requestSuggestions(tab, signal, request) {
+async function requestSuggestions(tab, signal, request, isStale) {
   request.step = "page_info";
   // The prompt names the local actions, which can arrive with the page's
   // read, and reuses what that read found.
@@ -567,9 +568,9 @@ async function requestSuggestions(tab, signal, request) {
       (lazy.visible && lazy.moveChatsToSidebar ? lazy.MAX_SIDEBAR_STARTERS : 0),
     getLocalLabels: () =>
       Promise.all(local.map(action => actionLabel(tab.ownerDocument, action))),
+    isStale,
     metadata,
     pageInfo: info,
-    prompt: SmartActionsToolbar.prompt,
     request,
     signal,
     skipped: lazy.parsePrefList(lazy.skipPlaceholders),
@@ -707,7 +708,7 @@ function suggest(
   const asked = state.requests.ask(
     contextKey(tab.linkedBrowser),
     tab,
-    async (signal, request) => {
+    async (signal, request, isStale) => {
       const browser = tab.linkedBrowser;
       request.types = askableTypes(win);
       request.windowId = browser.innerWindowID;
@@ -720,25 +721,24 @@ function suggest(
         });
         return [];
       }
+      // A tab that closes or moves on doesn't always cancel its request.
+      const isAborted = () => signal.aborted || !tab.isConnected || isStale();
       const start = ChromeUtils.now();
       let failure;
       let suggestions;
       try {
-        suggestions = await requestSuggestions(tab, signal, request);
+        suggestions = await requestSuggestions(tab, signal, request, isStale);
         return suggestions;
       } catch (error) {
         failure = error;
-        if (!signal.aborted) {
+        if (!isAborted()) {
           lazy.console.error("Failed to suggest smart actions:", error);
         }
         throw error;
       } finally {
         request.durationMs = Math.round(ChromeUtils.now() - start);
         lazy.SmartActionsGlean.recordRequest(request, {
-          // A tab that closes or moves on doesn't always cancel its request.
-          aborted:
-            signal.aborted ||
-            tab.linkedBrowser?.innerWindowID != request.windowId,
+          aborted: isAborted(),
           automatic,
           error: failure,
           suggestions,
@@ -1127,22 +1127,12 @@ async function render(win, actions, { keepFocused = false } = {}) {
 
 export const SmartActionsToolbar = {
   /**
-   * @returns {string} The prompt template, using the default for an empty
-   *   override.
-   */
-  get prompt() {
-    return (
-      lazy.prompt ||
-      Services.prefs.getDefaultBranch("").getStringPref(PROMPT_PREF)
-    );
-  },
-
-  /**
    * @param {ChromeWindow} win
    */
   init(win) {
     // Read for their onUpdate, which observes each pref once read.
     lazy.blockedKinds;
+    lazy.customPrompts;
     lazy.experimental;
     lazy.modelTypes;
     lazy.SmartActionsGlean.observeSettings();
@@ -1473,9 +1463,7 @@ export const SmartActionsToolbar = {
         disabledActions: [...lazy.disabledActions],
         localActions: lazy.showLocalActions,
         prompt:
-          lazy.prompt && Services.prefs.prefHasUserValue(PROMPT_PREF)
-            ? lazy.prompt
-            : "default",
+          lazy.getCustomPrompt(lazy.MODEL_FEATURES.SMART_ACTIONS) || "default",
         skipPlaceholders: lazy.skipPlaceholders,
       },
       // A prompt's answer has the suggestions.

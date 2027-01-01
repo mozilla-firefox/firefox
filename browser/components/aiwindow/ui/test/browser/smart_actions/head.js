@@ -16,10 +16,62 @@ const AUTO_SUGGEST_PREF = "browser.smartwindow.actionsToolbar.autoSuggest";
 const CONSENT_PREF = "browser.smartwindow.tos.consentTime";
 const OTHER_URL = "https://example.org/";
 const PAGE_URL = "https://example.com/";
-const PROMPT_PREF = "browser.smartwindow.actionsToolbar.prompt";
+const PROMPT_PREF = "browser.smartwindow.customPrompts";
 const SUGGESTION = "What is this page about";
 const TOOLBAR_ID = "smart-actions-toolbar";
 const TOOLBAR_PREF = "browser.smartwindow.actionsToolbar.enabled";
+
+// The toolbar's records for the mocked Remote Settings, with default prompts
+// holding each section the tests read, so published prompt changes don't
+// change them.
+MOCK_RS_RECORDS.push(
+  {
+    feature: "smart-actions",
+    is_default: true,
+    kind: "params",
+    model: "generic",
+    modules: [
+      { name: "system-instructions", version: "1.0" },
+      { name: "user-data", version: "1.0" },
+    ],
+    parameters: {},
+    service_type: "ai",
+    version: promptRecordVersion("smart-actions"),
+  },
+  {
+    feature: "smart-actions",
+    kind: "module",
+    model: "generic",
+    module: "system-instructions",
+    prompts: [
+      "Suggest up to {n} in {locale}.",
+      "{#can_watch}- watch: changes{/can_watch}",
+      "{#can_smart_page}- smart_page: a page of its own{/can_smart_page}",
+      "{#can_chat}- chat: answers{/can_chat}",
+      "{#can_search}- search: results{/can_search}",
+      "{#can_jump}- jump: sections{#page_anchors} by link{/page_anchors}{/can_jump}",
+    ].join("\n"),
+    version: "1.0",
+  },
+  {
+    feature: "smart-actions",
+    kind: "module",
+    model: "generic",
+    module: "user-data",
+    prompts: [
+      "{#local_actions}Offered: {local_actions}{/local_actions}",
+      "{#time}Now: {time}{/time}",
+      "Title: {title}",
+      "URL: {url}{#page_text}",
+      "Text: {page_text|2000}{/page_text}{#page_anchors}",
+      "Links: {page_anchors|10}{/page_anchors}{#page_facts}",
+      "Facts: {page_facts}{/page_facts}{#page_metadata}",
+      "Metadata: {page_metadata|4000}{/page_metadata}{#open_tabs}",
+      "Tabs: {open_tabs|5}{/open_tabs}",
+    ].join("\n"),
+    version: "1.0",
+  }
+);
 
 /**
  * @param {...string} labels
@@ -36,7 +88,7 @@ function chatActions(...labels) {
  * @returns {Array} The prompt override preference and value, for usePrefs.
  */
 function customPrompt(template) {
-  return [PROMPT_PREF, template];
+  return [PROMPT_PREF, JSON.stringify({ "smart-actions": template })];
 }
 
 useFilePrefs([
@@ -158,8 +210,13 @@ function isSuggestButtonShown(win) {
  * Asks for suggestions.
  *
  * @param {AIWindowTestPage} page
- * @returns {Promise<{request: object, content: string, respond: Function}>}
- *   The chat model's request, the prompt it got, and a function answering it.
+ * @returns {Promise<{
+ *   content: string,
+ *   instructions: string | undefined,
+ *   request: object,
+ *   respond: Function,
+ * }>} The user message the chat model got, its system message, which a custom
+ *   prompt doesn't have, its request, and a function answering it.
  */
 async function askForSuggestions({ win, engine }) {
   (await waitForSuggestButton(win)).click();
@@ -167,7 +224,10 @@ async function askForSuggestions({ win, engine }) {
     purpose: "chat",
   });
   const { content } = request.args.findLast(message => message.role === "user");
-  return { request, content, respond };
+  const instructions = request.args.find(
+    message => message.role === "system"
+  )?.content;
+  return { content, instructions, request, respond };
 }
 
 /**

@@ -9,6 +9,9 @@ const { Conversation } = ChromeUtils.importESModule(
 const { getLocalIsoTime } = ChromeUtils.importESModule(
   "moz-src:///browser/components/aiwindow/models/ChatUtils.sys.mjs"
 );
+const { SmartActionsPageParent } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/aiwindow/ui/actors/SmartActionsPageParent.sys.mjs"
+);
 
 const RECIPE_URL =
   getRootDirectory(gTestPath).replace(
@@ -29,24 +32,23 @@ function actionsJSON(actions) {
 }
 
 /**
- * Sets the prompt, asks for suggestions and returns the user message the
- * model gets.
+ * Sets the prompt, asks for suggestions and returns the messages the model
+ * gets.
  *
  * @param {AIWindowTestPage} page
  * @param {?string} prompt - null for the default prompt.
- * @returns {Promise<{content: string, respond: Function}>}
+ * @returns {ReturnType<typeof askForSuggestions>}
  */
 async function capturePrompt(page, prompt) {
-  await SpecialPowers.pushPrefEnv(
+  await pushPrefs(
     prompt === null
       ? { clear: [[PROMPT_PREF]] }
       : { set: [customPrompt(prompt)] }
   );
-  promptPushed = true;
   return askForSuggestions(page);
 }
 
-let promptPushed = false;
+let prefsPushed = 0;
 
 describe("Smart actions toolbar prompt", () => {
   const page = useToolbarWindow();
@@ -58,8 +60,8 @@ describe("Smart actions toolbar prompt", () => {
   });
 
   afterEach(async () => {
-    if (promptPushed) {
-      promptPushed = false;
+    while (prefsPushed) {
+      prefsPushed--;
       await SpecialPowers.popPrefEnv();
     }
   });
@@ -449,14 +451,140 @@ describe("Smart actions toolbar prompt", () => {
     );
   });
 
-  it("uses the default prompt for an empty override", async () => {
-    const { content } = await capturePrompt(page, "");
+  it("reads the page text for the default prompt", async () => {
+    const { content, instructions } = await capturePrompt(page, null);
     Assert.stringContains(
       content,
       "Simmer the beans with smoked paprika for an hour.",
       "The default prompt includes the page text"
     );
-    Assert.ok(!content.includes("{#"), "Resolves the sections inside jump");
+    Assert.ok(
+      !(instructions + content).includes("{#"),
+      "Resolves the sections inside jump"
+    );
+  });
+
+  it("sends the default instructions apart from the page's data", async () => {
+    const { content, instructions, request } = await capturePrompt(page, null);
+
+    Assert.deepEqual(
+      request.args.map(({ role }) => role),
+      ["system", "user"],
+      "Sends the instructions as the system message"
+    );
+    Assert.ok(
+      instructions.startsWith("Suggest up to 6 in "),
+      "The system message has the instructions"
+    );
+    for (const text of ["Chili recipe", RECIPE_URL, "Simmer", "#serving"]) {
+      Assert.stringContains(content, text, "The user message has the page");
+      Assert.ok(!instructions.includes(text), "The instructions don't");
+    }
+  });
+
+  it("sends a custom prompt whole in the user message", async () => {
+    const { content, request } = await capturePrompt(
+      page,
+      "Suggest {n} for {url}"
+    );
+
+    Assert.deepEqual(
+      request.args.map(({ role }) => role),
+      ["user"],
+      "Sends no system message"
+    );
+    Assert.equal(content, `Suggest 6 for ${RECIPE_URL}`, "Sends all of it");
+  });
+
+  it("uses the built-in prompt instead of the single one of params 1.0", async () => {
+    const records = MOCK_RS_RECORDS.filter(
+      ({ feature }) => feature != "smart-actions"
+    ).concat(
+      {
+        feature: "smart-actions",
+        is_default: true,
+        kind: "params",
+        model: "generic",
+        modules: [{ name: "prompt", version: "1.0" }],
+        service_type: "ai",
+        version: "1.0",
+      },
+      {
+        feature: "smart-actions",
+        kind: "module",
+        model: "generic",
+        module: "prompt",
+        prompts: "Published for {url}",
+        version: "1.0",
+      }
+    );
+    mockRecords(async () => records);
+
+    const { content, instructions, respond } = await capturePrompt(page, null);
+
+    Assert.stringContains(
+      instructions,
+      "Suggest up to 6, most useful first",
+      "The system message has the built-in instructions"
+    );
+    Assert.stringContains(
+      content,
+      `\nURL: ${RECIPE_URL}\n`,
+      "The user message has the page"
+    );
+    Assert.ok(!content.includes("Published"), "Leaves out the single prompt");
+
+    respond(chatActions(SUGGESTION));
+
+    await waitForToolbar(
+      page.win,
+      () => suggestionLabels(page.win).includes(SUGGESTION),
+      "Waiting for the suggestion"
+    );
+    Assert.equal(
+      recorded("actionsToolbarRequest").at(-1).prompt_version,
+      "1.0",
+      "Tells it apart from a custom prompt"
+    );
+  });
+
+  it("doesn't send a page the tab went to while the prompt loaded", async () => {
+    const release = await askWhilePromptLoads(page);
+
+    await assertNotSentAfter(page, {
+      leave: () => loadInTab(page.tab, OTHER_URL),
+      release,
+    });
+  });
+
+  it("doesn't send an address the page moved to while the prompt loaded", async () => {
+    const release = await askWhilePromptLoads(page);
+
+    await assertNotSentAfter(page, { leave: () => movePage(page), release });
+  });
+
+  it("doesn't send an address the page moved to while it was checked", async () => {
+    const checking = Promise.withResolvers();
+    const status = Promise.withResolvers();
+    sandbox.stub(SmartActionsPageParent.prototype, "status").callsFake(() => {
+      checking.resolve();
+      return status.promise;
+    });
+    await pushPrefs({
+      set: [
+        // Reading what the page declares would update the bar. Set first, since
+        // changing it asks again.
+        ["browser.smartwindow.actionsToolbar.localActions", false],
+        [AUTO_SUGGEST_PREF, true],
+      ],
+    });
+    await loadInTab(page.tab, `${RECIPE_URL}?automatic`);
+    await checking.promise;
+
+    await assertNotSentAfter(page, {
+      leave: () => movePage(page),
+      release: () => status.resolve(200),
+    });
   });
 
   it("offers jumps to the sections the page links to", async () => {
@@ -519,22 +647,100 @@ describe("Smart actions toolbar prompt", () => {
       const getText = sandbox.spy(PageExtractorParent.prototype, "getText");
       await loadInTab(page.tab, kindUrl("recipe"));
 
-      const { content } = await capturePrompt(page, null);
+      const { content, instructions } = await capturePrompt(page, null);
 
-      Assert.ok(!content.includes("<page>"), "Leaves out the page text");
-      Assert.ok(
-        !content.includes("Section links"),
-        "Leaves out the section links"
-      );
+      Assert.ok(!content.includes("Text:"), "Leaves out the page text");
+      Assert.ok(!content.includes("Links:"), "Leaves out the section links");
       Assert.ok(content.includes('"@type":"Recipe"'), "Has the metadata");
       Assert.ok(
-        !content.includes("- jump:"),
+        !instructions.includes("- jump:"),
         "Offers no jumps without a link or text to jump to"
       );
       Assert.ok(getText.notCalled, "Doesn't read the page text");
     });
   });
 });
+
+/**
+ * Mocks Remote Settings for the running test.
+ *
+ * @param {() => Promise<object[]>} get - Answers with the records.
+ */
+function mockRecords(get) {
+  _setRemoteClientForTesting({ get });
+  onTestFinished(() =>
+    _setRemoteClientForTesting({ get: async () => MOCK_RS_RECORDS })
+  );
+}
+
+/**
+ * Changes the address of the first tab's page without loading another.
+ *
+ * @param {AIWindowTestPage} page
+ */
+async function movePage({ tab: { linkedBrowser }, win }) {
+  const url = new URL("?moved", linkedBrowser.currentURI.spec).href;
+  const moved = BrowserTestUtils.waitForLocationChange(win.gBrowser, url);
+  await SpecialPowers.spawn(linkedBrowser, [url], address =>
+    content.history.pushState(null, "", address)
+  );
+  await moved;
+}
+
+/**
+ * Leaves the first tab's page in the background while something its request
+ * waits for is held up, and checks that the page isn't sent.
+ *
+ * @param {AIWindowTestPage} page
+ * @param {object} options
+ * @param {() => Promise<void>} options.leave
+ * @param {() => void} options.release - Lets the request go on.
+ */
+async function assertNotSentAfter(page, { leave, release }) {
+  const count = recorded("actionsToolbarRequest").length;
+  // Has no suggestions comparing tabs, whose updates would cancel the request.
+  await page.openTab("about:mozilla");
+  await leave();
+
+  release();
+
+  const request = await TestUtils.waitForCondition(
+    () => recorded("actionsToolbarRequest")[count],
+    "Waiting for the request to end"
+  );
+  Assert.equal(request.result, "aborted", "The request ends");
+  Assert.equal(request.flow_id, undefined, "It never reached the model");
+}
+
+/**
+ * Asks for suggestions with the default prompt, and holds up Remote Settings.
+ *
+ * @param {AIWindowTestPage} page
+ * @returns {Promise<() => void>} Resolves once the prompt is loading, with a
+ *   function that lets it load.
+ */
+async function askWhilePromptLoads(page) {
+  const loading = Promise.withResolvers();
+  const records = Promise.withResolvers();
+  mockRecords(() => {
+    loading.resolve();
+    return records.promise;
+  });
+  await pushPrefs({ clear: [[PROMPT_PREF]] });
+  (await waitForSuggestButton(page.win)).click();
+  await loading.promise;
+  return () => records.resolve(MOCK_RS_RECORDS);
+}
+
+/**
+ * Sets prefs until the running test ends.
+ *
+ * @param {object} prefs - As for SpecialPowers.pushPrefEnv.
+ */
+async function pushPrefs(prefs) {
+  await SpecialPowers.pushPrefEnv(prefs);
+  prefsPushed++;
+}
 
 /**
  * Clicks a suggested search and returns its destination.
