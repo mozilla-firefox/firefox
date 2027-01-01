@@ -13,6 +13,9 @@ prefs = [
 ["browser_IPPChannelFilter.js"]
 
 ["browser_IPPProxyManager.js"]
+skip-if = [
+  "true", # Bug 2113038 - hardcoded 2027-01-01 reset timestamp causes refresh loop
+]
 
 ["browser_IPPTabRuleProvider.js"]
 
