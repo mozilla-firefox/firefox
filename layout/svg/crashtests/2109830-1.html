@@ -1,0 +1,28 @@
+<!doctype html>
+<html class="reftest-wait">
+<svg id="outer" width="600" height="220">
+  <defs>
+    <text id="text" style="font: 24px serif"><textPath href="#path">Test textPath in defs</textPath></text>
+  </defs>
+  <rect id="path" x="10%" y="80" width="75%" height="100" fill="none" stroke="blue"/>
+  <use href="#text"/>
+</svg>
+<script>
+const tick = () => new Promise(resolve =>
+  requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+onload = async () => {
+  const text = document.getElementById("text");
+  const outer = document.getElementById("outer");
+  await tick();
+  text.getBBox();
+  // Reflowing the path after the non-display text invalidates the textPath.
+  // Scheduling that text for reflow must not dirty the path again.
+  outer.setAttribute("width", "650");
+  outer.getBoundingClientRect();
+  text.getBBox();
+  await tick();
+  document.documentElement.removeAttribute("class");
+};
+</script>
+</html>

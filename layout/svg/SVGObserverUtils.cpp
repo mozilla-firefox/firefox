@@ -554,6 +554,57 @@ static bool IsSVGGeometryElement(const Element& aObserved) {
   return aObserved.IsSVGGeometryElement();
 }
 
+static void ScheduleTextPathReflow(SVGTextFrame* aTextFrame) {
+  aTextFrame->AddStateBits(NS_STATE_SVG_POSITIONING_DIRTY);
+  aTextFrame->RemoveStateBits(NS_STATE_SVG_TEXT_PATH_REFLOW_PENDING);
+  if (!aTextFrame->HasAnyStateBits(NS_FRAME_IS_NONDISPLAY)) {
+    aTextFrame->ScheduleReflowSVG();
+    return;
+  }
+
+  // Unlike a style change, a textPath change does not require reflowing the
+  // whole displayed ancestor. Doing that would also reflow the referenced
+  // path, which could invalidate us again. Dirty only the text and the chain
+  // of non-display containers needed to reach it.
+  aTextFrame->MarkSubtreeDirty();
+  nsIFrame* ancestor = aTextFrame->GetParent();
+  while (ancestor && ancestor->HasAnyStateBits(NS_FRAME_IS_NONDISPLAY)) {
+    ancestor->AddStateBits(NS_FRAME_IS_DIRTY);
+    ancestor = ancestor->GetParent();
+  }
+  MOZ_ASSERT(ancestor, "should have found an ancestor frame to reflow");
+  aTextFrame->PresShell()->FrameNeedsReflow(ancestor, IntrinsicDirty::None,
+                                            NS_FRAME_HAS_DIRTY_CHILDREN);
+}
+
+class AsyncSVGTextPathReflow final : public nsIReflowCallback {
+ public:
+  explicit AsyncSVGTextPathReflow(SVGTextFrame* aTextFrame)
+      : mTextFrame(aTextFrame) {
+    mTextFrame->AddStateBits(NS_STATE_SVG_TEXT_PATH_REFLOW_PENDING);
+  }
+
+  bool ReflowFinished() override {
+    auto* text = static_cast<SVGTextFrame*>(mTextFrame.GetFrame());
+    if (text) {
+      ScheduleTextPathReflow(text);
+    }
+    delete this;
+    return !!text;
+  }
+
+  void ReflowCallbackCanceled() override {
+    auto* text = static_cast<SVGTextFrame*>(mTextFrame.GetFrame());
+    if (text) {
+      text->RemoveStateBits(NS_STATE_SVG_TEXT_PATH_REFLOW_PENDING);
+    }
+    delete this;
+  }
+
+ private:
+  WeakFrame mTextFrame;
+};
+
 class SVGTextPathObserver final : public SVGRenderingObserverProperty {
  public:
   SVGTextPathObserver(SVGReference* aReference, nsIFrame* aFrame,
@@ -587,22 +638,24 @@ void SVGTextPathObserver::OnRenderingChange() {
       nsLayoutUtils::GetClosestFrameOfType(frame, LayoutFrameType::SVGText));
   MOZ_ASSERT(text, "expected to find an ancestor SVGTextFrame");
   if (text) {
-    text->AddStateBits(NS_STATE_SVG_POSITIONING_DIRTY);
-
-    if (text->HasAnyStateBits(NS_STATE_SVG_TEXT_IN_REFLOW |
-                              NS_STATE_SVG_TEXT_CORRESPONDENCE_DIRTY)) {
+    if (text->HasAnyStateBits(NS_STATE_SVG_TEXT_IN_REFLOW)) {
+      text->AddStateBits(NS_STATE_SVG_POSITIONING_DIRTY);
       return;
     }
 
-    if (SVGUtils::AnyOuterSVGIsCallingReflowSVG(text)) {
-      text->AddStateBits(NS_FRAME_IS_DIRTY | NS_FRAME_HAS_DIRTY_CHILDREN);
-      if (text->HasAnyStateBits(NS_FRAME_IS_NONDISPLAY)) {
-        text->ReflowSVGNonDisplayText();
-      } else {
-        text->ReflowSVG();
+    if (text->HasAnyStateBits(NS_STATE_SVG_TEXT_CORRESPONDENCE_DIRTY)) {
+      return;
+    }
+
+    if (text->PresShell()->IsReflowLocked()) {
+      // Reflowing the text here can destroy continuations that are still in
+      // use by the rendering-observer invalidation walk. We cannot even mark
+      // frames dirty until the current reflow is finished.
+      if (!text->HasAnyStateBits(NS_STATE_SVG_TEXT_PATH_REFLOW_PENDING)) {
+        text->PresShell()->PostReflowCallback(new AsyncSVGTextPathReflow(text));
       }
     } else {
-      text->ScheduleReflowSVG();
+      ScheduleTextPathReflow(text);
     }
   }
 }

@@ -453,6 +453,9 @@ FRAME_STATE_BIT(SVG, 24, NS_STATE_SVG_TEXT_CORRESPONDENCE_DIRTY)
 // stroke contents.
 FRAME_STATE_BIT(SVG, 25, NS_STATE_SVG_MAY_CONTAIN_NON_SCALING_STROKE)
 
+// Set on svg text frames when they have a textPath reflow pending.
+FRAME_STATE_BIT(SVG, 26, NS_STATE_SVG_TEXT_PATH_REFLOW_PENDING)
+
 // == Frame state bits that apply to text frames ==============================
 
 FRAME_STATE_GROUP(Text, nsTextFrame)

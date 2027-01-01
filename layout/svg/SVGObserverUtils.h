@@ -142,7 +142,9 @@ class SVGRenderingObserver : public nsStubMutationObserver {
    * observed element's frame.
    *
    * Subclasses should override this method to handle rendering changes
-   * appropriately.
+   * appropriately. This can be called while other layout code is using raw
+   * frame pointers, so implementations must not synchronously reflow or
+   * otherwise destroy frames.
    */
   virtual void OnRenderingChange() = 0;
 

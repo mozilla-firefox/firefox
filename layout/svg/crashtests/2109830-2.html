@@ -1,0 +1,36 @@
+<!doctype html>
+<html class="reftest-wait">
+<meta charset="utf-8">
+<style>
+#otext { white-space: pre-line; font: 24px serif; }
+</style>
+<svg width="600" height="220" id="outer">
+  <rect id="trigger" x="0" y="0" width="98%" height="10" fill="orange"/>
+  <linearGradient id="grad" href="#span"><stop stop-color="blue"/></linearGradient>
+  <rect id="path" x="2" y="10" width="550" height="120" fill="url(#grad)"/>
+  <text id="otext"><textPath href="#path"><tspan id="span">Abc def
+אבג abc
+xyz xyz xyz<marker id="nestedMarker" markerWidth="5" markerHeight="5" clip-path="url(#trigger)"></marker></tspan></textPath></text>
+  <path d="M 20 190 L 550 190" marker-start="url(#nestedMarker)" stroke="purple" stroke-width="5" fill="none"/>
+</svg>
+<script>
+const tick = () => new Promise(resolve =>
+  requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+onload = async () => {
+  const span = document.getElementById("span");
+  const outer = document.getElementById("outer");
+  await tick();
+  span.getBBox();
+  await tick();
+  // The marker's painting observer will invalidate a later inline
+  // continuation. A textPath update must not reflow and destroy that
+  // continuation while the invalidation walk is still using it.
+  span.firstChild.data = "Short";
+  outer.setAttribute("width", "650");
+  outer.getBoundingClientRect();
+  await tick();
+  document.documentElement.removeAttribute("class");
+};
+</script>
+</html>
