@@ -203,9 +203,6 @@ void BaseHistory::NotifyHistoryCleared() {
 
   for (auto& entry : mTrackedURIs) {
     ObservingLinks& links = *entry.GetModifiableData();
-    if (links.mStatus != VisitedStatus::Visited) {
-      continue;
-    }
     links.mStatus = VisitedStatus::Unvisited;
     for (Link* link : links.mLinks.BackwardRange()) {
       link->VisitedQueryFinished(/* visited = */ false);
