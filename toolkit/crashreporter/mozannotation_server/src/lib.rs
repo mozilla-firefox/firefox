@@ -4,7 +4,7 @@
 
 pub mod errors;
 
-use crate::errors::*;
+use crate::errors::AnnotationsRetrievalError;
 #[cfg(any(target_os = "linux", target_os = "android"))]
 use std::mem::offset_of;
 use process_reader::error::ProcessReaderError;
@@ -187,7 +187,7 @@ fn read_annotation(
             }
         }
         _ => return Err(AnnotationsRetrievalError::InvalidData),
-    };
+    }
 
     Ok(annotation)
 }
