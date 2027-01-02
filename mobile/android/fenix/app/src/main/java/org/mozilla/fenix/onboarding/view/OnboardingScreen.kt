@@ -438,9 +438,9 @@ private fun OnboardingPageForType(
     when (type) {
         OnboardingPageUiData.Type.DEFAULT_BROWSER,
         OnboardingPageUiData.Type.SYNC_PAIRING,
-        OnboardingPageUiData.Type.SYNC_SIGN_IN -> OnboardingPage(state)
+        OnboardingPageUiData.Type.SYNC_SIGN_IN -> StandardOnboardingPage(state)
 
-        OnboardingPageUiData.Type.MARKETING_DATA -> MarketingDataOnboardingPage(state = state, onAction = onAction)
+        OnboardingPageUiData.Type.MARKETING_DATA -> MarketingDataOnboardingPage(pageState = state, onAction = onAction)
 
         OnboardingPageUiData.Type.TERMS_OF_SERVICE ->
             TermsOfServiceOnboardingPage(pageState = state, onAction = onAction)

@@ -5,26 +5,14 @@
 package org.mozilla.fenix.onboarding.view
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.LocalOverscrollFactory
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -40,13 +28,9 @@ import mozilla.components.compose.base.button.OutlinedButton
 import mozilla.components.compose.base.utils.parseHtml
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
-import org.mozilla.fenix.compose.ScrollIndicator
 import org.mozilla.fenix.theme.FirefoxTheme
 
-const val TITLE_TOP_SPACER_WEIGHT = 0.1f
-const val CONTENT_WEIGHT = 1f
-
-val CONTENT_IMAGE_HEIGHT = 176.dp
+private val CONTENT_IMAGE_HEIGHT = 176.dp
 private val BUTTON_ICON_SIZE = 18.dp
 
 /**
@@ -55,8 +39,13 @@ private val BUTTON_ICON_SIZE = 18.dp
  * @param pageState [OnboardingPageState] The page content that's displayed.
  */
 @Composable
-fun OnboardingPage(pageState: OnboardingPageState) {
-    CardView(pageState, pageState.isSmallDevice)
+fun StandardOnboardingPage(pageState: OnboardingPageState) {
+    OnboardingCard(
+        isSmallDevice = pageState.isSmallDevice,
+        footer = { Footer(pageState) },
+    ) {
+        Content(pageState)
+    }
 
     LaunchedEffect(Unit) {
         pageState.onRecordImpressionEvent()
@@ -81,104 +70,53 @@ private fun SecondaryButton(
 }
 
 @Composable
-private fun CardView(
-    pageState: OnboardingPageState,
-    isSmallDevice: Boolean,
-) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
-        elevation = CardDefaults.cardElevation(if (!pageState.isSmallDevice) 6.dp else 0.dp),
+private fun Content(pageState: OnboardingPageState) {
+    Text(
+        text = pageState.title,
+        style = FirefoxTheme.typography.headline6,
+    )
+
+    Box(
+        modifier = Modifier.height(CONTENT_IMAGE_HEIGHT).fillMaxWidth(),
+        contentAlignment = Alignment.Center,
     ) {
-        val verticalPadding = if (isSmallDevice) 0.dp else FirefoxTheme.layout.space.static300
-        Column(
-            modifier =
-                Modifier.padding(
-                    horizontal = FirefoxTheme.layout.space.static200,
-                    vertical = verticalPadding,
-                ),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            if (pageState.isSmallDevice) {
-                Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
-            } else {
-                Spacer(modifier = Modifier.weight(TITLE_TOP_SPACER_WEIGHT))
-            }
-
-            Content(pageState, isSmallDevice)
-
-            pageState.secondaryButton?.let {
-                SecondaryButton(title = pageState.title, secondaryButton = it)
-            }
-
-            FilledButton(
-                modifier =
-                    Modifier.width(width = FirefoxTheme.layout.size.maxWidth.small).semantics {
-                        testTag = pageState.title + "onboarding_card.positive_button"
-                    },
-                text = pageState.primaryButton.text,
-                onClick = hapticOnClick(pageState.primaryButton.onClick),
-                icon = pageState.primaryButton.leadingIconRes?.let { painterResource(it) },
-                iconModifier = Modifier.size(BUTTON_ICON_SIZE),
-            )
-        }
+        Image(
+            painter = painterResource(pageState.imageRes),
+            contentDescription = null, // Decorative only
+        )
     }
+
+    val description = remember(pageState.description) { parseHtml(pageState.description) }
+    Text(
+        text = description,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = FirefoxTheme.typography.subtitle1,
+    )
 }
 
 @Composable
-private fun ColumnScope.Content(
-    pageState: OnboardingPageState,
-    isSmallDevice: Boolean,
-) {
-    val scrollState = rememberScrollState()
-
-    // Use a Box to overlay the scrollbar on top of the content column, aligned to the right.
-    Box(modifier = Modifier.weight(CONTENT_WEIGHT).fillMaxWidth()) {
-        CompositionLocalProvider(LocalOverscrollFactory provides null) {
-            val startPadding = 20.dp
-            Column(
-                modifier =
-                    Modifier.fillMaxSize()
-                        .verticalScroll(scrollState)
-                        .padding(start = startPadding, end = FirefoxTheme.layout.space.static400),
-                verticalArrangement = Arrangement.spacedBy(36.dp),
-            ) {
-                Text(
-                    text = pageState.title,
-                    style = FirefoxTheme.typography.headline6,
-                )
-
-                Box(
-                    modifier = Modifier.height(CONTENT_IMAGE_HEIGHT).fillMaxWidth(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Image(
-                        painter = painterResource(pageState.imageRes),
-                        contentDescription = null, // Decorative only
-                    )
-                }
-
-                val description = remember(pageState.description) { parseHtml(pageState.description) }
-                Text(
-                    text = description,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = FirefoxTheme.typography.subtitle1,
-                )
-            }
-        }
-
-        ScrollIndicator(
-            scrollState = scrollState,
-            modifier = Modifier.align(Alignment.CenterEnd),
-            enabled = isSmallDevice,
-        )
+private fun Footer(pageState: OnboardingPageState) {
+    pageState.secondaryButton?.let {
+        SecondaryButton(title = pageState.title, secondaryButton = it)
     }
+
+    FilledButton(
+        modifier =
+            Modifier.width(width = FirefoxTheme.layout.size.maxWidth.small).semantics {
+                testTag = pageState.title + "onboarding_card.positive_button"
+            },
+        text = pageState.primaryButton.text,
+        onClick = hapticOnClick(pageState.primaryButton.onClick),
+        icon = pageState.primaryButton.leadingIconRes?.let { painterResource(it) },
+        iconModifier = Modifier.size(BUTTON_ICON_SIZE),
+    )
 }
 
 @PreviewLightDark
 @Composable
-private fun OnboardingPageSetToDefaultPreview() {
+private fun StandardOnboardingPageSetToDefaultPreview() {
     FirefoxTheme {
-        OnboardingPage(
+        StandardOnboardingPage(
             pageState =
                 OnboardingPageState(
                     imageRes = R.drawable.nova_onboarding_set_to_default,
@@ -202,9 +140,9 @@ private fun OnboardingPageSetToDefaultPreview() {
 
 @PreviewLightDark
 @Composable
-private fun OnboardingPageSyncPreview() {
+private fun StandardOnboardingPageSyncPreview() {
     FirefoxTheme {
-        OnboardingPage(
+        StandardOnboardingPage(
             pageState =
                 OnboardingPageState(
                     imageRes = R.drawable.nova_onboarding_sync,
@@ -228,9 +166,9 @@ private fun OnboardingPageSyncPreview() {
 
 @PreviewLightDark
 @Composable
-private fun OnboardingPageNotificationPreview() {
+private fun StandardOnboardingPageNotificationPreview() {
     FirefoxTheme {
-        OnboardingPage(
+        StandardOnboardingPage(
             pageState =
                 OnboardingPageState(
                     imageRes = R.drawable.nova_onboarding_notifications,
@@ -254,9 +192,9 @@ private fun OnboardingPageNotificationPreview() {
 
 @PreviewLightDark
 @Composable
-private fun OnboardingPageSyncPairingPreview() {
+private fun StandardOnboardingPageSyncPairingPreview() {
     FirefoxTheme {
-        OnboardingPage(
+        StandardOnboardingPage(
             pageState =
                 OnboardingPageState(
                     imageRes = R.drawable.nova_onboarding_sync_qr,

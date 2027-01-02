@@ -5,29 +5,19 @@
 package org.mozilla.fenix.onboarding.view
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,7 +48,6 @@ import mozilla.components.compose.base.button.FilledButton
 import mozilla.components.compose.base.button.OutlinedButton
 import mozilla.components.ui.colors.NovaColors
 import org.mozilla.fenix.R
-import org.mozilla.fenix.compose.ScrollIndicator
 import org.mozilla.fenix.nimbus.MarketingCardVariant
 import org.mozilla.fenix.theme.FirefoxTheme
 
@@ -68,130 +57,119 @@ private val MARKETING_CONTENT_IMAGE_HEIGHT_TREATMENT_C = 130.dp
 /**
  * UI for an onboarding page that allows the user to opt out of marketing data analytics.
  *
- * @param state the UI state containing strings etc.
+ * @param pageState the UI state containing strings etc.
  * @param onAction Invoked when the user interacts with this page.
  */
 @Suppress("LongMethod")
 @Composable
 internal fun MarketingDataOnboardingPage(
-    state: OnboardingPageState,
+    pageState: OnboardingPageState,
     onAction: (OnboardingAction.MarketingData) -> Unit,
 ) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
-        elevation = CardDefaults.cardElevation(if (!state.isSmallDevice) 6.dp else 0.dp),
+    var checkboxChecked by remember { mutableStateOf(true) }
+
+    OnboardingCard(
+        isSmallDevice = pageState.isSmallDevice,
+        footer = {
+            Footer(
+                pageState = pageState,
+                checkboxChecked = checkboxChecked,
+                onAction = onAction,
+            )
+        },
     ) {
-        val verticalPadding = if (state.isSmallDevice) 0.dp else FirefoxTheme.layout.space.static300
-        Column(
-            modifier =
-                Modifier.padding(
-                    horizontal = FirefoxTheme.layout.space.static200,
-                    vertical = verticalPadding,
-                ),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            if (state.isSmallDevice) {
-                Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
-            } else {
-                Spacer(modifier = Modifier.weight(TITLE_TOP_SPACER_WEIGHT))
-            }
-
-            var checkboxChecked by remember { mutableStateOf(true) }
-
-            Box(modifier = Modifier.weight(CONTENT_WEIGHT).fillMaxWidth()) {
-                val scrollState = rememberScrollState()
-
-                CompositionLocalProvider(LocalOverscrollFactory provides null) {
-                    val startPadding = 20.dp
-                    Column(
-                        modifier =
-                            Modifier.fillMaxSize()
-                                .verticalScroll(scrollState)
-                                .padding(start = startPadding, end = FirefoxTheme.layout.space.static400),
-                        verticalArrangement = Arrangement.spacedBy(36.dp),
-                    ) {
-                        Text(
-                            text = state.title,
-                            textAlign = TextAlign.Start,
-                            style = FirefoxTheme.typography.headline6,
-                        )
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                        ) {
-                            state.marketingData?.let {
-                                val imageResource = getImageResourceForVariant(state)
-                                val imageHeight = imageHeightForTreatment(it)
-
-                                Image(
-                                    modifier = Modifier.height(imageHeight),
-                                    painter = painterResource(id = imageResource),
-                                    contentDescription = null,
-                                )
-                            }
-                        }
-
-                        state.marketingData?.let {
-                            MarketingDataView(
-                                marketingData = it,
-                                checkboxChecked = checkboxChecked,
-                                onMarketingDataLearnMoreClick = {
-                                    onAction(OnboardingAction.MarketingData.LearnMoreClicked)
-                                },
-                                onMarketingOptInToggle = { isChecked ->
-                                    checkboxChecked = isChecked
-                                    onAction(OnboardingAction.MarketingData.OptInToggled(isChecked))
-                                },
-                            )
-                        }
-                    }
-                }
-
-                ScrollIndicator(
-                    scrollState = scrollState,
-                    modifier = Modifier.align(Alignment.CenterEnd),
-                    enabled = state.isSmallDevice,
-                )
-            }
-
-            Spacer(Modifier.height(FirefoxTheme.layout.space.static400))
-
-            if (state.secondaryButton != null) {
-                Row(
-                    modifier = Modifier.width(FirefoxTheme.layout.size.maxWidth.small),
-                    horizontalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static100),
-                ) {
-                    SecondaryButton(
-                        state = state,
-                        action = state.secondaryButton,
-                        onMarketingDataSkipClick = { onAction(OnboardingAction.MarketingData.SkipClicked) },
-                        modifier = Modifier.weight(1f),
-                    )
-                    PrimaryButton(
-                        state = state,
-                        onMarketingDataContinueClick = { allowMarketingDataCollection ->
-                            onAction(OnboardingAction.MarketingData.ContinueClicked(allowMarketingDataCollection))
-                        },
-                        checkboxChecked = checkboxChecked,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            } else {
-                PrimaryButton(
-                    state = state,
-                    onMarketingDataContinueClick = { allowMarketingDataCollection ->
-                        onAction(OnboardingAction.MarketingData.ContinueClicked(allowMarketingDataCollection))
-                    },
-                    checkboxChecked = checkboxChecked,
-                    modifier = Modifier.width(width = FirefoxTheme.layout.size.maxWidth.small),
-                )
-            }
-        }
+        Content(
+            pageState = pageState,
+            checkboxChecked = checkboxChecked,
+            onCheckedChange = { checkboxChecked = it },
+            onAction = onAction,
+        )
     }
 
     LaunchedEffect(Unit) {
-        state.onRecordImpressionEvent()
+        pageState.onRecordImpressionEvent()
+    }
+}
+
+@Composable
+private fun Content(
+    pageState: OnboardingPageState,
+    checkboxChecked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    onAction: (OnboardingAction.MarketingData) -> Unit,
+) {
+    Text(
+        text = pageState.title,
+        textAlign = TextAlign.Start,
+        style = FirefoxTheme.typography.headline6,
+    )
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        pageState.marketingData?.let {
+            val imageResource = getImageResourceForVariant(pageState)
+            val imageHeight = imageHeightForTreatment(it)
+
+            Image(
+                modifier = Modifier.height(imageHeight),
+                painter = painterResource(id = imageResource),
+                contentDescription = null,
+            )
+        }
+    }
+
+    pageState.marketingData?.let {
+        MarketingDataView(
+            marketingData = it,
+            checkboxChecked = checkboxChecked,
+            onMarketingDataLearnMoreClick = { onAction(OnboardingAction.MarketingData.LearnMoreClicked) },
+            onMarketingOptInToggle = { isChecked ->
+                onCheckedChange(isChecked)
+                onAction(OnboardingAction.MarketingData.OptInToggled(isChecked))
+            },
+        )
+    }
+}
+
+@Composable
+private fun Footer(
+    pageState: OnboardingPageState,
+    checkboxChecked: Boolean,
+    onAction: (OnboardingAction.MarketingData) -> Unit,
+) {
+    Spacer(Modifier.height(FirefoxTheme.layout.space.static400))
+
+    if (pageState.secondaryButton != null) {
+        Row(
+            modifier = Modifier.width(FirefoxTheme.layout.size.maxWidth.small),
+            horizontalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static100),
+        ) {
+            SecondaryButton(
+                state = pageState,
+                action = pageState.secondaryButton,
+                onMarketingDataSkipClick = { onAction(OnboardingAction.MarketingData.SkipClicked) },
+                modifier = Modifier.weight(1f),
+            )
+            PrimaryButton(
+                state = pageState,
+                onMarketingDataContinueClick = { allowMarketingDataCollection ->
+                    onAction(OnboardingAction.MarketingData.ContinueClicked(allowMarketingDataCollection))
+                },
+                checkboxChecked = checkboxChecked,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    } else {
+        PrimaryButton(
+            state = pageState,
+            onMarketingDataContinueClick = { allowMarketingDataCollection ->
+                onAction(OnboardingAction.MarketingData.ContinueClicked(allowMarketingDataCollection))
+            },
+            checkboxChecked = checkboxChecked,
+            modifier = Modifier.width(width = FirefoxTheme.layout.size.maxWidth.small),
+        )
     }
 }
 
@@ -452,7 +430,7 @@ private fun imageResourceForVariant(
 private fun MarketingDataOnboardingPagePreviewDefault() {
     FirefoxTheme {
         MarketingDataOnboardingPage(
-            state =
+            pageState =
                 OnboardingPageState(
                     imageRes = R.drawable.nova_onboarding_marketing,
                     title = stringResource(id = R.string.nova_onboarding_marketing_title),
@@ -491,7 +469,7 @@ private fun MarketingDataOnboardingPageTreatmentCPreview(
 ) {
     FirefoxTheme {
         MarketingDataOnboardingPage(
-            state =
+            pageState =
                 OnboardingPageState(
                     imageRes = R.drawable.nova_onboarding_marketing,
                     title = title,

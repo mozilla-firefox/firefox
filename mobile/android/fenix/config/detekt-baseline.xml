@@ -254,10 +254,8 @@
     <ID>HardcodedSpacingUsage:Homepage.kt$height(56.dp)</ID>
     <ID>HardcodedSpacingUsage:Homepage.kt$height(bottomPadding.dp)</ID>
     <ID>HardcodedSpacingUsage:IPProtectionScreen.kt$height(20.dp)</ID>
-    <ID>HardcodedSpacingUsage:MarketingDataOnboardingPage.kt$spacedBy(36.dp)</ID>
     <ID>HardcodedSpacingUsage:MicrosurveyCompleted.kt$height(50.dp)</ID>
     <ID>HardcodedSpacingUsage:MicrosurveyCompleted.kt$height(60.dp)</ID>
-    <ID>HardcodedSpacingUsage:OnboardingPage.kt$spacedBy(36.dp)</ID>
     <ID>HardcodedSpacingUsage:SearchBarWidgets.kt$width(10.dp)</ID>
     <ID>HardcodedSpacingUsage:SearchEngineShortcuts.kt$width(20.dp)</ID>
     <ID>HardcodedSpacingUsage:SearchEngineShortcuts.kt$width(68.dp)</ID>
@@ -269,8 +267,6 @@
     <ID>HardcodedSpacingUsage:SetupChecklist.kt$spacedBy(10.dp, Alignment.CenterVertically)</ID>
     <ID>HardcodedSpacingUsage:SyncedTabsList.kt$height(240.dp)</ID>
     <ID>HardcodedSpacingUsage:TabGroupCard.kt$spacedBy(6.dp)</ID>
-    <ID>HardcodedSpacingUsage:TermsOfServiceOnboardingPage.kt$height(20.dp)</ID>
-    <ID>HardcodedSpacingUsage:TermsOfServiceOnboardingPage.kt$height(26.dp)</ID>
     <ID>HardcodedSpacingUsage:TermsOfUseBottomSheet.kt$size(20.dp)</ID>
     <ID>HardcodedSpacingUsage:TermsOfUseBottomSheet.kt$size(34.dp)</ID>
     <ID>HardcodedSpacingUsage:TranslationsDialogBottomSheet.kt$width(10.dp)</ID>
