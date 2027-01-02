@@ -2,11 +2,7 @@
 
 A component for persisting tab groups and the assignment of tabs to those groups.
 
-`TabGroupRepository` is the entry point. It exposes a `Flow` of `TabGroupData` describing every
-stored group together with the tab-to-group assignments, and suspending operations for creating,
-updating, opening, closing and deleting groups and assignments. `DefaultTabGroupRepository` is the
-Room-backed implementation; the database, its entities and DAOs are internal to this component so
-that consumers only depend on the repository abstraction.
+For the complete documentation of this module, including its data model, its consumers and its testing, please refer to [the source docs](https://source.firefox.dev/docs/mobile/android/fenix/Tab-Group-Data.html).
 
 ### Setting up the dependency
 
@@ -14,19 +10,6 @@ Use Gradle to download the library from [maven.mozilla.org](https://maven.mozill
 
 ```Groovy
 implementation "org.mozilla.components:feature-tabgroups-storage:{latest-version}"
-```
-
-### Usage
-
-```Kotlin
-val repository = DefaultTabGroupRepository(applicationContext)
-
-val group = TabGroup(title = "Trip planning", theme = "Purple")
-repository.createTabGroupWithTabs(group, listOf(tabId))
-
-repository.tabGroupDataFlow.collect { data ->
-    // data.tabGroups and data.tabGroupAssignments
-}
 ```
 
 ## License
