@@ -11,6 +11,7 @@
 #include "include/core/SkFontArguments.h"
 #include "include/core/SkTypeface.h"
 #include "include/private/SkAPI.h"
+#include "include/private/SkOnce.h"
 #include "src/core/SkAdvancedTypefaceMetrics.h"
 #include "src/core/SkLeanWindows.h"
 #include "src/core/SkTypefaceCache.h"
@@ -76,7 +77,18 @@ private:
                        const SkFontArguments::Palette&);
     HRESULT initializePalette();
 
+    SkOnce fPaletteOnce;
+    size_t fPaletteEntryCount;
+    std::unique_ptr<SkColor[]> fPalette;
+    std::unique_ptr<DWRITE_COLOR_F[]> fDWPalette;
+
 public:
+    // The palette can be large, so it is only read when a color glyph needs it.
+    void ensurePalette() { fPaletteOnce([this] { this->initializePalette(); }); }
+    size_t paletteEntryCount() { this->ensurePalette(); return fPaletteEntryCount; }
+    SkColor* palette() { this->ensurePalette(); return fPalette.get(); }
+    DWRITE_COLOR_F* dwPalette() { this->ensurePalette(); return fDWPalette.get(); }
+
     SkTScopedComPtr<IDWriteFactory> fFactory;
     SkTScopedComPtr<IDWriteFactory2> fFactory2;
     SkTScopedComPtr<IDWriteFontFamily> fDWriteFontFamily;
@@ -102,10 +114,6 @@ public:
 
     std::unique_ptr<SkFontArguments::Palette::Override> fRequestedPaletteEntryOverrides;
     SkFontArguments::Palette fRequestedPalette;
-
-    size_t fPaletteEntryCount;
-    std::unique_ptr<SkColor[]> fPalette;
-    std::unique_ptr<DWRITE_COLOR_F[]> fDWPalette;
 
     static SkFontStyle GetStyle(IDWriteFont* font, IDWriteFontFace* fontFace);
     static sk_sp<DWriteFontTypeface> Make(

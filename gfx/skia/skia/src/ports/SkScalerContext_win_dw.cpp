@@ -1274,7 +1274,7 @@ bool SkScalerContext_DW::drawColorV1Image(const SkGlyph& glyph, SkCanvas& canvas
     // The DirectWrite interface returns resolved colors if these are provided.
     // Indexes and alphas are reported but there is no reason to duplicate the color calculation.
     paintReader->SetTextColor(dw_color_from(SkColor4f::FromColor(fRec.fForegroundColor)));
-    paintReader->SetCustomColorPalette(typeface->fDWPalette.get(), typeface->fPaletteEntryCount);
+    paintReader->SetCustomColorPalette(typeface->dwPalette(), typeface->paletteEntryCount());
 
     return this->drawColorV1Paint(canvas, *paintReader, paintElement);
 }
@@ -2240,8 +2240,8 @@ bool SkScalerContext_DW::drawColorImage(const SkGlyph& glyph, SkCanvas& canvas) 
     canvas.concat(fSkXform);
 
     DWriteFontTypeface* typeface = this->getDWriteTypeface();
-    size_t paletteEntryCount = typeface->fPaletteEntryCount;
-    SkColor* palette = typeface->fPalette.get();
+    size_t paletteEntryCount = typeface->paletteEntryCount();
+    SkColor* palette = typeface->palette();
     BOOL hasNextRun = FALSE;
     while (SUCCEEDED(colorLayers->MoveNext(&hasNextRun)) && hasNextRun) {
         const DWRITE_COLOR_GLYPH_RUN* colorGlyph;
@@ -2334,8 +2334,8 @@ bool SkScalerContext_DW::drawSVGImage(const SkGlyph& glyph, SkCanvas& canvas) {
         return false;
     }
 
-    size_t paletteEntryCount = typeface->fPaletteEntryCount;
-    SkColor* palette = typeface->fPalette.get();
+    size_t paletteEntryCount = typeface->paletteEntryCount();
+    SkColor* palette = typeface->palette();
     int upem = typeface->getUnitsPerEm();
 
     SkMatrix matrix = fSkXform;

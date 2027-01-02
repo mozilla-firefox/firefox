@@ -178,6 +178,7 @@ DWriteFontTypeface::DWriteFontTypeface(const SkFontStyle& style,
                                        sk_sp<Loaders> loaders,
                                        const SkFontArguments::Palette& palette)
     : SkTypeface(style, false)
+    , fPaletteEntryCount(0)
     , fFactory(SkRefComPtr(factory))
     , fDWriteFontFamily(SkSafeRefComPtr(fontFamily))
     , fDWriteFont(SkSafeRefComPtr(font))
@@ -190,7 +191,6 @@ DWriteFontTypeface::DWriteFontTypeface(const SkFontStyle& style,
         : nullptr)
     , fRequestedPalette{palette.index,
                         fRequestedPaletteEntryOverrides.get(), palette.overrideCount }
-    , fPaletteEntryCount(0)
     , fLoaders(std::move(loaders))
     , fRenderingMode(DWRITE_RENDERING_MODE_DEFAULT)
     , fGamma(2.2f)
@@ -231,7 +231,6 @@ DWriteFontTypeface::DWriteFontTypeface(const SkFontStyle& style,
     }
 
     fIsColorFont = fFactory2 && fDWriteFontFace2 && fDWriteFontFace2->IsColorFont();
-    this->initializePalette();
 }
 
 DWriteFontTypeface::~DWriteFontTypeface() {
