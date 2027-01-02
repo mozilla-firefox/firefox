@@ -11,7 +11,7 @@
 
 <body>
     <p class="instructions">Test passes if both characters below are selected.</p>
-    <textarea id="textarea" style="text-transform: uppercase">&#x00DF;</textarea>
+    <textarea id="textarea" spellcheck="false" style="text-transform: uppercase">&#x00DF;</textarea>
     <script>
         textarea.focus();
         textarea.setSelectionRange(0, 1);
