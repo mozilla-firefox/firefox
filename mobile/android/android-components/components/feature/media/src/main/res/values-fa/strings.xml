@@ -12,7 +12,7 @@
   <!-- Title of notification shown when the device's camera is shared with a website (WebRTC) -->
   <string name="mozac_feature_media_sharing_camera">دوربین روشن است</string>
   <!-- Title of notification shown when the device's microphone is shared with a website (WebRTC) -->
-  <string name="mozac_feature_media_sharing_microphone">صدابَر وصل است</string>
+  <string name="mozac_feature_media_sharing_microphone">میکروفون روشن است</string>
   <!-- Title of notification shown when the device's camera and microphone is shared with a website (WebRTC) -->
   <string name="mozac_feature_media_sharing_camera_and_microphone">دوربین و صدابَر وصل هستند</string>
   <!-- Text of notification shown when the device's camera is shared with a website (WebRTC) -->

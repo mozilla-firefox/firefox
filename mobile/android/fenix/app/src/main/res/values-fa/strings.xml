@@ -2824,7 +2824,7 @@
   <!-- Description of social media trackers that can be blocked by Enhanced Tracking Protection -->
   <string name="etp_social_media_trackers_description">توانایی شبکه‌های اجتماعی برای ردیابی فعالیت مرور شما در سراسر وب را محدود می‌کند.</string>
   <!-- Category of trackers (cross-site tracking cookies) that can be blocked by Enhanced Tracking Protection -->
-  <string name="etp_cookies_title">کلوچک ردیاب میان‌مبدأ</string>
+  <string name="etp_cookies_title">کلوچک‌های ردیاب بین‌وبگاهی</string>
   <!-- Category of trackers (cross-site tracking cookies) that can be blocked by Enhanced Tracking Protection -->
   <string name="etp_cookies_title_2">کلوچک‌های میان‌وبگاهی</string>
   <!-- Description of cross-site tracking cookies that can be blocked by Enhanced Tracking Protection -->
@@ -3881,7 +3881,7 @@
   -->
   <string name="never_translate_site_toolbar_title_preference">این وبگاه‌ها هرگز ترجمه نشوند</string>
   <!-- Screen header presenting the never translate site preference feature. It will appear under the toolbar. -->
-  <string name="never_translate_site_header_preference">برای افزودن وبگاه‌ جدید: به آن وبگاه‌ بروید و از منوی ترجمه «این وبگاه‌ هرگز ترجمه نشود» را انتخاب کنید.</string>
+  <string name="never_translate_site_header_preference">برای افزودن وبگاه‌ جدید: به آن وبگاه‌ بروید و از منوی ترجمه «این وبگاه هرگز ترجمه نشود» را انتخاب کنید.</string>
   <!--
     Content description (not visible, for screen readers etc.): For a never-translated site list item that is selected.
     %1$s is web site url (for example:"wikipedia.com")
