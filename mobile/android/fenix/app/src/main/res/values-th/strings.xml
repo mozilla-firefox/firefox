@@ -350,7 +350,7 @@
   <!-- Link text to see what AI enhancements are and aren’t included -->
   <string name="ai_controls_see_whats_included">ดูว่ารวมอะไรและไม่รวมอะไรบ้าง</string>
   <!-- Banner text shown when AI enhancements are blocked -->
-  <string name="ai_controls_blocked_info_banner">การเพิ่มประสิทธิภาพโดย AI ใหม่และที่มีอยู่ขณะนี้ถูกปิดกั้นตามค่าเริ่มต้น ปลดล็อกคุณลักษณะอันใดอันหนึ่งได้ด้านล่าง</string>
+  <string name="ai_controls_blocked_info_banner">การเพิ่มประสิทธิภาพโดย AI ใหม่และที่มีอยู่ขณะนี้ถูกปิดกั้นตามค่าเริ่มต้น เลิกปิดกั้นคุณลักษณะอันใดอันหนึ่งได้ด้านล่าง</string>
   <!-- Section header for the AI-powered features list -->
   <string name="ai_controls_ai_powered_features">คุณลักษณะที่ขับเคลื่อนด้วย AI</string>
   <!-- Title for the translations AI feature toggle -->
@@ -1959,7 +1959,7 @@
   <!-- Multiple unsubmitted crashes matching remote settings. %1$d is the number of unsent crash reports, %2$s is the name of the app (for example "Firefox"). -->
   <string name="unsubmitted_crashes_requested_by_devs_dialog_title">คุณมีรายงานข้อขัดข้องที่ยังไม่ได้ส่ง (%1$d) ซึ่งเกี่ยวข้องกับข้อขัดข้องที่กำลังตรวจสอบอยู่ การส่งรายงานเหล่านี้จะช่วยให้เราปรับปรุง %2$s ได้ การปิดการแจ้งเตือนนี้จะยกเลิกรายงานเหล่านี้</string>
   <!-- Unsubmitted crash dialog checkbox label for automatically sending reports in the future -->
-  <string name="unsubmitted_crash_dialog_checkbox_label">ส่งรายงานความผิดพลาดโดยอัตโนมัติ</string>
+  <string name="unsubmitted_crash_dialog_checkbox_label">ส่งรายงานข้อขัดข้องโดยอัตโนมัติ</string>
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
   <string name="unsubmitted_crash_dialog_negative_button">ปิด</string>
   <!-- Unsubmitted crash dialog negative button to dismiss the dialog -->
@@ -1969,7 +1969,7 @@
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
   <string name="unsubmitted_crash_dialog_positive_button_2">ส่ง</string>
   <!-- Unsubmitted crash dialog positive button to submit crash report -->
-  <string name="unsubmitted_crash_dialog_positive_button">ส่งรายงานข้อผิดพลาด</string>
+  <string name="unsubmitted_crash_dialog_positive_button">ส่งรายงานข้อขัดข้อง</string>
   <!-- Body text for crash report dialog. %s is the link text in the annotated string (ie. "Learn More") -->
   <string name="unsubmitted_crash_dialog_body">รายงานข้อขัดข้องช่วยให้เราสามารถวินิจฉัยและแก้ไขปัญหาเกี่ยวกับเบราว์เซอร์ได้ รายงานอาจมีข้อมูลส่วนตัวหรือข้อมูลละเอียดอ่อน %s</string>
   <string name="unsubmitted_crash_dialog_learn_more">เรียนรู้เพิ่มเติม</string>
@@ -2684,7 +2684,7 @@
   <!-- Bullet point 1 for "Default Protection" information page under "DNS over HTTPS" -->
   <string name="preference_doh_default_protection_info_1">ใช้ผู้ให้บริการที่คุณเลือก</string>
   <!-- Bullet point 2 for "Default Protection" information page under "DNS over HTTPS" -->
-  <string name="preference_doh_default_protection_info_2">ใช้ DNS resolver เริ่มต้นของคุณถ้ามีปัญหากับผู้ให้บริการ secure DNS</string>
+  <string name="preference_doh_default_protection_info_2">ใช้ DNS resolver เริ่มต้นของคุณถ้ามีปัญหากับผู้ให้บริการ DNS ที่เชื่อถือได้</string>
   <!-- Bullet point 3 for "Default Protection" information page under "DNS over HTTPS". %1$s is replaced by a link using `preference_doh_learn_more` at text ("Learn More"). -->
   <string name="preference_doh_default_protection_info_3">ใช้ผู้ให้บริการเฉพาะที่ถ้าเป็นไปได้ %1$s</string>
   <!-- Bullet point 4 for "Default Protection" information page under "DNS over HTTPS" -->
@@ -3925,7 +3925,7 @@
   <!-- The title of the header for the section for managing addresses. -->
   <string name="debug_drawer_addresses_management_header">จัดการที่อยู่</string>
   <!-- The title of the button in the debug drawer for adding a new address. -->
-  <string name="debug_drawer_add_new_address">เพิ่มที่อยู่ใหม่สำหรับตำแหน่งที่เลือก</string>
+  <string name="debug_drawer_add_new_address">เพิ่มที่อยู่ใหม่สำหรับรูปแบบภาษาที่เลือก</string>
   <!-- The title of the button for deleting in the debug drawer all addresses. -->
   <string name="debug_drawer_delete_all_addresses">ลบที่อยู่ทั้งหมด</string>
   <!--
