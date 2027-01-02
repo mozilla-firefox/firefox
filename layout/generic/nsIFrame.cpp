@@ -599,6 +599,14 @@ static void MaybeScheduleReflowSVGNonDisplayText(nsIFrame* aFrame) {
   // "display:none".
   SVGTextFrame* svgTextFrame = static_cast<SVGTextFrame*>(
       nsLayoutUtils::GetClosestFrameOfType(aFrame, LayoutFrameType::SVGText));
+  if (!svgTextFrame->HasAnyStateBits(NS_FRAME_IS_NONDISPLAY) ||
+      svgTextFrame->HasAnyStateBits(NS_STATE_SVG_TEXT_IN_REFLOW)) {
+    return;
+  }
+  if (svgTextFrame->PresShell()->IsReflowLocked()) {
+    return;
+  }
+
   nsIFrame* anonBlock = svgTextFrame->PrincipalChildList().FirstChild();
 
   // Note that we must check NS_FRAME_FIRST_REFLOW on our SVGTextFrame's
@@ -607,14 +615,6 @@ static void MaybeScheduleReflowSVGNonDisplayText(nsIFrame* aFrame) {
   // document's first reflow. (In which case this DidSetComputedStyle call may
   // be happening under frame construction under a Reflow() call.)
   if (!anonBlock || anonBlock->HasAnyStateBits(NS_FRAME_FIRST_REFLOW)) {
-    return;
-  }
-
-  if (!svgTextFrame->HasAnyStateBits(NS_FRAME_IS_NONDISPLAY) ||
-      svgTextFrame->HasAnyStateBits(NS_STATE_SVG_TEXT_IN_REFLOW)) {
-    return;
-  }
-  if (SVGUtils::AnyOuterSVGIsCallingReflowSVG(svgTextFrame)) {
     return;
   }
 
